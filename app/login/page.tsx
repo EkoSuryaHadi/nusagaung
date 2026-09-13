@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { LogIn } from "lucide-react";
 import { storeAuth } from "@/lib/auth-client";
 
@@ -181,19 +182,32 @@ export default function LoginPage() {
 
             {/* Password field */}
             <div style={{ marginBottom: error ? 14 : 28 }}>
-              <label
-                style={{
-                  display: "block",
-                  fontFamily: "var(--font-body)",
-                  fontSize: 13,
-                  fontWeight: 500,
-                  color: "var(--text-secondary)",
-                  marginBottom: 7,
-                  letterSpacing: "0.02em",
-                }}
-              >
-                Kata sandi
-              </label>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 7 }}>
+                <label
+                  style={{
+                    display: "block",
+                    fontFamily: "var(--font-body)",
+                    fontSize: 13,
+                    fontWeight: 500,
+                    color: "var(--text-secondary)",
+                    letterSpacing: "0.02em",
+                  }}
+                >
+                  Kata sandi
+                </label>
+                <Link
+                  href="/forgot-password"
+                  style={{
+                    fontFamily: "var(--font-body)",
+                    fontSize: 12,
+                    color: "var(--gold-400)",
+                    textDecoration: "none",
+                    fontWeight: 400,
+                  }}
+                >
+                  Lupa kata sandi?
+                </Link>
+              </div>
               <input
                 type="password"
                 placeholder="••••••••"
@@ -240,6 +254,17 @@ export default function LoginPage() {
                 </>
               )}
             </button>
+
+            {/* Register link */}
+            <div style={{ marginTop: 24, textAlign: "center", fontSize: 13, color: "var(--text-muted)" }}>
+              Belum memiliki akun?{" "}
+              <Link
+                href="/register"
+                style={{ color: "var(--gold-400)", textDecoration: "none", fontWeight: 500 }}
+              >
+                Buat Akun Baru
+              </Link>
+            </div>
           </form>
         </div>
       </div>

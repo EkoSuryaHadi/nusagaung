@@ -42,8 +42,10 @@ model User {
   dashboards   Dashboard[]
   apiConnectors ApiConnector[]
   auditLogs    AuditLog[]
-  createdAt    DateTime       @default(now())
-  updatedAt    DateTime       @updatedAt
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  resetToken       String?        @unique
+  resetTokenExpiry DateTime?
 }
 
 // ============================================================

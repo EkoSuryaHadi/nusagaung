@@ -3,7 +3,7 @@ import { verifySessionToken, COOKIE_NAME } from "@/lib/auth";
 import { checkRateLimit, getClientIdentifier, createRateLimitHeaders } from "@/lib/rate-limit";
 
 // Only protect API routes — page auth is handled by client-side AuthGuard
-const PROTECTED_API_PREFIXES = ["/api/sources", "/api/pipelines", "/api/dashboards", "/api/dashboard", "/api/lakehouse", "/api/tenants", "/api/lineage"];
+const PROTECTED_API_PREFIXES = ["/api/sources", "/api/pipelines", "/api/dashboards", "/api/dashboard", "/api/lakehouse", "/api/tenants", "/api/lineage", "/api/users"];
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
