@@ -5,6 +5,79 @@ import { writeFile, mkdir } from "fs/promises";
 import path from "path";
 import { parse } from "csv-parse/sync";
 import * as XLSX from "xlsx";
+import { spawn } from "child_process";
+
+function ingestToBronze(
+  filePath: string,
+  sourceId: number,
+  fileSize: number,
+  tableName: string
+): Promise<{
+  success: boolean;
+  tableName: string;
+  rows: number;
+  columns: { name: string; type: string }[];
+  error?: string;
+}> {
+  return new Promise((resolve) => {
+    const scriptPath = path.join(process.cwd(), "worker", "etl_runner.py");
+    const pythonCmd = process.env.PYTHON_PATH || (process.platform === "win32" ? "python" : "python3");
+
+    const proc = spawn(pythonCmd, [
+      scriptPath,
+      "--ingest-bronze",
+      filePath,
+      String(sourceId),
+      String(fileSize),
+      tableName,
+    ], {
+      env: { ...process.env },
+      timeout: 300000,
+    });
+
+    let stdout = "";
+    let stderr = "";
+
+    proc.stdout.on("data", (data: Buffer) => { stdout += data.toString(); });
+    proc.stderr.on("data", (data: Buffer) => { stderr += data.toString(); });
+
+    proc.on("close", (code: number | null) => {
+      try {
+        const lines = stdout.split("\n");
+        const jsonLine = lines.filter((l) => l.trim().startsWith("{")).pop() || "{}";
+        const result = JSON.parse(jsonLine);
+        if (result.success) {
+          resolve({
+            success: true,
+            tableName: result.tableName || tableName,
+            rows: result.rows || 0,
+            columns: result.columns || [],
+          });
+        } else {
+          resolve({
+            success: false,
+            tableName,
+            rows: 0,
+            columns: [],
+            error: result.error || stderr || "Bronze ingestion failed",
+          });
+        }
+      } catch {
+        resolve({
+          success: code === 0,
+          tableName,
+          rows: 0,
+          columns: [],
+          error: stderr || undefined,
+        });
+      }
+    });
+
+    proc.on("error", (err) => {
+      resolve({ success: false, tableName, rows: 0, columns: [], error: err.message });
+    });
+  });
+}
 
 export async function GET() {
   const session = await getSession();
@@ -87,11 +160,78 @@ export async function POST(req: NextRequest) {
         filePath: fileName,
         rowsCount,
         columnsCount,
+        status: "UPLOADING",
         config: JSON.stringify({ originalName: file.name }),
       },
     });
 
-    return NextResponse.json(source);
+    const sanitizedName = name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_|_$/g, "");
+    const targetBronzeTable = sanitizedName ? `raw_${sanitizedName}` : `csv_${source.id}`;
+
+    // Perform Bronze Ingestion
+    const bronzeResult = await ingestToBronze(fileName, source.id, buffer.length, targetBronzeTable);
+
+    let finalRowsCount = rowsCount;
+    let finalColumnsCount = columnsCount;
+    let bronzeTableName = targetBronzeTable;
+
+    if (bronzeResult.success) {
+      bronzeTableName = bronzeResult.tableName || targetBronzeTable;
+      finalRowsCount = bronzeResult.rows || rowsCount;
+      const columnsJson = JSON.stringify(bronzeResult.columns || []);
+      finalColumnsCount = (bronzeResult.columns || []).length || columnsCount;
+
+      // Upsert LakehouseTable for BRONZE layer
+      await prisma.lakehouseTable.upsert({
+        where: {
+          layer_tableName: {
+            layer: "BRONZE",
+            tableName: bronzeTableName,
+          },
+        },
+        update: {
+          rowsCount: finalRowsCount,
+          schema: columnsJson,
+          sizeBytes: buffer.length,
+          updatedAt: new Date(),
+        },
+        create: {
+          layer: "BRONZE",
+          tableName: bronzeTableName,
+          displayName: `${name} (Raw)`,
+          description: `Raw data ingested from uploaded file ${file.name}`,
+          schema: columnsJson,
+          rowsCount: finalRowsCount,
+          sizeBytes: buffer.length,
+          ...(session.tenantId ? { tenantId: session.tenantId } : {}),
+        },
+      });
+
+      await prisma.dataSource.update({
+        where: { id: source.id },
+        data: {
+          status: "SYNCED",
+          rowsCount: finalRowsCount,
+          columnsCount: finalColumnsCount,
+        },
+      });
+    } else {
+      await prisma.dataSource.update({
+        where: { id: source.id },
+        data: { status: "ERROR" },
+      });
+    }
+
+    return NextResponse.json({
+      ...source,
+      status: bronzeResult.success ? "SYNCED" : "ERROR",
+      rowsCount: finalRowsCount,
+      columnsCount: finalColumnsCount,
+      bronzeTable: bronzeTableName,
+    });
   } catch (error: any) {
     console.error("Upload error:", error);
     return NextResponse.json({ error: error.message }, { status: 500 });

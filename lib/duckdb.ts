@@ -63,9 +63,46 @@ export function getDuckDB(): Promise<duckdb.Database> {
                 return reject(err3);
               }
 
-              console.log("[DuckDB] Successfully initialized and attached to PostgreSQL.");
-              globalForDuckDB.isInitialized = true;
-              resolve(db);
+              // Optional: Configure MinIO S3 Extension if MINIO_ENDPOINT is provided
+              const minioEndpoint = process.env.MINIO_ENDPOINT || "localhost";
+              const minioPort = process.env.MINIO_PORT || "9000";
+              const minioAccessKey = process.env.MINIO_ACCESS_KEY || "minioadmin";
+              const minioSecretKey = process.env.MINIO_SECRET_KEY || "minioadmin";
+              const minioUseSSL = process.env.MINIO_USE_SSL === "true";
+
+              const endpointWithPort = `${minioEndpoint}:${minioPort}`;
+
+              console.log(`[DuckDB] Installing S3/AWS extension for MinIO (${endpointWithPort})...`);
+              db.all("INSTALL aws; LOAD aws;", (s3Err) => {
+                if (s3Err) {
+                  console.warn("[DuckDB] Warning: Failed to load aws extension (S3 functionality may be disabled):", s3Err.message);
+                  globalForDuckDB.isInitialized = true;
+                  return resolve(db);
+                }
+
+                const secretSql = `
+                  CREATE SECRET IF NOT EXISTS minio_secret (
+                      TYPE S3,
+                      KEY_ID '${minioAccessKey}',
+                      SECRET '${minioSecretKey}',
+                      ENDPOINT '${endpointWithPort}',
+                      URL_STYLE 'path',
+                      USE_SSL ${minioUseSSL}
+                  );
+                `;
+
+                db.all(secretSql, (secretErr) => {
+                  if (secretErr) {
+                    console.warn("[DuckDB] Warning: Failed to configure MinIO S3 secret:", secretErr.message);
+                  } else {
+                    console.log("[DuckDB] Successfully configured MinIO S3 Secret.");
+                  }
+
+                  console.log("[DuckDB] Successfully initialized and attached to PostgreSQL + MinIO.");
+                  globalForDuckDB.isInitialized = true;
+                  resolve(db);
+                });
+              });
             });
           });
         } catch (parseErr) {
@@ -84,11 +121,27 @@ export function getDuckDB(): Promise<duckdb.Database> {
   return globalForDuckDB.initPromise;
 }
 
-export function queryDuckDB(sql: string): Promise<any[]> {
+export function queryDuckDB(sql: string, timeoutMs: number = 30000): Promise<any[]> {
   return new Promise(async (resolve, reject) => {
+    let timer: NodeJS.Timeout | null = null;
+    let isSettled = false;
+
+    if (timeoutMs > 0) {
+      timer = setTimeout(() => {
+        if (!isSettled) {
+          isSettled = true;
+          reject(new Error(`[DuckDB] Query timeout exceeded (${timeoutMs}ms) for SQL: "${sql.slice(0, 100)}..."`));
+        }
+      }, timeoutMs);
+    }
+
     try {
       const db = await getDuckDB();
       db.all(sql, (err, rows) => {
+        if (timer) clearTimeout(timer);
+        if (isSettled) return;
+        isSettled = true;
+
         if (err) {
           console.error(`[DuckDB] Query error: "${sql}"`, err);
           reject(err);
@@ -97,7 +150,11 @@ export function queryDuckDB(sql: string): Promise<any[]> {
         }
       });
     } catch (e) {
-      reject(e);
+      if (timer) clearTimeout(timer);
+      if (!isSettled) {
+        isSettled = true;
+        reject(e);
+      }
     }
   });
 }

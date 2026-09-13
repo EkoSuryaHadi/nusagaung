@@ -50,7 +50,7 @@ export default function NewSourcePage() {
   // ---- submit state ----
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState<{ id: number; name: string; rows: number; columns: number } | null>(null);
+  const [success, setSuccess] = useState<{ id: number; name: string; rows: number; columns: number; bronzeTable?: string } | null>(null);
 
   // ---- auto-pipeline state ----
   const [pipelineStatus, setPipelineStatus] = useState<"creating" | "running" | "completed" | "failed" | null>(null);
@@ -259,11 +259,9 @@ export default function NewSourcePage() {
         name: data.name,
         rows: data.rowsCount ?? 0,
         columns: data.columnsCount ?? 0,
+        bronzeTable: data.bronzeTable,
       });
       setSubmitting(false);
-
-      // ── Auto-create and auto-run pipeline ──
-      autoCreateAndRunPipeline(data.id, data.name);
     } catch (err: any) {
       setError(err.message || "Something went wrong during upload.");
       setSubmitting(false);
@@ -373,10 +371,10 @@ export default function NewSourcePage() {
                 color: "var(--gold-400)",
                 margin: 0,
               }}>
-                Data Ingested Successfully
+                Data Berhasil Masuk ke Bronze Layer!
               </h2>
               <p style={{ color: "var(--text-secondary)", fontSize: "14px", margin: 0 }}>
-                Your data is now available in the Bronze layer of the lakehouse.
+                Data mentah telah di-ingest ke layer <strong>Bronze</strong> di Lakehouse. Data tidak langsung diproses ke Silver agar Anda dapat menyesuaikan pipeline jika diperlukan.
               </p>
             </div>
 
@@ -384,11 +382,14 @@ export default function NewSourcePage() {
             <div
               style={{
                 display: "flex",
-                gap: "32px",
+                gap: "24px",
                 padding: "16px 24px",
                 borderRadius: "var(--radius-md)",
                 background: "var(--bg-root)",
                 border: "1px solid var(--border-subtle)",
+                flexWrap: "wrap",
+                justifyContent: "center",
+                alignItems: "center",
               }}
             >
               <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
@@ -397,104 +398,33 @@ export default function NewSourcePage() {
                   {success.name}
                 </span>
               </div>
-              <div style={{ width: "1px", background: "var(--border-subtle)" }} />
+              <div style={{ width: "1px", height: "24px", background: "var(--border-subtle)" }} />
+              {success.bronzeTable && (
+                <>
+                  <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "2px" }}>
+                    <span style={{ fontSize: "12px", fontFamily: "monospace", color: "var(--amber-400)" }}>
+                      bronze.{success.bronzeTable}
+                    </span>
+                    <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>Tabel Bronze</span>
+                  </div>
+                  <div style={{ width: "1px", height: "24px", background: "var(--border-subtle)" }} />
+                </>
+              )}
               <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "2px" }}>
                 <span style={{ fontSize: "16px", fontWeight: 600, color: "var(--gold-400)" }}>
                   {success.rows.toLocaleString()}
                 </span>
-                <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>Rows</span>
+                <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>Baris</span>
               </div>
-              <div style={{ width: "1px", background: "var(--border-subtle)" }} />
+              <div style={{ width: "1px", height: "24px", background: "var(--border-subtle)" }} />
               <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "2px" }}>
                 <span style={{ fontSize: "16px", fontWeight: 600, color: "var(--gold-400)" }}>
                   {success.columns}
                 </span>
-                <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>Columns</span>
+                <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>Kolom</span>
               </div>
             </div>
           </div>
-
-          {/* ── Pipeline auto-progress card ── */}
-          {pipelineStatus && (
-            <div
-              className="card"
-              style={{
-                display: "flex",
-                flexDirection: "column",
-                gap: "14px",
-                padding: "20px 24px",
-                borderColor:
-                  pipelineStatus === "completed"
-                    ? "rgba(94, 178, 127, 0.25)"
-                    : pipelineStatus === "failed"
-                      ? "rgba(184, 92, 58, 0.25)"
-                      : "rgba(212, 168, 83, 0.2)",
-                background:
-                  pipelineStatus === "completed"
-                    ? "rgba(94, 178, 127, 0.04)"
-                    : pipelineStatus === "failed"
-                      ? "rgba(184, 92, 58, 0.04)"
-                      : "rgba(212, 168, 83, 0.03)",
-              }}
-            >
-              {/* Status row */}
-              <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                {pipelineStatus === "creating" || pipelineStatus === "running" ? (
-                  <Loader2 size={20} className="animate-spin" style={{ color: "var(--gold-400)", flexShrink: 0 }} />
-                ) : pipelineStatus === "completed" ? (
-                  <div
-                    style={{
-                      width: "20px",
-                      height: "20px",
-                      borderRadius: "50%",
-                      background: "rgba(94, 178, 127, 0.15)",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      flexShrink: 0,
-                    }}
-                  >
-                    <Check size={12} style={{ color: "var(--sage-400)", strokeWidth: 3 }} />
-                  </div>
-                ) : (
-                  <div
-                    style={{
-                      width: "20px",
-                      height: "20px",
-                      borderRadius: "50%",
-                      background: "rgba(184, 92, 58, 0.15)",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      flexShrink: 0,
-                    }}
-                  >
-                    <X size={12} style={{ color: "var(--clay-400)", strokeWidth: 3 }} />
-                  </div>
-                )}
-                <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                  <span style={{ fontSize: "13px", fontWeight: 500, color: "var(--text-primary)" }}>
-                    {pipelineStatus === "creating"
-                      ? "Creating Quick Clean → Silver pipeline..."
-                      : pipelineStatus === "running"
-                        ? "Pipeline is running — processing your data..."
-                        : pipelineStatus === "completed"
-                          ? "Pipeline completed successfully"
-                          : "Pipeline failed"}
-                  </span>
-                  <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>
-                    {pipelineStatus === "creating"
-                      ? "SOURCE → CLEAN → OUTPUT (SILVER)"
-                      : pipelineStatus === "running"
-                        ? "Deduplication, null removal, and Silver layer output"
-                        : pipelineStatus === "completed"
-                          ? "Your cleaned data is ready in the Silver layer"
-                          : "Check the pipeline details for error information"}
-                  </span>
-                </div>
-              </div>
-            </div>
-          )}
 
           {/* Actions */}
           <div
@@ -504,46 +434,24 @@ export default function NewSourcePage() {
               gap: "12px",
             }}
           >
-            {/* Primary: View Results (when pipeline done) or Continue to Pipeline */}
-            {pipelineStatus === "completed" && pipelineId ? (
+            {/* Primary Action Buttons */}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
               <Link
-                href={`/pipelines/${pipelineId}`}
-                className="btn btn-primary"
+                href="/lakehouse"
+                className="btn btn-secondary"
                 style={{
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  gap: "10px",
-                  padding: "14px 24px",
-                  fontSize: "15px",
+                  gap: "8px",
+                  padding: "12px 20px",
+                  fontSize: "14px",
                   fontWeight: 500,
-                  boxShadow: "0 0 24px rgba(212, 168, 83, 0.2)",
                 }}
               >
-                <Zap size={18} />
-                View Results
-                <ArrowRight size={16} />
+                <Database size={16} style={{ color: "var(--amber-400)" }} />
+                Lihat di Lakehouse (Bronze)
               </Link>
-            ) : pipelineStatus === "failed" && pipelineId ? (
-              <Link
-                href={`/pipelines/${pipelineId}`}
-                className="btn btn-primary"
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: "10px",
-                  padding: "14px 24px",
-                  fontSize: "15px",
-                  fontWeight: 500,
-                  boxShadow: "0 0 24px rgba(212, 168, 83, 0.2)",
-                }}
-              >
-                <Zap size={18} />
-                View Pipeline Details
-                <ArrowRight size={16} />
-              </Link>
-            ) : (
               <Link
                 href={`/pipelines/new?sourceId=${success.id}&sourceName=${encodeURIComponent(success.name)}`}
                 className="btn btn-primary"
@@ -551,18 +459,18 @@ export default function NewSourcePage() {
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  gap: "10px",
-                  padding: "14px 24px",
-                  fontSize: "15px",
+                  gap: "8px",
+                  padding: "12px 20px",
+                  fontSize: "14px",
                   fontWeight: 500,
-                  boxShadow: "0 0 24px rgba(212, 168, 83, 0.2)",
+                  boxShadow: "0 0 20px rgba(212, 168, 83, 0.2)",
                 }}
               >
-                <Zap size={18} />
-                Continue to Pipeline
-                <ArrowRight size={16} />
+                <Zap size={16} />
+                Buat Pipeline (Ke Silver)
+                <ArrowRight size={14} />
               </Link>
-            )}
+            </div>
 
             {/* Secondary actions row */}
             <div
@@ -571,6 +479,7 @@ export default function NewSourcePage() {
                 alignItems: "center",
                 justifyContent: "center",
                 gap: "16px",
+                marginTop: "8px",
               }}
             >
               <Link
@@ -579,7 +488,7 @@ export default function NewSourcePage() {
                 style={{ fontSize: "13px", padding: "10px 20px" }}
               >
                 <ArrowLeft size={14} />
-                Back to Sources
+                Kembali ke Sources
               </Link>
               <button
                 onClick={resetForm}
@@ -587,7 +496,7 @@ export default function NewSourcePage() {
                 style={{ fontSize: "13px", padding: "10px 20px", color: "var(--text-muted)" }}
               >
                 <Upload size={14} />
-                Upload Another File
+                Upload File Lain
               </button>
             </div>
           </div>

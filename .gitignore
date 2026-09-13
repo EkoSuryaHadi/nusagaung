@@ -47,3 +47,6 @@ uploads/
 __pycache__/
 *.pyc
 
+# scratch
+scratch/
+

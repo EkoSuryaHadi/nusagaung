@@ -155,7 +155,34 @@ model LakehouseTable {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
+  // Lineage relations
+  upstreamLineage   DataLineage[]  @relation("Downstream")
+  downstreamLineage DataLineage[]  @relation("Upstream")
+
   @@unique([layer, tableName])
+}
+
+// ============================================================
+// DATA LINEAGE
+// ============================================================
+
+model DataLineage {
+  id           Int      @id @default(autoincrement())
+  sourceLayer  String   // BRONZE | SILVER | GOLD
+  sourceTable  String
+  targetLayer  String
+  targetTable  String
+  pipelineId   Int?
+  transform    String?  // JSON: transformation summary
+  createdAt    DateTime @default(now())
+
+  // Relations to LakehouseTable
+  sourceLakehouseTable  LakehouseTable @relation("Upstream", fields: [sourceLayer, sourceTable], references: [layer, tableName])
+  targetLakehouseTable  LakehouseTable @relation("Downstream", fields: [targetLayer, targetTable], references: [layer, tableName])
+
+  @@unique([sourceLayer, sourceTable, targetLayer, targetTable])
+  @@index([sourceLayer, sourceTable])
+  @@index([targetLayer, targetTable])
 }
 
 // ============================================================

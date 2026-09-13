@@ -30,3 +30,30 @@ export async function archiveTableToParquet(layer: string, table: string, output
     throw new Error(`Failed to convert table to Parquet: ${error.message}`);
   }
 }
+
+/**
+ * Direct MinIO S3 Parquet Archiver via DuckDB.
+ */
+export async function archiveTableToMinIOParquet(
+  layer: string, 
+  table: string, 
+  bucketName?: string
+): Promise<{ success: boolean; s3Uri: string }> {
+  const safeLayer = sanitizeLayer(layer);
+  const safeTable = sanitizeIdentifier(table).toLowerCase();
+  const targetBucket = bucketName || process.env.MINIO_BUCKET_SILVER || "gaungnusa-silver";
+
+  const fileName = `${safeLayer}_${safeTable}_${Date.now()}.parquet`;
+  const s3Uri = `s3://${targetBucket}/archives/${fileName}`;
+
+  const sql = `COPY (SELECT * FROM pg.${safeLayer}."${safeTable}") TO '${s3Uri}' (FORMAT PARQUET, COMPRESSION 'SNAPPY')`;
+
+  try {
+    await queryDuckDB(sql);
+    console.log(`[MinIO Lakehouse] Successfully archived ${safeLayer}.${safeTable} to ${s3Uri}`);
+    return { success: true, s3Uri };
+  } catch (error: any) {
+    console.error(`[MinIO Lakehouse] Failed to archive ${safeLayer}.${safeTable} to MinIO S3:`, error);
+    throw new Error(`Failed to archive table to MinIO Parquet: ${error.message}`);
+  }
+}

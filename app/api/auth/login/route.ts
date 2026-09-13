@@ -52,7 +52,8 @@ export async function POST(request: Request) {
     });
     
     return response;
-  } catch (e) {
-    return NextResponse.json({ error: "Server error" }, { status: 500 });
+  } catch (e: any) {
+    console.error("[LOGIN API ERROR]", e);
+    return NextResponse.json({ error: "Server error: " + (e?.message || "Unknown error") }, { status: 500 });
   }
 }

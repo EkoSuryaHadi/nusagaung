@@ -19,6 +19,68 @@ services:
       timeout: 5s
       retries: 5
 
+  # MinIO S3-Compatible Object Storage for Data Lakehouse
+  minio:
+    image: minio/minio:latest
+    container_name: gaungnusa-minio
+    restart: always
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin}
+    ports:
+      - "${MINIO_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Provisioning MinIO Buckets automatically on startup
+  minio-create-buckets:
+    image: minio/mc:latest
+    container_name: gaungnusa-minio-buckets
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+      /usr/bin/mc alias set myminio http://minio:9000 ${MINIO_ACCESS_KEY:-minioadmin} ${MINIO_SECRET_KEY:-minioadmin};
+      /usr/bin/mc mb --ignore-existing myminio/${MINIO_BUCKET_BRONZE:-gaungnusa-bronze};
+      /usr/bin/mc mb --ignore-existing myminio/${MINIO_BUCKET_SILVER:-gaungnusa-silver};
+      /usr/bin/mc mb --ignore-existing myminio/${MINIO_BUCKET_GOLD:-gaungnusa-gold};
+      /usr/bin/mc mb --ignore-existing myminio/gaungnusa-archives;
+      exit 0;
+      "
+
+  # Dagster Data Orchestrator Service
+  dagster:
+    build:
+      context: ./dagster_pipeline
+      dockerfile: Dockerfile
+    container_name: gaungnusa-dagster
+    restart: always
+    ports:
+      - "${DAGSTER_PORT:-3005}:3000"
+    environment:
+      DAGSTER_HOME: /opt/dagster/dagster_home
+      MINIO_ENDPOINT: minio
+      MINIO_PORT: 9000
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
+      MINIO_USE_SSL: "false"
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-gaung}:${POSTGRES_PASSWORD:-gaung123}@postgres:5432/${POSTGRES_DB:-gaungnusa}?schema=public"
+    volumes:
+      - ./dagster_pipeline:/opt/dagster/app
+    depends_on:
+      minio:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+
   app:
     build:
       context: .
@@ -31,11 +93,66 @@ services:
       DATABASE_URL: "postgresql://${POSTGRES_USER:-gaung}:${POSTGRES_PASSWORD:-gaung123}@postgres:5432/${POSTGRES_DB:-gaungnusa}?schema=public"
       NODE_ENV: "production"
       SESSION_SECRET: "${SESSION_SECRET:-super-secret-key-32-characters-minimum-length}"
+      MINIO_ENDPOINT: minio
+      MINIO_PORT: 9000
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
+      MINIO_USE_SSL: "false"
+      REDIS_URL: "redis://redis:6379"
     volumes:
       - ./uploads:/app/uploads
     depends_on:
       postgres:
         condition: service_healthy
+      minio:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: gaungnusa-redis
+    restart: always
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: gaungnusa-prometheus
+    restart: always
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+    depends_on:
+      - app
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: gaungnusa-grafana
+    restart: always
+    ports:
+      - "${GRAFANA_PORT:-3001}:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+    volumes:
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
 
 volumes:
   postgres_data:
+  minio_data:
+  redis_data:
+  grafana_data:

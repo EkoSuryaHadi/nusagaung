@@ -32,6 +32,9 @@ warnings.filterwarnings("ignore")
 import pandas as pd
 from sqlalchemy import create_engine, text
 
+# Import new ETL steps
+from etl_steps_new import step_pivot, step_unpivot, step_window, step_merge
+
 def load_env_file():
     """Fallback to read .env file from project root if DATABASE_URL is not set in process environment."""
     if os.environ.get("DATABASE_URL"):
@@ -1281,7 +1284,7 @@ def write_output(df: pd.DataFrame, config: dict, pipeline_context: dict | None =
         conn.close()
 
 
-def ingest_csv_to_bronze(file_path: str, source_id: int, file_size: int | None = None) -> tuple[str, int, list[dict]]:
+def ingest_csv_to_bronze(file_path: str, source_id: int, file_size: int | None = None, table_name: str | None = None) -> tuple[str, int, list[dict]]:
     """Ingest a CSV/Excel file into the Bronze layer.
     
     This ensures all data sources go through Bronze first, maintaining
@@ -1300,7 +1303,10 @@ def ingest_csv_to_bronze(file_path: str, source_id: int, file_size: int | None =
         return "", 0, []
 
     # Generate bronze table name
-    table_name = f"csv_{source_id}"
+    if not table_name:
+        table_name = f"csv_{source_id}"
+    else:
+        table_name = sanitize_identifier(table_name).lower()
     
     db_url = clean_db_url(os.environ.get("DATABASE_URL", ""))
     if not db_url:
@@ -1493,11 +1499,18 @@ def step_insight(df: pd.DataFrame, config: dict) -> pd.DataFrame:
 
 def step_anomaly_detect(df: pd.DataFrame, config: dict) -> pd.DataFrame:
     """Anomaly Detection Module — Isolation Forest or Z-Score based."""
-    target_cols = config.get("columns", [])
+    raw_cols = config.get("columns") or config.get("anomalyColumns") or []
+    if isinstance(raw_cols, str):
+        target_cols = [c.strip() for c in raw_cols.split(",") if c.strip()]
+    elif isinstance(raw_cols, list):
+        target_cols = raw_cols
+    else:
+        target_cols = []
+
     if not target_cols:
         target_cols = df.select_dtypes(include=['number']).columns.tolist()
     else:
-        target_cols = [col for col in target_cols if col in df.columns]
+        target_cols = [col for col in target_cols if col in df.columns and pd.api.types.is_numeric_dtype(df[col])]
 
     if not target_cols:
         print("[ANOMALY_DETECT] No numeric columns available for anomaly detection")
@@ -1505,12 +1518,18 @@ def step_anomaly_detect(df: pd.DataFrame, config: dict) -> pd.DataFrame:
         df["_anomaly_label"] = "NORMAL"
         return df
 
+    try:
+        contamination = float(config.get("contamination") or config.get("anomalyContamination") or 0.05)
+        contamination = max(0.01, min(0.20, contamination))
+    except (ValueError, TypeError):
+        contamination = 0.05
+
     result_df = df.copy()
 
     try:
         from sklearn.ensemble import IsolationForest
         X = result_df[target_cols].fillna(result_df[target_cols].median())
-        clf = IsolationForest(contamination=0.05, random_state=42)
+        clf = IsolationForest(contamination=contamination, random_state=42)
         preds = clf.fit_predict(X)
         scores = -clf.decision_function(X)
         
@@ -1519,7 +1538,7 @@ def step_anomaly_detect(df: pd.DataFrame, config: dict) -> pd.DataFrame:
         
         result_df["_anomaly_score"] = norm_scores.round(4)
         result_df["_anomaly_label"] = ["ANOMALY" if p == -1 else "NORMAL" for p in preds]
-        print(f"[ANOMALY_DETECT] IsolationForest completed. Found {(preds == -1).sum()} anomalies.")
+        print(f"[ANOMALY_DETECT] IsolationForest completed (contamination={contamination}). Found {(preds == -1).sum()} anomalies.")
         return result_df
     except Exception as e:
         print(f"[ANOMALY_DETECT] Fallback to Z-Score method ({e})")
@@ -1651,6 +1670,10 @@ STEP_HANDLERS = {
     "ANOMALY_DETECT": step_anomaly_detect,
     "FORECAST":       step_forecast,
     "CLASSIFY":       step_classify,
+    "PIVOT":          step_pivot,
+    "UNPIVOT":        step_unpivot,
+    "WINDOW":         step_window,
+    "MERGE":          step_merge,
 }
 
 
@@ -1813,6 +1836,19 @@ def run_pipeline(config_path: str) -> dict:
 
 
 if __name__ == "__main__":
+    if len(sys.argv) >= 2 and sys.argv[1] == "--ingest-bronze":
+        if len(sys.argv) < 4:
+            print(json.dumps({"error": "Usage: etl_runner.py --ingest-bronze <file_path> <source_id> [file_size] [table_name]"}))
+            sys.exit(1)
+        file_path = sys.argv[2]
+        source_id = int(sys.argv[3])
+        file_size = int(sys.argv[4]) if len(sys.argv) > 4 and sys.argv[4].isdigit() else None
+        table_name = sys.argv[5] if len(sys.argv) > 5 else None
+
+        tbl, count, cols = ingest_csv_to_bronze(file_path, source_id, file_size, table_name)
+        print(json.dumps({"success": True, "tableName": tbl, "rows": count, "columns": cols}))
+        sys.exit(0)
+
     if len(sys.argv) < 2:
         print("Usage: python3 etl_runner.py <config.json>")
         sys.exit(1)

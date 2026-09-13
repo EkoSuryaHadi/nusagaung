@@ -116,6 +116,13 @@ const DEFAULT_CONFIG: WidgetConfig = {
    Helpers
    ────────────────────────────────────────────── */
 
+function generateWidgetId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return `widget-${crypto.randomUUID()}`;
+  }
+  return `widget-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
+}
+
 function newWidget(type: WidgetType, count: number): Widget {
   const sizes: Record<WidgetType, { w: number; h: number }> = {
     KPI: { w: 3, h: 2 },
@@ -128,7 +135,7 @@ function newWidget(type: WidgetType, count: number): Widget {
   };
   const sz = sizes[type] || { w: 4, h: 3 };
   return {
-    id: `widget-${Date.now()}-${count}`,
+    id: generateWidgetId(),
     type,
     title: `${WIDGET_TYPE_LABELS[type]} ${count}`,
     gridX: (count * 4) % 12,
@@ -185,11 +192,11 @@ function PlaceholderChart({ type, color }: { type: WidgetType; color: string }) 
       <div style={{ fontSize: 24, opacity: 0.4, color: "var(--text-muted)" }}>
         {type === "LINE" ? <LineChart /> : type === "BAR" ? <BarChart3 /> : type === "PIE" ? <PieChart /> : <AreaChart />}
       </div>
-      <div className="flex items-end gap-[2px] h-12 mt-1">
+      <div className="flex items-end gap-0.5 h-12 mt-1">
         {[30, 55, 40, 70, 50, 65, 45, 60, 75, 50].map((h, i) => (
           <div
             key={i}
-            className="w-[6px] rounded-t-sm"
+            className="w-1.5 rounded-t-sm"
             style={{
               height: `${h}%`,
               backgroundColor: color || "var(--gold-400)",
@@ -391,7 +398,7 @@ export default function NewDashboardPage() {
         const topMetrics = numCols.slice(0, 3);
         topMetrics.forEach((col, i) => {
           widgets.push({
-            id: `auto-${Date.now()}-${idx++}`,
+            id: generateWidgetId(),
             type: "KPI",
             title: `Total ${col.name.replace(/_/g, " ")}`,
             gridX: i * 4, gridY: 0, gridW: 4, gridH: 2,
@@ -401,7 +408,7 @@ export default function NewDashboardPage() {
         // Row 2: Bar chart (categorical vs first numeric)
         if (catCols.length > 0 && numCols.length > 0) {
           widgets.push({
-            id: `auto-${Date.now()}-${idx++}`,
+            id: generateWidgetId(),
             type: "BAR",
             title: `${numCols[0].name.replace(/_/g, " ")} by ${catCols[0].name.replace(/_/g, " ")}`,
             gridX: 0, gridY: 2, gridW: 6, gridH: 4,
@@ -410,7 +417,7 @@ export default function NewDashboardPage() {
         }
         // Row 2 right: Table
         widgets.push({
-          id: `auto-${Date.now()}-${idx++}`,
+          id: generateWidgetId(),
           type: "TABLE",
           title: "Data Preview",
           gridX: 6, gridY: 2, gridW: 6, gridH: 4,
@@ -421,7 +428,7 @@ export default function NewDashboardPage() {
         const topMetrics = numCols.slice(0, 4);
         topMetrics.forEach((col, i) => {
           widgets.push({
-            id: `auto-${Date.now()}-${idx++}`,
+            id: generateWidgetId(),
             type: "KPI",
             title: `Total ${col.name.replace(/_/g, " ")}`,
             gridX: i * 3, gridY: 0, gridW: 3, gridH: 2,
@@ -431,7 +438,7 @@ export default function NewDashboardPage() {
         // Bar chart
         if (catCols.length > 0 && numCols.length > 0) {
           widgets.push({
-            id: `auto-${Date.now()}-${idx++}`,
+            id: generateWidgetId(),
             type: "BAR",
             title: `${numCols[0].name.replace(/_/g, " ")} by ${catCols[0].name.replace(/_/g, " ")}`,
             gridX: 0, gridY: 2, gridW: 6, gridH: 4,
@@ -441,7 +448,7 @@ export default function NewDashboardPage() {
         // Pie chart
         if (catCols.length > 0 && numCols.length > 0) {
           widgets.push({
-            id: `auto-${Date.now()}-${idx++}`,
+            id: generateWidgetId(),
             type: "PIE",
             title: `${catCols[0].name.replace(/_/g, " ")} Distribution`,
             gridX: 6, gridY: 2, gridW: 6, gridH: 4,
@@ -451,7 +458,7 @@ export default function NewDashboardPage() {
         // Trend line (date)
         if (dateCols.length > 0 && numCols.length > 0) {
           widgets.push({
-            id: `auto-${Date.now()}-${idx++}`,
+            id: generateWidgetId(),
             type: "LINE",
             title: `${numCols[0].name.replace(/_/g, " ")} Trend`,
             gridX: 0, gridY: 6, gridW: 12, gridH: 4,
@@ -461,7 +468,7 @@ export default function NewDashboardPage() {
       } else if (template.layout === "table") {
         // Row count KPI
         widgets.push({
-          id: `auto-${Date.now()}-${idx++}`,
+          id: generateWidgetId(),
           type: "KPI",
           title: "Total Rows",
           gridX: 0, gridY: 0, gridW: 3, gridH: 2,
@@ -469,7 +476,7 @@ export default function NewDashboardPage() {
         });
         // Column count
         widgets.push({
-          id: `auto-${Date.now()}-${idx++}`,
+          id: generateWidgetId(),
           type: "KPI",
           title: "Columns",
           gridX: 3, gridY: 0, gridW: 3, gridH: 2,
@@ -477,7 +484,7 @@ export default function NewDashboardPage() {
         });
         // Full table
         widgets.push({
-          id: `auto-${Date.now()}-${idx++}`,
+          id: generateWidgetId(),
           type: "TABLE",
           title: "Data Table",
           gridX: 0, gridY: 2, gridW: 12, gridH: 6,
@@ -502,23 +509,22 @@ export default function NewDashboardPage() {
   /* ── Add widget (smart placement) ── */
   const addWidget = useCallback(
     (type: WidgetType) => {
-      setWidgetCounter((c) => {
-        const next = c + 1;
-        // Find next available row (scan existing widgets for max Y + height)
-        const maxY = widgets.length > 0
-          ? Math.max(...widgets.map((w) => w.gridY + w.gridH))
-          : 0;
-        const w = newWidget(type, next);
-        w.gridY = maxY;
-        w.gridX = 0;
-        w.gridW = type === "KPI" ? 3 : type === "TABLE" ? 6 : type === "TEXT" ? 4 : 4;
-        w.gridH = type === "KPI" ? 2 : type === "TABLE" ? 4 : 3;
-        setWidgets((prev) => [...prev, w]);
-        setSelectedWidgetId(w.id);
-        return next;
-      });
+      const next = widgetCounter + 1;
+      setWidgetCounter(next);
+
+      const maxY = widgets.length > 0
+        ? Math.max(...widgets.map((w) => w.gridY + w.gridH))
+        : 0;
+      const w = newWidget(type, next);
+      w.gridY = maxY;
+      w.gridX = 0;
+      w.gridW = type === "KPI" ? 3 : type === "TABLE" ? 6 : type === "TEXT" ? 4 : 4;
+      w.gridH = type === "KPI" ? 2 : type === "TABLE" ? 4 : 3;
+
+      setWidgets((prev) => [...prev, w]);
+      setSelectedWidgetId(w.id);
     },
-    [widgets]
+    [widgets, widgetCounter]
   );
 
   /* ── Quick Arrange ── */

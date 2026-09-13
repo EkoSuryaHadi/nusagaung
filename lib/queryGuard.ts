@@ -1,4 +1,4 @@
-﻿/**
+/**
  * queryGuard.ts — centralised validation for all DuckDB query construction.
  *
  * Rules:
@@ -150,4 +150,14 @@ export function buildWidgetQuery(
   }
 
   return `SELECT * FROM "${safeLayer}"."${safeTable}" LIMIT ${limit}`;
+}
+
+// ── Alias exports for backward compatibility ─────────────────────────
+export const sanitizeIdentifier = validateIdentifier;
+export const sanitizeLayer = validateLayer;
+export function checkQueryGuard(sql: string): { valid: boolean; reason?: string } {
+  if (!isSelectOnly(sql)) {
+    return { valid: false, reason: "Unsafe SQL query detected by QueryGuard." };
+  }
+  return { valid: true };
 }

@@ -7,7 +7,7 @@ export default function LandingPage() {
       
       <h1 className="text-5xl sm:text-7xl font-extrabold tracking-tight text-white leading-tight">
         Data Masuk,<br />
-        <span className="bg-gradient-to-r from-emerald-400 via-teal-400 to-indigo-400 bg-clip-text text-transparent">
+        <span className="bg-linear-to-r from-emerald-400 via-teal-400 to-indigo-400 bg-clip-text text-transparent">
           Insight Bergema
         </span>
       </h1>
@@ -48,9 +48,9 @@ export default function LandingPage() {
         <p className="text-slate-400 text-sm max-w-lg mx-auto">Data Anda terstruktur rapi dalam 3 layer.</p>
         <div className="grid gap-4 md:grid-cols-3 pt-4">
           {[
-            { tier: "SILVER", color: "slate", desc: "Raw → Cleaned & Validated" },
-            { tier: "BRONZE", color: "amber", desc: "Cleaned → Enriched & Joined" },
-            { tier: "GOLD", color: "emerald", desc: "Enriched → Aggregated & KPIs" },
+            { tier: "BRONZE", color: "amber", desc: "Raw Ingestion & Landing Storage" },
+            { tier: "SILVER", color: "slate", desc: "Cleaned, Validated & Enriched" },
+            { tier: "GOLD", color: "emerald", desc: "Aggregated, Analytics & KPIs" },
           ].map((t) => (
             <div key={t.tier} className="rounded-xl border border-slate-800 bg-slate-900/30 p-4">
               <span className={`text-xs font-bold px-2 py-0.5 rounded bg-${t.color}-500/10 text-${t.color}-400`}>{t.tier}</span>

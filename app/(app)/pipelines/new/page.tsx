@@ -4,23 +4,38 @@ import { useState, useRef, useCallback, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { v4 as randomId } from "uuid";
 import { authFetch } from "@/lib/auth-client";
+import { StepIcon, GoalIcon, TemplateIcon } from "@/components/StepIcon";
+import {
+  Compass,
+  Save,
+  Play,
+  Loader2,
+  Settings,
+  Wrench,
+  PenTool,
+  LayoutGrid,
+  Database,
+  FileText,
+  Layers,
+} from "lucide-react";
 
 // ──────────────────────────────────────────────
 // Types
 // ──────────────────────────────────────────────
 
 const STEP_TYPES = [
-  { type: "SOURCE",      icon: "📥", label: "Source",      color: "emerald" },
-  { type: "CLEAN",       icon: "🧹", label: "Clean",       color: "sky" },
-  { type: "VALIDATE",    icon: "✅", label: "Validate",    color: "green" },
-  { type: "TRANSFORM",   icon: "🔄", label: "Transform",   color: "blue" },
-  { type: "JOIN",        icon: "🔗", label: "Join",        color: "violet" },
-  { type: "FILTER",      icon: "🔍", label: "Filter",      color: "amber" },
-  { type: "CATEGORIZE",  icon: "🏷️",  label: "Categorize", color: "pink" },
-  { type: "AGGREGATE",   icon: "📊", label: "Aggregate",   color: "orange" },
-  { type: "SORT",        icon: "↕️",  label: "Sort",       color: "cyan" },
-  { type: "PIVOT",       icon: "📐", label: "Pivot",       color: "purple" },
-  { type: "OUTPUT",      icon: "📤", label: "Output",      color: "red" },
+  { type: "SOURCE",         icon: "📥", label: "Source",       color: "emerald" },
+  { type: "CLEAN",          icon: "🧹", label: "Clean",        color: "sky" },
+  { type: "VALIDATE",       icon: "✅", label: "Validate",     color: "green" },
+  { type: "TRANSFORM",      icon: "🔄", label: "Transform",    color: "blue" },
+  { type: "JOIN",           icon: "🔗", label: "Join",         color: "violet" },
+  { type: "FILTER",         icon: "🔍", label: "Filter",       color: "amber" },
+  { type: "CATEGORIZE",     icon: "🏷️",  label: "Categorize",   color: "pink" },
+  { type: "AGGREGATE",      icon: "📊", label: "Aggregate",    color: "orange" },
+  { type: "SORT",           icon: "↕️",  label: "Sort",        color: "cyan" },
+  { type: "PIVOT",          icon: "📐", label: "Pivot",        color: "purple" },
+  { type: "ANOMALY_DETECT", icon: "🚨", label: "Anomaly (ML)", color: "purple" },
+  { type: "OUTPUT",         icon: "📤", label: "Output",       color: "red" },
 ] as const;
 
 type StepType = (typeof STEP_TYPES)[number]["type"];
@@ -64,23 +79,27 @@ interface ConfigState {
   pivotRows?: string;
   pivotColumns?: string;
   pivotValues?: string;
+  // ANOMALY_DETECT
+  anomalyColumns?: string;
+  anomalyContamination?: number;
   // OUTPUT
   outputLayer?: string;
   outputTable?: string;
 }
 
 const defaultConfig: Record<StepType, ConfigState> = {
-  SOURCE:     { sourceId: "" },
-  CLEAN:      { stripWhitespace: true, deduplicate: true, fillNulls: false, fillNullsValue: "" },
-  VALIDATE:   { validationRules: "", validationMode: "flag" },
-  TRANSFORM:  { calculatedColumns: "" },
-  JOIN:       { joinType: "INNER", joinKey: "", joinSource: "" },
-  FILTER:     { filterCondition: "" },
-  CATEGORIZE: { categorizeField: "", categories: "" },
-  AGGREGATE:  { groupBy: "", aggregations: "" },
-  SORT:       { sortField: "", sortDirection: "ASC" },
-  PIVOT:      { pivotRows: "", pivotColumns: "", pivotValues: "" },
-  OUTPUT:     { outputLayer: "SILVER", outputTable: "" },
+  SOURCE:         { sourceId: "" },
+  CLEAN:          { stripWhitespace: true, deduplicate: true, fillNulls: false, fillNullsValue: "" },
+  VALIDATE:       { validationRules: "", validationMode: "flag" },
+  TRANSFORM:      { calculatedColumns: "" },
+  JOIN:           { joinType: "INNER", joinKey: "", joinSource: "" },
+  FILTER:         { filterCondition: "" },
+  CATEGORIZE:     { categorizeField: "", categories: "" },
+  AGGREGATE:      { groupBy: "", aggregations: "" },
+  SORT:           { sortField: "", sortDirection: "ASC" },
+  PIVOT:          { pivotRows: "", pivotColumns: "", pivotValues: "" },
+  ANOMALY_DETECT: { anomalyColumns: "", anomalyContamination: 0.05 },
+  OUTPUT:         { outputLayer: "SILVER", outputTable: "" },
 };
 
 // ──────────────────────────────────────────────
@@ -200,7 +219,10 @@ function ConfigPanel({
     <div className="space-y-5">
       <div className="flex items-center justify-between">
         <h3 style={{color:"#e8e4db"}} className="font-bold text-sm flex items-center gap-2">
-          <span>{info.icon}</span> {info.label} Config
+          <span className="w-6 h-6 rounded flex items-center justify-center bg-[rgba(212,168,83,0.1)] text-[#D4A853]">
+            <StepIcon type={node.type} size={14} />
+          </span>
+          {info.label} Config
         </h3>
         <button
           onClick={onDelete}
@@ -426,6 +448,34 @@ function ConfigPanel({
               className="input"
             />
           </Field>
+        </div>
+      )}
+
+      {/* ── ANOMALY_DETECT ── */}
+      {node.type === "ANOMALY_DETECT" && (
+        <div className="space-y-3">
+          <Field label="Target Columns" helper="Comma-separated numeric columns (leave empty for all numeric columns)">
+            <input
+              value={config.anomalyColumns ?? ""}
+              onChange={(e) => set("anomalyColumns", e.target.value)}
+              placeholder="e.g. amount, price, quantity"
+              className="input"
+            />
+          </Field>
+          <Field label="Contamination Threshold" helper="Expected anomaly ratio (0.01 = 1%, 0.05 = 5%)">
+            <input
+              type="number"
+              step="0.01"
+              min="0.01"
+              max="0.20"
+              value={config.anomalyContamination ?? 0.05}
+              onChange={(e) => set("anomalyContamination", parseFloat(e.target.value) || 0.05)}
+              className="input"
+            />
+          </Field>
+          <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-200/80">
+            ℹ️ Disematkan kolom <code>_anomaly_score</code> (0-1) dan <code>_anomaly_label</code> (NORMAL/ANOMALY) menggunakan algoritma <strong>IsolationForest</strong> ML.
+          </div>
         </div>
       )}
 
@@ -738,7 +788,7 @@ function NewPipelineContent() {
   const canvasRef = useRef<HTMLDivElement>(null);
 
   // ── Pipeline Templates ──
-  type TemplateName = "quick-clean" | "raw-bronze" | "aggregation" | "full-etl" | "medallion" | "join-enrich" | "gold-monthly" | "gold-top10" | "gold-status" | "gold-kpi" | "custom";
+  type TemplateName = "quick-clean" | "raw-bronze" | "aggregation" | "full-etl" | "medallion" | "join-enrich" | "gold-monthly" | "gold-top10" | "gold-status" | "gold-kpi" | "ml-anomaly" | "custom";
 
   interface TemplateStep {
     type: StepType;
@@ -822,6 +872,13 @@ function NewPipelineContent() {
       label: "KPI Summary → Gold",
       desc: "Satu tabel ringkasan: MIN, MAX, AVG, SUM, COUNT semua metrik → Gold",
       steps: [{ type: "SOURCE" }, { type: "CLEAN" }, { type: "AGGREGATE", overrides: { aggregations: "min = MIN(amount)\nmax = MAX(amount)\navg = AVG(amount)\nsum = SUM(amount)\ncount = COUNT(*)" } }, { type: "OUTPUT", overrides: { outputLayer: "GOLD" } }],
+    },
+    {
+      id: "ml-anomaly",
+      icon: "🚨",
+      label: "ML Anomaly Detection",
+      desc: "Deteksi anomali/outlier berbasis IsolationForest ML → Silver",
+      steps: [{ type: "SOURCE" }, { type: "CLEAN" }, { type: "ANOMALY_DETECT" }, { type: "OUTPUT", overrides: { outputLayer: "SILVER" } }],
     },
   ];
 
@@ -1001,9 +1058,10 @@ function NewPipelineContent() {
                 background: mode === "simple" ? "#D4A853" : "transparent",
                 color: mode === "simple" ? "#0d0d0c" : "#8a8578",
               }}
-              className="px-3 py-1.5 text-xs font-bold transition-all flex items-center gap-1"
+              className="px-3 py-1.5 text-xs font-bold transition-all flex items-center gap-1.5"
             >
-              🧭 Simple
+              <Compass size={13} />
+              <span>Simple</span>
             </button>
             <button
               onClick={() => setMode("advanced")}
@@ -1011,9 +1069,10 @@ function NewPipelineContent() {
                 background: mode === "advanced" ? "#D4A853" : "transparent",
                 color: mode === "advanced" ? "#0d0d0c" : "#8a8578",
               }}
-              className="px-3 py-1.5 text-xs font-bold transition-all flex items-center gap-1"
+              className="px-3 py-1.5 text-xs font-bold transition-all flex items-center gap-1.5"
             >
-              ⚙️ Advanced
+              <Settings size={13} />
+              <span>Advanced</span>
             </button>
           </div>
           <div className="h-5 w-px bg-[#6b6760]/40" />
@@ -1042,9 +1101,10 @@ function NewPipelineContent() {
               <button
                 onClick={handleSave}
                 disabled={saving}
-                className="px-4 py-1.5 rounded-lg bg-[#D4A853] text-[#0d0d0c] text-sm font-bold hover:bg-[#c49b3f] disabled:opacity-50 transition-all"
+                className="px-4 py-1.5 rounded-lg bg-[#D4A853] text-[#0d0d0c] text-sm font-bold hover:bg-[#c49b3f] disabled:opacity-50 transition-all flex items-center gap-1.5"
               >
-                {saving ? "Saving..." : "💾 Save Pipeline"}
+                <Save size={14} />
+                <span>{saving ? "Saving..." : "Save Pipeline"}</span>
               </button>
             </>
           )}
@@ -1151,7 +1211,10 @@ function NewPipelineContent() {
               {/* Data Sources */}
               {sources.length > 0 && (
                 <div className="space-y-3">
-                  <h3 style={{ color: "#e8e4db", fontSize: 13, fontWeight: 600 }}>📥 Data Sources</h3>
+                  <h3 style={{ color: "#e8e4db", fontSize: 13, fontWeight: 600 }} className="flex items-center gap-2">
+                    <Database size={15} className="text-[#D4A853]" />
+                    Data Sources
+                  </h3>
                   <div className="grid grid-cols-2 gap-3">
                     {sources.map((src) => (
                       <button
@@ -1173,7 +1236,9 @@ function NewPipelineContent() {
                         className="text-left p-4 rounded-xl hover:border-[rgba(212,168,83,0.3)] hover:bg-[rgba(212,168,83,0.06)] transition-all group"
                       >
                         <div className="flex items-start justify-between mb-2">
-                          <span style={{ fontSize: 24 }}>📄</span>
+                          <span className="w-8 h-8 rounded-lg flex items-center justify-center bg-[rgba(212,168,83,0.1)] text-[#D4A853]">
+                            <FileText size={16} />
+                          </span>
                           <span
                             style={{
                               background: "rgba(212,168,83,0.1)",
@@ -1203,7 +1268,10 @@ function NewPipelineContent() {
               {/* Lakehouse Tables */}
               {lakehouseTables.length > 0 && (
                 <div className="space-y-3">
-                  <h3 style={{ color: "#e8e4db", fontSize: 13, fontWeight: 600, marginTop: 24 }}>🏗️ Lakehouse Tables</h3>
+                  <h3 style={{ color: "#e8e4db", fontSize: 13, fontWeight: 600, marginTop: 24 }} className="flex items-center gap-2">
+                    <Layers size={15} className="text-[#D4A853]" />
+                    Lakehouse Tables
+                  </h3>
                   <div className="grid grid-cols-2 gap-3">
                     {lakehouseTables.map((tbl) => {
                       const layer = tbl.layer || "SILVER";
@@ -1237,7 +1305,9 @@ function NewPipelineContent() {
                           className="text-left p-4 rounded-xl hover:border-[rgba(212,168,83,0.3)] hover:bg-[rgba(212,168,83,0.06)] transition-all group"
                         >
                           <div className="flex items-start justify-between mb-2">
-                            <span style={{ fontSize: 24 }}>🗄️</span>
+                            <span className="w-8 h-8 rounded-lg flex items-center justify-center bg-[rgba(212,168,83,0.1)] text-[#D4A853]">
+                              <Database size={16} />
+                            </span>
                             <span
                               style={{
                                 background: lbg,
@@ -1267,7 +1337,9 @@ function NewPipelineContent() {
               {/* Empty state */}
               {sources.length === 0 && lakehouseTables.length === 0 && (
                 <div className="text-center py-12 space-y-3">
-                  <div style={{ fontSize: 48 }}>📭</div>
+                  <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-[rgba(212,168,83,0.1)] text-[#D4A853] mx-auto mb-2">
+                    <Database size={24} />
+                  </div>
                   <p style={{ color: "#8a8578", fontSize: 14 }}>Belum ada data tersedia.</p>
                   <p style={{ color: "#6b6760", fontSize: 12 }}>
                     Upload CSV terlebih dahulu di halaman{" "}
@@ -1320,12 +1392,14 @@ function NewPipelineContent() {
                     }}
                     className="text-left p-5 rounded-xl hover:border-[rgba(212,168,83,0.35)] hover:bg-[rgba(212,168,83,0.06)] transition-all group"
                   >
-                    <div style={{ fontSize: 32, marginBottom: 12 }}>{goal.icon}</div>
+                    <div className="w-11 h-11 rounded-lg flex items-center justify-center bg-[rgba(212,168,83,0.1)] border border-[rgba(212,168,83,0.2)] text-[#D4A853] mb-3">
+                      <GoalIcon goalId={goal.id} size={22} />
+                    </div>
                     <p style={{ color: "#e8e4db", fontSize: 15, fontWeight: 700 }} className="group-hover:text-[#D4A853] transition-colors">
                       {goal.title}
                     </p>
                     <p style={{ color: "#8a8578", fontSize: 12, marginTop: 4, lineHeight: 1.5 }}>
-                      "{goal.question}"
+                      &ldquo;{goal.question}&rdquo;
                     </p>
                     <div
                       style={{
@@ -1339,22 +1413,24 @@ function NewPipelineContent() {
                       <p style={{ color: "#6b6760", fontSize: 10, fontWeight: 500 }}>
                         {goal.previewLabel}
                       </p>
-                      <div className="flex items-center gap-1 mt-1.5">
+                      <div className="flex items-center gap-1 mt-1.5 flex-wrap">
                         {goal.steps.map((st, i) => {
-                          const si = STEP_TYPES.find(s => s.type === st);
+                          const si = STEP_TYPES.find((s) => s.type === st);
                           return (
                             <span key={i} className="flex items-center gap-0.5">
                               {i > 0 && <span style={{ color: "#6b6760", fontSize: 8 }}>→</span>}
                               <span
                                 style={{
                                   background: "#0d0d0c",
-                                  color: "#6b6760",
-                                  fontSize: 8,
-                                  padding: "1px 5px",
+                                  color: "#8a8578",
+                                  fontSize: 9,
+                                  padding: "2px 6px",
                                   borderRadius: 4,
                                 }}
+                                className="inline-flex items-center gap-1 border border-[rgba(212,168,83,0.08)]"
                               >
-                                {si?.icon} {si?.label}
+                                <StepIcon type={st} size={10} className="text-[#D4A853]" />
+                                <span>{si?.label}</span>
                               </span>
                             </span>
                           );
@@ -1544,9 +1620,15 @@ function NewPipelineContent() {
                     className="px-8 py-3 rounded-xl text-base font-bold hover:bg-[#c49b3f] disabled:opacity-50 transition-all flex items-center gap-2"
                   >
                     {simpleRunning ? (
-                      <>⏳ Menjalankan Pipeline...</>
+                      <>
+                        <Loader2 size={16} className="animate-spin" />
+                        <span>Menjalankan Pipeline...</span>
+                      </>
                     ) : (
-                      <>▶️ Jalankan Pipeline</>
+                      <>
+                        <Play size={16} className="fill-current" />
+                        <span>Jalankan Pipeline</span>
+                      </>
                     )}
                   </button>
 
@@ -1562,9 +1644,10 @@ function NewPipelineContent() {
                     <button
                       onClick={() => setMode("advanced")}
                       style={{ color: "#D4A853" }}
-                      className="text-sm hover:underline transition-all"
+                      className="text-sm hover:underline transition-all flex items-center gap-1.5"
                     >
-                      ⚙️ Buka di Advanced Mode
+                      <Settings size={14} />
+                      <span>Buka di Advanced Mode</span>
                     </button>
                   </div>
                 </div>
@@ -1578,8 +1661,9 @@ function NewPipelineContent() {
         {/* ── LEFT SIDEBAR: Toolbox (only when editing, not during template picker) ── */}
         {!showTemplates && (
         <aside className="w-56 shrink-0 border-r border-[rgba(212,168,83,0.12)] bg-[#1a1917]/40 backdrop-blur overflow-y-auto p-4 space-y-2">
-          <h3 style={{color:"#D4A853"}} className="text-xs font-bold uppercase tracking-widest mb-3">
-            🧰 Step Toolbox
+          <h3 style={{color:"#D4A853"}} className="text-xs font-bold uppercase tracking-widest mb-3 flex items-center gap-1.5">
+            <Wrench size={13} />
+            <span>Step Toolbox</span>
           </h3>
           <p style={{color:"#8a8578"}} className="text-[10px] -mt-2 mb-3">
             Click a step type to add it to your pipeline
@@ -1592,9 +1676,11 @@ function NewPipelineContent() {
               <button
                 onClick={() => addNode(step.type)}
                 style={{background:"rgba(26,25,23,0.6)", border:"1px solid rgba(212,168,83,0.12)"}}
-                className="w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-[rgba(212,168,83,0.08)] hover:border-[rgba(212,168,83,0.25)] transition-all text-left group"
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-[rgba(212,168,83,0.08)] hover:border-[rgba(212,168,83,0.25)] transition-all text-left group"
               >
-                <span className="text-lg">{step.icon}</span>
+                <span className="w-6 h-6 rounded flex items-center justify-center bg-[rgba(13,13,12,0.8)] border border-[rgba(212,168,83,0.15)] text-[#D4A853] shrink-0 group-hover:border-[rgba(212,168,83,0.4)] transition-colors">
+                  <StepIcon type={step.type} size={13} />
+                </span>
                 <span style={{color:"#8a8578"}} className="text-xs font-medium group-hover:text-white transition-colors">
                   {step.label}
                 </span>
@@ -1610,19 +1696,21 @@ function NewPipelineContent() {
           {showTemplates && (
             <div className="h-full flex flex-col items-center justify-center text-center space-y-5 py-4">
               <div className="space-y-2">
-                <div className="text-4xl">🎯</div>
+                <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-[rgba(212,168,83,0.1)] border border-[rgba(212,168,83,0.2)] text-[#D4A853] mx-auto mb-2">
+                  <LayoutGrid size={22} />
+                </div>
                 <h2 style={{color:"#D4A853", fontFamily:"'Newsreader', serif", fontStyle:"italic"}} className="text-xl font-bold">Pilih Template Pipeline</h2>
                 <p style={{color:"#8a8578"}} className="text-sm max-w-sm mx-auto">
-                  Pilih template di bawah atau klik <span style={{color:"#D4A853", fontWeight:600}}>✏️ Custom</span> untuk bikin dari nol
+                  Pilih template di bawah atau klik <span style={{color:"#D4A853", fontWeight:600}}>Custom</span> untuk bikin dari nol
                 </p>
                 {prefilledSourceId && (
                   <p style={{color:"#8a8578"}} className="text-xs">
-                    📥 Source: <span className="font-mono">{prefilledSourceName}</span>
+                    Source: <span className="font-mono">{prefilledSourceName}</span>
                   </p>
                 )}
                 {hasLakehouseSource && (
                   <p style={{color:"#8a8578"}} className="text-xs">
-                    📥 Lakehouse: <span className="font-mono">{prefilledSourceTable}</span>
+                    Lakehouse: <span className="font-mono">{prefilledSourceTable}</span>
                     <span className={`ml-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded ${
                       prefilledSourceLayer === "BRONZE" ? "bg-amber-500/10 text-amber-400" :
                       prefilledSourceLayer === "SILVER" ? "bg-slate-500/10 text-slate-400" :
@@ -1646,8 +1734,10 @@ function NewPipelineContent() {
                     style={{background:"rgba(26,25,23,0.8)", border:"1px solid rgba(212,168,83,0.12)"}}
                     className="text-left p-4 rounded-xl hover:bg-[rgba(212,168,83,0.08)] hover:border-[rgba(212,168,83,0.25)] transition-all group"
                   >
-                    <div className="flex items-center gap-2 mb-1.5">
-                      <span className="text-2xl">{tpl.icon}</span>
+                    <div className="flex items-center gap-2.5 mb-2">
+                      <span className="w-8 h-8 rounded-lg flex items-center justify-center bg-[rgba(212,168,83,0.1)] border border-[rgba(212,168,83,0.2)] text-[#D4A853] shrink-0">
+                        <TemplateIcon templateId={tpl.id} size={16} />
+                      </span>
                       <div>
                         <p style={{color:"#e8e4db"}} className="font-bold text-xs group-hover:text-[#D4A853] transition-colors">
                           {tpl.label}
@@ -1675,7 +1765,9 @@ function NewPipelineContent() {
                   className="text-left p-4 rounded-xl hover:bg-[rgba(212,168,83,0.05)] hover:border-[rgba(212,168,83,0.4)] transition-all group col-span-3"
                 >
                   <div className="flex items-center gap-3">
-                    <span className="text-2xl">✏️</span>
+                    <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-[rgba(212,168,83,0.1)] border border-[rgba(212,168,83,0.2)] text-[#D4A853] shrink-0">
+                      <PenTool size={18} />
+                    </div>
                     <div>
                       <p style={{color:"#e8e4db"}} className="font-bold text-xs group-hover:text-[#D4A853] transition-colors">
                         Custom Pipeline
@@ -1693,9 +1785,8 @@ function NewPipelineContent() {
           {/* Nodes canvas (when template hidden) */}
           {!showTemplates && nodes.length === 0 && (
             <div className="h-full flex flex-col items-center justify-center text-center space-y-3">
-              <div className="flex items-center gap-4">
-                <div className="text-4xl">⬅️</div>
-                <div className="text-5xl">🧩</div>
+              <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-[rgba(212,168,83,0.1)] border border-[rgba(212,168,83,0.2)] text-[#D4A853] mx-auto">
+                <LayoutGrid size={28} />
               </div>
               <h3 style={{color:"#e8e4db"}} className="text-lg font-bold">Empty Canvas</h3>
               <p style={{color:"#8a8578"}} className="text-sm max-w-xs">
@@ -1754,7 +1845,9 @@ function NewPipelineContent() {
                     >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2.5">
-                          <span className="text-xl">{info.icon}</span>
+                          <span className="w-8 h-8 rounded-lg flex items-center justify-center bg-[rgba(13,13,12,0.8)] border border-[rgba(212,168,83,0.2)] text-[#D4A853] shrink-0">
+                            <StepIcon type={node.type} size={15} />
+                          </span>
                           <div>
                             <p style={{color:"#e8e4db"}} className="text-xs font-bold">{info.label}</p>
                             <div className="flex items-center gap-1.5">
@@ -1808,7 +1901,7 @@ function NewPipelineContent() {
                             <span
                               key={k}
                               style={{background:"#0d0d0c", border:"1px solid rgba(212,168,83,0.08)", color:"#6b6760"}}
-                              className="text-[8px] px-1.5 py-0.5 rounded truncate max-w-[160px]"
+                              className="text-[8px] px-1.5 py-0.5 rounded truncate max-w-40"
                             >
                               {display}
                             </span>
