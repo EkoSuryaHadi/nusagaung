@@ -50,7 +50,13 @@ export default function SettingsPage() {
     try {
       const res = await authFetch("/api/users");
       const data = await res.json();
+      if (res.status === 403 || res.status === 401) {
+        setIsAdmin(false);
+        setError("Hanya Administrator yang memiliki akses ke halaman ini.");
+        return;
+      }
       if (!res.ok) throw new Error(data.error || "Gagal memuat daftar pengguna");
+      setIsAdmin(true);
       setUsers(data.users || []);
     } catch (err: any) {
       setError(err.message || "Terjadi kesalahan saat memuat data pengguna");
@@ -61,13 +67,10 @@ export default function SettingsPage() {
 
   useEffect(() => {
     const auth = getStoredAuth();
-    if (auth?.session?.role === "ADMIN") {
+    if (auth?.session?.role?.toUpperCase() === "ADMIN") {
       setIsAdmin(true);
-      loadUsers();
-    } else {
-      setIsAdmin(false);
-      setLoading(false);
     }
+    loadUsers();
   }, [loadUsers]);
 
   async function handleCreateUser(e: React.FormEvent) {

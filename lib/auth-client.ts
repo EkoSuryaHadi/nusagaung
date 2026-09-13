@@ -22,6 +22,9 @@ export function storeAuth(token: string, session: any) {
     STORAGE_KEY,
     JSON.stringify({ token, session, ts: Date.now() })
   );
+  try {
+    document.cookie = `gaung_session=${token}; path=/; max-age=604800; SameSite=Lax;`;
+  } catch {}
 }
 
 export function getStoredAuth(): StoredAuth | null {

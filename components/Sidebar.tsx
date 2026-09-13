@@ -34,7 +34,7 @@ export default function Sidebar() {
 
   useEffect(() => {
     const auth = getStoredAuth();
-    setIsAdmin(auth?.session?.role === "ADMIN");
+    setIsAdmin(auth?.session?.role?.toUpperCase() === "ADMIN");
   }, []);
 
   function isActive(href: string) {

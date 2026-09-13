@@ -40,7 +40,7 @@ export default function RegisterPage() {
       if (!res.ok) throw new Error(data.error || "Pendaftaran gagal");
 
       storeAuth(data.token, data.session);
-      router.push(data.redirectTo || "/dashboard");
+      window.location.href = data.redirectTo || "/dashboard";
     } catch (err: any) {
       setError(err.message || "Gagal membuat akun");
     } finally {

@@ -1,16 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
-import { getSession } from "@/lib/auth";
+import { getSession, verifySessionToken } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+
+async function getAuthSession(request: NextRequest) {
+  let session = await getSession();
+  if (!session) {
+    const authHeader = request.headers.get("authorization");
+    if (authHeader?.startsWith("Bearer ")) {
+      session = await verifySessionToken(authHeader.slice(7));
+    }
+  }
+  return session;
+}
 
 export async function GET(request: NextRequest) {
   try {
-    const session = await getSession();
+    const session = await getAuthSession(request);
     if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    if (session.role !== "ADMIN") {
+    if (session.role?.toUpperCase() !== "ADMIN") {
       return NextResponse.json(
         { error: "Hanya Administrator yang memiliki akses ke manajemen pengguna." },
         { status: 403 }
@@ -51,12 +62,12 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const session = await getSession();
+    const session = await getAuthSession(request);
     if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    if (session.role !== "ADMIN") {
+    if (session.role?.toUpperCase() !== "ADMIN") {
       return NextResponse.json(
         { error: "Hanya Administrator yang dapat menambahkan pengguna baru." },
         { status: 403 }
@@ -80,7 +91,7 @@ export async function POST(request: NextRequest) {
     }
 
     const validRoles = ["ADMIN", "ANALYST", "VIEWER"];
-    const targetRole = validRoles.includes(role) ? role : "ANALYST";
+    const targetRole = validRoles.includes(role?.toUpperCase()) ? role.toUpperCase() : "ANALYST";
 
     const cleanEmail = email.toLowerCase().trim();
 

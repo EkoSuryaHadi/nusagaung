@@ -29,7 +29,7 @@ export default function LoginPage() {
       // Store auth in localStorage (bypass cookie issues)
       storeAuth(data.token, data.session);
       
-      router.push(data.redirectTo || "/dashboard");
+      window.location.href = data.redirectTo || "/dashboard";
     } catch (err: any) {
       setError(err.message);
     } finally {

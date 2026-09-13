@@ -26,15 +26,7 @@ export async function POST(request: Request) {
       tenant = await prisma.tenant.create({
         data: {
           name: "GaungNusa",
-          slug: "nusa2",
-        },
-      });
-    } else if (tenant.slug === "default-tenant") {
-      tenant = await prisma.tenant.update({
-        where: { id: tenant.id },
-        data: {
-          name: "GaungNusa",
-          slug: "nusa2",
+          slug: "gaungnusa",
         },
       });
     }
@@ -44,7 +36,7 @@ export async function POST(request: Request) {
     // Create new user record
     const user = await prisma.user.create({
       data: {
-        name: name || cleanEmail.split("@")[0],
+        name: name?.trim() || cleanEmail.split("@")[0],
         email: cleanEmail,
         password: hashedPassword,
         role: "ADMIN",
