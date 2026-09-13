@@ -6,6 +6,7 @@ import { writeFileSync } from "fs";
 import path from "path";
 
 import os from "os";
+import { sendPipelineAlert } from "@/lib/alerting";
 
 export async function POST(
   _req: NextRequest,
@@ -134,6 +135,20 @@ export async function POST(
       }
     }
 
+    // Dispatch outbound webhook alert asynchronously (non-blocking)
+    const durationSec = finishedRun.startedAt
+      ? Math.round((new Date().getTime() - new Date(finishedRun.startedAt).getTime()) / 1000)
+      : 0;
+    sendPipelineAlert({
+      pipelineId: pipeline.id,
+      pipelineName: pipeline.name,
+      runId: run.id,
+      status: result.success ? "SUCCESS" : "FAILED",
+      rowsOutput: result.rows,
+      durationSeconds: durationSec,
+      errorMessage: result.success ? undefined : (result.error || undefined),
+    }).catch(() => {});
+
     return NextResponse.json(finishedRun);
   } catch (error: any) {
     await prisma.pipelineRun.update({
@@ -144,6 +159,15 @@ export async function POST(
         errorMessage: error.message,
       },
     });
+
+    sendPipelineAlert({
+      pipelineId: pipeline.id,
+      pipelineName: pipeline.name,
+      runId: run.id,
+      status: "FAILED",
+      errorMessage: error.message,
+    }).catch(() => {});
+
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }

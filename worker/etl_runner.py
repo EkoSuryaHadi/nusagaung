@@ -732,13 +732,15 @@ def step_validate(df: pd.DataFrame, config: dict) -> pd.DataFrame:
                         flag_issues(outlier_mask, f"Outlier {col}")
                         print(f"[VALIDATE] {count} rows flagged as outliers in '{col}' using {method.upper()} method")
 
-    # Apply mode
-    if mode == "drop":
-        failed_df = result[drop_mask]
+    # Apply mode (drop, quarantine, flag)
+    if mode in ("drop", "quarantine"):
+        failed_df = result[drop_mask].copy()
         result = result[~drop_mask]
-        print(f"[VALIDATE] {drop_mask.sum()} total rows removed, {len(result)} remaining")
+        print(f"[VALIDATE] {drop_mask.sum()} total rows removed/quarantined, {len(result)} remaining")
         if not failed_df.empty:
-            write_dlq_failed_rows(failed_df, config, "Validation rules dropped rows")
+            failed_df["_quarantine_reason"] = issues[drop_mask].str.rstrip("; ")
+            p_ctx = config.get("_pipeline_context", {})
+            write_dlq_failed_rows(failed_df, config, "Validation rules failure", p_ctx)
     else:
         clean_issues = issues.str.rstrip("; ")
         result["_validation_issues"] = clean_issues.where(clean_issues != "", "PASS")
@@ -749,38 +751,59 @@ def step_validate(df: pd.DataFrame, config: dict) -> pd.DataFrame:
     return result
 
 
-def write_dlq_failed_rows(df_failed: pd.DataFrame, config: dict, reason: str = "Validation failure"):
-    """Dead Letter Queue (DLQ): Write failed/dropped rows into _failed_rows table for audit & retry."""
+def write_dlq_failed_rows(df_failed: pd.DataFrame, config: dict, reason: str = "Validation failure", pipeline_context: dict | None = None) -> int:
+    """Dead Letter Queue (DLQ) & Bad-Row Quarantine: Write failed rows into silver._quarantine_records."""
     if df_failed.empty:
-        return
+        return 0
     try:
-        db_url = os.environ.get("DATABASE_URL")
+        db_url = clean_db_url(os.environ.get("DATABASE_URL", ""))
         if not db_url:
-            return
+            return 0
         import psycopg2
+        import psycopg2.extras
         conn = psycopg2.connect(db_url)
         conn.autocommit = True
         cur = conn.cursor()
-        cur.execute("CREATE SCHEMA IF NOT EXISTS silver")
+        cur.execute("CREATE SCHEMA IF NOT EXISTS silver;")
         cur.execute("""
-            CREATE TABLE IF NOT EXISTS silver._failed_rows (
+            CREATE TABLE IF NOT EXISTS silver._quarantine_records (
                 id SERIAL PRIMARY KEY,
+                pipeline_id INT,
+                run_id INT,
+                table_name TEXT,
                 reason TEXT,
-                failed_data TEXT,
+                raw_row JSONB,
                 created_at TIMESTAMPTZ DEFAULT NOW()
-            )
+            );
+            CREATE INDEX IF NOT EXISTS idx_quarantine_pipeline ON silver._quarantine_records(pipeline_id);
+            CREATE INDEX IF NOT EXISTS idx_quarantine_run ON silver._quarantine_records(run_id);
         """)
-        # Sample first 50 failed rows as JSON for DLQ inspection
-        sample_json = df_failed.head(50).to_json(orient="records")
-        cur.execute(
-            "INSERT INTO silver._failed_rows (reason, failed_data) VALUES (%s, %s)",
-            (f"{reason} ({len(df_failed)} rows)", sample_json)
+        pipeline_id = pipeline_context.get("pipeline_id") if pipeline_context else None
+        run_id = pipeline_context.get("run_id") if pipeline_context else None
+        table_name = config.get("outputTable") or config.get("table") or "pipeline_quarantine"
+
+        records = []
+        for _, row in df_failed.iterrows():
+            row_dict = row.to_dict()
+            row_reason = str(row_dict.pop("_quarantine_reason", reason))
+            safe_row = {
+                str(k): (v.isoformat() if hasattr(v, "isoformat") else (None if pd.isna(v) else v))
+                for k, v in row_dict.items()
+            }
+            records.append((pipeline_id, run_id, table_name, row_reason, json.dumps(safe_row)))
+
+        psycopg2.extras.execute_values(
+            cur,
+            "INSERT INTO silver._quarantine_records (pipeline_id, run_id, table_name, reason, raw_row) VALUES %s",
+            records
         )
         cur.close()
         conn.close()
-        print(f"[DLQ] Logged {len(df_failed)} failed rows to silver._failed_rows")
+        print(f"[QUARANTINE] Isolated {len(df_failed)} bad rows into silver._quarantine_records (Pipeline #{pipeline_id})")
+        return len(df_failed)
     except Exception as e:
-        print(f"[DLQ] Warning: Failed to write to DLQ: {e}")
+        print(f"[QUARANTINE] Warning: Failed to write to quarantine table: {e}")
+        return 0
 
 
 
@@ -1786,6 +1809,7 @@ def run_pipeline(config_path: str) -> dict:
                     if step_type == "VALIDATE":
                         config = config.copy()
                         config["_source_category"] = source_data.get("category")
+                        config["_pipeline_context"] = pipeline_context
                     df = handler(df, config)
                 else:
                     print(f"[{step_type}] Unknown step type, skipping")
