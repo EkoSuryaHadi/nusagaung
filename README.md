@@ -1,43 +1,69 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# GaungNusa — Modern Data Lakehouse Platform
 
-## 🚀 Running with Docker (Recommended)
+GaungNusa adalah platform Data Lakehouse modern dengan arsitektur Medallion (Bronze, Silver, Gold), didukung Next.js 16 (App Router), DuckDB, Dagster Orchestrator, MinIO Object Storage, dan PostgreSQL.
 
-GaungNusa provides full containerization including Next.js App, Python 3.11 ETL/ML Worker, and PostgreSQL 16 Lakehouse Database.
+---
 
-### 1. Start Services
-- **Docker Compose:**
-  ```bash
-  docker compose up -d --build
-  ```
-- **Podman Compose (Windows / Linux):**
-  ```bash
-  podman machine start   # jika VM belum berjalan
-  podman-compose up -d --build
-  ```
+## ⚡ 1-Click Production VPS Deployment (Zero-Error)
 
-### 2. Access Platform
-* **Web App:** [http://localhost:3000](http://localhost:3000)
-* **PostgreSQL Database:** `localhost:5433` (User: `gaung`, DB: `gaungnusa`)
+Untuk melakukan deployment langsung ke VPS Ubuntu / Debian dalam mode **PRODUCTION** tanpa error:
 
-### 3. Check Logs & Status
 ```bash
-docker compose logs -f app
+# 1. Clone repositori (jika baru pertama kali di VPS)
+git clone https://github.com/EkoSuryaHadi/nusagaung.git gaung
+cd gaung
+
+# 2. Berikan izin eksekusi dan jalankan deployment script
+chmod +x deploy.sh
+./deploy.sh
 ```
 
-### 4. Stop Services
+### Apa yang dilakukan `deploy.sh` secara otomatis?
+1. **OOM Protection**: Mendeteksi RAM VPS dan otomatis membuat Swapfile 2GB jika memori kecil agar proses build tidak pernah crash / terhenti (*Out of Memory*).
+2. **Auto Prerequisite**: Memastikan Docker dan Docker Compose plugin terpasang.
+3. **Konfigurasi Lingkungan Production**: Menyiapkan `.env` mode `production`, membuat `SESSION_SECRET` acak yang kuat (48-char), dan mengeset port resmi `3006`.
+4. **Pencegah CrashLoop Database**: Menjalankan `docker-entrypoint.sh` dengan loop retry otomatis untuk memastikan PostgreSQL siap sebelum migrasi skema dan inisialisasi user.
+5. **Inisialisasi Data Otomatis**: Membuat tenant default dan akun administrator utama.
+6. **Health Check Verification**: Melakukan polling otomatis hingga status layanan mengembalikan `HTTP 200 OK`.
+
+---
+
+## 🌐 Akses Layanan Production
+
+Setelah deployment selesai:
+* **Web Application:** `http://<IP-VPS>:3006`
+* **Halaman Login:** `http://<IP-VPS>:3006/login`
+  * **Email Default:** `admin@gaungnusa.com`
+  * **Password Default:** `admin123`
+* **Dagster Pipeline Orchestrator:** `http://<IP-VPS>:3005`
+* **MinIO Storage Console:** `http://<IP-VPS>:9001` (`minioadmin` / `minioadmin`)
+* **PostgreSQL Database:** Port `5433` (`gaung` / `gaung123`)
+
+---
+
+## 🔄 Pembaruan Kode (Update Production)
+
+Untuk memperbarui aplikasi saat ada pembaruan di repository:
+
 ```bash
-docker compose down
+git pull origin main
+./deploy.sh
 ```
 
 ---
 
-## Local Development (Without Docker)
-
-First, run the development server:
+## 🛠️ Perintah Pengelolaan (Monitoring & Maintenance)
 
 ```bash
-npm run dev
+# Cek status seluruh kontainer
+docker compose ps
+
+# Pantau log aplikasi secara real-time
+docker compose logs -f app
+
+# Restart kontainer web app
+docker compose restart app
+
+# Hentikan semua kontainer
+docker compose down
 ```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-

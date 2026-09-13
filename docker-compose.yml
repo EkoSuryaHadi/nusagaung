@@ -92,6 +92,7 @@ services:
     environment:
       DATABASE_URL: "postgresql://${POSTGRES_USER:-gaung}:${POSTGRES_PASSWORD:-gaung123}@postgres:5432/${POSTGRES_DB:-gaungnusa}?schema=public"
       NODE_ENV: "production"
+      NEXT_TELEMETRY_DISABLED: "1"
       SESSION_SECRET: "${SESSION_SECRET:-super-secret-key-32-characters-minimum-length}"
       MINIO_ENDPOINT: minio
       MINIO_PORT: 9000

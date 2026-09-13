@@ -1,57 +1,41 @@
-# Panduan Deployment VPS (Ubuntu) — Gaung
+# Panduan Deployment VPS (Ubuntu / Debian) — Gaung (Production)
 
-Dokumen ini memandu Anda melakukan deployment aplikasi **Gaung** di VPS Linux (direkomendasikan menggunakan Ubuntu 22.04 LTS atau 24.04 LTS).
-
----
-
-## Arsitektur Deployment
-
-Aplikasi ini menggunakan komponen-komponen berikut:
-1. **Next.js Web App** (Frontend & Backend API) running langsung di VPS (Host) port `3005` dikelola oleh `systemd`.
-2. **PostgreSQL** running langsung di VPS (Host) port `5432` sebagai database utama.
-3. **WebSocket Bridge** (ws-bridge) running di Docker container port `3008` (WebSocket) dan `3100` (HTTP).
-4. **Apache Airflow** (Scheduler & Webserver) running di Docker container.
-5. **Nginx** sebagai Reverse Proxy untuk mengarahkan domain/IP ke Next.js (port 3005) dan WebSocket (port 3008), sekaligus untuk HTTPS (SSL).
+Dokumen ini memandu Anda melakukan deployment aplikasi **Gaung** dalam mode **PRODUCTION** di VPS Linux (Ubuntu 20.04/22.04/24.04 LTS atau Debian) secara otomatis (*zero-error*) menggunakan Docker Compose.
 
 ---
 
-## Langkah 1: Persiapan VPS & Instalasi Dependency
+## ⚡ Metode Cepat: 1-Click Automated Production Deployment (Direkomendasikan)
 
-Login ke VPS Anda menggunakan SSH, lalu jalankan perintah berikut untuk mengupdate system dan menginstall dependency dasar:
+Cukup jalankan langkah berikut di terminal SSH VPS Anda:
 
 ```bash
-# 1. Update system package
-sudo apt update && sudo apt upgrade -y
+# 1. Clone repositori ke VPS (atau masuk ke folder jika sudah ada)
+git clone https://github.com/EkoSuryaHadi/nusagaung.git gaung
+cd gaung
 
-# 2. Install Git, Curl, dan build-essential
-sudo apt install -y git curl build-essential
-
-# 3. Install Node.js (Versi 20.x)
-curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
-sudo apt install -y nodejs
-
-# 4. Install Python 3, Pip, dan Virtual Environment
-sudo apt install -y python3 python3-pip python3-venv
-
-# 5. Install Docker & Docker Compose
-# Hapus package docker bawaan ubuntu lama jika ada
-for pkg in docker.io docker-doc docker-compose podman-docker containerd runc; do sudo apt-get remove $pkg; done
-# Install docker resmi
-sudo apt-get install -y ca-certificates curl gnupg
-sudo install -m 0755 -d /etc/apt/keyrings
-curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
-sudo chmod a+r /etc/apt/keyrings/docker.gpg
-echo \
-  "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu \
-  $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | \
-  sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
-sudo apt update
-sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-
-# Masukkan user ubuntu ke group docker agar bisa menjalankan docker tanpa sudo
-sudo usermod -aG docker $USER
-# (Penting: log out dan log in kembali ke SSH agar group docker ini aktif)
+# 2. Beri izin eksekusi dan jalankan skrip deploy
+chmod +x deploy.sh
+./deploy.sh
 ```
+
+Skrip `deploy.sh` akan secara otomatis:
+1. Menyiapkan swap memory 2GB untuk mencegah OOM (Out Of Memory) saat build Next.js.
+2. Memastikan Docker & Docker Compose terpasang.
+3. Menyiapkan `.env` production dengan `PORT=3006`, `NODE_ENV=production`, dan `SESSION_SECRET` yang aman.
+4. Menjalankan migrasi database dan seeding otomatis (`admin@gaungnusa.com` / `admin123`).
+5. Memverifikasi seluruh container hingga respon `HTTP 200 OK`.
+
+---
+
+## Arsitektur Deployment Production
+
+Aplikasi ini menggunakan arsitektur containerized terisolasi:
+1. **Gaung Web App (Next.js 16)**: Berjalan di port host `3006` (`NODE_ENV=production`).
+2. **PostgreSQL 16**: Port host `5433` (internal `5432`).
+3. **MinIO Object Storage**: Port `9000` (API) dan `9001` (Web Console).
+4. **Dagster Pipeline**: Port host `3005`.
+5. **Redis**: Port host `6379`.
+6. **Prometheus & Grafana**: Port `9090` & `3001`.
 
 ---
 
