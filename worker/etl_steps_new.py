@@ -1,3 +1,6 @@
+import pandas as pd
+from sqlalchemy import text
+
 def step_pivot(df: pd.DataFrame, config: dict) -> pd.DataFrame:
     """Pivot table from long to wide format.
     
@@ -158,6 +161,7 @@ def step_merge(df: pd.DataFrame, config: dict) -> pd.DataFrame:
         return df
     
     try:
+        from etl_runner import get_engine
         engine = get_engine()
         schema = "silver"  # Default merge target
         

@@ -282,7 +282,8 @@ Ketika menulis ke target layer (Silver/Gold), pipeline mendukung tiga mode penul
 /login                      Authentication (JWT localStorage)
 /sources                    Data source list + management
 ├── /new                    Upload new source (CSV) + auto-trigger pipeline
-└── /[id]                   Source detail + preview + download
+├── /[id]                   Source detail + preview + download
+└── /[id]/edit              Edit source metadata & file replacement
 /pipelines                  ETL pipeline list + status
 ├── /new                    Pipeline designer (visual canvas)
 └── /[id]                   Pipeline detail + runs + logs
@@ -290,12 +291,13 @@ Ketika menulis ke target layer (Silver/Gold), pipeline mendukung tiga mode penul
 ├── /bronze/[table]         Table detail + schema + preview
 ├── /silver/[table]         Table detail
 └── /gold/[table]           Table detail
+/lineage                    Data lineage graph & downstream/upstream impact analysis
 /dashboards                 Dashboard list
 ├── /new                    Dashboard builder (drag & drop)
-├── /[id]                   View dashboard (read-only)
+├── /[id]                   View dashboard (read-only + Print & Share controls)
 ├── /[id]?edit=ID           Edit dashboard (builder mode)
 ├── /[id]/print             Print layout view
-└── /share/[token]          Public shared dashboard (read-only)
+└── /share/[token]          Public shared dashboard (read-only Batik Gold theme)
 /api/**                     REST API routes
 ```
 
@@ -698,8 +700,11 @@ Font Mono:     JetBrains Mono — code & data
 - [x] **Multi-output pipelines**: satu pipeline bisa output ke Silver + Gold
 - [x] API connector (REST, webhook)
 - [ ] Database connector (PostgreSQL, MySQL)
-- [ ] Export dashboard (PDF, CSV, Image)
-- [ ] Dashboard share via public link
+- [x] Export / Print dashboard view (Print / PDF button + print layout)
+- [x] Dashboard share via public link (Share modal toggle + read-only Batik Gold view at `/share/[token]`)
+- [x] Data Lineage UI & Impact Analysis (Navigasi Sidebar + tema Batik Gold)
+- [x] Edit Data Source (`/sources/[id]/edit` form)
+- [x] Floating Toast feedback system (Batik Gold notifications)
 - [ ] Dashboard templates
 - [x] Data quality rules / step-level validations
 - [ ] Multi-user RBAC

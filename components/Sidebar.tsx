@@ -13,6 +13,7 @@ import {
   ChevronLeft,
   ChevronRight,
   LogOut,
+  Layers,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { getStoredAuth, logoutClient } from "@/lib/auth-client";
@@ -22,7 +23,8 @@ const NAV_ITEMS = [
   { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
   { href: "/sources", icon: Database, label: "Data Sources" },
   { href: "/pipelines", icon: GitBranch, label: "ETL Pipelines" },
-  { href: "/lakehouse", icon: Network, label: "Lakehouse" },
+  { href: "/lakehouse", icon: Layers, label: "Lakehouse" },
+  { href: "/lineage", icon: Network, label: "Data Lineage" },
   { href: "/dashboards", icon: BarChart3, label: "Visual Builder" },
   { href: "/settings", icon: Settings, label: "Settings", adminOnly: true },
 ];

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Pencil, BarChart3 } from "lucide-react";
+import { ArrowLeft, Pencil, BarChart3, Printer, Share2, Copy, Check, X, ExternalLink, Globe } from "lucide-react";
 import {
   PieChart as RePie, Pie, Cell, Tooltip, ResponsiveContainer, Legend,
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
@@ -29,6 +29,8 @@ interface Dashboard {
   name: string;
   description: string | null;
   widgets: Widget[];
+  isPublic?: boolean;
+  shareToken?: string | null;
 }
 
 // ── Helpers ──
@@ -668,6 +670,39 @@ export default function DashboardViewPage() {
   const [error, setError] = useState<string | null>(null);
   const [widgetData, setWidgetData] = useState<Record<number, { rows: unknown[] }>>({});
 
+  // Share state
+  const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const [isShared, setIsShared] = useState(false);
+  const [shareUrl, setShareUrl] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  async function handleToggleShare() {
+    if (!dashboard) return;
+    setSharing(true);
+    try {
+      const res = await authFetch(`/api/dashboards/${dashboard.id}/share`, {
+        method: "POST",
+      });
+      if (!res.ok) throw new Error("Gagal mengubah status berbagi dashboard");
+      const data = await res.json();
+      setIsShared(Boolean(data.shared));
+      setShareUrl(data.shareUrl || null);
+    } catch (err: any) {
+      alert(err.message || "Gagal memperbarui status publik");
+    } finally {
+      setSharing(false);
+    }
+  }
+
+  function handleCopyShareUrl() {
+    if (!shareUrl) return;
+    const fullUrl = window.location.origin + shareUrl;
+    navigator.clipboard.writeText(fullUrl);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+
   async function loadWidgetData(d: Dashboard) {
     const data: Record<number, { rows: unknown[] }> = {};
     for (const w of d.widgets) {
@@ -768,6 +803,10 @@ export default function DashboardViewPage() {
         const d = await r.json();
         if (d && d.name) {
           setDashboard(d);
+          setIsShared(Boolean(d.shareToken));
+          if (d.shareToken) {
+            setShareUrl(`/share/${d.shareToken}`);
+          }
           await loadWidgetData(d);
         } else {
           setError("Dashboard not found");
@@ -845,13 +884,45 @@ export default function DashboardViewPage() {
             )}
           </div>
 
-          <Link
-            href={`/dashboards/new?edit=${dashboard.id}`}
-            className="btn btn-secondary"
-          >
-            <Pencil size={15} />
-            Edit
-          </Link>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            <Link
+              href={`/dashboards/${dashboard.id}/print`}
+              className="btn btn-secondary"
+              style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 16px", fontSize: 13, textDecoration: "none" }}
+              title="Tampilan Cetak / Ekspor PDF"
+              target="_blank"
+            >
+              <Printer size={14} style={{ color: "var(--gold-400)" }} />
+              Print / PDF
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => setShareModalOpen(true)}
+              className="btn btn-secondary"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "8px 16px",
+                fontSize: 13,
+                color: isShared ? "var(--gold-400)" : "var(--text-primary)",
+                borderColor: isShared ? "var(--gold-glow)" : "var(--border-default)",
+              }}
+            >
+              <Share2 size={14} style={{ color: isShared ? "var(--gold-400)" : "inherit" }} />
+              {isShared ? "Bagikan (Aktif)" : "Bagikan"}
+            </button>
+
+            <Link
+              href={`/dashboards/new?edit=${dashboard.id}`}
+              className="btn btn-primary"
+              style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 18px", fontSize: 13, textDecoration: "none" }}
+            >
+              <Pencil size={14} />
+              Edit
+            </Link>
+          </div>
         </div>
 
         {/* Divider */}
@@ -939,6 +1010,135 @@ export default function DashboardViewPage() {
           return <ChartPlaceholder key={w.id} title={w.title} type={w.type} />;
         })}
       </div>
+
+      {/* ── Share Modal ── */}
+      {shareModalOpen && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 50,
+            background: "rgba(13, 13, 12, 0.75)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 20,
+          }}
+          onClick={() => setShareModalOpen(false)}
+        >
+          <div
+            className="card-raised echo-ring"
+            style={{
+              maxWidth: 520,
+              width: "100%",
+              padding: "28px",
+              background: "var(--bg-elevated)",
+              position: "relative",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <div style={{ width: 34, height: 34, borderRadius: "var(--radius-sm)", background: "var(--gold-dim)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <Globe size={18} style={{ color: "var(--gold-400)" }} />
+                </div>
+                <div>
+                  <h3 style={{ fontFamily: "var(--font-display)", fontSize: 20, margin: 0, color: "var(--text-primary)", fontStyle: "italic" }}>
+                    Bagikan Dashboard
+                  </h3>
+                  <p style={{ fontSize: 12, color: "var(--text-muted)", margin: 0 }}>
+                    Kelola tautan publik hanya-baca (read-only)
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShareModalOpen(false)}
+                style={{ background: "transparent", border: "none", color: "var(--text-muted)", cursor: "pointer", padding: 4 }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div style={{ padding: "16px 0", borderTop: "1px solid var(--border-subtle)", borderBottom: "1px solid var(--border-subtle)", margin: "16px 0", display: "flex", flexDirection: "column", gap: 16 }}>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                <div>
+                  <p style={{ margin: 0, fontSize: 14, fontWeight: 500, color: "var(--text-primary)" }}>
+                    Akses Publik Tanpa Login
+                  </p>
+                  <p style={{ margin: "2px 0 0 0", fontSize: 12, color: "var(--text-muted)" }}>
+                    Siapapun yang memiliki tautan dapat melihat visualisasi dashboard ini.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={sharing}
+                  onClick={handleToggleShare}
+                  className={isShared ? "btn btn-secondary" : "btn btn-primary"}
+                  style={{ fontSize: 12, padding: "6px 14px" }}
+                >
+                  {sharing ? "Memproses..." : isShared ? "Cabut Akses" : "Aktifkan"}
+                </button>
+              </div>
+
+              {isShared && shareUrl && (
+                <div>
+                  <label style={{ display: "block", fontSize: 11, fontWeight: 500, textTransform: "uppercase", letterSpacing: "0.04em", color: "var(--text-muted)", marginBottom: 6 }}>
+                    Tautan Publik
+                  </label>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <input
+                      type="text"
+                      readOnly
+                      value={typeof window !== "undefined" ? window.location.origin + shareUrl : shareUrl}
+                      style={{
+                        flex: 1,
+                        padding: "8px 12px",
+                        fontSize: 13,
+                        borderRadius: "var(--radius-sm)",
+                        background: "var(--bg-surface)",
+                        border: "1px solid var(--border-default)",
+                        color: "var(--gold-400)",
+                        fontFamily: "var(--font-mono, monospace)",
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={handleCopyShareUrl}
+                      className="btn btn-secondary"
+                      style={{ padding: "8px 14px", fontSize: 13, display: "inline-flex", alignItems: "center", gap: 6 }}
+                    >
+                      {copied ? <Check size={14} style={{ color: "var(--sage-400)" }} /> : <Copy size={14} />}
+                      {copied ? "Tersalin!" : "Salin"}
+                    </button>
+                    <Link
+                      href={shareUrl}
+                      target="_blank"
+                      className="btn btn-ghost"
+                      style={{ padding: "8px 10px" }}
+                      title="Buka tampilan publik"
+                    >
+                      <ExternalLink size={14} />
+                    </Link>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div style={{ display: "flex", justifyContent: "flex-end" }}>
+              <button
+                type="button"
+                onClick={() => setShareModalOpen(false)}
+                className="btn btn-secondary"
+                style={{ fontSize: 13, padding: "8px 18px" }}
+              >
+                Tutup
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

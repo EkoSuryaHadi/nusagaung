@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, createContext, useContext, ReactNode } from "react";
-import { X, AlertCircle, AlertTriangle, Info, CheckCircle } from "lucide-react";
+import { X, AlertCircle, AlertTriangle, Info, CheckCircle2 } from "lucide-react";
 
 type ToastType = "error" | "warning" | "info" | "success";
 
@@ -53,9 +53,24 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 function ToastContainer({ toasts, removeToast }: { toasts: Toast[]; removeToast: (id: string) => void }) {
   return (
-    <div className="fixed bottom-4 right-4 z-50 space-y-2">
+    <div
+      style={{
+        position: "fixed",
+        bottom: 24,
+        right: 24,
+        zIndex: 9999,
+        display: "flex",
+        flexDirection: "column",
+        gap: 10,
+        maxWidth: 380,
+        width: "100%",
+        pointerEvents: "none",
+      }}
+    >
       {toasts.map((toast) => (
-        <ToastItem key={toast.id} toast={toast} onClose={() => removeToast(toast.id)} />
+        <div key={toast.id} style={{ pointerEvents: "auto" }}>
+          <ToastItem toast={toast} onClose={() => removeToast(toast.id)} />
+        </div>
       ))}
     </div>
   );
@@ -63,68 +78,97 @@ function ToastContainer({ toasts, removeToast }: { toasts: Toast[]; removeToast:
 
 function ToastItem({ toast, onClose }: { toast: Toast; onClose: () => void }) {
   useEffect(() => {
-    const duration = toast.duration || 5000;
+    const duration = toast.duration || 4500;
     const timer = setTimeout(onClose, duration);
     return () => clearTimeout(timer);
   }, [toast.duration, onClose]);
 
   const icons = {
-    error: <AlertCircle className="w-5 h-5 text-red-500" />,
-    warning: <AlertTriangle className="w-5 h-5 text-yellow-500" />,
-    info: <Info className="w-5 h-5 text-blue-500" />,
-    success: <CheckCircle className="w-5 h-5 text-green-500" />,
+    error: <AlertCircle size={18} style={{ color: "var(--clay-400)", flexShrink: 0, marginTop: 1 }} />,
+    warning: <AlertTriangle size={18} style={{ color: "var(--gold-400)", flexShrink: 0, marginTop: 1 }} />,
+    info: <Info size={18} style={{ color: "var(--text-secondary)", flexShrink: 0, marginTop: 1 }} />,
+    success: <CheckCircle2 size={18} style={{ color: "var(--sage-400)", flexShrink: 0, marginTop: 1 }} />,
   };
 
-  const backgrounds = {
-    error: "bg-red-50 border-red-200",
-    warning: "bg-yellow-50 border-yellow-200",
-    info: "bg-blue-50 border-blue-200",
-    success: "bg-green-50 border-green-200",
+  const styles = {
+    error: {
+      background: "var(--bg-elevated)",
+      border: "1px solid rgba(184, 92, 58, 0.4)",
+      borderLeft: "3px solid var(--clay-400)",
+    },
+    warning: {
+      background: "var(--bg-elevated)",
+      border: "1px solid var(--gold-glow)",
+      borderLeft: "3px solid var(--gold-400)",
+    },
+    info: {
+      background: "var(--bg-elevated)",
+      border: "1px solid var(--border-default)",
+      borderLeft: "3px solid var(--text-secondary)",
+    },
+    success: {
+      background: "var(--bg-elevated)",
+      border: "1px solid rgba(77, 124, 90, 0.4)",
+      borderLeft: "3px solid var(--sage-400)",
+    },
   };
 
   return (
     <div
-      className={`p-4 rounded-lg border shadow-lg max-w-sm animate-slide-in ${backgrounds[toast.type]}`}
+      className="card echo-ring page-enter"
+      style={{
+        padding: "14px 18px",
+        borderRadius: "var(--radius-md)",
+        boxShadow: "var(--shadow-elevated)",
+        ...styles[toast.type],
+      }}
       role="alert"
     >
-      <div className="flex items-start gap-3">
+      <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
         {icons[toast.type]}
-        <div className="flex-1">
-          <p className="font-medium text-gray-900">{toast.title}</p>
-          {toast.message && <p className="text-sm text-gray-600 mt-1">{toast.message}</p>}
+        <div style={{ flex: 1 }}>
+          <p style={{ margin: 0, fontSize: 13, fontWeight: 500, color: "var(--text-primary)" }}>
+            {toast.title}
+          </p>
+          {toast.message && (
+            <p style={{ margin: "4px 0 0 0", fontSize: 12, color: "var(--text-secondary)", lineHeight: 1.4 }}>
+              {toast.message}
+            </p>
+          )}
           {toast.action && (
             <button
               onClick={toast.action.onClick}
-              className="text-sm font-medium text-blue-600 hover:text-blue-700 mt-2"
+              style={{
+                marginTop: 8,
+                background: "transparent",
+                border: "none",
+                color: "var(--gold-400)",
+                fontSize: 12,
+                fontWeight: 500,
+                cursor: "pointer",
+                padding: 0,
+                textDecoration: "underline",
+              }}
             >
               {toast.action.label}
             </button>
           )}
         </div>
-        <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
-          <X className="w-4 h-4" />
+        <button
+          onClick={onClose}
+          style={{
+            background: "transparent",
+            border: "none",
+            color: "var(--text-muted)",
+            cursor: "pointer",
+            padding: 2,
+            marginLeft: 4,
+          }}
+          aria-label="Tutup notifikasi"
+        >
+          <X size={14} />
         </button>
       </div>
     </div>
   );
 }
-
-// Utility functions for common toast messages
-export const toast = {
-  error: (title: string, message?: string, action?: Toast["action"]) => {
-    const context = useContext(ToastContext);
-    context?.addToast({ type: "error", title, message, action });
-  },
-  success: (title: string, message?: string) => {
-    const context = useContext(ToastContext);
-    context?.addToast({ type: "success", title, message });
-  },
-  warning: (title: string, message?: string) => {
-    const context = useContext(ToastContext);
-    context?.addToast({ type: "warning", title, message });
-  },
-  info: (title: string, message?: string) => {
-    const context = useContext(ToastContext);
-    context?.addToast({ type: "info", title, message });
-  },
-};

@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach } from 'vitest';
 import { checkRateLimit, getClientIdentifier, getRateLimitConfig, RATE_LIMIT_CONFIGS } from '../rate-limit';
 
 describe('Rate Limiting', () => {

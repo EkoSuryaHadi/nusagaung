@@ -1,15 +1,37 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { notFound } from "next/navigation";
+import Link from "next/link";
 import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-  PieChart, Pie, Cell, Legend,
-  LineChart, Line,
-  AreaChart, Area,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+  Legend,
+  LineChart,
+  Line,
+  AreaChart,
+  Area,
 } from "recharts";
+import { BarChart3, Layers, Lock, ShieldCheck } from "lucide-react";
 
-const CHART_COLORS = ["#10b981", "#f59e0b", "#3b82f6", "#ef4444", "#8b5cf6", "#ec4899", "#06b6d4", "#f97316"];
+// Batik Gold 8-color palette
+const CHART_COLORS = [
+  "#d4a853", // gold-400
+  "#8b7355", // earth
+  "#5e4b3c", // dark earth
+  "#c49b3f", // warm gold
+  "#8a9b7a", // sage
+  "#c4724f", // terracotta
+  "#a0522d", // sienna
+  "#b87333", // copper
+];
 
 interface WidgetData {
   id: number;
@@ -19,8 +41,16 @@ interface WidgetData {
   rows: any[];
 }
 
-export default function PublicDashboardPage({ params }: { params: Promise<{ token: string }> }) {
-  const [dashboard, setDashboard] = useState<{ name: string; widgets: WidgetData[] } | null>(null);
+export default function PublicDashboardPage({
+  params,
+}: {
+  params: Promise<{ token: string }>;
+}) {
+  const [dashboard, setDashboard] = useState<{
+    name: string;
+    description?: string | null;
+    widgets: WidgetData[];
+  } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
@@ -29,120 +59,578 @@ export default function PublicDashboardPage({ params }: { params: Promise<{ toke
       fetch(`/api/public/dashboards/${token}`)
         .then((r) => r.json())
         .then((data) => {
-          if (data.error) { setError(true); return; }
+          if (data.error) {
+            setError(true);
+            return;
+          }
           setDashboard(data);
         })
         .catch(() => setError(true))
         .finally(() => setLoading(false));
     });
-  }, []);
+  }, [params]);
 
-  if (loading) return <div className="min-h-screen bg-[#0b0f1f] flex items-center justify-center"><div className="text-slate-400">Loading...</div></div>;
-  if (error || !dashboard) return <div className="min-h-screen bg-[#0b0f1f] flex items-center justify-center"><div className="text-red-400">Dashboard not found or not shared</div></div>;
+  if (loading) {
+    return (
+      <div
+        className="min-h-screen flex items-center justify-center"
+        style={{ background: "var(--bg-root)", color: "var(--text-secondary)" }}
+      >
+        <div style={{ textAlign: "center" }}>
+          <div
+            className="skeleton"
+            style={{ width: 180, height: 28, margin: "0 auto 12px" }}
+          />
+          <div
+            className="skeleton"
+            style={{ width: 120, height: 16, margin: "0 auto" }}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !dashboard) {
+    return (
+      <div
+        className="min-h-screen flex items-center justify-center px-6"
+        style={{ background: "var(--bg-root)" }}
+      >
+        <div
+          className="card"
+          style={{
+            maxWidth: 440,
+            width: "100%",
+            padding: "40px 32px",
+            textAlign: "center",
+            borderColor: "rgba(184, 92, 58, 0.3)",
+          }}
+        >
+          <Lock
+            size={36}
+            style={{ color: "var(--clay-400)", margin: "0 auto 16px" }}
+          />
+          <h2
+            style={{
+              fontFamily: "var(--font-display)",
+              fontSize: 22,
+              color: "var(--clay-400)",
+              margin: "0 0 8px 0",
+              fontStyle: "italic",
+            }}
+          >
+            Dashboard Tidak Tersedia
+          </h2>
+          <p
+            style={{
+              color: "var(--text-muted)",
+              fontSize: 14,
+              margin: "0 0 20px 0",
+              lineHeight: 1.5,
+            }}
+          >
+            Tautan publik ini tidak valid atau akses berbagi telah dicabut oleh pemilik dashboard.
+          </p>
+          <Link href="/" className="btn btn-secondary" style={{ fontSize: 13 }}>
+            Kembali ke Beranda
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-[#0b0f1f] text-slate-200">
-      <header className="border-b border-slate-800 bg-slate-900/60 backdrop-blur px-6 py-4">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-500 to-indigo-500 flex items-center justify-center text-white font-bold text-sm">G</div>
+    <div
+      className="min-h-screen page-enter"
+      style={{
+        background: "var(--bg-root)",
+        color: "var(--text-primary)",
+        fontFamily: "var(--font-body)",
+      }}
+    >
+      {/* ── Sticky Public Header ── */}
+      <header
+        style={{
+          position: "sticky",
+          top: 0,
+          zIndex: 40,
+          borderBottom: "1px solid var(--border-subtle)",
+          background: "rgba(13, 13, 12, 0.88)",
+          backdropFilter: "blur(12px)",
+          padding: "16px 24px",
+        }}
+      >
+        <div
+          style={{
+            maxWidth: 1400,
+            margin: "0 auto",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: 16,
+          }}
+        >
+          {/* Brand & Dashboard Info */}
+          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+            <div
+              style={{
+                width: 38,
+                height: 38,
+                borderRadius: "var(--radius-md)",
+                background: "var(--gold-dim)",
+                border: "1px solid var(--gold-glow)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                color: "var(--gold-400)",
+                fontFamily: "var(--font-display)",
+                fontSize: 20,
+                fontWeight: 700,
+                fontStyle: "italic",
+              }}
+            >
+              G
+            </div>
             <div>
-              <h1 className="font-bold text-white text-lg">{dashboard.name}</h1>
-              <p className="text-xs text-slate-500">Shared Dashboard · Read-only</p>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <h1
+                  style={{
+                    fontFamily: "var(--font-display)",
+                    fontSize: 20,
+                    fontWeight: 400,
+                    color: "var(--gold-400)",
+                    margin: 0,
+                    lineHeight: 1.2,
+                  }}
+                >
+                  {dashboard.name}
+                </h1>
+                <span
+                  style={{
+                    fontSize: 10,
+                    fontWeight: 500,
+                    letterSpacing: "0.04em",
+                    textTransform: "uppercase",
+                    padding: "2px 8px",
+                    borderRadius: "12px",
+                    background: "var(--gold-dim)",
+                    color: "var(--gold-400)",
+                    border: "1px solid var(--gold-glow)",
+                  }}
+                >
+                  Read-Only Public View
+                </span>
+              </div>
+              <p
+                style={{
+                  fontSize: 12,
+                  color: "var(--text-muted)",
+                  margin: "2px 0 0 0",
+                }}
+              >
+                Dipublikasikan melalui Gaung Nusa Data Lakehouse
+              </p>
             </div>
           </div>
-          <div className="text-xs text-slate-500">Powered by <span className="text-emerald-400 font-medium">Gaung</span></div>
+
+          {/* Right badge */}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              fontSize: 12,
+              color: "var(--text-muted)",
+            }}
+          >
+            <ShieldCheck size={15} style={{ color: "var(--sage-400)" }} />
+            <span>Tampilan publik terverifikasi</span>
+          </div>
         </div>
       </header>
 
-      <div className="max-w-7xl mx-auto px-6 py-8">
-        <div className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(380px, 1fr))" }}>
+      {/* ── Dashboard Content ── */}
+      <main style={{ maxWidth: 1400, margin: "0 auto", padding: "32px 24px 64px" }}>
+        {dashboard.description && (
+          <p
+            style={{
+              fontSize: 14,
+              color: "var(--text-secondary)",
+              maxWidth: 720,
+              lineHeight: 1.6,
+              marginBottom: 28,
+            }}
+          >
+            {dashboard.description}
+          </p>
+        )}
+
+        {/* Widgets Grid */}
+        <div
+          className="stagger"
+          style={{
+            display: "grid",
+            gap: 16,
+            gridTemplateColumns: "repeat(auto-fill, minmax(380px, 1fr))",
+          }}
+        >
           {dashboard.widgets.map((w) => {
             const hasLive = w.rows && w.rows.length > 0;
+
             return (
-              <div key={w.id} className="glass p-4 border-slate-800 rounded-xl flex flex-col">
-                <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-sm font-semibold text-white">{w.title}</h3>
-                  <span className="text-[10px] uppercase text-slate-500 bg-slate-800/50 px-2 py-0.5 rounded">{w.type}</span>
+              <div
+                key={w.id}
+                className={w.type === "KPI" ? "card-glow echo-ring" : "card"}
+                style={{
+                  padding: 0,
+                  overflow: "hidden",
+                  display: "flex",
+                  flexDirection: "column",
+                  minHeight: w.type === "KPI" ? 140 : 320,
+                }}
+              >
+                {/* Widget Header */}
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    padding: "16px 20px",
+                    borderBottom: "1px solid var(--border-subtle)",
+                  }}
+                >
+                  <span
+                    style={{
+                      fontSize: 14,
+                      fontWeight: 500,
+                      color: "var(--text-primary)",
+                    }}
+                  >
+                    {w.title}
+                  </span>
+                  <span
+                    style={{
+                      fontSize: 10,
+                      fontWeight: 500,
+                      letterSpacing: "0.04em",
+                      textTransform: "uppercase",
+                      padding: "2px 8px",
+                      borderRadius: "4px",
+                      background: "var(--bg-elevated)",
+                      color: "var(--text-muted)",
+                      border: "1px solid var(--border-subtle)",
+                    }}
+                  >
+                    {w.type}
+                  </span>
                 </div>
-                {w.type === "KPI" && (
-                  <div className="flex flex-col items-center py-4 flex-1">
-                    {hasLive ? (
-                      <span className="text-4xl font-extrabold text-emerald-400 tabular-nums">
-                        {(() => {
-                          const val = w.rows[0][w.cfg.field || w.cfg.xField];
-                          if (val === undefined) return w.rows.length;
-                          return typeof val === "number" ? val.toLocaleString("en-US", Number.isInteger(val) ? undefined : { minimumFractionDigits: 2 }) : val;
-                        })()}
-                      </span>
-                    ) : <span className="text-3xl text-slate-500">--</span>}
-                  </div>
-                )}
-                {w.type === "TABLE" && hasLive && (
-                  <div className="overflow-auto max-h-64 text-xs">
-                    <table className="w-full text-slate-300">
-                      <thead><tr className="border-b border-slate-700">{Object.keys(w.rows[0]).map((k) => <th key={k} className="px-2 py-1.5 text-left text-slate-400 font-medium">{k}</th>)}</tr></thead>
-                      <tbody>{w.rows.slice(0, 50).map((row: any, i: number) => <tr key={i} className="border-b border-slate-800/50">{Object.keys(w.rows[0]).map((k) => <td key={k} className="px-2 py-1.5 whitespace-nowrap">{String(row[k] ?? "")}</td>)}</tr>)}</tbody>
-                    </table>
-                  </div>
-                )}
-                {w.type === "BAR" && hasLive && (
-                  <div className="flex-1 min-h-0">
-                    <ResponsiveContainer width="100%" height={280}>
-                      <BarChart data={w.rows} margin={{ top: 5, right: 10, left: -10, bottom: 5 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                        <XAxis dataKey={w.cfg.xField} tick={{ fill: "#94a3b8", fontSize: 11 }} />
-                        <YAxis tick={{ fill: "#94a3b8", fontSize: 11 }} />
-                        <Tooltip contentStyle={{ background: "#0f172a", border: "1px solid #334155", borderRadius: "8px", fontSize: 12 }} />
-                        <Bar dataKey={w.cfg.yField} fill={w.cfg.color || "#10b981"} radius={[4, 4, 0, 0]} />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
-                )}
-                {w.type === "PIE" && hasLive && (
-                  <div className="flex-1 min-h-0">
-                    <ResponsiveContainer width="100%" height={280}>
-                      <PieChart>
-                        <Pie data={w.rows} dataKey={w.cfg.yField} nameKey={w.cfg.xField} cx="50%" cy="50%" outerRadius={90}>
-                          {w.rows.map((_: any, i: number) => <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />)}
-                        </Pie>
-                        <Tooltip contentStyle={{ background: "#0f172a", border: "1px solid #334155", borderRadius: "8px", fontSize: 12 }} />
-                        <Legend wrapperStyle={{ fontSize: 11, color: "#94a3b8" }} />
-                      </PieChart>
-                    </ResponsiveContainer>
-                  </div>
-                )}
-                {w.type === "LINE" && hasLive && (
-                  <div className="flex-1 min-h-0">
-                    <ResponsiveContainer width="100%" height={280}>
-                      <LineChart data={w.rows} margin={{ top: 5, right: 10, left: -10, bottom: 5 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                        <XAxis dataKey={w.cfg.xField} tick={{ fill: "#94a3b8", fontSize: 11 }} />
-                        <YAxis tick={{ fill: "#94a3b8", fontSize: 11 }} />
-                        <Tooltip contentStyle={{ background: "#0f172a", border: "1px solid #334155", borderRadius: "8px", fontSize: 12 }} />
-                        <Line type="monotone" dataKey={w.cfg.yField} stroke={w.cfg.color || "#10b981"} strokeWidth={2} dot={{ r: 3 }} />
-                      </LineChart>
-                    </ResponsiveContainer>
-                  </div>
-                )}
-                {w.type === "AREA" && hasLive && (
-                  <div className="flex-1 min-h-0">
-                    <ResponsiveContainer width="100%" height={280}>
-                      <AreaChart data={w.rows} margin={{ top: 5, right: 10, left: -10, bottom: 5 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                        <XAxis dataKey={w.cfg.xField} tick={{ fill: "#94a3b8", fontSize: 11 }} />
-                        <YAxis tick={{ fill: "#94a3b8", fontSize: 11 }} />
-                        <Tooltip contentStyle={{ background: "#0f172a", border: "1px solid #334155", borderRadius: "8px", fontSize: 12 }} />
-                        <Area type="monotone" dataKey={w.cfg.yField} stroke={w.cfg.color || "#10b981"} fill={w.cfg.color || "#10b981"} fillOpacity={0.15} />
-                      </AreaChart>
-                    </ResponsiveContainer>
-                  </div>
-                )}
+
+                {/* Widget Body */}
+                <div
+                  style={{
+                    padding: "20px",
+                    flex: 1,
+                    display: "flex",
+                    flexDirection: "column",
+                  }}
+                >
+                  {/* KPI */}
+                  {w.type === "KPI" && (
+                    <div
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        justifyContent: "center",
+                        flex: 1,
+                      }}
+                    >
+                      {hasLive ? (
+                        <span
+                          style={{
+                            fontFamily: "var(--font-display)",
+                            fontSize: 48,
+                            fontWeight: 400,
+                            fontStyle: "italic",
+                            color: "var(--gold-400)",
+                            lineHeight: 1.1,
+                          }}
+                        >
+                          {(() => {
+                            const val =
+                              w.rows[0][w.cfg.field || w.cfg.xField || w.cfg.kpiField] ??
+                              Object.values(w.rows[0])[0];
+                            if (val === undefined) return w.rows.length.toLocaleString("id-ID");
+                            return typeof val === "number"
+                              ? val.toLocaleString("id-ID", {
+                                  maximumFractionDigits: 2,
+                                })
+                              : String(val);
+                          })()}
+                        </span>
+                      ) : (
+                        <span style={{ fontSize: 36, color: "var(--text-muted)" }}>—</span>
+                      )}
+                      <div
+                        style={{
+                          width: 36,
+                          height: 1,
+                          background: "var(--gold-dim)",
+                          marginTop: 12,
+                        }}
+                      />
+                    </div>
+                  )}
+
+                  {/* TABLE */}
+                  {w.type === "TABLE" && hasLive && (
+                    <div
+                      style={{
+                        overflowX: "auto",
+                        maxHeight: 280,
+                        fontSize: 12,
+                      }}
+                    >
+                      <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                        <thead>
+                          <tr
+                            style={{
+                              background: "var(--bg-elevated)",
+                              borderBottom: "1px solid var(--border-subtle)",
+                            }}
+                          >
+                            {Object.keys(w.rows[0]).map((k) => (
+                              <th
+                                key={k}
+                                style={{
+                                  padding: "8px 12px",
+                                  textAlign: "left",
+                                  color: "var(--text-secondary)",
+                                  fontWeight: 500,
+                                  whiteSpace: "nowrap",
+                                }}
+                              >
+                                {k}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {w.rows.slice(0, 50).map((row: any, i: number) => (
+                            <tr
+                              key={i}
+                              style={{
+                                borderBottom: "1px solid var(--border-subtle)",
+                                background:
+                                  i % 2 === 0
+                                    ? "var(--bg-surface)"
+                                    : "var(--bg-elevated)",
+                              }}
+                            >
+                              {Object.keys(w.rows[0]).map((k) => (
+                                <td
+                                  key={k}
+                                  style={{
+                                    padding: "8px 12px",
+                                    color: "var(--text-primary)",
+                                    whiteSpace: "nowrap",
+                                    maxWidth: 220,
+                                    overflow: "hidden",
+                                    textOverflow: "ellipsis",
+                                  }}
+                                >
+                                  {row[k] == null ? "—" : String(row[k])}
+                                </td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+
+                  {/* BAR CHART */}
+                  {w.type === "BAR" && hasLive && (
+                    <div style={{ flex: 1, minHeight: 260 }}>
+                      <ResponsiveContainer width="100%" height={260}>
+                        <BarChart
+                          data={w.rows}
+                          margin={{ top: 10, right: 10, left: -10, bottom: 5 }}
+                        >
+                          <CartesianGrid
+                            strokeDasharray="3 3"
+                            stroke="var(--border-subtle)"
+                          />
+                          <XAxis
+                            dataKey={w.cfg.xField || "name"}
+                            tick={{ fill: "var(--text-secondary)", fontSize: 11 }}
+                          />
+                          <YAxis
+                            tick={{ fill: "var(--text-secondary)", fontSize: 11 }}
+                          />
+                          <Tooltip
+                            contentStyle={{
+                              background: "var(--bg-elevated)",
+                              border: "1px solid var(--border-default)",
+                              borderRadius: "var(--radius-sm)",
+                              color: "var(--text-primary)",
+                              fontSize: 12,
+                            }}
+                          />
+                          <Bar
+                            dataKey={w.cfg.yField || "value"}
+                            fill={w.cfg.color || CHART_COLORS[0]}
+                            radius={[4, 4, 0, 0]}
+                          />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  )}
+
+                  {/* PIE CHART */}
+                  {w.type === "PIE" && hasLive && (
+                    <div style={{ flex: 1, minHeight: 260 }}>
+                      <ResponsiveContainer width="100%" height={260}>
+                        <PieChart>
+                          <Pie
+                            data={w.rows}
+                            dataKey={w.cfg.yField || "value"}
+                            nameKey={w.cfg.xField || "name"}
+                            cx="50%"
+                            cy="50%"
+                            innerRadius={50}
+                            outerRadius={85}
+                            paddingAngle={2}
+                          >
+                            {w.rows.map((_: any, i: number) => (
+                              <Cell
+                                key={i}
+                                fill={CHART_COLORS[i % CHART_COLORS.length]}
+                              />
+                            ))}
+                          </Pie>
+                          <Tooltip
+                            contentStyle={{
+                              background: "var(--bg-elevated)",
+                              border: "1px solid var(--border-default)",
+                              borderRadius: "var(--radius-sm)",
+                              color: "var(--text-primary)",
+                              fontSize: 12,
+                            }}
+                          />
+                          <Legend
+                            wrapperStyle={{
+                              fontSize: 11,
+                              color: "var(--text-secondary)",
+                            }}
+                          />
+                        </PieChart>
+                      </ResponsiveContainer>
+                    </div>
+                  )}
+
+                  {/* LINE CHART */}
+                  {w.type === "LINE" && hasLive && (
+                    <div style={{ flex: 1, minHeight: 260 }}>
+                      <ResponsiveContainer width="100%" height={260}>
+                        <LineChart
+                          data={w.rows}
+                          margin={{ top: 10, right: 10, left: -10, bottom: 5 }}
+                        >
+                          <CartesianGrid
+                            strokeDasharray="3 3"
+                            stroke="var(--border-subtle)"
+                          />
+                          <XAxis
+                            dataKey={w.cfg.xField || "name"}
+                            tick={{ fill: "var(--text-secondary)", fontSize: 11 }}
+                          />
+                          <YAxis
+                            tick={{ fill: "var(--text-secondary)", fontSize: 11 }}
+                          />
+                          <Tooltip
+                            contentStyle={{
+                              background: "var(--bg-elevated)",
+                              border: "1px solid var(--border-default)",
+                              borderRadius: "var(--radius-sm)",
+                              color: "var(--text-primary)",
+                              fontSize: 12,
+                            }}
+                          />
+                          <Line
+                            type="monotone"
+                            dataKey={w.cfg.yField || "value"}
+                            stroke={w.cfg.color || CHART_COLORS[0]}
+                            strokeWidth={2}
+                            dot={{ r: 3, fill: w.cfg.color || CHART_COLORS[0] }}
+                          />
+                        </LineChart>
+                      </ResponsiveContainer>
+                    </div>
+                  )}
+
+                  {/* AREA CHART */}
+                  {w.type === "AREA" && hasLive && (
+                    <div style={{ flex: 1, minHeight: 260 }}>
+                      <ResponsiveContainer width="100%" height={260}>
+                        <AreaChart
+                          data={w.rows}
+                          margin={{ top: 10, right: 10, left: -10, bottom: 5 }}
+                        >
+                          <CartesianGrid
+                            strokeDasharray="3 3"
+                            stroke="var(--border-subtle)"
+                          />
+                          <XAxis
+                            dataKey={w.cfg.xField || "name"}
+                            tick={{ fill: "var(--text-secondary)", fontSize: 11 }}
+                          />
+                          <YAxis
+                            tick={{ fill: "var(--text-secondary)", fontSize: 11 }}
+                          />
+                          <Tooltip
+                            contentStyle={{
+                              background: "var(--bg-elevated)",
+                              border: "1px solid var(--border-default)",
+                              borderRadius: "var(--radius-sm)",
+                              color: "var(--text-primary)",
+                              fontSize: 12,
+                            }}
+                          />
+                          <Area
+                            type="monotone"
+                            dataKey={w.cfg.yField || "value"}
+                            stroke={w.cfg.color || CHART_COLORS[0]}
+                            fill={w.cfg.color || CHART_COLORS[0]}
+                            fillOpacity={0.15}
+                          />
+                        </AreaChart>
+                      </ResponsiveContainer>
+                    </div>
+                  )}
+
+                  {!hasLive && w.type !== "KPI" && (
+                    <div
+                      style={{
+                        padding: "36px 16px",
+                        textAlign: "center",
+                        color: "var(--text-muted)",
+                        fontSize: 13,
+                        flex: 1,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                      }}
+                    >
+                      Tidak ada data untuk ditampilkan pada widget ini
+                    </div>
+                  )}
+                </div>
               </div>
             );
           })}
         </div>
-      </div>
+      </main>
     </div>
   );
 }
