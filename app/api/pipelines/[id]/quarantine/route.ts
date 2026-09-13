@@ -1,7 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import pg from "pg";
+
+interface QuarantineRecord {
+  id: number;
+  pipeline_id: number | null;
+  run_id: number | null;
+  table_name: string | null;
+  reason: string | null;
+  raw_row: Record<string, unknown> | null;
+  created_at: Date | string;
+}
 
 export async function GET(
   req: NextRequest,
@@ -37,17 +46,9 @@ export async function GET(
   const format = url.searchParams.get("format") || "json";
   const limit = Math.min(parseInt(url.searchParams.get("limit") || "100", 10), 1000);
 
-  const dbUrl = process.env.DATABASE_URL;
-  if (!dbUrl) {
-    return NextResponse.json({ error: "Database not configured" }, { status: 500 });
-  }
-
-  const client = new pg.Client({ connectionString: dbUrl });
   try {
-    await client.connect();
-
-    // Ensure table exists safely
-    await client.query(`
+    // Ensure quarantine schema & table exist safely
+    await prisma.$executeRawUnsafe(`
       CREATE SCHEMA IF NOT EXISTS silver;
       CREATE TABLE IF NOT EXISTS silver._quarantine_records (
         id SERIAL PRIMARY KEY,
@@ -75,7 +76,7 @@ export async function GET(
       queryParams.push(limit);
     }
 
-    const { rows } = await client.query(query, queryParams);
+    const rows = await prisma.$queryRawUnsafe<QuarantineRecord[]>(query, ...queryParams);
 
     // If CSV download is requested
     if (format === "csv") {
@@ -90,7 +91,7 @@ export async function GET(
 
       // Collect unique keys from raw_row JSON
       const sampleKeys = new Set<string>();
-      rows.forEach((r) => {
+      rows.forEach((r: QuarantineRecord) => {
         if (r.raw_row && typeof r.raw_row === "object") {
           Object.keys(r.raw_row).forEach((k) => sampleKeys.add(k));
         }
@@ -99,11 +100,11 @@ export async function GET(
       const csvHeaders = ["id", "run_id", "reason", "created_at", ...dataHeaders];
 
       const csvLines = [csvHeaders.join(",")];
-      rows.forEach((r) => {
-        const rowData = r.raw_row || {};
+      rows.forEach((r: QuarantineRecord) => {
+        const rowData = (r.raw_row || {}) as Record<string, unknown>;
         const line = [
           r.id,
-          r.run_id,
+          r.run_id ?? "",
           `"${String(r.reason || "").replace(/"/g, '""')}"`,
           `"${r.created_at}"`,
           ...dataHeaders.map((h) => {
@@ -131,7 +132,5 @@ export async function GET(
   } catch (error: any) {
     console.error("[Quarantine API] Error:", error);
     return NextResponse.json({ error: error.message }, { status: 500 });
-  } finally {
-    await client.end();
   }
 }
