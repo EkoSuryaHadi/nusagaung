@@ -24,6 +24,8 @@ import {
   ChevronUp,
   Workflow,
   Sparkles,
+  ShieldAlert,
+  Download,
 } from "lucide-react";
 
 interface PipelineRun {
@@ -83,7 +85,13 @@ export default function PipelineDetailPage() {
   const [pipeline, setPipeline] = useState<Pipeline | null>(null);
   const [loading, setLoading] = useState(true);
   const [running, setRunning] = useState(false);
-  const [runResult, setRunResult] = useState<{ success: boolean; message: string; rows?: number } | null>(null);
+  const [runResult, setRunResult] = useState<{
+    success: boolean;
+    message: string;
+    rows?: number;
+    runId?: number;
+    hasQuarantine?: boolean;
+  } | null>(null);
   const [expandedLogRunId, setExpandedLogRunId] = useState<number | null>(null);
   const [copiedLog, setCopiedLog] = useState(false);
 
@@ -109,10 +117,13 @@ export default function PipelineDetailPage() {
       const res = await authFetch(`/api/pipelines/${params.id}/run`, { method: "POST" });
       const data = await res.json();
       if (res.ok) {
+        const hasQuarantine = Boolean(data.logs && data.logs.includes("[QUARANTINE]"));
         setRunResult({
           success: true,
           message: `Pipeline executed successfully. ${data.rowsOutput || 0} rows written to Lakehouse.`,
           rows: data.rowsOutput || 0,
+          runId: data.id,
+          hasQuarantine,
         });
         // Refresh pipeline details to show latest run in history
         const r2 = await authFetch(`/api/pipelines/${params.id}`);
@@ -380,6 +391,17 @@ export default function PipelineDetailPage() {
 
           {runResult.success && (
             <div className="flex items-center gap-2 shrink-0">
+              {runResult.hasQuarantine && runResult.runId && (
+                <a
+                  href={`/api/pipelines/${params.id}/quarantine?runId=${runResult.runId}&format=csv`}
+                  download
+                  className="btn btn-secondary text-xs flex items-center gap-1.5 py-1.5 px-3 border-amber-500/30 text-amber-300 hover:bg-amber-500/15"
+                  title="Unduh baris yang terisolasi ke karantina (CSV)"
+                >
+                  <ShieldAlert size={13} className="text-amber-400" />
+                  <span>Karantina (CSV)</span>
+                </a>
+              )}
               <Link
                 href="/lakehouse"
                 className="btn btn-secondary text-xs flex items-center gap-1.5 py-1.5 px-3"
@@ -579,6 +601,21 @@ export default function PipelineDetailPage() {
                           {Number(run.rowsOutput).toLocaleString("id-ID")}{" "}
                           <span className="text-(--text-muted) font-normal">rows</span>
                         </div>
+                      )}
+
+                      {/* Quarantine Bad Rows download */}
+                      {run.logs?.includes("[QUARANTINE]") && (
+                        <a
+                          href={`/api/pipelines/${params.id}/quarantine?runId=${run.id}&format=csv`}
+                          download
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex items-center gap-1 px-2 py-1 rounded bg-amber-500/10 border border-amber-500/25 text-amber-300 hover:bg-amber-500/20 text-[11px] font-mono transition-colors"
+                          title="Unduh baris yang terisolasi ke karantina (CSV)"
+                        >
+                          <ShieldAlert size={12} className="text-amber-400" />
+                          <span>Karantina (CSV)</span>
+                        </a>
                       )}
 
                       {/* Log toggle button */}
