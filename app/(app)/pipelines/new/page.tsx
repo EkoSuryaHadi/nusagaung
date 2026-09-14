@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useCallback, useEffect, Suspense } from "react";
+import { useState, useRef, useCallback, useEffect, useMemo, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { v4 as randomId } from "uuid";
 import { authFetch } from "@/lib/auth-client";
@@ -24,6 +24,10 @@ import {
   Type,
   ShieldCheck,
   Calculator,
+  GitMerge,
+  Sliders,
+  HelpCircle,
+  RefreshCw,
 } from "lucide-react";
 
 // ──────────────────────────────────────────────
@@ -72,7 +76,12 @@ interface PipelineNode {
   config: Record<string, unknown>;
 }
 
-interface ConfigState {
+export interface JoinKeyMapping {
+  leftKey: string;
+  rightKey: string;
+}
+
+export interface PipelineStepConfig {
   // SOURCE
   sourceId?: string;
   // CLEAN
@@ -88,10 +97,17 @@ interface ConfigState {
   stringTransforms?: StringTransformItem[];
   coalesceRules?: CoalesceRuleItem[];
   calculatedColumns?: string;
-  // JOIN
+  // JOIN - Advanced Visual Builder & Fuzzy Match
   joinType?: string;
   joinKey?: string;
   joinSource?: string;
+  leftKeys?: string[];
+  rightKeys?: string[];
+  joinKeyMappings?: JoinKeyMapping[];
+  fuzzyMatch?: boolean;
+  fuzzyLeftKey?: string;
+  fuzzyRightKey?: string;
+  fuzzyThreshold?: number;
   // FILTER
   filterCondition?: string;
   // CATEGORIZE
@@ -115,12 +131,14 @@ interface ConfigState {
   outputTable?: string;
 }
 
+export type ConfigState = PipelineStepConfig;
+
 const defaultConfig: Record<StepType, ConfigState> = {
   SOURCE:         { sourceId: "" },
   CLEAN:          { stripWhitespace: true, deduplicate: true, fillNulls: false, fillNullsValue: "" },
   VALIDATE:       { validationRules: "", validationMode: "flag" },
   TRANSFORM:      { calculatedColumns: "", fieldMappings: [], stringTransforms: [], coalesceRules: [] },
-  JOIN:           { joinType: "INNER", joinKey: "", joinSource: "" },
+  JOIN:           { joinType: "INNER", joinKey: "", joinSource: "", leftKeys: [], rightKeys: [], joinKeyMappings: [{ leftKey: "", rightKey: "" }], fuzzyMatch: false, fuzzyThreshold: 0.75 },
   FILTER:         { filterCondition: "" },
   CATEGORIZE:     { categorizeField: "", categories: "" },
   AGGREGATE:      { groupBy: "", aggregations: "" },
@@ -679,6 +697,325 @@ function TransformConfigPanel({
 }
 
 // ──────────────────────────────────────────────
+// Join Config Panel (Advanced Blending & Fuzzy Match)
+// ──────────────────────────────────────────────
+
+function JoinConfigPanel({
+  config,
+  set,
+  availableColumns = [],
+}: {
+  config: ConfigState;
+  set: (k: keyof ConfigState, v: unknown) => void;
+  availableColumns?: string[];
+}) {
+  const [lakehouseTables, setLakehouseTables] = useState<Array<{ layer: string; name: string; full: string }>>([]);
+  const [loadingTables, setLoadingTables] = useState(false);
+  const [useCustomSource, setUseCustomSource] = useState(false);
+
+  // Fetch tables from Lakehouse
+  useEffect(() => {
+    let mounted = true;
+    async function loadTables() {
+      setLoadingTables(true);
+      try {
+        const res = await authFetch("/api/lakehouse/tables");
+        if (res.ok) {
+          const data = await res.json();
+          if (mounted && Array.isArray(data)) {
+            const list = data.map((t: any) => ({
+              layer: (t.layer || "bronze").toLowerCase(),
+              name: t.name,
+              full: `${(t.layer || "bronze").toLowerCase()}.${t.name}`,
+            }));
+            setLakehouseTables(list);
+          }
+        }
+      } catch (err) {
+        console.error("Error loading lakehouse tables:", err);
+      } finally {
+        if (mounted) setLoadingTables(false);
+      }
+    }
+    loadTables();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const mappings: JoinKeyMapping[] = useMemo(() => {
+    if (config.joinKeyMappings && config.joinKeyMappings.length > 0) {
+      return config.joinKeyMappings;
+    }
+    if (config.leftKeys && config.leftKeys.length > 0) {
+      const right = config.rightKeys || config.leftKeys;
+      return config.leftKeys.map((lk, idx) => ({
+        leftKey: lk,
+        rightKey: right[idx] || lk,
+      }));
+    }
+    if (config.joinKey) {
+      return [{ leftKey: config.joinKey, rightKey: config.joinKey }];
+    }
+    return [{ leftKey: "", rightKey: "" }];
+  }, [config.joinKeyMappings, config.leftKeys, config.rightKeys, config.joinKey]);
+
+  const updateMappings = (newMappings: JoinKeyMapping[]) => {
+    const leftKeys = newMappings.map((m) => m.leftKey.trim()).filter(Boolean);
+    const rightKeys = newMappings.map((m) => m.rightKey.trim()).filter(Boolean);
+    set("joinKeyMappings", newMappings);
+    set("leftKeys", leftKeys);
+    set("rightKeys", rightKeys);
+    set("joinKey", leftKeys[0] || "");
+  };
+
+  const addMappingRow = () => {
+    updateMappings([...mappings, { leftKey: "", rightKey: "" }]);
+  };
+
+  const removeMappingRow = (index: number) => {
+    if (mappings.length <= 1) {
+      updateMappings([{ leftKey: "", rightKey: "" }]);
+      return;
+    }
+    const next = mappings.filter((_, i) => i !== index);
+    updateMappings(next);
+  };
+
+  const updateMappingRow = (index: number, patch: Partial<JoinKeyMapping>) => {
+    const next = mappings.map((item, i) => (i === index ? { ...item, ...patch } : item));
+    updateMappings(next);
+  };
+
+  const joinTypes = [
+    { value: "INNER", label: "INNER", desc: "Baris cocok di kedua tabel" },
+    { value: "LEFT", label: "LEFT", desc: "Semua baris kiri + cocok kanan" },
+    { value: "RIGHT", label: "RIGHT", desc: "Semua baris kanan + cocok kiri" },
+    { value: "FULL", label: "FULL", desc: "Semua baris kedua tabel" },
+    { value: "LEFT_ANTI", label: "ANTI (LEFT)", desc: "Baris kiri tanpa kecocokan kanan" },
+    { value: "RIGHT_ANTI", label: "ANTI (RIGHT)", desc: "Baris kanan tanpa kecocokan kiri" },
+  ];
+
+  const currentJoinType = config.joinType || "INNER";
+  const fuzzyThresholdPct = Math.round((config.fuzzyThreshold ?? 0.75) * 100);
+
+  return (
+    <div className="space-y-4">
+      {/* ── 1. Join Type Selection ── */}
+      <Field label="Tipe Penggabungan (Join Type)">
+        <div className="grid grid-cols-3 gap-2">
+          {joinTypes.map((jt) => {
+            const isSelected = currentJoinType === jt.value;
+            return (
+              <button
+                key={jt.value}
+                type="button"
+                onClick={() => set("joinType", jt.value)}
+                className={`p-2 rounded border text-left transition-all ${
+                  isSelected
+                    ? "border-[#D4A853] bg-[rgba(212,168,83,0.15)] text-[#D4A853]"
+                    : "border-[rgba(212,168,83,0.1)] bg-[#1a1917] text-[#a89a84] hover:border-[rgba(212,168,83,0.25)]"
+                }`}
+              >
+                <div className="text-xs font-bold">{jt.label}</div>
+                <div className="text-[10px] opacity-75 line-clamp-1">{jt.desc}</div>
+              </button>
+            );
+          })}
+        </div>
+      </Field>
+
+      {/* ── 2. Target Table Source ── */}
+      <Field
+        label="Tabel Target / Sumber Kedua"
+        helper="Pilih tabel dari Lakehouse atau gunakan nama tabel/urutan langkah kustom"
+      >
+        <div className="space-y-2">
+          {!useCustomSource ? (
+            <div className="flex gap-2">
+              <select
+                value={config.joinSource ?? ""}
+                onChange={(e) => {
+                  if (e.target.value === "__custom__") {
+                    setUseCustomSource(true);
+                  } else {
+                    set("joinSource", e.target.value);
+                  }
+                }}
+                className="input select text-xs flex-1"
+              >
+                <option value="">-- Pilih Tabel Lakehouse --</option>
+                {lakehouseTables.map((t) => (
+                  <option key={t.full} value={t.full}>
+                    {t.layer.toUpperCase()} • {t.name}
+                  </option>
+                ))}
+                <option value="__custom__">✏️ Masukkan manual (nama tabel / step #)...</option>
+              </select>
+              <button
+                type="button"
+                onClick={() => setUseCustomSource(true)}
+                className="btn btn-secondary text-xs px-2"
+                title="Input manual"
+              >
+                Manual
+              </button>
+            </div>
+          ) : (
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={config.joinSource ?? ""}
+                onChange={(e) => set("joinSource", e.target.value)}
+                placeholder="misal: silver.customers atau 1 (step order)"
+                className="input text-xs flex-1 font-mono"
+              />
+              <button
+                type="button"
+                onClick={() => setUseCustomSource(false)}
+                className="btn btn-secondary text-xs px-2"
+              >
+                Pilih Tabel
+              </button>
+            </div>
+          )}
+        </div>
+      </Field>
+
+      {/* ── 3. Multi-Key Mapping ── */}
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <label className="text-xs font-medium text-[#e8e4db] flex items-center gap-1.5">
+            <span>Kunci Penggabungan (Join Keys)</span>
+            <span className="text-[10px] text-[#8a8578]">({mappings.length} kunci)</span>
+          </label>
+          <button
+            type="button"
+            onClick={addMappingRow}
+            className="text-[11px] text-[#D4A853] hover:underline flex items-center gap-1"
+          >
+            <Plus size={12} /> Tambah Kunci
+          </button>
+        </div>
+
+        <div className="space-y-2">
+          {mappings.map((m, idx) => (
+            <div
+              key={idx}
+              className="flex items-center gap-2 p-2 rounded bg-[rgba(255,255,255,0.02)] border border-[rgba(212,168,83,0.1)]"
+            >
+              <div className="flex-1">
+                <input
+                  list="join-left-cols"
+                  value={m.leftKey}
+                  onChange={(e) => updateMappingRow(idx, { leftKey: e.target.value })}
+                  placeholder="Kolom tabel kiri..."
+                  className="input text-xs w-full py-1 px-2 font-mono"
+                />
+              </div>
+              <span className="text-xs font-bold text-[#D4A853]">=</span>
+              <div className="flex-1">
+                <input
+                  value={m.rightKey}
+                  onChange={(e) => updateMappingRow(idx, { rightKey: e.target.value })}
+                  placeholder="Kolom tabel kanan..."
+                  className="input text-xs w-full py-1 px-2 font-mono"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => removeMappingRow(idx)}
+                className="p-1 rounded text-[#8a8578] hover:text-[#b85c3a] transition-colors"
+                title="Hapus baris kunci"
+              >
+                <Trash2 size={13} />
+              </button>
+            </div>
+          ))}
+        </div>
+
+        <datalist id="join-left-cols">
+          {availableColumns.map((col) => (
+            <option key={col} value={col} />
+          ))}
+        </datalist>
+      </div>
+
+      {/* ── 4. Fuzzy Matching Card (Typo-Tolerant) ── */}
+      <div className="p-3 rounded-lg border border-[rgba(212,168,83,0.18)] bg-[rgba(212,168,83,0.03)] space-y-3">
+        <div className="flex items-center justify-between">
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={!!config.fuzzyMatch}
+              onChange={(e) => set("fuzzyMatch", e.target.checked)}
+              className="checkbox"
+            />
+            <span className="text-xs font-semibold text-[#D4A853]">
+              Fuzzy Matching (Pencocokan Cerdas Teks / Typo)
+            </span>
+          </label>
+          <span className="text-[10px] px-1.5 py-0.5 rounded bg-[rgba(212,168,83,0.15)] text-[#D4A853] font-mono">
+            difflib
+          </span>
+        </div>
+
+        {config.fuzzyMatch && (
+          <div className="space-y-3 pt-2 border-t border-[rgba(212,168,83,0.1)]">
+            <p className="text-[11px] text-[#8a8578] leading-relaxed">
+              Mencocokkan baris meskipun ada perbedaan penulisan, singkatan, atau typo (misal: <em>&ldquo;PT Indofood CBP Sukses&rdquo;</em> vs <em>&ldquo;PT. Indofood&rdquo;</em>).
+            </p>
+
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-[10px] text-[#8a8578] block mb-0.5">Kolom Teks Kiri</label>
+                <input
+                  list="join-left-cols"
+                  value={config.fuzzyLeftKey ?? mappings[0]?.leftKey ?? ""}
+                  onChange={(e) => set("fuzzyLeftKey", e.target.value)}
+                  placeholder="e.g. vendor_name"
+                  className="input text-xs w-full py-1 px-2 font-mono"
+                />
+              </div>
+              <div>
+                <label className="text-[10px] text-[#8a8578] block mb-0.5">Kolom Teks Kanan</label>
+                <input
+                  value={config.fuzzyRightKey ?? mappings[0]?.rightKey ?? ""}
+                  onChange={(e) => set("fuzzyRightKey", e.target.value)}
+                  placeholder="e.g. official_name"
+                  className="input text-xs w-full py-1 px-2 font-mono"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-1">
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="text-[#8a8578]">Tingkat Kesamaan (Threshold):</span>
+                <span className="font-mono text-[#D4A853] font-bold">{fuzzyThresholdPct}%</span>
+              </div>
+              <input
+                type="range"
+                min="60"
+                max="95"
+                step="1"
+                value={fuzzyThresholdPct}
+                onChange={(e) => set("fuzzyThreshold", parseInt(e.target.value) / 100)}
+                className="w-full accent-[#D4A853] cursor-pointer"
+              />
+              <div className="flex justify-between text-[9px] text-[#8a8578]">
+                <span>60% (Lebih Longgar)</span>
+                <span>75% (Rekomendasi)</span>
+                <span>95% (Ketat)</span>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ──────────────────────────────────────────────
 // Config Panel per step type
 // ──────────────────────────────────────────────
 
@@ -722,11 +1059,11 @@ function ConfigPanel({
 
       {/* ── SOURCE ── */}
       {node.type === "SOURCE" && (
-        <Field label="Data Source ID" helper="Select the source dataset for this pipeline">
+        <Field label="Source ID" helper="Data source ID to load from">
           <input
             value={config.sourceId ?? ""}
             onChange={(e) => set("sourceId", e.target.value)}
-            placeholder="e.g. 1 or source name"
+            placeholder="e.g. 1"
             className="input"
           />
         </Field>
@@ -735,15 +1072,39 @@ function ConfigPanel({
       {/* ── CLEAN ── */}
       {node.type === "CLEAN" && (
         <div className="space-y-3">
-          <Checkbox checked={config.stripWhitespace ?? true} onChange={(v) => set("stripWhitespace", v)} label="Strip whitespace" />
-          <Checkbox checked={config.deduplicate ?? true} onChange={(v) => set("deduplicate", v)} label="Deduplicate rows" />
-          <Checkbox checked={config.fillNulls ?? false} onChange={(v) => set("fillNulls", v)} label="Fill null values" />
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={config.stripWhitespace ?? true}
+              onChange={(e) => set("stripWhitespace", e.target.checked)}
+              className="checkbox"
+            />
+            <span className="text-xs text-[#a89a84]">Hapus Spasi Berlebih (Strip Whitespace)</span>
+          </label>
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={config.deduplicate ?? true}
+              onChange={(e) => set("deduplicate", e.target.checked)}
+              className="checkbox"
+            />
+            <span className="text-xs text-[#a89a84]">Hapus Duplikat (Deduplicate)</span>
+          </label>
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={config.fillNulls ?? false}
+              onChange={(e) => set("fillNulls", e.target.checked)}
+              className="checkbox"
+            />
+            <span className="text-xs text-[#a89a84]">Isi Nilai Kosong (Fill Nulls)</span>
+          </label>
           {config.fillNulls && (
-            <Field label="Fill value">
+            <Field label="Nilai Pengganti Null">
               <input
                 value={config.fillNullsValue ?? ""}
                 onChange={(e) => set("fillNullsValue", e.target.value)}
-                placeholder="0, N/A, or empty"
+                placeholder="e.g. 0 atau N/A"
                 className="input"
               />
             </Field>
@@ -754,16 +1115,16 @@ function ConfigPanel({
       {/* ── VALIDATE ── */}
       {node.type === "VALIDATE" && (
         <div className="space-y-3">
-          <Field label="Validation Rules" helper="One rule per line. Supported: NOT_NULL, COMPARE, NUMBER, DATE">
+          <Field label="Aturan Validasi" helper="Format: kolom:tipe (misal: age:int, email:string)">
             <textarea
               value={config.validationRules ?? ""}
               onChange={(e) => set("validationRules", e.target.value)}
-              rows={6}
-              placeholder={"NOT_NULL:Bank_Ref\nCOMPARE:SAP_Amount,Bank_Amount,0\nNUMBER:Difference,min=0\nDATE:Transaction_Date"}
-              className="input resize-none"
+              rows={3}
+              placeholder={"age:int\nemail:string\nprice:float"}
+              className="input resize-none font-mono text-xs"
             />
           </Field>
-          <Field label="Mode">
+          <Field label="Mode Penanganan">
             <select
               value={config.validationMode ?? "flag"}
               onChange={(e) => set("validationMode", e.target.value)}
@@ -785,37 +1146,13 @@ function ConfigPanel({
         />
       )}
 
-      {/* ── JOIN ── */}
+      {/* ── JOIN (Visual Builder & Fuzzy Match) ── */}
       {node.type === "JOIN" && (
-        <div className="space-y-3">
-          <Field label="Join Type">
-            <select
-              value={config.joinType ?? "INNER"}
-              onChange={(e) => set("joinType", e.target.value)}
-              className="input"
-            >
-              {["INNER", "LEFT", "RIGHT", "FULL"].map((t) => (
-                <option key={t} value={t}>{t}</option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Join Key" helper="Column name to join on">
-            <input
-              value={config.joinKey ?? ""}
-              onChange={(e) => set("joinKey", e.target.value)}
-              placeholder="e.g. id"
-              className="input"
-            />
-          </Field>
-          <Field label="Join Source" helper="Table or step # to join with">
-            <input
-              value={config.joinSource ?? ""}
-              onChange={(e) => set("joinSource", e.target.value)}
-              placeholder="e.g. users_table"
-              className="input"
-            />
-          </Field>
-        </div>
+        <JoinConfigPanel
+          config={config}
+          set={set}
+          availableColumns={availableColumns}
+        />
       )}
 
       {/* ── FILTER ── */}

@@ -26,6 +26,7 @@ import datetime
 import warnings
 from pathlib import Path
 from datetime import datetime, timezone
+from difflib import SequenceMatcher
 
 warnings.filterwarnings("ignore")
 
@@ -1184,21 +1185,137 @@ def step_sort(df: pd.DataFrame, config: dict) -> pd.DataFrame:
 
 
 def step_join(df: pd.DataFrame, config: dict) -> pd.DataFrame:
-    """Join with another table (from DB)."""
-    join_type = config.get("type", "left")
-    join_key = config.get("on", df.columns[0])
-    join_source = config.get("source", "")
+    """Advanced Join with another table or rightDf:
+    - Multi-Key join support (left_on & right_on as lists)
+    - Anti-Join (LEFT_ANTI, RIGHT_ANTI)
+    - Fuzzy Matching Join (with threshold score)
+    - Robust source resolution (lakehouse layer tables & rightDf)
+    - Schema drift handling (resolves duplicate column suffixes)
+    """
+    raw_type = str(config.get("joinType") or config.get("type") or "INNER").strip().upper()
+    join_source = config.get("joinSource") or config.get("source") or config.get("table") or ""
+    right_df = config.get("rightDf")
 
-    if not join_source:
+    # 1. Resolve other / right dataframe
+    if right_df is not None and isinstance(right_df, pd.DataFrame):
+        other = right_df.copy()
+        source_label = "in-memory rightDf"
+    elif join_source:
+        engine = get_engine()
+        source_label = join_source
+        if "." in join_source:
+            parts = join_source.split(".", 1)
+            schema_name = sanitize_layer(parts[0])
+            table_name = sanitize_identifier(parts[1]).lower()
+            other = pd.read_sql_table(table_name, engine, schema=schema_name)
+        else:
+            tbl_clean = sanitize_identifier(join_source).lower()
+            try:
+                other = pd.read_sql_table(tbl_clean, engine, schema="silver")
+            except Exception:
+                try:
+                    other = pd.read_sql_table(tbl_clean, engine, schema="bronze")
+                except Exception:
+                    other = pd.read_sql_table(tbl_clean, engine)
+    else:
+        print("[JOIN] Warning: No right table or rightDf provided for join. Skipping.")
         return df
 
-    engine = get_engine()
-    table_name = join_source.replace("silver.", "").replace("bronze.", "").replace("gold.", "")
-    other = pd.read_sql_table(table_name, engine)
+    # 2. Resolve join keys (Multi-Key support)
+    def parse_keys(val):
+        if not val:
+            return []
+        if isinstance(val, list):
+            return [str(k).strip() for k in val if str(k).strip()]
+        if isinstance(val, str):
+            return [str(k).strip() for k in val.split(",") if str(k).strip()]
+        return [str(val).strip()]
 
-    result = df.merge(other, on=join_key, how=join_type)
-    print(f"[JOIN] {join_type} join with {join_source} on '{join_key}': {len(result)} rows")
+    left_keys = parse_keys(config.get("leftKeys") or config.get("leftKey") or config.get("left_on") or config.get("joinKey") or config.get("on"))
+    right_keys = parse_keys(config.get("rightKeys") or config.get("rightKey") or config.get("right_on"))
+
+    if not right_keys:
+        right_keys = left_keys
+
+    if not left_keys:
+        common = [c for c in df.columns if c in other.columns]
+        if common:
+            left_keys = [common[0]]
+            right_keys = [common[0]]
+        else:
+            left_keys = [df.columns[0]]
+            right_keys = [other.columns[0]]
+
+    # 3. Fuzzy Matching Join
+    is_fuzzy = bool(config.get("fuzzy") or config.get("fuzzyMatch"))
+    if is_fuzzy and len(left_keys) > 0 and len(right_keys) > 0:
+        l_col = left_keys[0]
+        r_col = right_keys[0]
+        threshold = float(config.get("fuzzyThreshold") or 0.8)
+        print(f"[JOIN] Running FUZZY MATCH join on '{l_col}' ~ '{r_col}' (threshold={threshold})...")
+
+        left_vals = df[l_col].dropna().astype(str).unique()
+        right_vals = other[r_col].dropna().astype(str).unique()
+
+        match_map = {}
+        for lv in left_vals:
+            l_clean = lv.strip().lower()
+            best_r = None
+            best_score = 0.0
+            for rv in right_vals:
+                r_clean = rv.strip().lower()
+                score = SequenceMatcher(None, l_clean, r_clean).ratio()
+                if score > best_score:
+                    best_score = score
+                    best_r = rv
+            if best_score >= threshold and best_r is not None:
+                match_map[lv] = (best_r, round(best_score, 3))
+
+        df_joined = df.copy()
+        df_joined["_matched_rkey"] = df_joined[l_col].astype(str).map(lambda v: match_map.get(v, (None, 0.0))[0])
+        df_joined["_fuzzy_score"] = df_joined[l_col].astype(str).map(lambda v: match_map.get(v, (None, 0.0))[1])
+
+        how_mode = "inner" if raw_type in ("INNER",) else "left"
+        result = df_joined.merge(other, left_on="_matched_rkey", right_on=r_col, how=how_mode, suffixes=("", "_right"))
+        result = result.drop(columns=["_matched_rkey"], errors="ignore")
+        print(f"[JOIN] Fuzzy match complete. Joined {len(result)} rows with {len(match_map)} matched keys.")
+        return result
+
+    # 4. Standard Joins & Anti-Joins
+    l_on = left_keys if len(left_keys) > 1 else left_keys[0]
+    r_on = right_keys if len(right_keys) > 1 else right_keys[0]
+
+    if raw_type in ("LEFT_ANTI", "ANTI", "ANTI_JOIN", "LEFT_ANTI_JOIN"):
+        merged = df.merge(other, left_on=l_on, right_on=r_on, how="left", indicator=True, suffixes=("", "_right"))
+        result = merged[merged["_merge"] == "left_only"].drop(columns=["_merge"])
+        right_cols_to_drop = [c for c in other.columns if c not in df.columns]
+        right_cols_to_drop += [f"{c}_right" for c in other.columns if f"{c}_right" in result.columns]
+        result = result.drop(columns=right_cols_to_drop, errors="ignore")
+        print(f"[JOIN] LEFT_ANTI join with {source_label} on {left_keys}={right_keys}: returned {len(result)} unmatched rows")
+        return result
+
+    if raw_type in ("RIGHT_ANTI", "RIGHT_ANTI_JOIN"):
+        merged = df.merge(other, left_on=l_on, right_on=r_on, how="right", indicator=True, suffixes=("_left", ""))
+        result = merged[merged["_merge"] == "right_only"].drop(columns=["_merge"])
+        left_cols_to_drop = [c for c in df.columns if c not in other.columns]
+        left_cols_to_drop += [f"{c}_left" for c in df.columns if f"{c}_left" in result.columns]
+        result = result.drop(columns=left_cols_to_drop, errors="ignore")
+        print(f"[JOIN] RIGHT_ANTI join with {source_label} on {left_keys}={right_keys}: returned {len(result)} unmatched rows")
+        return result
+
+    how_map = {
+        "INNER": "inner",
+        "LEFT": "left",
+        "RIGHT": "right",
+        "FULL": "outer",
+        "OUTER": "outer",
+    }
+    how = how_map.get(raw_type, "inner")
+
+    result = df.merge(other, left_on=l_on, right_on=r_on, how=how, suffixes=("", "_right"))
+    print(f"[JOIN] {raw_type} join with {source_label} on {left_keys}={right_keys}: {len(result)} rows")
     return result
+
 
 
 # ============================================================

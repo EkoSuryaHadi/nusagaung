@@ -4,7 +4,7 @@ import { useState, useRef, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import type { ParseResult } from "papaparse";
-import { ArrowLeft, Upload, FileSpreadsheet, Check, Loader2, X, ArrowRight, Database, Zap } from "lucide-react";
+import { ArrowLeft, Upload, FileSpreadsheet, Check, Loader2, X, ArrowRight, Database, Zap, Globe, Server, RefreshCw, AlertCircle, ExternalLink } from "lucide-react";
 import { authFetch } from "@/lib/auth-client";
 
 // ---------------------------------------------------------------------------
@@ -15,6 +15,8 @@ interface PreviewRow {
   [key: string]: string;
 }
 
+type ConnectorTab = "file" | "sheets" | "database";
+
 // ---------------------------------------------------------------------------
 // Page
 // ---------------------------------------------------------------------------
@@ -23,10 +25,39 @@ export default function NewSourcePage() {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // ---- form state ----
+  // ---- tab state ----
+  const [activeTab, setActiveTab] = useState<ConnectorTab>("file");
+
+  // ---- form state (file) ----
   const [name, setName] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [dragOver, setDragOver] = useState(false);
+
+  // ---- form state (Google Sheets) ----
+  const [sheetsUrl, setSheetsUrl] = useState("");
+  const [sheetsName, setSheetsName] = useState("");
+  const [sheetsSubmitting, setSheetsSubmitting] = useState(false);
+  const [sheetsError, setSheetsError] = useState("");
+
+  // ---- form state (Remote DB) ----
+  const [dbConfig, setDbConfig] = useState({
+    type: "postgres",
+    host: "localhost",
+    port: 5432,
+    database: "",
+    user: "",
+    password: "",
+    ssl: false,
+  });
+  const [dbSourceName, setDbSourceName] = useState("");
+  const [dbTesting, setDbTesting] = useState(false);
+  const [dbTestResult, setDbTestResult] = useState<{ success: boolean; message: string; version?: string } | null>(null);
+  const [dbIntrospecting, setDbIntrospecting] = useState(false);
+  const [dbTables, setDbTables] = useState<Array<{ name: string; estimatedRows: number; columnCount: number }>>([]);
+  const [selectedDbTable, setSelectedDbTable] = useState("");
+  const [dbImportLimit, setDbImportLimit] = useState(10000);
+  const [dbImporting, setDbImporting] = useState(false);
+  const [dbError, setDbError] = useState("");
 
   // ---- derived: is this an Excel file? ----
   const isExcel = useMemo(() => {
@@ -278,6 +309,130 @@ export default function NewSourcePage() {
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
+  // ---- handlers for Google Sheets ----
+  const handleGoogleSheetsSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!sheetsUrl.trim()) return;
+
+    setSheetsSubmitting(true);
+    setSheetsError("");
+
+    try {
+      const res = await authFetch("/api/sources/google-sheets", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          url: sheetsUrl.trim(),
+          name: sheetsName.trim() || undefined,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Gagal mengimpor Google Sheets");
+
+      setSuccess({
+        id: data.id,
+        name: data.name,
+        rows: data.rowsCount ?? 0,
+        columns: data.columnsCount ?? 0,
+        bronzeTable: data.bronzeTable,
+      });
+    } catch (err: any) {
+      setSheetsError(err.message || "Terjadi kesalahan saat memproses Google Sheets.");
+    } finally {
+      setSheetsSubmitting(false);
+    }
+  };
+
+  // ---- handlers for Remote DB ----
+  const handleTestDbConnection = async () => {
+    setDbTesting(true);
+    setDbTestResult(null);
+    setDbError("");
+
+    try {
+      const res = await authFetch("/api/sources/remote-db/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(dbConfig),
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Koneksi database gagal");
+
+      setDbTestResult({ success: true, message: data.message, version: data.version });
+      // Fetch tables automatically
+      fetchDbTables();
+    } catch (err: any) {
+      setDbTestResult({ success: false, message: err.message || "Gagal menghubungi database." });
+    } finally {
+      setDbTesting(false);
+    }
+  };
+
+  const fetchDbTables = async () => {
+    setDbIntrospecting(true);
+    setDbError("");
+
+    try {
+      const res = await authFetch("/api/sources/remote-db/introspect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(dbConfig),
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Gagal membaca daftar tabel database");
+
+      const tables = data.tables || [];
+      setDbTables(tables);
+      if (tables.length > 0 && !selectedDbTable) {
+        setSelectedDbTable(tables[0].name);
+        if (!dbSourceName) setDbSourceName(`remote_${tables[0].name}`);
+      }
+    } catch (err: any) {
+      setDbError(err.message || "Gagal membaca skema database");
+    } finally {
+      setDbIntrospecting(false);
+    }
+  };
+
+  const handleRemoteDbImport = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedDbTable) return;
+
+    setDbImporting(true);
+    setDbError("");
+
+    try {
+      const res = await authFetch("/api/sources/remote-db/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...dbConfig,
+          table: selectedDbTable,
+          name: dbSourceName.trim() || `remote_${selectedDbTable}`,
+          limit: dbImportLimit > 0 ? dbImportLimit : undefined,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Gagal mengimpor tabel database ke Bronze");
+
+      setSuccess({
+        id: data.id,
+        name: data.name,
+        rows: data.rowsCount ?? 0,
+        columns: data.columnsCount ?? 0,
+        bronzeTable: data.bronzeTable,
+      });
+    } catch (err: any) {
+      setDbError(err.message || "Terjadi kesalahan saat mengimpor tabel.");
+    } finally {
+      setDbImporting(false);
+    }
+  };
+
   // ---- reset for new upload ----
   const resetForm = () => {
     setName("");
@@ -287,6 +442,14 @@ export default function NewSourcePage() {
     setPreviewTotalRows(null);
     setShowPreview(false);
     setError("");
+    setSheetsUrl("");
+    setSheetsName("");
+    setSheetsError("");
+    setDbSourceName("");
+    setDbTestResult(null);
+    setDbTables([]);
+    setSelectedDbTable("");
+    setDbError("");
     setSuccess(null);
     setPipelineStatus(null);
     setPipelineId(null);
@@ -321,10 +484,10 @@ export default function NewSourcePage() {
             lineHeight: 1.25,
           }}
         >
-          Upload Data Source
+          Hubungkan Sumber Data
         </h1>
         <p style={{ color: "var(--text-muted)", fontSize: "14px", marginTop: "6px" }}>
-          Upload a CSV or Excel file to ingest into your lakehouse.
+          Upload file lokal, sambungkan Google Sheets, atau tarik tabel dari PostgreSQL ke Bronze Lakehouse.
         </p>
       </div>
 
@@ -502,364 +665,878 @@ export default function NewSourcePage() {
           </div>
         </div>
       ) : (
-      <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
-        {/* Source name input */}
-        <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-          <label
-            htmlFor="name"
+        <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+          {/* ── Connector Type Tabs ── */}
+          <div
             style={{
-              fontSize: "13px",
-              fontWeight: 500,
-              color: "var(--text-secondary)",
-              letterSpacing: "0.02em",
+              display: "grid",
+              gridTemplateColumns: "1fr 1fr 1fr",
+              gap: "8px",
+              padding: "6px",
+              background: "rgba(255, 255, 255, 0.03)",
+              borderRadius: "var(--radius-lg)",
+              border: "1px solid var(--border-subtle)",
             }}
           >
-            Source Name
-          </label>
-          <input
-            id="name"
-            type="text"
-            placeholder="e.g. Sales Q4 2025"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-            className="input"
-          />
-        </div>
-
-        {/* ── Drag & drop upload area ── */}
-        <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-          <label
-            style={{
-              fontSize: "13px",
-              fontWeight: 500,
-              color: "var(--text-secondary)",
-              letterSpacing: "0.02em",
-            }}
-          >
-            Data File
-          </label>
-
-          {!file ? (
-            /* ---- Empty drop zone ---- */
-            <div
-              onDragOver={handleDragOver}
-              onDragLeave={handleDragLeave}
-              onDrop={handleDrop}
-              onClick={() => fileInputRef.current?.click()}
-              className="card-glow"
+            <button
+              type="button"
+              onClick={() => setActiveTab("file")}
               style={{
                 display: "flex",
-                flexDirection: "column",
                 alignItems: "center",
                 justifyContent: "center",
-                gap: "16px",
-                padding: "48px 24px",
+                gap: "8px",
+                padding: "10px 14px",
+                borderRadius: "var(--radius-md)",
+                fontSize: "13px",
+                fontWeight: 500,
                 cursor: "pointer",
-                borderStyle: "dashed",
-                borderColor: dragOver
-                  ? "var(--gold-400)"
-                  : "var(--gold-600)",
-                borderWidth: "2px",
-                transition: "all 220ms cubic-bezier(0.2, 0, 0, 1)",
-                background: dragOver
-                  ? "rgba(212, 168, 83, 0.06)"
-                  : undefined,
-                minHeight: "220px",
+                border: "none",
+                transition: "all 0.2s ease",
+                background: activeTab === "file" ? "var(--gold-400)" : "transparent",
+                color: activeTab === "file" ? "#12110f" : "var(--text-secondary)",
               }}
             >
-              {/* Large Upload icon */}
+              <Upload size={16} />
+              Upload File
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("sheets")}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "8px",
+                padding: "10px 14px",
+                borderRadius: "var(--radius-md)",
+                fontSize: "13px",
+                fontWeight: 500,
+                cursor: "pointer",
+                border: "none",
+                transition: "all 0.2s ease",
+                background: activeTab === "sheets" ? "var(--gold-400)" : "transparent",
+                color: activeTab === "sheets" ? "#12110f" : "var(--text-secondary)",
+              }}
+            >
+              <Globe size={16} />
+              Google Sheets
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("database")}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "8px",
+                padding: "10px 14px",
+                borderRadius: "var(--radius-md)",
+                fontSize: "13px",
+                fontWeight: 500,
+                cursor: "pointer",
+                border: "none",
+                transition: "all 0.2s ease",
+                background: activeTab === "database" ? "var(--gold-400)" : "transparent",
+                color: activeTab === "database" ? "#12110f" : "var(--text-secondary)",
+              }}
+            >
+              <Server size={16} />
+              Remote DB
+            </button>
+          </div>
+
+          {/* ═══════════════════════════════════════════════════════════════ */}
+          {/* TAB 1: FILE UPLOAD (CSV / EXCEL)                               */}
+          {/* ═══════════════════════════════════════════════════════════════ */}
+          {activeTab === "file" && (
+            <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+              {/* Source name input */}
+              <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                <label
+                  htmlFor="name"
+                  style={{
+                    fontSize: "13px",
+                    fontWeight: 500,
+                    color: "var(--text-secondary)",
+                    letterSpacing: "0.02em",
+                  }}
+                >
+                  Source Name
+                </label>
+                <input
+                  id="name"
+                  type="text"
+                  placeholder="e.g. Sales Q4 2025"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  required
+                  className="input"
+                />
+              </div>
+
+              {/* ── Drag & drop upload area ── */}
+              <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                <label
+                  style={{
+                    fontSize: "13px",
+                    fontWeight: 500,
+                    color: "var(--text-secondary)",
+                    letterSpacing: "0.02em",
+                  }}
+                >
+                  Data File
+                </label>
+
+                {!file ? (
+                  /* ---- Empty drop zone ---- */
+                  <div
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onDrop={handleDrop}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="card-glow"
+                    style={{
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: "16px",
+                      padding: "48px 24px",
+                      cursor: "pointer",
+                      borderStyle: "dashed",
+                      borderColor: dragOver
+                        ? "var(--gold-400)"
+                        : "var(--gold-600)",
+                      borderWidth: "2px",
+                      transition: "all 220ms cubic-bezier(0.2, 0, 0, 1)",
+                      background: dragOver
+                        ? "rgba(212, 168, 83, 0.06)"
+                        : undefined,
+                      minHeight: "220px",
+                    }}
+                  >
+                    {/* Large Upload icon */}
+                    <div
+                      style={{
+                        width: "64px",
+                        height: "64px",
+                        borderRadius: "50%",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        background: "var(--gold-dim)",
+                        border: "1px solid rgba(212, 168, 83, 0.12)",
+                      }}
+                    >
+                      <Upload size={28} style={{ color: "var(--gold-400)" }} />
+                    </div>
+
+                    {/* CTA text */}
+                    <div style={{ textAlign: "center" }}>
+                      <p
+                        style={{
+                          fontSize: "15px",
+                          fontWeight: 500,
+                          color: "var(--text-primary)",
+                          margin: 0,
+                        }}
+                      >
+                        Drag &amp; drop CSV or Excel file here
+                      </p>
+                      <p
+                        style={{
+                          fontSize: "12px",
+                          color: "var(--text-muted)",
+                          marginTop: "4px",
+                        }}
+                      >
+                        Supports .csv, .xlsx, .xls (max 50 MB)
+                      </p>
+                    </div>
+
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept=".csv,.xlsx,.xls,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                      onChange={handleFileChange}
+                      style={{ display: "none" }}
+                    />
+                  </div>
+                ) : (
+                  /* ---- File selected card ---- */
+                  <div className="card" style={{ padding: "20px", display: "flex", flexDirection: "column", gap: "16px" }}>
+                    {/* File info row */}
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                        <div
+                          style={{
+                            width: "40px",
+                            height: "40px",
+                            borderRadius: "var(--radius-md)",
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            background: "rgba(212, 168, 83, 0.08)",
+                            border: "1px solid rgba(212, 168, 83, 0.15)",
+                          }}
+                        >
+                          <FileSpreadsheet size={20} style={{ color: "var(--gold-400)" }} />
+                        </div>
+                        <div>
+                          <p style={{ fontSize: "14px", fontWeight: 500, color: "var(--text-primary)", margin: 0 }}>
+                            {file.name}
+                          </p>
+                          <p style={{ fontSize: "12px", color: "var(--text-muted)", margin: 0 }}>
+                            {(file.size / 1024).toFixed(1)} KB
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={clearFile}
+                        className="btn btn-ghost"
+                        style={{ padding: "6px", borderRadius: "var(--radius-md)" }}
+                        title="Remove file"
+                      >
+                        <X size={18} style={{ color: "var(--text-muted)" }} />
+                      </button>
+                    </div>
+
+                    {/* Preview controls */}
+                    <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                      <button
+                        type="button"
+                        onClick={handlePreview}
+                        disabled={previewing}
+                        className="btn btn-secondary"
+                        style={{ fontSize: "13px", padding: "7px 14px" }}
+                      >
+                        {previewing ? (
+                          <Loader2 size={14} className="animate-spin" />
+                        ) : (
+                          <FileSpreadsheet size={14} />
+                        )}
+                        {showPreview ? "Refresh Preview" : "Preview Data"}
+                      </button>
+                      {previewTotalRows != null && (
+                        <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
+                          {previewTotalRows.toLocaleString()} rows, {previewHeaders.length} columns
+                        </span>
+                      )}
+                    </div>
+
+                    {/* ── Preview mini table (CSV only) ── */}
+                    {showPreview && !isExcel && previewHeaders.length > 0 && (
+                      <div
+                        className="card"
+                        style={{
+                          overflow: "hidden",
+                          borderRadius: "var(--radius-md)",
+                          border: "1px solid var(--border-subtle)",
+                        }}
+                      >
+                        <div style={{ overflowX: "auto" }}>
+                          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12px" }}>
+                            <thead>
+                              <tr style={{ background: "var(--bg-root)" }}>
+                                {previewHeaders.map((h) => (
+                                  <th
+                                    key={h}
+                                    style={{
+                                      padding: "8px 12px",
+                                      textAlign: "left",
+                                      fontWeight: 500,
+                                      color: "var(--text-secondary)",
+                                      whiteSpace: "nowrap",
+                                      borderBottom: "1px solid var(--border-subtle)",
+                                      fontFamily: "var(--font-body)",
+                                    }}
+                                  >
+                                    {h}
+                                  </th>
+                                ))}
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {previewRows.map((row, i) => (
+                                <tr
+                                  key={i}
+                                  style={{
+                                    borderBottom: "1px solid rgba(168, 154, 132, 0.06)",
+                                    transition: "background 150ms",
+                                  }}
+                                  onMouseEnter={(e) => {
+                                    (e.currentTarget as HTMLElement).style.background = "var(--bg-root)";
+                                  }}
+                                  onMouseLeave={(e) => {
+                                    (e.currentTarget as HTMLElement).style.background = "";
+                                  }}
+                                >
+                                  {previewHeaders.map((h) => (
+                                    <td
+                                      key={h}
+                                      style={{
+                                        padding: "6px 12px",
+                                        color: "var(--text-muted)",
+                                        whiteSpace: "nowrap",
+                                        maxWidth: "200px",
+                                        overflow: "hidden",
+                                        textOverflow: "ellipsis",
+                                      }}
+                                    >
+                                      {row[h] ?? ""}
+                                    </td>
+                                  ))}
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* ── Excel file preview info ── */}
+                    {showPreview && isExcel && (
+                      <div
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "12px",
+                          padding: "16px 20px",
+                          borderRadius: "var(--radius-md)",
+                          background: "rgba(212, 168, 83, 0.05)",
+                          border: "1px solid rgba(212, 168, 83, 0.12)",
+                        }}
+                      >
+                        <span style={{ fontSize: "22px" }}>📊</span>
+                        <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+                          <span style={{ fontSize: "13px", fontWeight: 500, color: "var(--text-primary)" }}>
+                            Excel file detected
+                          </span>
+                          <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
+                            Rows and columns will be parsed on upload
+                          </span>
+                        </div>
+                      </div>
+                    )}
+
+                    {showPreview && !isExcel && previewHeaders.length === 0 && !previewing && (
+                      <p style={{ fontSize: "12px", color: "var(--text-muted)" }}>
+                        No columns detected in this file.
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* ── Error ── */}
+              {error && (
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "10px",
+                    padding: "12px 16px",
+                    borderRadius: "var(--radius-md)",
+                    background: "rgba(184, 92, 58, 0.08)",
+                    border: "1px solid rgba(184, 92, 58, 0.18)",
+                  }}
+                >
+                  <div
+                    style={{
+                      width: "20px",
+                      height: "20px",
+                      borderRadius: "50%",
+                      flexShrink: 0,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      background: "rgba(184, 92, 58, 0.15)",
+                    }}
+                  >
+                    <span style={{ color: "var(--clay-400)", fontSize: "13px", fontWeight: 700, lineHeight: 1 }}>!</span>
+                  </div>
+                  <p style={{ fontSize: "13px", color: "var(--clay-400)", margin: 0 }}>{error}</p>
+                </div>
+              )}
+
+              {/* ── Actions ── */}
               <div
                 style={{
-                  width: "64px",
-                  height: "64px",
-                  borderRadius: "50%",
                   display: "flex",
                   alignItems: "center",
-                  justifyContent: "center",
-                  background: "var(--gold-dim)",
-                  border: "1px solid rgba(212, 168, 83, 0.12)",
+                  justifyContent: "flex-end",
+                  gap: "12px",
+                  paddingTop: "8px",
                 }}
               >
-                <Upload size={28} style={{ color: "var(--gold-400)" }} />
-              </div>
-
-              {/* CTA text */}
-              <div style={{ textAlign: "center" }}>
-                <p
+                <Link href="/sources" className="btn btn-secondary">
+                  Cancel
+                </Link>
+                <button
+                  type="submit"
+                  disabled={!file || !name.trim() || submitting}
+                  className="btn btn-primary"
                   style={{
-                    fontSize: "15px",
-                    fontWeight: 500,
-                    color: "var(--text-primary)",
-                    margin: 0,
+                    boxShadow: !file || !name.trim() || submitting
+                      ? undefined
+                      : "0 0 24px rgba(212, 168, 83, 0.2)",
                   }}
                 >
-                  Drag &amp; drop CSV or Excel file here
-                </p>
-                <p
-                  style={{
-                    fontSize: "12px",
-                    color: "var(--text-muted)",
-                    marginTop: "4px",
-                  }}
-                >
-                  Supports .csv, .xlsx, .xls (max 50 MB)
-                </p>
+                  {submitting ? (
+                    <>
+                      <Loader2 size={18} className="animate-spin" />
+                      Uploading...
+                    </>
+                  ) : (
+                    <>
+                      <Check size={18} />
+                      Upload &amp; Ingest
+                    </>
+                  )}
+                </button>
               </div>
+            </form>
+          )}
 
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".csv,.xlsx,.xls,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-                onChange={handleFileChange}
-                style={{ display: "none" }}
-              />
-            </div>
-          ) : (
-            /* ---- File selected card ---- */
-            <div className="card" style={{ padding: "20px", display: "flex", flexDirection: "column", gap: "16px" }}>
-              {/* File info row */}
+          {/* ═══════════════════════════════════════════════════════════════ */}
+          {/* TAB 2: GOOGLE SHEETS LIVE CONNECTOR                            */}
+          {/* ═══════════════════════════════════════════════════════════════ */}
+          {activeTab === "sheets" && (
+            <form onSubmit={handleGoogleSheetsSubmit} style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
               <div
+                className="card"
                 style={{
+                  padding: "24px",
                   display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
+                  flexDirection: "column",
+                  gap: "20px",
+                  background: "rgba(212, 168, 83, 0.02)",
+                  border: "1px solid var(--border-subtle)",
                 }}
               >
                 <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
                   <div
                     style={{
-                      width: "40px",
-                      height: "40px",
+                      width: "44px",
+                      height: "44px",
                       borderRadius: "var(--radius-md)",
+                      background: "rgba(94, 178, 127, 0.12)",
+                      border: "1px solid rgba(94, 178, 127, 0.25)",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
-                      background: "rgba(212, 168, 83, 0.08)",
-                      border: "1px solid rgba(212, 168, 83, 0.15)",
                     }}
                   >
-                    <FileSpreadsheet size={20} style={{ color: "var(--gold-400)" }} />
+                    <Globe size={22} style={{ color: "var(--sage-400)" }} />
                   </div>
                   <div>
-                    <p style={{ fontSize: "14px", fontWeight: 500, color: "var(--text-primary)", margin: 0 }}>
-                      {file.name}
-                    </p>
-                    <p style={{ fontSize: "12px", color: "var(--text-muted)", margin: 0 }}>
-                      {(file.size / 1024).toFixed(1)} KB
+                    <h3 style={{ margin: 0, fontSize: "16px", color: "var(--gold-400)", fontWeight: 500 }}>
+                      Google Sheets Live Connector
+                    </h3>
+                    <p style={{ margin: "2px 0 0", fontSize: "12px", color: "var(--text-muted)" }}>
+                      Impor data spreadsheet Google Sheets publik atau terbagi langsung ke Bronze Layer Lakehouse.
                     </p>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={clearFile}
-                  className="btn btn-ghost"
-                  style={{ padding: "6px", borderRadius: "var(--radius-md)" }}
-                  title="Remove file"
-                >
-                  <X size={18} style={{ color: "var(--text-muted)" }} />
-                </button>
-              </div>
 
-              {/* Preview controls */}
-              <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                <button
-                  type="button"
-                  onClick={handlePreview}
-                  disabled={previewing}
-                  className="btn btn-secondary"
-                  style={{ fontSize: "13px", padding: "7px 14px" }}
-                >
-                  {previewing ? (
-                    <Loader2 size={14} className="animate-spin" />
-                  ) : (
-                    <FileSpreadsheet size={14} />
-                  )}
-                  {showPreview ? "Refresh Preview" : "Preview Data"}
-                </button>
-                {previewTotalRows != null && (
-                  <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
-                    {previewTotalRows.toLocaleString()} rows, {previewHeaders.length} columns
+                {/* Sheets URL */}
+                <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                  <label style={{ fontSize: "13px", fontWeight: 500, color: "var(--text-secondary)" }}>
+                    Google Sheets Share URL <span style={{ color: "var(--gold-400)" }}>*</span>
+                  </label>
+                  <input
+                    type="url"
+                    placeholder="https://docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/edit#gid=0"
+                    value={sheetsUrl}
+                    onChange={(e) => setSheetsUrl(e.target.value)}
+                    required
+                    className="input"
+                  />
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "flex-start",
+                      gap: "8px",
+                      marginTop: "4px",
+                      fontSize: "12px",
+                      color: "var(--text-muted)",
+                    }}
+                  >
+                    <AlertCircle size={14} style={{ color: "var(--gold-400)", flexShrink: 0, marginTop: "2px" }} />
+                    <span>
+                      Pastikan tautan spreadsheet diset: <strong>&ldquo;Anyone with the link can view&rdquo;</strong> (Siapa saja yang memiliki link dapat melihat).
+                    </span>
+                  </div>
+                </div>
+
+                {/* Source Name */}
+                <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                  <label style={{ fontSize: "13px", fontWeight: 500, color: "var(--text-secondary)" }}>
+                    Nama Sumber Data (Opsional)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Contoh: Laporan Penjualan Q4"
+                    value={sheetsName}
+                    onChange={(e) => setSheetsName(e.target.value)}
+                    className="input"
+                  />
+                  <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>
+                    Jika dikosongkan, nama akan otomatis diambil dari judul spreadsheet.
                   </span>
-                )}
+                </div>
               </div>
 
-              {/* ── Preview mini table (CSV only) ── */}
-              {showPreview && !isExcel && previewHeaders.length > 0 && (
-                <div
-                  className="card"
-                  style={{
-                    overflow: "hidden",
-                    borderRadius: "var(--radius-md)",
-                    border: "1px solid var(--border-subtle)",
-                  }}
-                >
-                  <div style={{ overflowX: "auto" }}>
-                    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12px" }}>
-                      <thead>
-                        <tr
-                          style={{
-                            background: "var(--bg-root)",
-                          }}
-                        >
-                          {previewHeaders.map((h) => (
-                            <th
-                              key={h}
-                              style={{
-                                padding: "8px 12px",
-                                textAlign: "left",
-                                fontWeight: 500,
-                                color: "var(--text-secondary)",
-                                whiteSpace: "nowrap",
-                                borderBottom: "1px solid var(--border-subtle)",
-                                fontFamily: "var(--font-body)",
-                              }}
-                            >
-                              {h}
-                            </th>
-                          ))}
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {previewRows.map((row, i) => (
-                          <tr
-                            key={i}
-                            style={{
-                              borderBottom: "1px solid rgba(168, 154, 132, 0.06)",
-                              transition: "background 150ms",
-                            }}
-                            onMouseEnter={(e) => {
-                              (e.currentTarget as HTMLElement).style.background = "var(--bg-root)";
-                            }}
-                            onMouseLeave={(e) => {
-                              (e.currentTarget as HTMLElement).style.background = "";
-                            }}
-                          >
-                            {previewHeaders.map((h) => (
-                              <td
-                                key={h}
-                                style={{
-                                  padding: "6px 12px",
-                                  color: "var(--text-muted)",
-                                  whiteSpace: "nowrap",
-                                  maxWidth: "200px",
-                                  overflow: "hidden",
-                                  textOverflow: "ellipsis",
-                                }}
-                              >
-                                {row[h] ?? ""}
-                              </td>
-                            ))}
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              )}
-
-              {/* ── Excel file preview info ── */}
-              {showPreview && isExcel && (
+              {/* Error */}
+              {sheetsError && (
                 <div
                   style={{
                     display: "flex",
                     alignItems: "center",
-                    gap: "12px",
-                    padding: "16px 20px",
+                    gap: "10px",
+                    padding: "12px 16px",
                     borderRadius: "var(--radius-md)",
-                    background: "rgba(212, 168, 83, 0.05)",
-                    border: "1px solid rgba(212, 168, 83, 0.12)",
+                    background: "rgba(184, 92, 58, 0.08)",
+                    border: "1px solid rgba(184, 92, 58, 0.18)",
                   }}
                 >
-                  <span style={{ fontSize: "22px" }}>📊</span>
-                  <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                    <span style={{ fontSize: "13px", fontWeight: 500, color: "var(--text-primary)" }}>
-                      Excel file detected
-                    </span>
-                    <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
-                      Rows and columns will be parsed on upload
-                    </span>
-                  </div>
+                  <AlertCircle size={16} style={{ color: "var(--clay-400)", flexShrink: 0 }} />
+                  <p style={{ fontSize: "13px", color: "var(--clay-400)", margin: 0 }}>{sheetsError}</p>
                 </div>
               )}
 
-              {showPreview && !isExcel && previewHeaders.length === 0 && !previewing && (
-                <p style={{ fontSize: "12px", color: "var(--text-muted)" }}>
-                  No columns detected in this file.
-                </p>
+              {/* Actions */}
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "flex-end",
+                  gap: "12px",
+                  paddingTop: "8px",
+                }}
+              >
+                <Link href="/sources" className="btn btn-secondary">
+                  Cancel
+                </Link>
+                <button
+                  type="submit"
+                  disabled={!sheetsUrl.trim() || sheetsSubmitting}
+                  className="btn btn-primary"
+                  style={{
+                    boxShadow: !sheetsUrl.trim() || sheetsSubmitting
+                      ? undefined
+                      : "0 0 24px rgba(212, 168, 83, 0.2)",
+                  }}
+                >
+                  {sheetsSubmitting ? (
+                    <>
+                      <Loader2 size={18} className="animate-spin" />
+                      Menghubungi Google &amp; Mengimpor...
+                    </>
+                  ) : (
+                    <>
+                      <Globe size={18} />
+                      Tarik Data ke Bronze Layer
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {/* ═══════════════════════════════════════════════════════════════ */}
+          {/* TAB 3: REMOTE RELATIONAL DATABASE (POSTGRESQL)                 */}
+          {/* ═══════════════════════════════════════════════════════════════ */}
+          {activeTab === "database" && (
+            <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+              {/* Connection Card */}
+              <div
+                className="card"
+                style={{
+                  padding: "24px",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "20px",
+                  background: "rgba(212, 168, 83, 0.02)",
+                  border: "1px solid var(--border-subtle)",
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                  <div
+                    style={{
+                      width: "44px",
+                      height: "44px",
+                      borderRadius: "var(--radius-md)",
+                      background: "rgba(212, 168, 83, 0.12)",
+                      border: "1px solid rgba(212, 168, 83, 0.25)",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                    }}
+                  >
+                    <Server size={22} style={{ color: "var(--gold-400)" }} />
+                  </div>
+                  <div>
+                    <h3 style={{ margin: 0, fontSize: "16px", color: "var(--gold-400)", fontWeight: 500 }}>
+                      Konektor Remote Relational Database
+                    </h3>
+                    <p style={{ margin: "2px 0 0", fontSize: "12px", color: "var(--text-muted)" }}>
+                      Hubungkan PostgreSQL eksternal, lakukan introspeksi schema tabel, dan stream data ke Bronze.
+                    </p>
+                  </div>
+                </div>
+
+                {/* Connection Parameters Grid */}
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                    <label style={{ fontSize: "12px", fontWeight: 500, color: "var(--text-secondary)" }}>
+                      Database Host
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="localhost atau db.company.com"
+                      value={dbConfig.host}
+                      onChange={(e) => setDbConfig({ ...dbConfig, host: e.target.value })}
+                      className="input"
+                    />
+                  </div>
+
+                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                    <label style={{ fontSize: "12px", fontWeight: 500, color: "var(--text-secondary)" }}>
+                      Port
+                    </label>
+                    <input
+                      type="number"
+                      placeholder="5432"
+                      value={dbConfig.port}
+                      onChange={(e) => setDbConfig({ ...dbConfig, port: parseInt(e.target.value) || 5432 })}
+                      className="input"
+                    />
+                  </div>
+
+                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                    <label style={{ fontSize: "12px", fontWeight: 500, color: "var(--text-secondary)" }}>
+                      Database Name
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. production_db"
+                      value={dbConfig.database}
+                      onChange={(e) => setDbConfig({ ...dbConfig, database: e.target.value })}
+                      className="input"
+                    />
+                  </div>
+
+                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                    <label style={{ fontSize: "12px", fontWeight: 500, color: "var(--text-secondary)" }}>
+                      Username
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="postgres atau read_only_user"
+                      value={dbConfig.user}
+                      onChange={(e) => setDbConfig({ ...dbConfig, user: e.target.value })}
+                      className="input"
+                    />
+                  </div>
+
+                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                    <label style={{ fontSize: "12px", fontWeight: 500, color: "var(--text-secondary)" }}>
+                      Password
+                    </label>
+                    <input
+                      type="password"
+                      placeholder="••••••••"
+                      value={dbConfig.password}
+                      onChange={(e) => setDbConfig({ ...dbConfig, password: e.target.value })}
+                      className="input"
+                    />
+                  </div>
+
+                  <div style={{ display: "flex", alignItems: "center", gap: "10px", marginTop: "24px" }}>
+                    <input
+                      id="dbSsl"
+                      type="checkbox"
+                      checked={dbConfig.ssl}
+                      onChange={(e) => setDbConfig({ ...dbConfig, ssl: e.target.checked })}
+                      style={{ cursor: "pointer" }}
+                    />
+                    <label htmlFor="dbSsl" style={{ fontSize: "13px", color: "var(--text-secondary)", cursor: "pointer" }}>
+                      Gunakan SSL / TLS Connection
+                    </label>
+                  </div>
+                </div>
+
+                {/* Test Connection Button */}
+                <div style={{ display: "flex", alignItems: "center", gap: "12px", paddingTop: "8px" }}>
+                  <button
+                    type="button"
+                    onClick={handleTestDbConnection}
+                    disabled={dbTesting || !dbConfig.host || !dbConfig.database || !dbConfig.user}
+                    className="btn btn-secondary"
+                    style={{ fontSize: "13px", padding: "8px 16px" }}
+                  >
+                    {dbTesting ? (
+                      <>
+                        <Loader2 size={14} className="animate-spin" />
+                        Menguji Koneksi...
+                      </>
+                    ) : (
+                      <>
+                        <RefreshCw size={14} />
+                        Uji Koneksi &amp; Introspeksi Tabel
+                      </>
+                    )}
+                  </button>
+
+                  {dbTestResult && (
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "6px",
+                        fontSize: "12px",
+                        color: dbTestResult.success ? "var(--sage-400)" : "var(--clay-400)",
+                      }}
+                    >
+                      {dbTestResult.success ? <Check size={15} /> : <AlertCircle size={15} />}
+                      <span>{dbTestResult.message}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Table Selection & Import Card (Shows once tables are available or test succeeds) */}
+              {dbTables.length > 0 && (
+                <form
+                  onSubmit={handleRemoteDbImport}
+                  className="card"
+                  style={{
+                    padding: "24px",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "18px",
+                    border: "1px solid rgba(212, 168, 83, 0.2)",
+                    background: "rgba(212, 168, 83, 0.03)",
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                    <Database size={18} style={{ color: "var(--gold-400)" }} />
+                    <h4 style={{ margin: 0, fontSize: "15px", color: "var(--gold-400)", fontWeight: 500 }}>
+                      Pilih Tabel Sumber untuk Di-ingest
+                    </h4>
+                  </div>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr 1fr", gap: "14px" }}>
+                    <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                      <label style={{ fontSize: "12px", fontWeight: 500, color: "var(--text-secondary)" }}>
+                        Tabel Database ({dbTables.length} ditemukan)
+                      </label>
+                      <select
+                        value={selectedDbTable}
+                        onChange={(e) => {
+                          setSelectedDbTable(e.target.value);
+                          setDbSourceName(`remote_${e.target.value}`);
+                        }}
+                        className="input select"
+                        required
+                      >
+                        {dbTables.map((t) => (
+                          <option key={t.name} value={t.name}>
+                            {t.name} ({t.columnCount} kolom, ~{t.estimatedRows.toLocaleString()} baris)
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                      <label style={{ fontSize: "12px", fontWeight: 500, color: "var(--text-secondary)" }}>
+                        Nama Sumber Data di Lakehouse
+                      </label>
+                      <input
+                        type="text"
+                        value={dbSourceName}
+                        onChange={(e) => setDbSourceName(e.target.value)}
+                        placeholder={`remote_${selectedDbTable}`}
+                        className="input"
+                        required
+                      />
+                    </div>
+
+                    <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                      <label style={{ fontSize: "12px", fontWeight: 500, color: "var(--text-secondary)" }}>
+                        Batas Baris (Limit)
+                      </label>
+                      <input
+                        type="number"
+                        value={dbImportLimit}
+                        onChange={(e) => setDbImportLimit(parseInt(e.target.value) || 0)}
+                        placeholder="10000"
+                        className="input"
+                      />
+                      <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>
+                        0 = Tanpa batas (semua baris)
+                      </span>
+                    </div>
+                  </div>
+
+                  {dbError && (
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "10px",
+                        padding: "10px 14px",
+                        borderRadius: "var(--radius-md)",
+                        background: "rgba(184, 92, 58, 0.08)",
+                        border: "1px solid rgba(184, 92, 58, 0.18)",
+                      }}
+                    >
+                      <AlertCircle size={15} style={{ color: "var(--clay-400)" }} />
+                      <p style={{ fontSize: "12px", color: "var(--clay-400)", margin: 0 }}>{dbError}</p>
+                    </div>
+                  )}
+
+                  <div style={{ display: "flex", justifyContent: "flex-end", gap: "12px", marginTop: "6px" }}>
+                    <Link href="/sources" className="btn btn-secondary">
+                      Batal
+                    </Link>
+                    <button
+                      type="submit"
+                      disabled={dbImporting || !selectedDbTable}
+                      className="btn btn-primary"
+                      style={{
+                        boxShadow: dbImporting || !selectedDbTable
+                          ? undefined
+                          : "0 0 24px rgba(212, 168, 83, 0.2)",
+                      }}
+                    >
+                      {dbImporting ? (
+                        <>
+                          <Loader2 size={16} className="animate-spin" />
+                          Streaming ke Bronze...
+                        </>
+                      ) : (
+                        <>
+                          <Check size={16} />
+                          Impor Tabel ke Bronze Layer
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </form>
               )}
             </div>
           )}
         </div>
-
-        {/* ── Error ── */}
-        {error && (
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "10px",
-              padding: "12px 16px",
-              borderRadius: "var(--radius-md)",
-              background: "rgba(184, 92, 58, 0.08)",
-              border: "1px solid rgba(184, 92, 58, 0.18)",
-            }}
-          >
-            <div
-              style={{
-                width: "20px",
-                height: "20px",
-                borderRadius: "50%",
-                flexShrink: 0,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                background: "rgba(184, 92, 58, 0.15)",
-              }}
-            >
-              <span style={{ color: "var(--clay-400)", fontSize: "13px", fontWeight: 700, lineHeight: 1 }}>!</span>
-            </div>
-            <p style={{ fontSize: "13px", color: "var(--clay-400)", margin: 0 }}>{error}</p>
-          </div>
-        )}
-
-        {/* ── Actions ── */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "flex-end",
-            gap: "12px",
-            paddingTop: "8px",
-          }}
-        >
-          <Link href="/sources" className="btn btn-secondary">
-            Cancel
-          </Link>
-          <button
-            type="submit"
-            disabled={!file || !name.trim() || submitting}
-            className="btn btn-primary"
-            style={{
-              boxShadow: !file || !name.trim() || submitting
-                ? undefined
-                : "0 0 24px rgba(212, 168, 83, 0.2)",
-            }}
-          >
-            {submitting ? (
-              <>
-                <Loader2 size={18} className="animate-spin" />
-                Uploading...
-              </>
-            ) : (
-              <>
-                <Check size={18} />
-                Upload &amp; Ingest
-              </>
-            )}
-          </button>
-        </div>
-      </form>
       )}
     </div>
   );

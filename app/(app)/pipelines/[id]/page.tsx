@@ -477,10 +477,17 @@ export default function PipelineDetailPage() {
                     const details = val.map((c: any) => `${c.col}→'${c.defaultValue}'`).join(", ");
                     return { display: `${val.length} coalesce`, tooltip: details };
                   }
+                  if (key === "joinKeyMappings") {
+                    const details = val.map((m: any) => `${m.leftKey}=${m.rightKey}`).join(", ");
+                    return { display: `${val.length} keys`, tooltip: details };
+                  }
                   return { display: `${val.length} items`, tooltip: JSON.stringify(val) };
                 }
                 if (typeof val === "object" && val !== null) {
                   return { display: "configured", tooltip: JSON.stringify(val) };
+                }
+                if (typeof val === "boolean") {
+                  return { display: val ? "Aktif" : "Nonaktif", tooltip: String(val) };
                 }
                 const str = String(val);
                 const display = str.length > 28 ? str.substring(0, 28) + "..." : str;

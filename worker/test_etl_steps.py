@@ -221,6 +221,75 @@ class TestStepJoin(unittest.TestCase):
         res = step_join(df1, config)
         self.assertEqual(len(res), 3)
 
+    def test_multi_key_join(self):
+        df1 = pd.DataFrame({
+            "dept_id": [10, 10, 20],
+            "role": ["DEV", "QA", "DEV"],
+            "salary": [1000, 800, 1200]
+        })
+        df2 = pd.DataFrame({
+            "dept_id": [10, 10, 30],
+            "role": ["DEV", "PM", "DEV"],
+            "bonus": [200, 300, 400]
+        })
+        config = {
+            "joinType": "inner",
+            "leftKeys": ["dept_id", "role"],
+            "rightKeys": ["dept_id", "role"],
+            "rightDf": df2
+        }
+        res = step_join(df1, config)
+        self.assertEqual(len(res), 1)
+        self.assertEqual(res.loc[0, "salary"], 1000)
+        self.assertEqual(res.loc[0, "bonus"], 200)
+
+    def test_left_anti_join(self):
+        df_orders = pd.DataFrame({
+            "order_id": [1, 2, 3, 4],
+            "amount": [100, 200, 300, 400]
+        })
+        df_paid = pd.DataFrame({
+            "order_id": [1, 3],
+            "paid_at": ["2026-09-01", "2026-09-02"]
+        })
+        config = {
+            "joinType": "LEFT_ANTI",
+            "leftKey": "order_id",
+            "rightKey": "order_id",
+            "rightDf": df_paid
+        }
+        res = step_join(df_orders, config)
+        # Orders 2 and 4 are unpaid (anti-join match)
+        self.assertEqual(len(res), 2)
+        self.assertListEqual(list(res["order_id"]), [2, 4])
+
+    def test_fuzzy_match_join(self):
+        df_vendors = pd.DataFrame({
+            "vendor_name": ["PT Telkom Indonesia", "Bank Mandiri Persero", "Gojek Tokopedia Tbk"],
+            "spend": [5000, 3000, 8000]
+        })
+        df_master = pd.DataFrame({
+            "official_name": ["Telkom Indonesia", "Bank Mandiri", "Gojek Tokopedia", "Indosat"],
+            "category": ["Telco", "Banking", "Tech", "Telco"]
+        })
+        config = {
+            "joinType": "inner",
+            "leftKey": "vendor_name",
+            "rightKey": "official_name",
+            "rightDf": df_master,
+            "fuzzy": True,
+            "fuzzyThreshold": 0.7
+        }
+        res = step_join(df_vendors, config)
+        self.assertEqual(len(res), 3)
+        self.assertIn("_fuzzy_score", res.columns)
+        self.assertIn("category", res.columns)
+        # Telkom matched Telco, Mandiri matched Banking
+        self.assertEqual(res.loc[0, "category"], "Telco")
+        self.assertEqual(res.loc[1, "category"], "Banking")
+        self.assertEqual(res.loc[2, "category"], "Tech")
+
+
 
 class TestStepSort(unittest.TestCase):
 
