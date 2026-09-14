@@ -399,7 +399,7 @@ function TransformConfigPanel({
               Belum ada pemetaan kolom. Klik tombol di bawah untuk menambah.
             </div>
           ) : (
-            <div className="space-y-2.5 max-h-[340px] overflow-y-auto pr-1">
+            <div className="space-y-2.5 max-h-85 overflow-y-auto pr-1">
               {fieldMappings.map((m, idx) => (
                 <div
                   key={idx}
@@ -485,7 +485,7 @@ function TransformConfigPanel({
               Belum ada aturan pembersihan string. Klik tombol di bawah untuk menambah.
             </div>
           ) : (
-            <div className="space-y-2.5 max-h-[340px] overflow-y-auto pr-1">
+            <div className="space-y-2.5 max-h-85 overflow-y-auto pr-1">
               {stringTransforms.map((st, idx) => (
                 <div
                   key={idx}
@@ -579,7 +579,7 @@ function TransformConfigPanel({
               Belum ada aturan Coalesce. Klik tombol di bawah untuk menambah.
             </div>
           ) : (
-            <div className="space-y-2.5 max-h-[340px] overflow-y-auto pr-1">
+            <div className="space-y-2.5 max-h-85 overflow-y-auto pr-1">
               {coalesceRules.map((cr, idx) => (
                 <div
                   key={idx}
