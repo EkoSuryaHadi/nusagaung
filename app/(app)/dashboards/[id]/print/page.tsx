@@ -217,17 +217,30 @@ export default function PrintDashboardPage() {
 
               {w.type === "BAR" && (
                 <div className="flex-1 min-h-0">
-                  {hasLive ? (
-                    <ResponsiveContainer width="100%" height={280}>
-                      <BarChart data={liveData.rows} margin={{ top: 5, right: 10, left: -10, bottom: 5 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                        <XAxis dataKey={cfg.xField || "name"} tick={{ fill: "#475569", fontSize: 11 }} />
-                        <YAxis tick={{ fill: "#475569", fontSize: 11 }} />
-                        <Tooltip />
-                        <Bar dataKey={cfg.yField || "value"} fill={cfg.color || "#10b981"} radius={[4, 4, 0, 0]} />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  ) : (
+                  {hasLive ? (() => {
+                    const seriesKeys = Array.isArray(cfg.yFields) && cfg.yFields.length > 0
+                      ? cfg.yFields
+                      : Object.keys(liveData.rows[0] || {}).filter((k) => k !== "name" && k !== (cfg.xField || "name"));
+                    const isMulti = seriesKeys.length > 1;
+                    return (
+                      <ResponsiveContainer width="100%" height={280}>
+                        <BarChart data={liveData.rows} margin={{ top: 5, right: 10, left: -10, bottom: 5 }}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                          <XAxis dataKey={cfg.xField || "name"} tick={{ fill: "#475569", fontSize: 11 }} />
+                          <YAxis tick={{ fill: "#475569", fontSize: 11 }} />
+                          <Tooltip />
+                          {isMulti ? (
+                            seriesKeys.map((key: string, idx: number) => (
+                              <Bar key={key} dataKey={key} name={key} fill={CHART_COLORS[idx % CHART_COLORS.length]} radius={[4, 4, 0, 0]} />
+                            ))
+                          ) : (
+                            <Bar dataKey={cfg.yField || seriesKeys[0] || "value"} fill={cfg.color || CHART_COLORS[0]} radius={[4, 4, 0, 0]} />
+                          )}
+                          {isMulti && <Legend wrapperStyle={{ fontSize: 11 }} />}
+                        </BarChart>
+                      </ResponsiveContainer>
+                    );
+                  })() : (
                     <div className="flex items-center justify-center h-48 text-slate-300 text-3xl">📊</div>
                   )}
                 </div>
@@ -253,17 +266,30 @@ export default function PrintDashboardPage() {
 
               {w.type === "LINE" && (
                 <div className="flex-1 min-h-0">
-                  {hasLive ? (
-                    <ResponsiveContainer width="100%" height={280}>
-                      <LineChart data={liveData.rows} margin={{ top: 5, right: 10, left: -10, bottom: 5 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                        <XAxis dataKey={cfg.xField || "name"} tick={{ fill: "#475569", fontSize: 11 }} />
-                        <YAxis tick={{ fill: "#475569", fontSize: 11 }} />
-                        <Tooltip />
-                        <Line type="monotone" dataKey={cfg.yField || "value"} stroke={cfg.color || "#10b981"} strokeWidth={2} dot={{ r: 3 }} />
-                      </LineChart>
-                    </ResponsiveContainer>
-                  ) : (
+                  {hasLive ? (() => {
+                    const seriesKeys = Array.isArray(cfg.yFields) && cfg.yFields.length > 0
+                      ? cfg.yFields
+                      : Object.keys(liveData.rows[0] || {}).filter((k) => k !== "name" && k !== (cfg.xField || "name"));
+                    const isMulti = seriesKeys.length > 1;
+                    return (
+                      <ResponsiveContainer width="100%" height={280}>
+                        <LineChart data={liveData.rows} margin={{ top: 5, right: 10, left: -10, bottom: 5 }}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                          <XAxis dataKey={cfg.xField || "name"} tick={{ fill: "#475569", fontSize: 11 }} />
+                          <YAxis tick={{ fill: "#475569", fontSize: 11 }} />
+                          <Tooltip />
+                          {isMulti ? (
+                            seriesKeys.map((key: string, idx: number) => (
+                              <Line key={key} type="monotone" dataKey={key} name={key} stroke={CHART_COLORS[idx % CHART_COLORS.length]} strokeWidth={2} dot={{ r: 3 }} />
+                            ))
+                          ) : (
+                            <Line type="monotone" dataKey={cfg.yField || seriesKeys[0] || "value"} stroke={cfg.color || CHART_COLORS[0]} strokeWidth={2} dot={{ r: 3 }} />
+                          )}
+                          {isMulti && <Legend wrapperStyle={{ fontSize: 11 }} />}
+                        </LineChart>
+                      </ResponsiveContainer>
+                    );
+                  })() : (
                     <div className="flex items-center justify-center h-48 text-slate-300 text-3xl">📈</div>
                   )}
                 </div>
@@ -271,17 +297,30 @@ export default function PrintDashboardPage() {
 
               {w.type === "AREA" && (
                 <div className="flex-1 min-h-0">
-                  {hasLive ? (
-                    <ResponsiveContainer width="100%" height={280}>
-                      <AreaChart data={liveData.rows} margin={{ top: 5, right: 10, left: -10, bottom: 5 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                        <XAxis dataKey={cfg.xField || "name"} tick={{ fill: "#475569", fontSize: 11 }} />
-                        <YAxis tick={{ fill: "#475569", fontSize: 11 }} />
-                        <Tooltip />
-                        <Area type="monotone" dataKey={cfg.yField || "value"} stroke={cfg.color || "#10b981"} fill={cfg.color || "#10b981"} fillOpacity={0.15} />
-                      </AreaChart>
-                    </ResponsiveContainer>
-                  ) : (
+                  {hasLive ? (() => {
+                    const seriesKeys = Array.isArray(cfg.yFields) && cfg.yFields.length > 0
+                      ? cfg.yFields
+                      : Object.keys(liveData.rows[0] || {}).filter((k) => k !== "name" && k !== (cfg.xField || "name"));
+                    const isMulti = seriesKeys.length > 1;
+                    return (
+                      <ResponsiveContainer width="100%" height={280}>
+                        <AreaChart data={liveData.rows} margin={{ top: 5, right: 10, left: -10, bottom: 5 }}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                          <XAxis dataKey={cfg.xField || "name"} tick={{ fill: "#475569", fontSize: 11 }} />
+                          <YAxis tick={{ fill: "#475569", fontSize: 11 }} />
+                          <Tooltip />
+                          {isMulti ? (
+                            seriesKeys.map((key: string, idx: number) => (
+                              <Area key={key} type="monotone" dataKey={key} name={key} stroke={CHART_COLORS[idx % CHART_COLORS.length]} fill={CHART_COLORS[idx % CHART_COLORS.length]} fillOpacity={0.15} />
+                            ))
+                          ) : (
+                            <Area type="monotone" dataKey={cfg.yField || seriesKeys[0] || "value"} stroke={cfg.color || CHART_COLORS[0]} fill={cfg.color || CHART_COLORS[0]} fillOpacity={0.15} />
+                          )}
+                          {isMulti && <Legend wrapperStyle={{ fontSize: 11 }} />}
+                        </AreaChart>
+                      </ResponsiveContainer>
+                    );
+                  })() : (
                     <div className="flex items-center justify-center h-48 text-slate-300 text-3xl">📉</div>
                   )}
                 </div>

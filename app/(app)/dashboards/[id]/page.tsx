@@ -230,7 +230,7 @@ function PieChartWidget({ title, data }: { title: string; data: { name: string; 
   );
 }
 
-function BarChartWidget({ title, data }: { title: string; data: { name: string; value: number }[] }) {
+function BarChartWidget({ title, data }: { title: string; data: Record<string, any>[] }) {
   if (!data || data.length === 0) {
     return (
       <div className="card" style={{ padding: 0, overflow: "hidden" }}>
@@ -244,12 +244,19 @@ function BarChartWidget({ title, data }: { title: string; data: { name: string; 
     );
   }
 
-  const maxVal = Math.max(...data.map(d => d.value));
+  const seriesKeys = Object.keys(data[0] || {}).filter((k) => k !== "name");
+  const isMultiSeries = seriesKeys.length > 1;
+
   return (
     <div className="card" style={{ padding: 0, overflow: "hidden" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "16px 24px", borderBottom: "1px solid var(--border-subtle)" }}>
         <BarChart3 size={16} style={{ color: "var(--gold-400)", flexShrink: 0 }} />
         <span style={{ fontSize: 14, fontWeight: 500, color: "var(--text-primary)" }}>{title}</span>
+        {isMultiSeries && (
+          <span style={{ fontSize: 10, color: "var(--gold-400)", background: "var(--gold-dim)", padding: "2px 7px", borderRadius: 4, marginLeft: "auto" }}>
+            {seriesKeys.length} Series
+          </span>
+        )}
       </div>
       <div style={{ padding: "16px 8px", minHeight: 280 }}>
         <ResponsiveContainer width="100%" height={280}>
@@ -259,13 +266,32 @@ function BarChartWidget({ title, data }: { title: string; data: { name: string; 
             <YAxis tick={{ fontSize: 11, fill: "var(--text-secondary)" }} domain={[0, 'auto']} />
             <Tooltip
               contentStyle={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)", borderRadius: "8px", fontSize: 12, color: "var(--text-primary)" }}
-              formatter={(value: any) => [typeof value === 'number' ? value.toLocaleString() : String(value ?? ''), ""]}
+              formatter={(value: any, name: any) => [
+                typeof value === 'number' ? value.toLocaleString() : String(value ?? ''),
+                name && name !== 'value' ? name : ''
+              ]}
             />
-            <Bar dataKey="value" radius={[4, 4, 0, 0]} maxBarSize={60}>
-              {data.map((_, i) => (
-                <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
-              ))}
-            </Bar>
+            {isMultiSeries ? (
+              seriesKeys.map((key, idx) => (
+                <Bar
+                  key={key}
+                  dataKey={key}
+                  name={key}
+                  fill={CHART_COLORS[idx % CHART_COLORS.length]}
+                  radius={[4, 4, 0, 0]}
+                  maxBarSize={45}
+                />
+              ))
+            ) : (
+              <Bar dataKey={seriesKeys[0] || "value"} radius={[4, 4, 0, 0]} maxBarSize={60}>
+                {data.map((_, i) => (
+                  <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
+                ))}
+              </Bar>
+            )}
+            {isMultiSeries && (
+              <Legend wrapperStyle={{ fontSize: 11, color: "var(--text-secondary)", paddingTop: 8 }} iconType="circle" />
+            )}
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -273,7 +299,7 @@ function BarChartWidget({ title, data }: { title: string; data: { name: string; 
   );
 }
 
-function LineChartWidget({ title, data }: { title: string; data: { name: string; value: number }[] }) {
+function LineChartWidget({ title, data }: { title: string; data: Record<string, any>[] }) {
   if (!data || data.length === 0) {
     return (
       <div className="card" style={{ padding: 0, overflow: "hidden" }}>
@@ -287,10 +313,18 @@ function LineChartWidget({ title, data }: { title: string; data: { name: string;
     );
   }
 
+  const seriesKeys = Object.keys(data[0] || {}).filter((k) => k !== "name");
+  const isMultiSeries = seriesKeys.length > 1;
+
   return (
     <div className="card" style={{ padding: 0, overflow: "hidden" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "16px 24px", borderBottom: "1px solid var(--border-subtle)" }}>
         <span style={{ fontSize: 14, fontWeight: 500, color: "var(--text-primary)" }}>{title}</span>
+        {isMultiSeries && (
+          <span style={{ fontSize: 10, color: "var(--gold-400)", background: "var(--gold-dim)", padding: "2px 7px", borderRadius: 4, marginLeft: "auto" }}>
+            {seriesKeys.length} Series
+          </span>
+        )}
       </div>
       <div style={{ padding: "16px 8px", minHeight: 280 }}>
         <ResponsiveContainer width="100%" height={280}>
@@ -300,9 +334,37 @@ function LineChartWidget({ title, data }: { title: string; data: { name: string;
             <YAxis tick={{ fontSize: 11, fill: "var(--text-secondary)" }} domain={[0, 'auto']} />
             <Tooltip
               contentStyle={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)", borderRadius: "8px", fontSize: 12, color: "var(--text-primary)" }}
-              formatter={(value: any) => [typeof value === 'number' ? value.toLocaleString() : String(value ?? ''), ""]}
+              formatter={(value: any, name: any) => [
+                typeof value === 'number' ? value.toLocaleString() : String(value ?? ''),
+                name && name !== 'value' ? name : ''
+              ]}
             />
-            <Line type="monotone" dataKey="value" stroke={CHART_COLORS[0]} strokeWidth={2} dot={{ r: 4, fill: CHART_COLORS[0] }} activeDot={{ r: 6 }} />
+            {isMultiSeries ? (
+              seriesKeys.map((key, idx) => (
+                <Line
+                  key={key}
+                  type="monotone"
+                  dataKey={key}
+                  name={key}
+                  stroke={CHART_COLORS[idx % CHART_COLORS.length]}
+                  strokeWidth={2}
+                  dot={{ r: 3, fill: CHART_COLORS[idx % CHART_COLORS.length] }}
+                  activeDot={{ r: 5 }}
+                />
+              ))
+            ) : (
+              <Line
+                type="monotone"
+                dataKey={seriesKeys[0] || "value"}
+                stroke={CHART_COLORS[0]}
+                strokeWidth={2}
+                dot={{ r: 4, fill: CHART_COLORS[0] }}
+                activeDot={{ r: 6 }}
+              />
+            )}
+            {isMultiSeries && (
+              <Legend wrapperStyle={{ fontSize: 11, color: "var(--text-secondary)", paddingTop: 8 }} iconType="circle" />
+            )}
           </LineChart>
         </ResponsiveContainer>
       </div>
@@ -310,7 +372,7 @@ function LineChartWidget({ title, data }: { title: string; data: { name: string;
   );
 }
 
-function AreaChartWidget({ title, data }: { title: string; data: { name: string; value: number }[] }) {
+function AreaChartWidget({ title, data }: { title: string; data: Record<string, any>[] }) {
   if (!data || data.length === 0) {
     return (
       <div className="card" style={{ padding: 0, overflow: "hidden" }}>
@@ -324,38 +386,118 @@ function AreaChartWidget({ title, data }: { title: string; data: { name: string;
     );
   }
 
+  const seriesKeys = Object.keys(data[0] || {}).filter((k) => k !== "name");
+  const isMultiSeries = seriesKeys.length > 1;
+
   return (
     <div className="card" style={{ padding: 0, overflow: "hidden" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "16px 24px", borderBottom: "1px solid var(--border-subtle)" }}>
         <span style={{ fontSize: 14, fontWeight: 500, color: "var(--text-primary)" }}>{title}</span>
+        {isMultiSeries && (
+          <span style={{ fontSize: 10, color: "var(--gold-400)", background: "var(--gold-dim)", padding: "2px 7px", borderRadius: 4, marginLeft: "auto" }}>
+            {seriesKeys.length} Series
+          </span>
+        )}
       </div>
       <div style={{ padding: "16px 8px", minHeight: 280 }}>
         <ResponsiveContainer width="100%" height={280}>
           <AreaChart data={data} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
             <defs>
-              <linearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor={CHART_COLORS[0]} stopOpacity={0.6} />
-                <stop offset="95%" stopColor={CHART_COLORS[0]} stopOpacity={0.05} />
-              </linearGradient>
+              {isMultiSeries ? (
+                seriesKeys.map((key, idx) => {
+                  const color = CHART_COLORS[idx % CHART_COLORS.length];
+                  return (
+                    <linearGradient key={key} id={`areaGrad-${idx}`} x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor={color} stopOpacity={0.5} />
+                      <stop offset="95%" stopColor={color} stopOpacity={0.03} />
+                    </linearGradient>
+                  );
+                })
+              ) : (
+                <linearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor={CHART_COLORS[0]} stopOpacity={0.6} />
+                  <stop offset="95%" stopColor={CHART_COLORS[0]} stopOpacity={0.05} />
+                </linearGradient>
+              )}
             </defs>
             <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" vertical={false} />
             <XAxis dataKey="name" tick={{ fontSize: 11, fill: "var(--text-secondary)" }} angle={-25} textAnchor="end" height={60} interval={0} />
             <YAxis tick={{ fontSize: 11, fill: "var(--text-secondary)" }} domain={[0, 'auto']} />
             <Tooltip
               contentStyle={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)", borderRadius: "8px", fontSize: 12, color: "var(--text-primary)" }}
-              formatter={(value: any) => [typeof value === 'number' ? value.toLocaleString() : String(value ?? ''), ""]}
+              formatter={(value: any, name: any) => [
+                typeof value === 'number' ? value.toLocaleString() : String(value ?? ''),
+                name && name !== 'value' ? name : ''
+              ]}
             />
-            <Area
-              type="monotone"
-              dataKey="value"
-              stroke={CHART_COLORS[0]}
-              strokeWidth={2}
-              fill="url(#areaGradient)"
-              dot={{ r: 4, fill: CHART_COLORS[0] }}
-              activeDot={{ r: 6 }}
-            />
+            {isMultiSeries ? (
+              seriesKeys.map((key, idx) => (
+                <Area
+                  key={key}
+                  type="monotone"
+                  dataKey={key}
+                  name={key}
+                  stroke={CHART_COLORS[idx % CHART_COLORS.length]}
+                  strokeWidth={2}
+                  fill={`url(#areaGrad-${idx})`}
+                  dot={{ r: 3, fill: CHART_COLORS[idx % CHART_COLORS.length] }}
+                  activeDot={{ r: 5 }}
+                />
+              ))
+            ) : (
+              <Area
+                type="monotone"
+                dataKey={seriesKeys[0] || "value"}
+                stroke={CHART_COLORS[0]}
+                strokeWidth={2}
+                fill="url(#areaGradient)"
+                dot={{ r: 4, fill: CHART_COLORS[0] }}
+                activeDot={{ r: 6 }}
+              />
+            )}
+            {isMultiSeries && (
+              <Legend wrapperStyle={{ fontSize: 11, color: "var(--text-secondary)", paddingTop: 8 }} iconType="circle" />
+            )}
           </AreaChart>
         </ResponsiveContainer>
+      </div>
+    </div>
+  );
+}
+
+function TextWidget({ title, content }: { title: string; content?: string }) {
+  return (
+    <div className="card" style={{ padding: 0, overflow: "hidden", display: "flex", flexDirection: "column" }}>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 10,
+          padding: "14px 20px",
+          borderBottom: "1px solid var(--border-subtle)",
+          background: "var(--bg-elevated)",
+        }}
+      >
+        <span style={{ fontSize: 13, fontWeight: 500, color: "var(--text-primary)" }}>{title}</span>
+      </div>
+      <div style={{ padding: "20px", flex: 1 }}>
+        {content ? (
+          <div
+            style={{
+              fontSize: 13,
+              lineHeight: 1.65,
+              color: "var(--text-secondary)",
+              whiteSpace: "pre-wrap",
+              wordBreak: "break-word",
+            }}
+          >
+            {content}
+          </div>
+        ) : (
+          <p style={{ color: "var(--text-muted)", fontSize: 13, fontStyle: "italic", margin: 0 }}>
+            Tidak ada konten teks yang ditulis.
+          </p>
+        )}
       </div>
     </div>
   );
@@ -746,11 +888,10 @@ export default function DashboardViewPage() {
               query = `SELECT "${labelField}" as name, ${agg}("${valueField}") as value FROM "${cfg.layer}"."${cfg.table}"${whereClause} GROUP BY "${labelField}" ORDER BY value DESC`;
             }
           }
-          // Bar chart query — same pattern as pie: GROUP BY label, aggregate value
+          // Bar chart query — support single and multi-series
           const isChart = w.type === "BAR" || w.type === "LINE" || w.type === "AREA";
           if (isChart && cfg.xField && cfg.layer && cfg.table) {
             const labelField = cfg.xField;
-            const valueField = cfg.yField || labelField;
             const agg = (cfg.aggregation || "COUNT").toUpperCase();
             let whereClause = "";
             if (cfg.filterField && cfg.filterValue) {
@@ -760,11 +901,23 @@ export default function DashboardViewPage() {
                 : `'${cfg.filterValue.replace(/'/g, "''")}'`;
               whereClause = ` WHERE "${cfg.filterField}" = ${filterVal3}`;
             }
+
+            const yFields: string[] = Array.isArray(cfg.yFields) && cfg.yFields.length > 0
+              ? cfg.yFields
+              : cfg.yField ? [cfg.yField] : [];
+
             const orderDir = w.type === "LINE" ? "ASC" : "DESC";
-            const orderBy = w.type === "LINE" ? ` ORDER BY "${labelField}" ${orderDir}` : ` ORDER BY value ${orderDir}`;
+
             if (agg === "COUNT") {
+              const orderBy = w.type === "LINE" ? ` ORDER BY "${labelField}" ${orderDir}` : ` ORDER BY value ${orderDir}`;
               query = `SELECT "${labelField}" as name, COUNT(*) as value FROM "${cfg.layer}"."${cfg.table}"${whereClause} GROUP BY "${labelField}"${orderBy}`;
+            } else if (yFields.length > 1) {
+              const metricSelects = yFields.map((f) => `${agg}("${f}") as "${f}"`).join(", ");
+              const orderBy = ` ORDER BY "${labelField}" ASC`;
+              query = `SELECT "${labelField}" as name, ${metricSelects} FROM "${cfg.layer}"."${cfg.table}"${whereClause} GROUP BY "${labelField}"${orderBy}`;
             } else {
+              const valueField = yFields[0] || cfg.yField || labelField;
+              const orderBy = w.type === "LINE" ? ` ORDER BY "${labelField}" ${orderDir}` : ` ORDER BY value ${orderDir}`;
               query = `SELECT "${labelField}" as name, ${agg}("${valueField}") as value FROM "${cfg.layer}"."${cfg.table}"${whereClause} GROUP BY "${labelField}"${orderBy}`;
             }
           }
@@ -968,31 +1121,39 @@ export default function DashboardViewPage() {
             return <PieChartWidget key={w.id} title={w.title} data={pieData} />;
           }
 
+          // Text widget
+          if (w.type === "TEXT") {
+            return <TextWidget key={w.id} title={w.title} content={cfg.content} />;
+          }
+
+          // Helper to preserve multi-series metric columns
+          const formatChartData = (rows: Record<string, unknown>[]) => {
+            return rows.map((row: any) => {
+              const formatted: Record<string, any> = {
+                name: String(row.name ?? Object.values(row)[0] ?? ""),
+              };
+              for (const [k, v] of Object.entries(row)) {
+                if (k !== "name") {
+                  formatted[k] = typeof v === "number" ? v : Number(v) || 0;
+                }
+              }
+              return formatted;
+            });
+          };
+
           // Bar chart with live data
           if (w.type === "BAR" && hasLive) {
-            const barData = (liveData.rows as Record<string, unknown>[]).map((row: any) => ({
-              name: String(row.name ?? Object.values(row)[0] ?? ""),
-              value: Number(row.value ?? Object.values(row)[1] ?? 0),
-            }));
-            return <BarChartWidget key={w.id} title={w.title} data={barData} />;
+            return <BarChartWidget key={w.id} title={w.title} data={formatChartData(liveData.rows as Record<string, unknown>[])} />;
           }
 
           // Line chart with live data
           if (w.type === "LINE" && hasLive) {
-            const lineData = (liveData.rows as Record<string, unknown>[]).map((row: any) => ({
-              name: String(row.name ?? Object.values(row)[0] ?? ""),
-              value: Number(row.value ?? Object.values(row)[1] ?? 0),
-            }));
-            return <LineChartWidget key={w.id} title={w.title} data={lineData} />;
+            return <LineChartWidget key={w.id} title={w.title} data={formatChartData(liveData.rows as Record<string, unknown>[])} />;
           }
 
           // Area chart with live data
           if (w.type === "AREA" && hasLive) {
-            const areaData = (liveData.rows as Record<string, unknown>[]).map((row: any) => ({
-              name: String(row.name ?? Object.values(row)[0] ?? ""),
-              value: Number(row.value ?? Object.values(row)[1] ?? 0),
-            }));
-            return <AreaChartWidget key={w.id} title={w.title} data={areaData} />;
+            return <AreaChartWidget key={w.id} title={w.title} data={formatChartData(liveData.rows as Record<string, unknown>[])} />;
           }
 
           // Table widget with live data

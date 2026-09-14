@@ -449,43 +449,90 @@ export default function PublicDashboardPage({
                     </div>
                   )}
 
-                  {/* BAR CHART */}
-                  {w.type === "BAR" && hasLive && (
-                    <div style={{ flex: 1, minHeight: 260 }}>
-                      <ResponsiveContainer width="100%" height={260}>
-                        <BarChart
-                          data={w.rows}
-                          margin={{ top: 10, right: 10, left: -10, bottom: 5 }}
+                  {/* TEXT */}
+                  {w.type === "TEXT" && (
+                    <div style={{ flex: 1, display: "flex", flexDirection: "column" }}>
+                      {w.cfg?.content ? (
+                        <div
+                          style={{
+                            fontSize: 13,
+                            lineHeight: 1.65,
+                            color: "var(--text-secondary)",
+                            whiteSpace: "pre-wrap",
+                            wordBreak: "break-word",
+                          }}
                         >
-                          <CartesianGrid
-                            strokeDasharray="3 3"
-                            stroke="var(--border-subtle)"
-                          />
-                          <XAxis
-                            dataKey={w.cfg.xField || "name"}
-                            tick={{ fill: "var(--text-secondary)", fontSize: 11 }}
-                          />
-                          <YAxis
-                            tick={{ fill: "var(--text-secondary)", fontSize: 11 }}
-                          />
-                          <Tooltip
-                            contentStyle={{
-                              background: "var(--bg-elevated)",
-                              border: "1px solid var(--border-default)",
-                              borderRadius: "var(--radius-sm)",
-                              color: "var(--text-primary)",
-                              fontSize: 12,
-                            }}
-                          />
-                          <Bar
-                            dataKey={w.cfg.yField || "value"}
-                            fill={w.cfg.color || CHART_COLORS[0]}
-                            radius={[4, 4, 0, 0]}
-                          />
-                        </BarChart>
-                      </ResponsiveContainer>
+                          {w.cfg.content}
+                        </div>
+                      ) : (
+                        <p style={{ color: "var(--text-muted)", fontSize: 13, fontStyle: "italic", margin: 0 }}>
+                          Tidak ada konten teks yang ditulis.
+                        </p>
+                      )}
                     </div>
                   )}
+
+                  {/* BAR CHART */}
+                  {w.type === "BAR" && hasLive && (() => {
+                    const seriesKeys = Array.isArray(w.cfg?.yFields) && w.cfg.yFields.length > 0
+                      ? w.cfg.yFields
+                      : Object.keys(w.rows[0] || {}).filter((k) => k !== "name" && k !== (w.cfg.xField || "name"));
+                    const isMulti = seriesKeys.length > 1;
+                    return (
+                      <div style={{ flex: 1, minHeight: 260 }}>
+                        <ResponsiveContainer width="100%" height={260}>
+                          <BarChart
+                            data={w.rows}
+                            margin={{ top: 10, right: 10, left: -10, bottom: 5 }}
+                          >
+                            <CartesianGrid
+                              strokeDasharray="3 3"
+                              stroke="var(--border-subtle)"
+                            />
+                            <XAxis
+                              dataKey={w.cfg.xField || "name"}
+                              tick={{ fill: "var(--text-secondary)", fontSize: 11 }}
+                            />
+                            <YAxis
+                              tick={{ fill: "var(--text-secondary)", fontSize: 11 }}
+                            />
+                            <Tooltip
+                              contentStyle={{
+                                background: "var(--bg-elevated)",
+                                border: "1px solid var(--border-default)",
+                                borderRadius: "var(--radius-sm)",
+                                color: "var(--text-primary)",
+                                fontSize: 12,
+                              }}
+                            />
+                            {isMulti ? (
+                              seriesKeys.map((key: string, idx: number) => (
+                                <Bar
+                                  key={key}
+                                  dataKey={key}
+                                  name={key}
+                                  fill={CHART_COLORS[idx % CHART_COLORS.length]}
+                                  radius={[4, 4, 0, 0]}
+                                />
+                              ))
+                            ) : (
+                              <Bar
+                                dataKey={w.cfg.yField || seriesKeys[0] || "value"}
+                                fill={w.cfg.color || CHART_COLORS[0]}
+                                radius={[4, 4, 0, 0]}
+                              />
+                            )}
+                            {isMulti && (
+                              <Legend
+                                wrapperStyle={{ fontSize: 11, color: "var(--text-secondary)", paddingTop: 8 }}
+                                iconType="circle"
+                              />
+                            )}
+                          </BarChart>
+                        </ResponsiveContainer>
+                      </div>
+                    );
+                  })()}
 
                   {/* PIE CHART */}
                   {w.type === "PIE" && hasLive && (
@@ -530,86 +577,139 @@ export default function PublicDashboardPage({
                   )}
 
                   {/* LINE CHART */}
-                  {w.type === "LINE" && hasLive && (
-                    <div style={{ flex: 1, minHeight: 260 }}>
-                      <ResponsiveContainer width="100%" height={260}>
-                        <LineChart
-                          data={w.rows}
-                          margin={{ top: 10, right: 10, left: -10, bottom: 5 }}
-                        >
-                          <CartesianGrid
-                            strokeDasharray="3 3"
-                            stroke="var(--border-subtle)"
-                          />
-                          <XAxis
-                            dataKey={w.cfg.xField || "name"}
-                            tick={{ fill: "var(--text-secondary)", fontSize: 11 }}
-                          />
-                          <YAxis
-                            tick={{ fill: "var(--text-secondary)", fontSize: 11 }}
-                          />
-                          <Tooltip
-                            contentStyle={{
-                              background: "var(--bg-elevated)",
-                              border: "1px solid var(--border-default)",
-                              borderRadius: "var(--radius-sm)",
-                              color: "var(--text-primary)",
-                              fontSize: 12,
-                            }}
-                          />
-                          <Line
-                            type="monotone"
-                            dataKey={w.cfg.yField || "value"}
-                            stroke={w.cfg.color || CHART_COLORS[0]}
-                            strokeWidth={2}
-                            dot={{ r: 3, fill: w.cfg.color || CHART_COLORS[0] }}
-                          />
-                        </LineChart>
-                      </ResponsiveContainer>
-                    </div>
-                  )}
+                  {w.type === "LINE" && hasLive && (() => {
+                    const seriesKeys = Array.isArray(w.cfg?.yFields) && w.cfg.yFields.length > 0
+                      ? w.cfg.yFields
+                      : Object.keys(w.rows[0] || {}).filter((k) => k !== "name" && k !== (w.cfg.xField || "name"));
+                    const isMulti = seriesKeys.length > 1;
+                    return (
+                      <div style={{ flex: 1, minHeight: 260 }}>
+                        <ResponsiveContainer width="100%" height={260}>
+                          <LineChart
+                            data={w.rows}
+                            margin={{ top: 10, right: 10, left: -10, bottom: 5 }}
+                          >
+                            <CartesianGrid
+                              strokeDasharray="3 3"
+                              stroke="var(--border-subtle)"
+                            />
+                            <XAxis
+                              dataKey={w.cfg.xField || "name"}
+                              tick={{ fill: "var(--text-secondary)", fontSize: 11 }}
+                            />
+                            <YAxis
+                              tick={{ fill: "var(--text-secondary)", fontSize: 11 }}
+                            />
+                            <Tooltip
+                              contentStyle={{
+                                background: "var(--bg-elevated)",
+                                border: "1px solid var(--border-default)",
+                                borderRadius: "var(--radius-sm)",
+                                color: "var(--text-primary)",
+                                fontSize: 12,
+                              }}
+                            />
+                            {isMulti ? (
+                              seriesKeys.map((key: string, idx: number) => (
+                                <Line
+                                  key={key}
+                                  type="monotone"
+                                  dataKey={key}
+                                  name={key}
+                                  stroke={CHART_COLORS[idx % CHART_COLORS.length]}
+                                  strokeWidth={2}
+                                  dot={{ r: 3, fill: CHART_COLORS[idx % CHART_COLORS.length] }}
+                                  activeDot={{ r: 5 }}
+                                />
+                              ))
+                            ) : (
+                              <Line
+                                type="monotone"
+                                dataKey={w.cfg.yField || seriesKeys[0] || "value"}
+                                stroke={w.cfg.color || CHART_COLORS[0]}
+                                strokeWidth={2}
+                                dot={{ r: 3, fill: w.cfg.color || CHART_COLORS[0] }}
+                              />
+                            )}
+                            {isMulti && (
+                              <Legend
+                                wrapperStyle={{ fontSize: 11, color: "var(--text-secondary)", paddingTop: 8 }}
+                                iconType="circle"
+                              />
+                            )}
+                          </LineChart>
+                        </ResponsiveContainer>
+                      </div>
+                    );
+                  })()}
 
                   {/* AREA CHART */}
-                  {w.type === "AREA" && hasLive && (
-                    <div style={{ flex: 1, minHeight: 260 }}>
-                      <ResponsiveContainer width="100%" height={260}>
-                        <AreaChart
-                          data={w.rows}
-                          margin={{ top: 10, right: 10, left: -10, bottom: 5 }}
-                        >
-                          <CartesianGrid
-                            strokeDasharray="3 3"
-                            stroke="var(--border-subtle)"
-                          />
-                          <XAxis
-                            dataKey={w.cfg.xField || "name"}
-                            tick={{ fill: "var(--text-secondary)", fontSize: 11 }}
-                          />
-                          <YAxis
-                            tick={{ fill: "var(--text-secondary)", fontSize: 11 }}
-                          />
-                          <Tooltip
-                            contentStyle={{
-                              background: "var(--bg-elevated)",
-                              border: "1px solid var(--border-default)",
-                              borderRadius: "var(--radius-sm)",
-                              color: "var(--text-primary)",
-                              fontSize: 12,
-                            }}
-                          />
-                          <Area
-                            type="monotone"
-                            dataKey={w.cfg.yField || "value"}
-                            stroke={w.cfg.color || CHART_COLORS[0]}
-                            fill={w.cfg.color || CHART_COLORS[0]}
-                            fillOpacity={0.15}
-                          />
-                        </AreaChart>
-                      </ResponsiveContainer>
-                    </div>
-                  )}
+                  {w.type === "AREA" && hasLive && (() => {
+                    const seriesKeys = Array.isArray(w.cfg?.yFields) && w.cfg.yFields.length > 0
+                      ? w.cfg.yFields
+                      : Object.keys(w.rows[0] || {}).filter((k) => k !== "name" && k !== (w.cfg.xField || "name"));
+                    const isMulti = seriesKeys.length > 1;
+                    return (
+                      <div style={{ flex: 1, minHeight: 260 }}>
+                        <ResponsiveContainer width="100%" height={260}>
+                          <AreaChart
+                            data={w.rows}
+                            margin={{ top: 10, right: 10, left: -10, bottom: 5 }}
+                          >
+                            <CartesianGrid
+                              strokeDasharray="3 3"
+                              stroke="var(--border-subtle)"
+                            />
+                            <XAxis
+                              dataKey={w.cfg.xField || "name"}
+                              tick={{ fill: "var(--text-secondary)", fontSize: 11 }}
+                            />
+                            <YAxis
+                              tick={{ fill: "var(--text-secondary)", fontSize: 11 }}
+                            />
+                            <Tooltip
+                              contentStyle={{
+                                background: "var(--bg-elevated)",
+                                border: "1px solid var(--border-default)",
+                                borderRadius: "var(--radius-sm)",
+                                color: "var(--text-primary)",
+                                fontSize: 12,
+                              }}
+                            />
+                            {isMulti ? (
+                              seriesKeys.map((key: string, idx: number) => (
+                                <Area
+                                  key={key}
+                                  type="monotone"
+                                  dataKey={key}
+                                  name={key}
+                                  stroke={CHART_COLORS[idx % CHART_COLORS.length]}
+                                  fill={CHART_COLORS[idx % CHART_COLORS.length]}
+                                  fillOpacity={0.15}
+                                />
+                              ))
+                            ) : (
+                              <Area
+                                type="monotone"
+                                dataKey={w.cfg.yField || seriesKeys[0] || "value"}
+                                stroke={w.cfg.color || CHART_COLORS[0]}
+                                fill={w.cfg.color || CHART_COLORS[0]}
+                                fillOpacity={0.15}
+                              />
+                            )}
+                            {isMulti && (
+                              <Legend
+                                wrapperStyle={{ fontSize: 11, color: "var(--text-secondary)", paddingTop: 8 }}
+                                iconType="circle"
+                              />
+                            )}
+                          </AreaChart>
+                        </ResponsiveContainer>
+                      </div>
+                    );
+                  })()}
 
-                  {!hasLive && w.type !== "KPI" && (
+                  {!hasLive && w.type !== "KPI" && w.type !== "TEXT" && (
                     <div
                       style={{
                         padding: "36px 16px",
