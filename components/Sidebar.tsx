@@ -15,6 +15,7 @@ import {
   LogOut,
   Layers,
   Send,
+  Sparkles,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import { getStoredAuth, logoutClient } from "@/lib/auth-client";
@@ -27,6 +28,7 @@ const NAV_ITEMS = [
   { href: "/lakehouse", icon: Layers, label: "Lakehouse" },
   { href: "/lineage", icon: Network, label: "Data Lineage" },
   { href: "/reverse-etl", icon: Send, label: "Reverse ETL" },
+  { href: "/tanya-data", icon: Sparkles, label: "Tanya Data" },
   { href: "/dashboards", icon: BarChart3, label: "Visual Builder" },
   { href: "/settings", icon: Settings, label: "Settings", adminOnly: true },
 ];
