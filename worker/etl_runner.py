@@ -30,6 +30,7 @@ from datetime import datetime, timezone
 warnings.filterwarnings("ignore")
 
 import pandas as pd
+import numpy as np
 from sqlalchemy import create_engine, text
 
 # Import new ETL steps
@@ -808,26 +809,212 @@ def write_dlq_failed_rows(df_failed: pd.DataFrame, config: dict, reason: str = "
 
 
 def step_transform(df: pd.DataFrame, config: dict) -> pd.DataFrame:
-    """Transform: calculated columns, rename, type cast."""
+    """Transform: field mappings with SAFE_CAST, string transforms, coalesce, calculated columns, rename, drop."""
     result = df.copy()
 
-    if config.get("calculatedColumns"):
-        for col_name, expr in config["calculatedColumns"].items():
-            try:
-                result[col_name] = result.eval(expr)
-                print(f"[TRANSFORM] Created calculated column '{col_name}' = {expr}")
-            except Exception as e:
-                print(f"[TRANSFORM] Failed to calculate '{col_name}': {e}")
+    # 1. Field Mappings & SAFE_CAST
+    # Supports:
+    # - fieldMappings: [{"sourceCol": "id", "targetCol": "user_id", "castType": "INTEGER"}]
+    # - cast: [{"column": "id", "type": "int"}]
+    field_mappings = config.get("fieldMappings") or []
+    if isinstance(field_mappings, str):
+        try:
+            field_mappings = json.loads(field_mappings)
+        except Exception:
+            field_mappings = []
 
+    for m in field_mappings:
+        src = m.get("sourceCol") or m.get("column")
+        tgt = m.get("targetCol") or src
+        cast_type = str(m.get("castType") or m.get("type") or "KEEP").strip().upper()
+
+        if src and src in result.columns:
+            if cast_type in ("INTEGER", "INT", "INT64", "BIGINT"):
+                cleaned = to_numeric_clean(result[src])
+                num = pd.to_numeric(cleaned, errors="coerce")
+                if num.isna().any():
+                    result[src] = num.round().astype("Int64")
+                else:
+                    result[src] = num.round().astype(np.int64)
+                print(f"[TRANSFORM] SAFE_CAST '{src}' -> INTEGER")
+            elif cast_type in ("FLOAT", "DOUBLE", "NUMERIC", "DECIMAL", "NUMBER"):
+                cleaned = to_numeric_clean(result[src])
+                result[src] = pd.to_numeric(cleaned, errors="coerce")
+                print(f"[TRANSFORM] SAFE_CAST '{src}' -> FLOAT")
+            elif cast_type in ("STRING", "TEXT", "STR", "VARCHAR"):
+                result[src] = result[src].astype(str).replace({"nan": None, "<NA>": None, "None": None})
+                print(f"[TRANSFORM] SAFE_CAST '{src}' -> STRING")
+            elif cast_type in ("DATE",):
+                result[src] = pd.to_datetime(result[src], errors="coerce").dt.date
+                print(f"[TRANSFORM] SAFE_CAST '{src}' -> DATE")
+            elif cast_type in ("DATETIME", "TIMESTAMP"):
+                result[src] = pd.to_datetime(result[src], errors="coerce")
+                print(f"[TRANSFORM] SAFE_CAST '{src}' -> DATETIME")
+            elif cast_type in ("BOOLEAN", "BOOL"):
+                def _safe_bool(v):
+                    if pd.isna(v) or v is None:
+                        return None
+                    s = str(v).strip().lower()
+                    if s in ("true", "1", "t", "yes", "y", "ya"):
+                        return True
+                    if s in ("false", "0", "f", "no", "n", "tidak"):
+                        return False
+                    return bool(v)
+                result[src] = result[src].apply(_safe_bool)
+                print(f"[TRANSFORM] SAFE_CAST '{src}' -> BOOLEAN")
+
+            if tgt and tgt != src:
+                result = result.rename(columns={src: tgt})
+                print(f"[TRANSFORM] Renamed '{src}' -> '{tgt}'")
+
+    # Legacy 'cast' list: [{"column": "id", "type": "int"}]
+    legacy_cast = config.get("cast") or []
+    for c in legacy_cast:
+        col = c.get("column")
+        ctype = str(c.get("type", "")).lower()
+        if col and col in result.columns:
+            if ctype in ("int", "integer", "int64"):
+                cleaned = to_numeric_clean(result[col])
+                num = pd.to_numeric(cleaned, errors="coerce")
+                if num.isna().any():
+                    result[col] = num.round().astype("Int64")
+                else:
+                    result[col] = num.round().astype(np.int64)
+            elif ctype in ("float", "double", "numeric"):
+                cleaned = to_numeric_clean(result[col])
+                result[col] = pd.to_numeric(cleaned, errors="coerce")
+            elif ctype in ("str", "string", "text"):
+                result[col] = result[col].astype(str)
+            elif ctype in ("date",):
+                result[col] = pd.to_datetime(result[col], errors="coerce").dt.date
+            elif ctype in ("datetime",):
+                result[col] = pd.to_datetime(result[col], errors="coerce")
+            elif ctype in ("bool", "boolean"):
+                result[col] = result[col].astype(bool)
+
+    # 2. String Transformations (stringTransforms)
+    # [{"col": "name", "op": "TRIM"|"UPPERCASE"|"LOWERCASE"|"REGEX_REPLACE", "pattern": "...", "replaceWith": "..."}]
+    string_transforms = config.get("stringTransforms") or []
+    if isinstance(string_transforms, str):
+        try:
+            string_transforms = json.loads(string_transforms)
+        except Exception:
+            string_transforms = []
+
+    for st in string_transforms:
+        col = st.get("col") or st.get("column")
+        op = str(st.get("op", "")).strip().upper()
+        if col and col in result.columns:
+            s_series = result[col].astype(str)
+            if op == "TRIM":
+                result[col] = s_series.str.strip()
+                print(f"[TRANSFORM] String TRIM on '{col}'")
+            elif op == "UPPERCASE":
+                result[col] = s_series.str.upper()
+                print(f"[TRANSFORM] String UPPERCASE on '{col}'")
+            elif op == "LOWERCASE":
+                result[col] = s_series.str.lower()
+                print(f"[TRANSFORM] String LOWERCASE on '{col}'")
+            elif op == "REGEX_REPLACE":
+                pat = st.get("pattern", "")
+                rep = st.get("replaceWith", "")
+                if pat:
+                    result[col] = s_series.str.replace(pat, rep, regex=True)
+                    print(f"[TRANSFORM] String REGEX_REPLACE on '{col}': /{pat}/ -> '{rep}'")
+
+    # 3. Null Handling / Coalesce (coalesceRules)
+    # [{"col": "status", "defaultValue": "Unknown"}]
+    coalesce_rules = config.get("coalesceRules") or []
+    if isinstance(coalesce_rules, str):
+        try:
+            coalesce_rules = json.loads(coalesce_rules)
+        except Exception:
+            coalesce_rules = []
+
+    for cr in coalesce_rules:
+        col = cr.get("col") or cr.get("column")
+        def_val = cr.get("defaultValue", "")
+        if col and col in result.columns:
+            if pd.api.types.is_numeric_dtype(result[col]):
+                try:
+                    num_val = float(def_val) if "." in str(def_val) else int(def_val)
+                    result[col] = result[col].fillna(num_val)
+                except (ValueError, TypeError):
+                    result[col] = result[col].fillna(def_val)
+            else:
+                result[col] = result[col].fillna(def_val)
+                result[col] = result[col].replace({"": def_val, "nan": def_val, "<NA>": def_val, "None": def_val})
+            print(f"[TRANSFORM] Coalesce '{col}' IF NULL -> '{def_val}'")
+
+    # 4. Calculated Columns
+    # Supports:
+    # - dict: {"total": "price * qty"}
+    # - multiline string: "total = price * qty\nmargin = rev - cost"
+    # - calculations: [{"output": "total", "formula": "price * qty"}]
+    calc_cols = config.get("calculatedColumns")
+    if calc_cols:
+        if isinstance(calc_cols, str):
+            if calc_cols.strip().startswith("{") or calc_cols.strip().startswith("["):
+                try:
+                    parsed = json.loads(calc_cols)
+                    calc_cols = parsed
+                except Exception:
+                    pass
+
+        if isinstance(calc_cols, dict):
+            for col_name, expr in calc_cols.items():
+                try:
+                    result[col_name] = result.eval(expr)
+                    print(f"[TRANSFORM] Calculated '{col_name}' = {expr}")
+                except Exception as e:
+                    print(f"[TRANSFORM] Failed to calculate '{col_name}': {e}")
+        elif isinstance(calc_cols, str):
+            for line in calc_cols.split("\n"):
+                line = line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                if "=" in line:
+                    col_name, expr = line.split("=", 1)
+                    col_name = col_name.strip()
+                    expr = expr.strip()
+                    try:
+                        result[col_name] = result.eval(expr)
+                        print(f"[TRANSFORM] Calculated '{col_name}' = {expr}")
+                    except Exception as e:
+                        print(f"[TRANSFORM] Failed to calculate '{col_name}': {e}")
+
+    legacy_calcs = config.get("calculations") or []
+    for item in legacy_calcs:
+        out_col = item.get("output") or item.get("name")
+        formula = item.get("formula") or item.get("expr")
+        if out_col and formula:
+            try:
+                result[out_col] = result.eval(formula)
+                print(f"[TRANSFORM] Calculated '{out_col}' = {formula}")
+            except Exception as e:
+                print(f"[TRANSFORM] Failed to calculate '{out_col}': {e}")
+
+    # 5. Rename & Drop
     if config.get("rename"):
-        result = result.rename(columns=config["rename"])
-        print(f"[TRANSFORM] Renamed columns: {config['rename']}")
+        rename_dict = config["rename"]
+        if isinstance(rename_dict, str):
+            try:
+                rename_dict = json.loads(rename_dict)
+            except Exception:
+                rename_dict = {}
+        if isinstance(rename_dict, dict):
+            result = result.rename(columns=rename_dict)
+            print(f"[TRANSFORM] Renamed columns: {rename_dict}")
 
     if config.get("drop"):
-        result = result.drop(columns=config["drop"], errors="ignore")
-        print(f"[TRANSFORM] Dropped columns: {config['drop']}")
+        drop_list = config["drop"]
+        if isinstance(drop_list, str):
+            drop_list = [c.strip() for c in drop_list.split(",") if c.strip()]
+        result = result.drop(columns=drop_list, errors="ignore")
+        print(f"[TRANSFORM] Dropped columns: {drop_list}")
 
     return result
+
 
 
 def step_filter(df: pd.DataFrame, config: dict) -> pd.DataFrame:

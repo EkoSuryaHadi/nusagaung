@@ -17,11 +17,36 @@ import {
   Database,
   FileText,
   Layers,
+  Plus,
+  Trash2,
+  ArrowRight,
+  Sparkles,
+  Type,
+  ShieldCheck,
+  Calculator,
 } from "lucide-react";
 
 // ──────────────────────────────────────────────
 // Types
 // ──────────────────────────────────────────────
+
+export interface FieldMappingItem {
+  sourceCol: string;
+  targetCol: string;
+  castType: "KEEP" | "STRING" | "INTEGER" | "FLOAT" | "DATE" | "DATETIME" | "BOOLEAN";
+}
+
+export interface StringTransformItem {
+  col: string;
+  op: "TRIM" | "UPPERCASE" | "LOWERCASE" | "REGEX_REPLACE";
+  pattern?: string;
+  replaceWith?: string;
+}
+
+export interface CoalesceRuleItem {
+  col: string;
+  defaultValue: string;
+}
 
 const STEP_TYPES = [
   { type: "SOURCE",         icon: "📥", label: "Source",       color: "emerald" },
@@ -58,7 +83,10 @@ interface ConfigState {
   // VALIDATE
   validationRules?: string;
   validationMode?: string;
-  // TRANSFORM
+  // TRANSFORM - Visual Step Expression & Field Mapping Builder
+  fieldMappings?: FieldMappingItem[];
+  stringTransforms?: StringTransformItem[];
+  coalesceRules?: CoalesceRuleItem[];
   calculatedColumns?: string;
   // JOIN
   joinType?: string;
@@ -91,7 +119,7 @@ const defaultConfig: Record<StepType, ConfigState> = {
   SOURCE:         { sourceId: "" },
   CLEAN:          { stripWhitespace: true, deduplicate: true, fillNulls: false, fillNullsValue: "" },
   VALIDATE:       { validationRules: "", validationMode: "flag" },
-  TRANSFORM:      { calculatedColumns: "" },
+  TRANSFORM:      { calculatedColumns: "", fieldMappings: [], stringTransforms: [], coalesceRules: [] },
   JOIN:           { joinType: "INNER", joinKey: "", joinSource: "" },
   FILTER:         { filterCondition: "" },
   CATEGORIZE:     { categorizeField: "", categories: "" },
@@ -197,6 +225,460 @@ interface SimpleSource {
 }
 
 // ──────────────────────────────────────────────
+// Transform Visual Builder Panel
+// ──────────────────────────────────────────────
+
+function TransformConfigPanel({
+  config,
+  set,
+  availableColumns = [],
+}: {
+  config: ConfigState;
+  set: (k: keyof ConfigState, v: unknown) => void;
+  availableColumns?: string[];
+}) {
+  const [tab, setTab] = useState<"mapping" | "string" | "coalesce" | "formula">("mapping");
+
+  const fieldMappings: FieldMappingItem[] = Array.isArray(config.fieldMappings) ? config.fieldMappings : [];
+  const stringTransforms: StringTransformItem[] = Array.isArray(config.stringTransforms) ? config.stringTransforms : [];
+  const coalesceRules: CoalesceRuleItem[] = Array.isArray(config.coalesceRules) ? config.coalesceRules : [];
+
+  const updateMapping = (index: number, patch: Partial<FieldMappingItem>) => {
+    const updated = [...fieldMappings];
+    updated[index] = { ...updated[index], ...patch };
+    set("fieldMappings", updated);
+  };
+
+  const addMapping = () => {
+    set("fieldMappings", [
+      ...fieldMappings,
+      { sourceCol: availableColumns[0] || "", targetCol: "", castType: "KEEP" },
+    ]);
+  };
+
+  const removeMapping = (index: number) => {
+    set("fieldMappings", fieldMappings.filter((_, i) => i !== index));
+  };
+
+  const updateStringTransform = (index: number, patch: Partial<StringTransformItem>) => {
+    const updated = [...stringTransforms];
+    updated[index] = { ...updated[index], ...patch };
+    set("stringTransforms", updated);
+  };
+
+  const addStringTransform = () => {
+    set("stringTransforms", [
+      ...stringTransforms,
+      { col: availableColumns[0] || "", op: "TRIM" },
+    ]);
+  };
+
+  const removeStringTransform = (index: number) => {
+    set("stringTransforms", stringTransforms.filter((_, i) => i !== index));
+  };
+
+  const updateCoalesce = (index: number, patch: Partial<CoalesceRuleItem>) => {
+    const updated = [...coalesceRules];
+    updated[index] = { ...updated[index], ...patch };
+    set("coalesceRules", updated);
+  };
+
+  const addCoalesce = () => {
+    set("coalesceRules", [
+      ...coalesceRules,
+      { col: availableColumns[0] || "", defaultValue: "0" },
+    ]);
+  };
+
+  const removeCoalesce = (index: number) => {
+    set("coalesceRules", coalesceRules.filter((_, i) => i !== index));
+  };
+
+  const addFormulaPreset = (preset: string) => {
+    const curr = (config.calculatedColumns || "").trim();
+    if (!curr) {
+      set("calculatedColumns", preset);
+    } else if (!curr.includes(preset)) {
+      set("calculatedColumns", curr + "\n" + preset);
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      {/* Sub-tab navigation */}
+      <div className="grid grid-cols-4 gap-1 p-1 rounded-lg bg-[#141412] border border-[rgba(212,168,83,0.15)] text-[11px] font-medium">
+        <button
+          type="button"
+          onClick={() => setTab("mapping")}
+          className={`py-1.5 px-1 rounded flex flex-col items-center gap-0.5 transition-all ${
+            tab === "mapping"
+              ? "bg-[#D4A853] text-[#0d0d0c] font-bold shadow-sm"
+              : "text-[#8a8578] hover:text-[#e8e4db]"
+          }`}
+          title="Field Mapping & Safe Cast"
+        >
+          <span>🔄 Cast</span>
+          {fieldMappings.length > 0 && (
+            <span className={`text-[9px] px-1 rounded-full ${tab === "mapping" ? "bg-black/20 text-black" : "bg-[#D4A853]/20 text-[#D4A853]"}`}>
+              {fieldMappings.length}
+            </span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setTab("string")}
+          className={`py-1.5 px-1 rounded flex flex-col items-center gap-0.5 transition-all ${
+            tab === "string"
+              ? "bg-[#D4A853] text-[#0d0d0c] font-bold shadow-sm"
+              : "text-[#8a8578] hover:text-[#e8e4db]"
+          }`}
+          title="String Operations"
+        >
+          <span>🧹 Teks</span>
+          {stringTransforms.length > 0 && (
+            <span className={`text-[9px] px-1 rounded-full ${tab === "string" ? "bg-black/20 text-black" : "bg-[#D4A853]/20 text-[#D4A853]"}`}>
+              {stringTransforms.length}
+            </span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setTab("coalesce")}
+          className={`py-1.5 px-1 rounded flex flex-col items-center gap-0.5 transition-all ${
+            tab === "coalesce"
+              ? "bg-[#D4A853] text-[#0d0d0c] font-bold shadow-sm"
+              : "text-[#8a8578] hover:text-[#e8e4db]"
+          }`}
+          title="Null Handling / Coalesce"
+        >
+          <span>🛡️ Null</span>
+          {coalesceRules.length > 0 && (
+            <span className={`text-[9px] px-1 rounded-full ${tab === "coalesce" ? "bg-black/20 text-black" : "bg-[#D4A853]/20 text-[#D4A853]"}`}>
+              {coalesceRules.length}
+            </span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setTab("formula")}
+          className={`py-1.5 px-1 rounded flex flex-col items-center gap-0.5 transition-all ${
+            tab === "formula"
+              ? "bg-[#D4A853] text-[#0d0d0c] font-bold shadow-sm"
+              : "text-[#8a8578] hover:text-[#e8e4db]"
+          }`}
+          title="Calculated Formulas"
+        >
+          <span>📐 Rumus</span>
+          {config.calculatedColumns?.trim() && (
+            <span className="w-1.5 h-1.5 rounded-full bg-[#D4A853]" />
+          )}
+        </button>
+      </div>
+
+      {/* Datalist for Column Autocomplete */}
+      {availableColumns.length > 0 && (
+        <datalist id="transform-col-list">
+          {availableColumns.map((col) => (
+            <option key={col} value={col} />
+          ))}
+        </datalist>
+      )}
+
+      {/* TAB 1: FIELD MAPPING & SAFE CAST */}
+      {tab === "mapping" && (
+        <div className="space-y-3">
+          <div className="text-[11px] text-[#8a8578] leading-relaxed">
+            Petakan kolom sumber ke nama baru dan tentukan tipe data aman (<span className="text-[#D4A853] font-semibold">SAFE_CAST</span>). Nilai cacat dikonversi otomatis tanpa menggagalkan proses.
+          </div>
+
+          {fieldMappings.length === 0 ? (
+            <div className="p-3 text-center rounded-lg border border-dashed border-[rgba(212,168,83,0.15)] bg-[#141412]/50 text-xs text-[#8a8578]">
+              Belum ada pemetaan kolom. Klik tombol di bawah untuk menambah.
+            </div>
+          ) : (
+            <div className="space-y-2.5 max-h-[340px] overflow-y-auto pr-1">
+              {fieldMappings.map((m, idx) => (
+                <div
+                  key={idx}
+                  className="p-2.5 rounded-lg border border-[rgba(212,168,83,0.18)] bg-[#1a1917] space-y-2 text-xs"
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-[10px] text-[#D4A853] font-semibold">#{idx + 1} Mapping</span>
+                    <button
+                      type="button"
+                      onClick={() => removeMapping(idx)}
+                      className="text-red-400 hover:text-red-300 transition-colors p-1"
+                      title="Hapus pemetaan ini"
+                    >
+                      <Trash2 size={12} />
+                    </button>
+                  </div>
+
+                  {/* Source Col */}
+                  <div>
+                    <label className="text-[10px] text-[#8a8578] block mb-0.5">Kolom Asal</label>
+                    <input
+                      list="transform-col-list"
+                      value={m.sourceCol}
+                      onChange={(e) => updateMapping(idx, { sourceCol: e.target.value })}
+                      placeholder="Pilih / ketik nama kolom..."
+                      className="input text-xs w-full py-1 px-2"
+                    />
+                  </div>
+
+                  {/* Target Col & Type Cast */}
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-[10px] text-[#8a8578] block mb-0.5">Nama Baru (Opsional)</label>
+                      <input
+                        value={m.targetCol}
+                        onChange={(e) => updateMapping(idx, { targetCol: e.target.value })}
+                        placeholder="Nama target..."
+                        className="input text-xs w-full py-1 px-2"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] text-[#8a8578] block mb-0.5">Tipe SAFE_CAST</label>
+                      <select
+                        value={m.castType}
+                        onChange={(e) => updateMapping(idx, { castType: e.target.value as any })}
+                        className="input text-xs w-full py-1 px-1.5"
+                      >
+                        <option value="KEEP">Tetap (No Cast)</option>
+                        <option value="INTEGER">INTEGER (Bulat)</option>
+                        <option value="FLOAT">FLOAT (Desimal)</option>
+                        <option value="STRING">STRING (Teks)</option>
+                        <option value="DATE">DATE (Tanggal)</option>
+                        <option value="DATETIME">DATETIME (Waktu)</option>
+                        <option value="BOOLEAN">BOOLEAN (True/False)</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={addMapping}
+            className="w-full py-2 px-3 rounded-lg border border-[rgba(212,168,83,0.3)] bg-[rgba(212,168,83,0.06)] hover:bg-[rgba(212,168,83,0.12)] text-[#D4A853] text-xs font-semibold flex items-center justify-center gap-1.5 transition-all"
+          >
+            <Plus size={13} />
+            <span>Tambah Pemetaan Kolom</span>
+          </button>
+        </div>
+      )}
+
+      {/* TAB 2: STRING OPERATIONS */}
+      {tab === "string" && (
+        <div className="space-y-3">
+          <div className="text-[11px] text-[#8a8578] leading-relaxed">
+            Bersihkan teks dari spasi liar, standarisasi kapitalisasi, atau bersihkan karakter tak diinginkan dengan pola Regex.
+          </div>
+
+          {stringTransforms.length === 0 ? (
+            <div className="p-3 text-center rounded-lg border border-dashed border-[rgba(212,168,83,0.15)] bg-[#141412]/50 text-xs text-[#8a8578]">
+              Belum ada aturan pembersihan string. Klik tombol di bawah untuk menambah.
+            </div>
+          ) : (
+            <div className="space-y-2.5 max-h-[340px] overflow-y-auto pr-1">
+              {stringTransforms.map((st, idx) => (
+                <div
+                  key={idx}
+                  className="p-2.5 rounded-lg border border-[rgba(212,168,83,0.18)] bg-[#1a1917] space-y-2 text-xs"
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-[10px] text-[#D4A853] font-semibold">#{idx + 1} Aturan String</span>
+                    <button
+                      type="button"
+                      onClick={() => removeStringTransform(idx)}
+                      className="text-red-400 hover:text-red-300 transition-colors p-1"
+                      title="Hapus aturan ini"
+                    >
+                      <Trash2 size={12} />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-[10px] text-[#8a8578] block mb-0.5">Kolom Teks</label>
+                      <input
+                        list="transform-col-list"
+                        value={st.col}
+                        onChange={(e) => updateStringTransform(idx, { col: e.target.value })}
+                        placeholder="Nama kolom..."
+                        className="input text-xs w-full py-1 px-2"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] text-[#8a8578] block mb-0.5">Operasi</label>
+                      <select
+                        value={st.op}
+                        onChange={(e) => updateStringTransform(idx, { op: e.target.value as any })}
+                        className="input text-xs w-full py-1 px-1.5"
+                      >
+                        <option value="TRIM">Trim (Hapus Spasi Ujung)</option>
+                        <option value="UPPERCASE">Uppercase (HURUF BESAR)</option>
+                        <option value="LOWERCASE">Lowercase (huruf kecil)</option>
+                        <option value="REGEX_REPLACE">Regex Replace (Pola)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {st.op === "REGEX_REPLACE" && (
+                    <div className="grid grid-cols-2 gap-2 pt-1 border-t border-[rgba(212,168,83,0.1)]">
+                      <div>
+                        <label className="text-[10px] text-[#8a8578] block mb-0.5">Pola Regex</label>
+                        <input
+                          value={st.pattern ?? ""}
+                          onChange={(e) => updateStringTransform(idx, { pattern: e.target.value })}
+                          placeholder="misal: [^0-9]"
+                          className="input text-xs w-full py-1 px-2 font-mono"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-[10px] text-[#8a8578] block mb-0.5">Ganti Dengan</label>
+                        <input
+                          value={st.replaceWith ?? ""}
+                          onChange={(e) => updateStringTransform(idx, { replaceWith: e.target.value })}
+                          placeholder="kosongkan jika hapus"
+                          className="input text-xs w-full py-1 px-2 font-mono"
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={addStringTransform}
+            className="w-full py-2 px-3 rounded-lg border border-[rgba(212,168,83,0.3)] bg-[rgba(212,168,83,0.06)] hover:bg-[rgba(212,168,83,0.12)] text-[#D4A853] text-xs font-semibold flex items-center justify-center gap-1.5 transition-all"
+          >
+            <Plus size={13} />
+            <span>Tambah Aturan Teks</span>
+          </button>
+        </div>
+      )}
+
+      {/* TAB 3: COALESCE / NULL HANDLING */}
+      {tab === "coalesce" && (
+        <div className="space-y-3">
+          <div className="text-[11px] text-[#8a8578] leading-relaxed">
+            Isi baris yang bernilai kosong (<span className="text-[#D4A853] font-semibold">NULL / NaN</span>) dengan nilai default agar chart dan metrik agregasi tidak bolong.
+          </div>
+
+          {coalesceRules.length === 0 ? (
+            <div className="p-3 text-center rounded-lg border border-dashed border-[rgba(212,168,83,0.15)] bg-[#141412]/50 text-xs text-[#8a8578]">
+              Belum ada aturan Coalesce. Klik tombol di bawah untuk menambah.
+            </div>
+          ) : (
+            <div className="space-y-2.5 max-h-[340px] overflow-y-auto pr-1">
+              {coalesceRules.map((cr, idx) => (
+                <div
+                  key={idx}
+                  className="p-2.5 rounded-lg border border-[rgba(212,168,83,0.18)] bg-[#1a1917] space-y-2 text-xs"
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-[10px] text-[#D4A853] font-semibold">#{idx + 1} Aturan Coalesce</span>
+                    <button
+                      type="button"
+                      onClick={() => removeCoalesce(idx)}
+                      className="text-red-400 hover:text-red-300 transition-colors p-1"
+                      title="Hapus aturan ini"
+                    >
+                      <Trash2 size={12} />
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-[10px] text-[#8a8578] block mb-0.5">Kolom Target</label>
+                      <input
+                        list="transform-col-list"
+                        value={cr.col}
+                        onChange={(e) => updateCoalesce(idx, { col: e.target.value })}
+                        placeholder="Nama kolom..."
+                        className="input text-xs w-full py-1 px-2"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[10px] text-[#8a8578] block mb-0.5">Nilai Default</label>
+                      <input
+                        value={cr.defaultValue}
+                        onChange={(e) => updateCoalesce(idx, { defaultValue: e.target.value })}
+                        placeholder="e.g. 0 atau Unknown"
+                        className="input text-xs w-full py-1 px-2"
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={addCoalesce}
+            className="w-full py-2 px-3 rounded-lg border border-[rgba(212,168,83,0.3)] bg-[rgba(212,168,83,0.06)] hover:bg-[rgba(212,168,83,0.12)] text-[#D4A853] text-xs font-semibold flex items-center justify-center gap-1.5 transition-all"
+          >
+            <Plus size={13} />
+            <span>Tambah Aturan Coalesce</span>
+          </button>
+        </div>
+      )}
+
+      {/* TAB 4: CALCULATED COLUMNS / FORMULAS */}
+      {tab === "formula" && (
+        <div className="space-y-3">
+          <div className="text-[11px] text-[#8a8578] leading-relaxed">
+            Hitung kolom baru menggunakan ekspresi matematika atau relasi antar kolom (satu formula per baris: <span className="font-mono text-[#D4A853]">hasil = ekspresi</span>).
+          </div>
+
+          {/* Quick preset chips */}
+          <div>
+            <label className="text-[10px] text-[#8a8578] block mb-1">Contoh Cepat (Klik untuk menyisipkan):</label>
+            <div className="flex flex-wrap gap-1.5">
+              {[
+                "total = price * qty",
+                "net_amount = gross - discount",
+                "margin = revenue - cost",
+                "margin_pct = (margin / revenue) * 100",
+              ].map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => addFormulaPreset(p)}
+                  className="px-2 py-0.5 rounded text-[10px] font-mono bg-[#141412] hover:bg-[rgba(212,168,83,0.1)] border border-[rgba(212,168,83,0.15)] text-[#D4A853] transition-colors"
+                >
+                  + {p}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <Field label="Formula Editor">
+            <textarea
+              value={config.calculatedColumns ?? ""}
+              onChange={(e) => set("calculatedColumns", e.target.value)}
+              rows={5}
+              placeholder={"total = price * qty\nnet_amount = total - discount"}
+              className="input resize-none font-mono text-xs leading-relaxed"
+            />
+          </Field>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ──────────────────────────────────────────────
 // Config Panel per step type
 // ──────────────────────────────────────────────
 
@@ -205,11 +687,13 @@ function ConfigPanel({
   config,
   onChange,
   onDelete,
+  availableColumns = [],
 }: {
   node: PipelineNode;
   config: ConfigState;
   onChange: (patch: ConfigState) => void;
   onDelete: () => void;
+  availableColumns?: string[];
 }) {
   const info = STEP_TYPES.find((s) => s.type === node.type)!;
 
@@ -294,15 +778,11 @@ function ConfigPanel({
 
       {/* ── TRANSFORM ── */}
       {node.type === "TRANSFORM" && (
-        <Field label="Calculated Columns" helper="One per line: new_col = expression (e.g. full_name = first || ' ' || last)">
-          <textarea
-            value={config.calculatedColumns ?? ""}
-            onChange={(e) => set("calculatedColumns", e.target.value)}
-            rows={4}
-            placeholder={"full_name = first || ' ' || last\ntotal = price * qty"}
-            className="input resize-none"
-          />
-        </Field>
+        <TransformConfigPanel
+          config={config}
+          set={set}
+          availableColumns={availableColumns}
+        />
       )}
 
       {/* ── JOIN ── */}
@@ -648,6 +1128,7 @@ function NewPipelineContent() {
   const [sources, setSources] = useState<any[]>([]);
   const [lakehouseTables, setLakehouseTables] = useState<any[]>([]);
   const [simpleRunning, setSimpleRunning] = useState(false);
+  const [availableColumns, setAvailableColumns] = useState<string[]>([]);
 
   // Auto-fill source from query params when in simple mode
   const simpleSourceName = selectedSource?.name || "";
@@ -657,9 +1138,8 @@ function NewPipelineContent() {
       ? `${simpleSourceName} Pipeline`
       : "";
 
-  // Fetch sources & lakehouse tables for simple mode
+  // Fetch sources & lakehouse tables unconditionally
   useEffect(() => {
-    if (mode !== "simple") return;
     async function fetchData() {
       try {
         const [srcRes, lhRes] = await Promise.all([
@@ -677,7 +1157,37 @@ function NewPipelineContent() {
       } catch {}
     }
     fetchData();
-  }, [mode]);
+  }, []);
+
+  // Auto-fetch columns for availableColumns
+  useEffect(() => {
+    const sourceNode = nodes.find((n) => n.type === "SOURCE");
+    const srcId = sourceNode?.config?.sourceId || sourceId;
+    const srcTable = (sourceNode?.config as any)?.sourceTable || prefilledSourceTable;
+
+    if (srcId) {
+      authFetch(`/api/sources/${srcId}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data?.preview?.columns && Array.isArray(data.preview.columns)) {
+            setAvailableColumns(data.preview.columns);
+          }
+        })
+        .catch(() => {});
+    } else if (srcTable) {
+      const tbl = lakehouseTables.find(
+        (t) => t.tableName?.toLowerCase() === srcTable?.toLowerCase()
+      );
+      if (tbl?.schema) {
+        try {
+          const parsed = typeof tbl.schema === "string" ? JSON.parse(tbl.schema) : tbl.schema;
+          if (Array.isArray(parsed)) {
+            setAvailableColumns(parsed.map((c: any) => (typeof c === "string" ? c : c.name)));
+          }
+        } catch {}
+      }
+    }
+  }, [nodes, sourceId, prefilledSourceTable, lakehouseTables]);
 
   // Auto-select source from query params in simple mode
   useEffect(() => {
@@ -1917,13 +2427,14 @@ function NewPipelineContent() {
         </main>
 
         {/* ── RIGHT PANEL: Config ── */}
-        <aside className="w-72 shrink-0 border-l border-[rgba(212,168,83,0.12)] bg-[#1a1917]/40 backdrop-blur overflow-y-auto p-4">
+        <aside className="w-80 lg:w-96 shrink-0 border-l border-[rgba(212,168,83,0.12)] bg-[#1a1917]/40 backdrop-blur overflow-y-auto p-4">
           {selectedNode ? (
             <ConfigPanel
               node={selectedNode}
               config={selectedNode.config as ConfigState}
               onChange={updateConfig}
               onDelete={() => deleteNode(selectedNode.id)}
+              availableColumns={availableColumns}
             />
           ) : (
             <div className="h-full flex flex-col items-center justify-center text-center space-y-4">

@@ -460,8 +460,32 @@ export default function PipelineDetailPage() {
               };
 
               const paramEntries = Object.entries(cfg).filter(
-                ([, v]) => v !== "" && v !== false && v !== null && v !== undefined
+                ([, v]) => v !== "" && v !== false && v !== null && v !== undefined && (!Array.isArray(v) || v.length > 0)
               );
+
+              const formatParamVal = (key: string, val: any): { display: string; tooltip: string } => {
+                if (Array.isArray(val)) {
+                  if (key === "fieldMappings") {
+                    const details = val.map((m: any) => `${m.sourceCol}${m.targetCol ? `→${m.targetCol}` : ""} (${m.castType || "KEEP"})`).join(", ");
+                    return { display: `${val.length} mappings`, tooltip: details };
+                  }
+                  if (key === "stringTransforms") {
+                    const details = val.map((s: any) => `${s.col}:${s.op}`).join(", ");
+                    return { display: `${val.length} text rules`, tooltip: details };
+                  }
+                  if (key === "coalesceRules") {
+                    const details = val.map((c: any) => `${c.col}→'${c.defaultValue}'`).join(", ");
+                    return { display: `${val.length} coalesce`, tooltip: details };
+                  }
+                  return { display: `${val.length} items`, tooltip: JSON.stringify(val) };
+                }
+                if (typeof val === "object" && val !== null) {
+                  return { display: "configured", tooltip: JSON.stringify(val) };
+                }
+                const str = String(val);
+                const display = str.length > 28 ? str.substring(0, 28) + "..." : str;
+                return { display, tooltip: str };
+              };
 
               return (
                 <div key={step.id} className="relative flex items-start gap-4 group">
@@ -502,19 +526,22 @@ export default function PipelineDetailPage() {
                       {/* Config Params Pill list */}
                       {paramEntries.length > 0 && (
                         <div className="flex flex-wrap items-center gap-1.5 max-w-md sm:justify-end">
-                          {paramEntries.slice(0, 3).map(([key, val]) => (
-                            <span
-                              key={key}
-                              className="px-2 py-0.5 rounded text-[10px] font-mono bg-(--bg-surface) border border-(--border-subtle) text-(--text-secondary)"
-                              title={`${key}: ${String(val)}`}
-                            >
-                              <span className="text-(--text-muted)">{key}:</span>{" "}
-                              <span className="text-(--text-primary)">{String(val)}</span>
-                            </span>
-                          ))}
-                          {paramEntries.length > 3 && (
+                          {paramEntries.slice(0, 4).map(([key, val]) => {
+                            const { display, tooltip } = formatParamVal(key, val);
+                            return (
+                              <span
+                                key={key}
+                                className="px-2 py-0.5 rounded text-[10px] font-mono bg-(--bg-surface) border border-(--border-subtle) text-(--text-secondary)"
+                                title={`${key}: ${tooltip}`}
+                              >
+                                <span className="text-(--text-muted)">{key}:</span>{" "}
+                                <span className="text-(--text-primary)">{display}</span>
+                              </span>
+                            );
+                          })}
+                          {paramEntries.length > 4 && (
                             <span className="text-[10px] text-(--text-muted) font-mono">
-                              +{paramEntries.length - 3} more
+                              +{paramEntries.length - 4} more
                             </span>
                           )}
                         </div>

@@ -68,8 +68,88 @@ class TestStepTransform(unittest.TestCase):
         res = step_transform(df, config)
         self.assertEqual(res["id"].dtype, np.int64)
 
+    def test_field_mappings_and_safe_cast(self):
+        df = pd.DataFrame({
+            "raw_id": ["101", "102", "103"],
+            "raw_price": ["Rp 15.000,50", "25.000,00", "$ 10.50"],
+            "is_valid": ["ya", "tidak", "1"],
+            "date_str": ["2026-09-13", "2026-09-14", "2026-09-15"],
+        })
+        config = {
+            "fieldMappings": [
+                {"sourceCol": "raw_id", "targetCol": "id", "castType": "INTEGER"},
+                {"sourceCol": "raw_price", "targetCol": "price", "castType": "FLOAT"},
+                {"sourceCol": "is_valid", "targetCol": "active", "castType": "BOOLEAN"},
+                {"sourceCol": "date_str", "targetCol": "trans_date", "castType": "DATE"},
+            ]
+        }
+        res = step_transform(df, config)
+        self.assertIn("id", res.columns)
+        self.assertIn("price", res.columns)
+        self.assertIn("active", res.columns)
+        self.assertIn("trans_date", res.columns)
+        self.assertEqual(res.loc[0, "id"], 101)
+        self.assertEqual(res.loc[0, "active"], True)
+        self.assertEqual(res.loc[1, "active"], False)
+        self.assertAlmostEqual(res.loc[0, "price"], 15000.50)
+
+    def test_string_transforms(self):
+        df = pd.DataFrame({
+            "code": ["  id-1001  ", "  id-1002  "],
+            "city": ["jakarta", "surabaya"],
+            "notes": ["ORDER#123", "INVOICE#456"],
+        })
+        config = {
+            "stringTransforms": [
+                {"col": "code", "op": "TRIM"},
+                {"col": "city", "op": "UPPERCASE"},
+                {"col": "notes", "op": "REGEX_REPLACE", "pattern": r"\D", "replaceWith": ""},
+            ]
+        }
+        res = step_transform(df, config)
+        self.assertEqual(res.loc[0, "code"], "id-1001")
+        self.assertEqual(res.loc[0, "city"], "JAKARTA")
+        self.assertEqual(res.loc[1, "city"], "SURABAYA")
+        self.assertEqual(res.loc[0, "notes"], "123")
+        self.assertEqual(res.loc[1, "notes"], "456")
+
+    def test_coalesce_null_handling(self):
+        df = pd.DataFrame({
+            "status": ["DONE", None, ""],
+            "score": [95.0, None, 80.0],
+        })
+        config = {
+            "coalesceRules": [
+                {"col": "status", "defaultValue": "PENDING"},
+                {"col": "score", "defaultValue": "0"},
+            ]
+        }
+        res = step_transform(df, config)
+        self.assertEqual(res.loc[0, "status"], "DONE")
+        self.assertEqual(res.loc[1, "status"], "PENDING")
+        self.assertEqual(res.loc[2, "status"], "PENDING")
+        self.assertEqual(res.loc[1, "score"], 0)
+
+    def test_calculated_columns_multiline(self):
+        df = pd.DataFrame({
+            "price": [1000, 2000],
+            "qty": [3, 5],
+            "discount": [100, 200],
+        })
+        config = {
+            "calculatedColumns": "gross = price * qty\nnet = (price * qty) - discount"
+        }
+        res = step_transform(df, config)
+        self.assertIn("gross", res.columns)
+        self.assertIn("net", res.columns)
+        self.assertEqual(res.loc[0, "gross"], 3000)
+        self.assertEqual(res.loc[0, "net"], 2900)
+        self.assertEqual(res.loc[1, "gross"], 10000)
+        self.assertEqual(res.loc[1, "net"], 9800)
+
 
 class TestStepFilter(unittest.TestCase):
+
 
     def test_filter_equals(self):
         df = pd.DataFrame({"status": ["ACTIVE", "INACTIVE", "ACTIVE"]})
