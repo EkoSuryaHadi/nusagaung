@@ -15,6 +15,11 @@ import {
   CheckCircle2,
   RefreshCw,
   ExternalLink,
+  Code2,
+  ArrowDown,
+  Activity,
+  Check,
+  Search,
 } from "lucide-react";
 import { authFetch } from "@/lib/auth-client";
 
@@ -81,6 +86,14 @@ export default function LineagePage() {
   const [impactAnalysis, setImpactAnalysis] = useState<any>(null);
   const [loadingImpact, setLoadingImpact] = useState(false);
 
+  // ── Column Lineage View State ──
+  const [viewMode, setViewMode] = useState<"table" | "column">("table");
+  const [selectedColumnTable, setSelectedColumnTable] = useState<string>("");
+  const [columnLineageData, setColumnLineageData] = useState<any>(null);
+  const [loadingColumnLineage, setLoadingColumnLineage] = useState(false);
+  const [selectedColumnName, setSelectedColumnName] = useState<string | null>(null);
+  const [columnSearchQuery, setColumnSearchQuery] = useState("");
+
   useEffect(() => {
     fetchLineage();
   }, []);
@@ -99,6 +112,33 @@ export default function LineagePage() {
       console.error("Failed to fetch lineage:", error);
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function fetchColumnLineage(tableIdStr: string) {
+    if (!tableIdStr) return;
+    setSelectedColumnTable(tableIdStr);
+    setLoadingColumnLineage(true);
+    setSelectedColumnName(null);
+    try {
+      const [layer, tableName] = tableIdStr.split(":");
+      const res = await authFetch(
+        `/api/lineage/columns?layer=${encodeURIComponent(layer)}&table=${encodeURIComponent(tableName)}`
+      );
+      if (res.ok) {
+        const data = await res.json();
+        setColumnLineageData(data);
+        if (data.traces && data.traces.length > 0) {
+          setSelectedColumnName(data.traces[0].targetColumn);
+        }
+      } else {
+        setColumnLineageData(null);
+      }
+    } catch (err) {
+      console.error("Failed to fetch column lineage:", err);
+      setColumnLineageData(null);
+    } finally {
+      setLoadingColumnLineage(false);
     }
   }
 
@@ -199,10 +239,106 @@ export default function LineagePage() {
         </div>
       </div>
 
-      {/* ── Main Grid ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-        {/* Left Column: Lineage Flow Canvas */}
-        <div className="lg:col-span-2 card-raised" style={{ padding: "28px", display: "flex", flexDirection: "column", gap: 28 }}>
+      {/* ── View Mode Switcher ── */}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 16 }}>
+        <div
+          style={{
+            display: "inline-flex",
+            padding: "4px",
+            background: "var(--bg-surface)",
+            borderRadius: "var(--radius-md)",
+            border: "1px solid var(--border-subtle)",
+            gap: "4px",
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => setViewMode("table")}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+              padding: "8px 16px",
+              borderRadius: "var(--radius-sm)",
+              fontSize: "13px",
+              fontWeight: 500,
+              cursor: "pointer",
+              border: "none",
+              transition: "all 0.2s ease",
+              background: viewMode === "table" ? "var(--gold-400)" : "transparent",
+              color: viewMode === "table" ? "#12110f" : "var(--text-secondary)",
+            }}
+          >
+            <Layers size={15} />
+            Aliran Tabel (Table Flow)
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setViewMode("column");
+              if (!selectedColumnTable && nodes.length > 0) {
+                const preferred = nodes.find((n) => n.layer === "GOLD") || nodes.find((n) => n.layer === "SILVER") || nodes[0];
+                if (preferred) fetchColumnLineage(preferred.id);
+              }
+            }}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+              padding: "8px 16px",
+              borderRadius: "var(--radius-sm)",
+              fontSize: "13px",
+              fontWeight: 500,
+              cursor: "pointer",
+              border: "none",
+              transition: "all 0.2s ease",
+              background: viewMode === "column" ? "var(--gold-400)" : "transparent",
+              color: viewMode === "column" ? "#12110f" : "var(--text-secondary)",
+            }}
+          >
+            <GitFork size={15} />
+            Silsilah Kolom (Column Lineage)
+          </button>
+        </div>
+
+        {viewMode === "column" && (
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <label style={{ fontSize: 13, color: "var(--text-secondary)", fontWeight: 500 }}>
+              Pilih Tabel Target:
+            </label>
+            <select
+              value={selectedColumnTable}
+              onChange={(e) => fetchColumnLineage(e.target.value)}
+              className="input select text-xs"
+              style={{ minWidth: 220, padding: "7px 12px" }}
+            >
+              {nodes.map((n) => (
+                <option key={n.id} value={n.id}>
+                  {n.layer} • {n.displayName || n.tableName} ({n.rowsCount.toLocaleString()} baris)
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() => fetchColumnLineage(selectedColumnTable)}
+              disabled={loadingColumnLineage || !selectedColumnTable}
+              className="btn btn-secondary text-xs"
+              style={{ padding: "7px 12px" }}
+              title="Muat ulang silsilah kolom"
+            >
+              <RefreshCw size={13} className={loadingColumnLineage ? "animate-spin" : ""} />
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* ═══════════════════════════════════════════════════════════════ */}
+      {/* MODE 1: TABLE-LEVEL LINEAGE CANVAS                             */}
+      {/* ═══════════════════════════════════════════════════════════════ */}
+      {viewMode === "table" && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+          {/* Left Column: Lineage Flow Canvas */}
+          <div className="lg:col-span-2 card-raised" style={{ padding: "28px", display: "flex", flexDirection: "column", gap: 28 }}>
           {["BRONZE", "SILVER", "GOLD"].map((layer, layerIdx) => {
             const cfg = LAYER_CONFIG[layer];
             const layerNodes = nodesByLayer[layer] || [];
@@ -535,6 +671,407 @@ export default function LineagePage() {
           )}
         </div>
       </div>
+    )}
+
+      {/* ═══════════════════════════════════════════════════════════════ */}
+      {/* MODE 2: COLUMN-LEVEL LINEAGE EXPLORER                         */}
+      {/* ═══════════════════════════════════════════════════════════════ */}
+      {viewMode === "column" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+          {loadingColumnLineage ? (
+            <div className="card" style={{ padding: "48px", textAlign: "center" }}>
+              <RefreshCw size={24} className="animate-spin" style={{ margin: "0 auto 12px", color: "var(--gold-400)" }} />
+              <p style={{ color: "var(--text-secondary)", fontSize: "14px", margin: 0 }}>
+                Menelusuri ketergantungan dan silsilah kolom...
+              </p>
+            </div>
+          ) : !columnLineageData ? (
+            <div className="card" style={{ padding: "48px", textAlign: "center" }}>
+              <GitFork size={32} style={{ margin: "0 auto 12px", color: "var(--text-muted)" }} />
+              <p style={{ color: "var(--text-secondary)", fontSize: "15px", fontWeight: 500, margin: "0 0 6px" }}>
+                Pilih Tabel untuk Melihat Silsilah Kolom
+              </p>
+              <p style={{ color: "var(--text-muted)", fontSize: "13px", margin: 0 }}>
+                Pilih tabel pada dropdown di atas untuk menganalisis asal-usul rumus, casting, dan transformasi per kolom.
+              </p>
+            </div>
+          ) : (
+            <>
+              {/* Summary Stats Banner */}
+              <div
+                className="card"
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+                  gap: "16px",
+                  padding: "18px 24px",
+                  background: "var(--bg-elevated)",
+                  borderColor: "rgba(212, 168, 83, 0.2)",
+                }}
+              >
+                <div>
+                  <span style={{ fontSize: "11px", color: "var(--text-muted)", textTransform: "uppercase" }}>Tabel Target</span>
+                  <div style={{ fontSize: "15px", fontWeight: 600, color: "var(--gold-400)", marginTop: "2px" }}>
+                    {columnLineageData.targetTable.layer}.{columnLineageData.targetTable.tableName}
+                  </div>
+                </div>
+                <div>
+                  <span style={{ fontSize: "11px", color: "var(--text-muted)", textTransform: "uppercase" }}>Sumber Asal (Upstream)</span>
+                  <div style={{ fontSize: "14px", fontWeight: 500, color: "var(--text-primary)", marginTop: "2px" }}>
+                    {columnLineageData.upstreamSource.layer}.{columnLineageData.upstreamSource.table}
+                  </div>
+                </div>
+                <div>
+                  <span style={{ fontSize: "11px", color: "var(--text-muted)", textTransform: "uppercase" }}>Pipeline Pembangkit</span>
+                  <div style={{ fontSize: "14px", fontWeight: 500, color: "var(--sage-400)", marginTop: "2px" }}>
+                    {columnLineageData.pipeline?.name || "Direct / External"}
+                  </div>
+                </div>
+                <div>
+                  <span style={{ fontSize: "11px", color: "var(--text-muted)", textTransform: "uppercase" }}>Total Kolom</span>
+                  <div style={{ fontSize: "15px", fontWeight: 600, color: "var(--text-primary)", marginTop: "2px" }}>
+                    {columnLineageData.summary.totalColumns} kolom
+                  </div>
+                </div>
+                <div>
+                  <span style={{ fontSize: "11px", color: "var(--text-muted)", textTransform: "uppercase" }}>Rumus &amp; Transform</span>
+                  <div style={{ fontSize: "14px", fontWeight: 500, color: "var(--amber-400)", marginTop: "2px" }}>
+                    {columnLineageData.summary.formulasCount} formula, {columnLineageData.summary.safeCastsCount} casts
+                  </div>
+                </div>
+              </div>
+
+              {/* 2-Pane Column Explorer */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                {/* Left Pane: Columns List (4 cols) */}
+                <div
+                  className="lg:col-span-4 card"
+                  style={{
+                    padding: "20px",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "14px",
+                    maxHeight: "680px",
+                    overflowY: "auto",
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                    <h3 style={{ margin: 0, fontSize: "14px", color: "var(--gold-400)", fontWeight: 600 }}>
+                      Daftar Kolom ({columnLineageData.traces.length})
+                    </h3>
+                  </div>
+
+                  {/* Search filter */}
+                  <div style={{ position: "relative" }}>
+                    <Search
+                      size={14}
+                      style={{ position: "absolute", left: "10px", top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)" }}
+                    />
+                    <input
+                      type="text"
+                      value={columnSearchQuery}
+                      onChange={(e) => setColumnSearchQuery(e.target.value)}
+                      placeholder="Cari kolom..."
+                      className="input text-xs"
+                      style={{ paddingLeft: "32px", width: "100%" }}
+                    />
+                  </div>
+
+                  {/* Columns */}
+                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                    {columnLineageData.traces
+                      .filter((t: any) => t.targetColumn.toLowerCase().includes(columnSearchQuery.toLowerCase()))
+                      .map((trace: any) => {
+                        const isSelected = (selectedColumnName || columnLineageData.traces[0]?.targetColumn) === trace.targetColumn;
+                        return (
+                          <button
+                            key={trace.targetColumn}
+                            type="button"
+                            onClick={() => setSelectedColumnName(trace.targetColumn)}
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "space-between",
+                              padding: "10px 12px",
+                              borderRadius: "var(--radius-sm)",
+                              border: isSelected ? "1px solid var(--gold-400)" : "1px solid var(--border-subtle)",
+                              background: isSelected ? "rgba(212, 168, 83, 0.12)" : "var(--bg-surface)",
+                              cursor: "pointer",
+                              textAlign: "left",
+                              transition: "all 0.15s ease",
+                            }}
+                          >
+                            <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+                              <span style={{ fontSize: "13px", fontWeight: isSelected ? 600 : 500, color: isSelected ? "var(--gold-400)" : "var(--text-primary)" }}>
+                                {trace.targetColumn}
+                              </span>
+                              <span style={{ fontSize: "11px", color: "var(--text-muted)", fontFamily: "monospace" }}>
+                                {trace.dataType}
+                              </span>
+                            </div>
+
+                            {/* Badge */}
+                            <span
+                              style={{
+                                fontSize: "10px",
+                                padding: "2px 7px",
+                                borderRadius: "4px",
+                                fontWeight: 600,
+                                textTransform: "uppercase",
+                                background:
+                                  trace.transformationType === "FORMULA"
+                                    ? "rgba(212, 168, 83, 0.15)"
+                                    : trace.transformationType === "SAFE_CAST"
+                                    ? "rgba(94, 178, 127, 0.15)"
+                                    : trace.transformationType === "STRING_OP"
+                                    ? "rgba(80, 160, 240, 0.15)"
+                                    : trace.transformationType === "COALESCE"
+                                    ? "rgba(240, 160, 80, 0.15)"
+                                    : "rgba(255, 255, 255, 0.05)",
+                                color:
+                                  trace.transformationType === "FORMULA"
+                                    ? "var(--gold-400)"
+                                    : trace.transformationType === "SAFE_CAST"
+                                    ? "var(--sage-400)"
+                                    : trace.transformationType === "STRING_OP"
+                                    ? "#60a5fa"
+                                    : trace.transformationType === "COALESCE"
+                                    ? "#f59e0b"
+                                    : "var(--text-muted)",
+                              }}
+                            >
+                              {trace.transformationType}
+                            </span>
+                          </button>
+                        );
+                      })}
+                  </div>
+                </div>
+
+                {/* Right Pane: Detailed Visual Trace DAG (8 cols) */}
+                <div className="lg:col-span-8" style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+                  {(() => {
+                    const activeTrace =
+                      columnLineageData.traces.find((t: any) => t.targetColumn === (selectedColumnName || columnLineageData.traces[0]?.targetColumn)) ||
+                      columnLineageData.traces[0];
+
+                    if (!activeTrace) return null;
+
+                    return (
+                      <div
+                        className="card-raised"
+                        style={{
+                          padding: "28px",
+                          display: "flex",
+                          flexDirection: "column",
+                          gap: "24px",
+                          background: "var(--bg-elevated)",
+                        }}
+                      >
+                        {/* Header */}
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid var(--border-subtle)", paddingBottom: "16px" }}>
+                          <div>
+                            <span style={{ fontSize: "11px", color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+                              Analisis Silsilah Kolom
+                            </span>
+                            <h2 style={{ margin: "4px 0 0", fontSize: "20px", color: "var(--gold-400)", fontFamily: "monospace" }}>
+                              {activeTrace.targetColumn}
+                            </h2>
+                          </div>
+                          <span
+                            style={{
+                              padding: "4px 12px",
+                              borderRadius: "20px",
+                              fontSize: "12px",
+                              fontWeight: 600,
+                              background: "rgba(212, 168, 83, 0.1)",
+                              color: "var(--gold-400)",
+                              border: "1px solid rgba(212, 168, 83, 0.25)",
+                            }}
+                          >
+                            {activeTrace.transformationType}
+                          </span>
+                        </div>
+
+                        {/* 3-Tier Visual Flow Canvas */}
+                        <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr auto 1fr", alignItems: "center", gap: "12px" }}>
+                          {/* 1. Source Columns Node */}
+                          <div
+                            className="card"
+                            style={{
+                              padding: "16px",
+                              background: "rgba(184, 92, 58, 0.05)",
+                              borderColor: "rgba(184, 92, 58, 0.25)",
+                              display: "flex",
+                              flexDirection: "column",
+                              gap: "8px",
+                            }}
+                          >
+                            <span style={{ fontSize: "11px", fontWeight: 600, color: "var(--clay-400)", textTransform: "uppercase" }}>
+                              1. Kolom Sumber ({activeTrace.sourceLayer})
+                            </span>
+                            <span style={{ fontSize: "12px", color: "var(--text-secondary)", fontWeight: 500 }}>
+                              {activeTrace.sourceTable}
+                            </span>
+                            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginTop: "4px" }}>
+                              {activeTrace.sourceColumns.map((sc: string) => (
+                                <span
+                                  key={sc}
+                                  style={{
+                                    fontSize: "11px",
+                                    fontFamily: "monospace",
+                                    padding: "2px 8px",
+                                    borderRadius: "4px",
+                                    background: "rgba(184, 92, 58, 0.15)",
+                                    color: "var(--clay-400)",
+                                    border: "1px solid rgba(184, 92, 58, 0.3)",
+                                  }}
+                                >
+                                  {sc}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+
+                          {/* Arrow 1 */}
+                          <div style={{ display: "flex", justifyContent: "center" }}>
+                            <ArrowRight size={20} style={{ color: "var(--gold-400)" }} />
+                          </div>
+
+                          {/* 2. Transformation Engine Node */}
+                          <div
+                            className="card"
+                            style={{
+                              padding: "16px",
+                              background: "rgba(212, 168, 83, 0.06)",
+                              borderColor: "rgba(212, 168, 83, 0.3)",
+                              display: "flex",
+                              flexDirection: "column",
+                              gap: "8px",
+                            }}
+                          >
+                            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                              <Code2 size={15} style={{ color: "var(--gold-400)" }} />
+                              <span style={{ fontSize: "11px", fontWeight: 600, color: "var(--gold-400)", textTransform: "uppercase" }}>
+                                2. Transformasi / Rumus
+                              </span>
+                            </div>
+                            <div
+                              style={{
+                                padding: "8px 10px",
+                                borderRadius: "4px",
+                                background: "#0d0d0c",
+                                border: "1px solid rgba(212, 168, 83, 0.2)",
+                                fontFamily: "monospace",
+                                fontSize: "12px",
+                                color: "#f3eedf",
+                                wordBreak: "break-all",
+                              }}
+                            >
+                              {activeTrace.expression}
+                            </div>
+                            {activeTrace.pipelineName && (
+                              <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>
+                                Pipeline: {activeTrace.pipelineName}
+                              </span>
+                            )}
+                          </div>
+
+                          {/* Arrow 2 */}
+                          <div style={{ display: "flex", justifyContent: "center" }}>
+                            <ArrowRight size={20} style={{ color: "var(--gold-400)" }} />
+                          </div>
+
+                          {/* 3. Target Output Column Node */}
+                          <div
+                            className="card"
+                            style={{
+                              padding: "16px",
+                              background: "rgba(94, 178, 127, 0.05)",
+                              borderColor: "rgba(94, 178, 127, 0.25)",
+                              display: "flex",
+                              flexDirection: "column",
+                              gap: "8px",
+                            }}
+                          >
+                            <span style={{ fontSize: "11px", fontWeight: 600, color: "var(--sage-400)", textTransform: "uppercase" }}>
+                              3. Kolom Akhir ({columnLineageData.targetTable.layer})
+                            </span>
+                            <span style={{ fontSize: "12px", color: "var(--text-secondary)", fontWeight: 500 }}>
+                              {columnLineageData.targetTable.tableName}
+                            </span>
+                            <div style={{ display: "flex", alignItems: "center", gap: "8px", marginTop: "4px" }}>
+                              <span
+                                style={{
+                                  fontSize: "12px",
+                                  fontFamily: "monospace",
+                                  fontWeight: 600,
+                                  color: "var(--sage-400)",
+                                }}
+                              >
+                                {activeTrace.targetColumn}
+                              </span>
+                              <span style={{ fontSize: "10px", color: "var(--text-muted)" }}>
+                                ({activeTrace.dataType})
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Plain Language Narrative Explanation */}
+                        <div
+                          style={{
+                            padding: "16px 20px",
+                            borderRadius: "var(--radius-md)",
+                            background: "rgba(255, 255, 255, 0.02)",
+                            border: "1px solid var(--border-subtle)",
+                            fontSize: "13px",
+                            lineHeight: "1.6",
+                            color: "var(--text-secondary)",
+                          }}
+                        >
+                          <span style={{ fontWeight: 600, color: "var(--gold-400)" }}>Penjelasan Alur: </span>
+                          {activeTrace.transformationType === "FORMULA" ? (
+                            <span>
+                              Kolom <strong>{activeTrace.targetColumn}</strong> pada tabel{" "}
+                              <strong>{columnLineageData.targetTable.layer}.{columnLineageData.targetTable.tableName}</strong> dihitung secara dinamis melalui formula matematis{" "}
+                              <code style={{ color: "var(--gold-400)", background: "#000", padding: "2px 6px", borderRadius: "3px" }}>
+                                {activeTrace.expression}
+                              </code>{" "}
+                              dari kolom input:{" "}
+                              <strong>{activeTrace.sourceColumns.join(", ")}</strong> pada sumber{" "}
+                              <em>{activeTrace.sourceLayer}.{activeTrace.sourceTable}</em>.
+                            </span>
+                          ) : activeTrace.transformationType === "SAFE_CAST" ? (
+                            <span>
+                              Kolom <strong>{activeTrace.targetColumn}</strong> dikonversi tipe datanya secara aman menggunakan aturan{" "}
+                              <code style={{ color: "var(--sage-400)", background: "#000", padding: "2px 6px", borderRadius: "3px" }}>
+                                {activeTrace.expression}
+                              </code>{" "}
+                              untuk menjamin integritas data numerik / tanggal di level Lakehouse.
+                            </span>
+                          ) : activeTrace.transformationType === "STRING_OP" ? (
+                            <span>
+                              Kolom <strong>{activeTrace.targetColumn}</strong> distandarisasi menggunakan operasi teks{" "}
+                              <code style={{ color: "#60a5fa", background: "#000", padding: "2px 6px", borderRadius: "3px" }}>
+                                {activeTrace.expression}
+                              </code>.
+                            </span>
+                          ) : (
+                            <span>
+                              Kolom <strong>{activeTrace.targetColumn}</strong> diteruskan langsung (Direct Pass-Through) dari kolom input tanpa perubahan logika bisnis.
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }

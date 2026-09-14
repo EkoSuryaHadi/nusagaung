@@ -2095,11 +2095,13 @@ def run_pipeline(config_path: str) -> dict:
                 nrows = write_output(df, step, pipeline_context)
                 rows_output = nrows
                 column_metadata = cols
+                dq = compute_data_quality(df)
                 outputs.append({
                     "layer": layer,
                     "table": table,
                     "rows": nrows,
                     "columns": cols,
+                    "quality": dq,
                 })
                 # Don't set df = None — multiple OUTPUT steps can share the pipeline,
                 # and subsequent steps (AGGREGATE→OUTPUT) need the data.

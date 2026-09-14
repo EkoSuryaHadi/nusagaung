@@ -11,6 +11,7 @@ import {
   ArrowRight,
   Trash2,
   Sparkles,
+  ShieldCheck,
 } from "lucide-react";
 import { authFetch } from "@/lib/auth-client";
 import LakehouseDeleteButton from "./delete-button";
@@ -27,6 +28,8 @@ interface LakehouseTableSummary {
   rowsCount: number;
   sizeBytes: number;
   columnsCount: number;
+  qualityScore?: number | null;
+  qualityDetails?: string | null;
   createdAt: string;
 }
 
@@ -63,6 +66,7 @@ export default function LakehousePage() {
     silver: 0,
     gold: 0,
   });
+  const [selectedQualityTable, setSelectedQualityTable] = useState<LakehouseTableSummary | null>(null);
 
   const handleTableDeleted = useCallback((tableName: string) => {
     setTables((prev) => prev.filter((t) => t.tableName !== tableName));
@@ -471,19 +475,49 @@ export default function LakehousePage() {
                 displayName={table.displayName}
                 onDeleted={handleTableDeleted}
               />
-              {/* Table name */}
-              <h3
-                style={{
-                  fontFamily: "var(--font-display)",
-                  fontSize: "1.0625rem",
-                  fontWeight: 500,
-                  color: "var(--text-primary)",
-                  margin: "0 0 0.75rem",
-                  lineHeight: 1.4,
-                }}
-              >
-                {table.displayName}
-              </h3>
+              {/* Table name & Quality Score */}
+              <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "0.5rem", margin: "0 0 0.75rem" }}>
+                <h3
+                  style={{
+                    fontFamily: "var(--font-display)",
+                    fontSize: "1.0625rem",
+                    fontWeight: 500,
+                    color: "var(--text-primary)",
+                    margin: 0,
+                    lineHeight: 1.4,
+                  }}
+                >
+                  {table.displayName}
+                </h3>
+                {table.qualityScore !== undefined && table.qualityScore !== null && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setSelectedQualityTable(table);
+                    }}
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 4,
+                      padding: "2px 8px",
+                      borderRadius: "10px",
+                      fontSize: "0.72rem",
+                      fontWeight: 600,
+                      background: table.qualityScore >= 90 ? "rgba(110, 156, 110, 0.15)" : "rgba(212, 168, 83, 0.15)",
+                      color: table.qualityScore >= 90 ? "var(--sage-400)" : "var(--gold-400)",
+                      border: "1px solid currentColor",
+                      cursor: "pointer",
+                      whiteSpace: "nowrap",
+                    }}
+                    title="Audit 5 Dimensi Kualitas Data"
+                  >
+                    <ShieldCheck style={{ width: "0.72rem", height: "0.72rem" }} />
+                    {table.qualityScore.toFixed(0)}% Skor
+                  </button>
+                )}
+              </div>
 
               {/* Metadata row */}
               <div
@@ -618,28 +652,59 @@ export default function LakehousePage() {
                   onDeleted={handleTableDeleted}
                 />
 
-                {/* Header: Gold icon + table name */}
+                {/* Header: Gold icon + table name & Quality Badge */}
                 <div
                   style={{
                     display: "flex",
                     alignItems: "center",
+                    justifyContent: "space-between",
                     gap: "0.5rem",
                     marginBottom: "0.75rem",
                   }}
                 >
-                  <span style={{ fontSize: "1.25rem" }}>🥇</span>
-                  <h3
-                    style={{
-                      fontFamily: "var(--font-display)",
-                      fontSize: "1.0625rem",
-                      fontWeight: 500,
-                      color: "var(--gold-400)",
-                      margin: 0,
-                      lineHeight: 1.4,
-                    }}
-                  >
-                    {table.displayName}
-                  </h3>
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                    <span style={{ fontSize: "1.25rem" }}>🥇</span>
+                    <h3
+                      style={{
+                        fontFamily: "var(--font-display)",
+                        fontSize: "1.0625rem",
+                        fontWeight: 500,
+                        color: "var(--gold-400)",
+                        margin: 0,
+                        lineHeight: 1.4,
+                      }}
+                    >
+                      {table.displayName}
+                    </h3>
+                  </div>
+                  {table.qualityScore !== undefined && table.qualityScore !== null && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setSelectedQualityTable(table);
+                      }}
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 4,
+                        padding: "2px 8px",
+                        borderRadius: "10px",
+                        fontSize: "0.72rem",
+                        fontWeight: 600,
+                        background: table.qualityScore >= 90 ? "rgba(110, 156, 110, 0.15)" : "rgba(212, 168, 83, 0.15)",
+                        color: table.qualityScore >= 90 ? "var(--sage-400)" : "var(--gold-400)",
+                        border: "1px solid currentColor",
+                        cursor: "pointer",
+                        whiteSpace: "nowrap",
+                      }}
+                      title="Audit 5 Dimensi Kualitas Data"
+                    >
+                      <ShieldCheck style={{ width: "0.72rem", height: "0.72rem" }} />
+                      {table.qualityScore.toFixed(0)}% Skor
+                    </button>
+                  )}
                 </div>
 
                 {/* KPI preview */}
@@ -739,6 +804,138 @@ export default function LakehousePage() {
               </Link>
             );
           })}
+        </div>
+      )}
+
+      {/* ── 5-Dimension Data Quality Modal ── */}
+      {selectedQualityTable && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(10, 10, 9, 0.82)",
+            backdropFilter: "blur(6px)",
+            zIndex: 100,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 16,
+          }}
+          onClick={() => setSelectedQualityTable(null)}
+        >
+          <div
+            className="card-glow"
+            style={{
+              width: "100%",
+              maxWidth: 520,
+              padding: 28,
+              background: "var(--bg-surface)",
+              border: "1px solid var(--border-default)",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <ShieldCheck size={22} style={{ color: "var(--gold-400)" }} />
+                <div>
+                  <h3 style={{ fontFamily: "var(--font-display)", fontSize: 20, color: "var(--gold-400)", margin: 0 }}>
+                    Audit Kualitas Data (5 Dimensi)
+                  </h3>
+                  <p style={{ fontSize: 13, color: "var(--text-muted)", margin: "2px 0 0 0" }}>
+                    {selectedQualityTable.displayName} ({selectedQualityTable.tableName})
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedQualityTable(null)}
+                style={{ background: "transparent", border: "none", color: "var(--text-muted)", fontSize: 20, cursor: "pointer" }}
+              >
+                ×
+              </button>
+            </div>
+
+            {/* Overall Quality Score */}
+            <div
+              style={{
+                padding: "16px 20px",
+                borderRadius: "var(--radius-md)",
+                background: "var(--bg-elevated)",
+                border: "1px solid var(--border-subtle)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                marginBottom: 20,
+              }}
+            >
+              <div>
+                <div style={{ fontSize: 12, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+                  Skor Kepercayaan Data (Overall Trust)
+                </div>
+                <div style={{ fontSize: 32, fontWeight: 600, color: (selectedQualityTable.qualityScore ?? 100) >= 90 ? "var(--sage-400)" : "var(--gold-400)", marginTop: 2 }}>
+                  {(selectedQualityTable.qualityScore ?? 100).toFixed(1)}%
+                </div>
+              </div>
+              <div style={{ textAlign: "right", fontSize: 12, color: "var(--text-secondary)" }}>
+                <div>Total Baris: {formatNumber(selectedQualityTable.rowsCount)}</div>
+                <div>Kolom: {selectedQualityTable.columnsCount}</div>
+              </div>
+            </div>
+
+            {/* 5 Dimensions breakdown */}
+            {(() => {
+              let details: Record<string, number> = {
+                completeness: 100,
+                uniqueness: 100,
+                consistency: 100,
+                freshness: 100,
+                accuracy: 100,
+              };
+              if (selectedQualityTable.qualityDetails) {
+                try {
+                  details = { ...details, ...JSON.parse(selectedQualityTable.qualityDetails) };
+                } catch {}
+              }
+
+              const dims = [
+                { key: "completeness", label: "Kelengkapan (Completeness)", desc: "Rasio data non-null pada seluruh kolom" },
+                { key: "uniqueness", label: "Keunikan (Uniqueness)", desc: "Bebas dari duplikasi baris identik" },
+                { key: "consistency", label: "Konsistensi (Consistency)", desc: "Kepatuhan terhadap format tipe data" },
+                { key: "freshness", label: "Kesegaran (Freshness)", desc: "Ketepatan waktu dan recency pembaruan data" },
+                { key: "accuracy", label: "Akurasi (Accuracy)", desc: "Kelayakan rentang nilai dan batas wajar" },
+              ];
+
+              return (
+                <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                  {dims.map((d) => {
+                    const score = details[d.key] ?? 100;
+                    return (
+                      <div key={d.key}>
+                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 4 }}>
+                          <span style={{ color: "var(--text-primary)", fontWeight: 500 }}>{d.label}</span>
+                          <span style={{ color: score >= 90 ? "var(--sage-400)" : "var(--gold-400)", fontWeight: 600 }}>
+                            {score.toFixed(1)}%
+                          </span>
+                        </div>
+                        <div style={{ width: "100%", height: 6, background: "var(--bg-elevated)", borderRadius: 3, overflow: "hidden" }}>
+                          <div
+                            style={{
+                              width: `${Math.min(100, Math.max(0, score))}%`,
+                              height: "100%",
+                              background: score >= 90 ? "var(--sage-400)" : "var(--gold-400)",
+                              borderRadius: 3,
+                              transition: "width 0.3s ease",
+                            }}
+                          />
+                        </div>
+                        <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 2 }}>{d.desc}</div>
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()}
+          </div>
         </div>
       )}
     </div>

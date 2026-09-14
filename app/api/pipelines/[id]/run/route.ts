@@ -84,10 +84,13 @@ export async function POST(
       });
     }
 
-    // Register lakehouse tables for ALL output steps using per-output metadata
+    // Register lakehouse tables and lineage for ALL output steps using per-output metadata
     if (result.success && result.outputs && result.outputs.length > 0) {
       for (const output of result.outputs) {
         const columnsJson = JSON.stringify(output.columns || []);
+        const qScore = output.quality?.score ?? 100.0;
+        const qDetails = output.quality?.details ? JSON.stringify(output.quality.details) : null;
+
         await prisma.lakehouseTable.upsert({
           where: {
             layer_tableName: {
@@ -95,7 +98,14 @@ export async function POST(
               tableName: output.table,
             },
           },
-          update: { rowsCount: output.rows, schema: columnsJson, updatedAt: new Date() },
+          update: {
+            rowsCount: output.rows,
+            schema: columnsJson,
+            pipelineId: pipeline.id,
+            qualityScore: qScore,
+            qualityDetails: qDetails,
+            updatedAt: new Date(),
+          },
           create: {
             layer: output.layer.toUpperCase(),
             tableName: output.table,
@@ -104,9 +114,36 @@ export async function POST(
               .replace(/\b\w/g, (c: string) => c.toUpperCase()),
             schema: columnsJson,
             rowsCount: output.rows,
+            pipelineId: pipeline.id,
+            qualityScore: qScore,
+            qualityDetails: qDetails,
             ...(session.tenantId ? { tenantId: session.tenantId } : {}),
           },
         });
+
+        // Record DataLineage
+        try {
+          const srcLayer = pipeline.source ? "BRONZE" : (sourceInfo.sourceLayer || "BRONZE").toUpperCase();
+          const srcTable = pipeline.source
+            ? (pipeline.source.name || pipeline.source.fileName || `source_${pipeline.source.id}`)
+            : (sourceInfo.sourceTable || "source_table");
+
+          await prisma.dataLineage.create({
+            data: {
+              sourceLayer: srcLayer,
+              sourceTable: srcTable,
+              targetLayer: output.layer.toUpperCase(),
+              targetTable: output.table,
+              pipelineId: pipeline.id,
+              transform: JSON.stringify({
+                stepsCount: pipeline.steps.length,
+                rowsProcessed: output.rows,
+              }),
+            },
+          });
+        } catch {
+          // Non-blocking if lineage record already exists
+        }
       }
     } else if (result.success && result.rows > 0) {
       // Fallback for old runner: use single output metadata
@@ -176,7 +213,13 @@ function runETL(configPath: string): Promise<{
   success: boolean;
   rows: number;
   columns: { name: string; type: string }[];
-  outputs?: { layer: string; table: string; rows: number; columns: { name: string; type: string }[] }[];
+  outputs?: {
+    layer: string;
+    table: string;
+    rows: number;
+    columns: { name: string; type: string }[];
+    quality?: { score: number; details: any };
+  }[];
   logs: string;
   error: string | null;
 }> {
@@ -204,6 +247,7 @@ function runETL(configPath: string): Promise<{
           success: code === 0,
           rows: result.rows || 0,
           columns: result.columns || [],
+          outputs: result.outputs || [],
           logs,
           error: stderr || null,
         });
@@ -212,6 +256,7 @@ function runETL(configPath: string): Promise<{
           success: code === 0,
           rows: 0,
           columns: [],
+          outputs: [],
           logs,
           error: stderr || null,
         });

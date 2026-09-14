@@ -33,6 +33,8 @@ export async function GET(
         rowsCount: true,
         sizeBytes: true,
         schema: true,
+        qualityScore: true,
+        qualityDetails: true,
         createdAt: true,
       },
     });

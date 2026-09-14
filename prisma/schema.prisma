@@ -296,3 +296,46 @@ model InsightResult {
   generatedAt DateTime @default(now())
 }
 
+// ============================================================
+// REVERSE ETL (Outbound Push Engine)
+// ============================================================
+
+model ReverseEtlDestination {
+  id             Int             @id @default(autoincrement())
+  tenantId       Int?
+  name           String
+  type           String          // WEBHOOK | GOOGLE_SHEETS | S3_PARQUET
+  sourceLayer    String          // GOLD | SILVER | BRONZE
+  sourceTable    String
+  targetUrl      String          // Endpoint Webhook / Sheets script URL
+  headers        String?         // JSON headers / auth token
+  mapping        String?         // JSON column mapping { "source_col": "target_col" }
+  schedule       String          @default("MANUAL") // MANUAL | ON_PIPELINE_COMPLETE
+  status         String          @default("ACTIVE") // ACTIVE | PAUSED | ERROR
+  lastSyncAt     DateTime?
+  lastSyncStatus String?         // SUCCESS | FAILED
+  lastSyncRows   Int?
+  errorMessage   String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  logs           ReverseEtlLog[]
+
+  @@index([tenantId, status])
+}
+
+model ReverseEtlLog {
+  id            Int                   @id @default(autoincrement())
+  destinationId Int
+  destination   ReverseEtlDestination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+  status        String                // SUCCESS | FAILED
+  rowsPushed    Int                   @default(0)
+  durationMs    Int                   @default(0)
+  httpCode      Int?
+  responseBody  String?
+  errorMessage  String?
+  triggeredBy   String                @default("MANUAL") // MANUAL | SCHEDULE | PIPELINE_HOOK
+  createdAt     DateTime              @default(now())
+
+  @@index([destinationId])
+}
+
