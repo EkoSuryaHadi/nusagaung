@@ -3,7 +3,7 @@
 import { useState, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { Lock, CheckCircle2, ArrowRight, ArrowLeft } from "lucide-react";
+import { Lock, CheckCircle2, ArrowRight, ArrowLeft, Eye, EyeOff } from "lucide-react";
 
 function ResetPasswordContent() {
   const router = useRouter();
@@ -12,9 +12,27 @@ function ResetPasswordContent() {
 
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
+
+  function getPasswordStrength(p: string): { label: string; color: string; percent: number } {
+    if (!p) return { label: "", color: "", percent: 0 };
+    let score = 0;
+    if (p.length >= 6) score += 1;
+    if (p.length >= 10) score += 1;
+    if (/[A-Z]/.test(p) && /[a-z]/.test(p)) score += 1;
+    if (/\d/.test(p)) score += 1;
+    if (/[^A-Za-z0-9]/.test(p)) score += 1;
+
+    if (score <= 2) return { label: "Lemah", color: "var(--clay-400)", percent: 33 };
+    if (score <= 3) return { label: "Cukup", color: "var(--gold-400)", percent: 66 };
+    return { label: "Kuat & Aman", color: "#10b981", percent: 100 };
+  }
+
+  const strength = getPasswordStrength(password);
 
   async function handleReset(e: React.FormEvent) {
     e.preventDefault();
@@ -257,17 +275,67 @@ function ResetPasswordContent() {
                   >
                     Kata Sandi Baru (min. 6 karakter)
                   </label>
-                  <input
-                    type="password"
-                    placeholder="••••••••"
-                    value={password}
-                    onChange={(e) => {
-                      setPassword(e.target.value);
-                      setError("");
-                    }}
-                    required
-                    className="input"
-                  />
+                  <div style={{ position: "relative" }}>
+                    <input
+                      type={showPassword ? "text" : "password"}
+                      placeholder="••••••••"
+                      value={password}
+                      onChange={(e) => {
+                        setPassword(e.target.value);
+                        setError("");
+                      }}
+                      required
+                      className="input"
+                      style={{ paddingRight: 40 }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+                      style={{
+                        position: "absolute",
+                        right: 12,
+                        top: "50%",
+                        transform: "translateY(-50%)",
+                        background: "none",
+                        border: "none",
+                        color: "var(--text-muted)",
+                        cursor: "pointer",
+                        padding: 0,
+                        display: "flex",
+                        alignItems: "center",
+                      }}
+                    >
+                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
+
+                  {/* Password Strength Meter */}
+                  {password && (
+                    <div style={{ marginTop: 6 }}>
+                      <div
+                        style={{
+                          height: 3,
+                          width: "100%",
+                          background: "rgba(255, 255, 255, 0.08)",
+                          borderRadius: 2,
+                          overflow: "hidden",
+                        }}
+                      >
+                        <div
+                          style={{
+                            height: "100%",
+                            width: `${strength.percent}%`,
+                            background: strength.color,
+                            transition: "width 0.3s ease, background 0.3s ease",
+                          }}
+                        />
+                      </div>
+                      <span style={{ fontSize: 11, color: strength.color, marginTop: 4, display: "inline-block" }}>
+                        Kekuatan: {strength.label}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 <div style={{ marginBottom: error ? 14 : 26 }}>
@@ -284,17 +352,40 @@ function ResetPasswordContent() {
                   >
                     Konfirmasi Kata Sandi Baru
                   </label>
-                  <input
-                    type="password"
-                    placeholder="••••••••"
-                    value={confirmPassword}
-                    onChange={(e) => {
-                      setConfirmPassword(e.target.value);
-                      setError("");
-                    }}
-                    required
-                    className="input"
-                  />
+                  <div style={{ position: "relative" }}>
+                    <input
+                      type={showConfirmPassword ? "text" : "password"}
+                      placeholder="••••••••"
+                      value={confirmPassword}
+                      onChange={(e) => {
+                        setConfirmPassword(e.target.value);
+                        setError("");
+                      }}
+                      required
+                      className="input"
+                      style={{ paddingRight: 40 }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      aria-label={showConfirmPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+                      style={{
+                        position: "absolute",
+                        right: 12,
+                        top: "50%",
+                        transform: "translateY(-50%)",
+                        background: "none",
+                        border: "none",
+                        color: "var(--text-muted)",
+                        cursor: "pointer",
+                        padding: 0,
+                        display: "flex",
+                        alignItems: "center",
+                      }}
+                    >
+                      {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
                 </div>
 
                 {error && (
