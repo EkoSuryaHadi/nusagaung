@@ -100,6 +100,10 @@ services:
       MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
       MINIO_USE_SSL: "false"
       REDIS_URL: "redis://redis:6379"
+      GOOGLE_CLIENT_ID: "${GOOGLE_CLIENT_ID:-}"
+      GOOGLE_CLIENT_SECRET: "${GOOGLE_CLIENT_SECRET:-}"
+    env_file:
+      - .env
     volumes:
       - ./uploads:/app/uploads
     depends_on:
