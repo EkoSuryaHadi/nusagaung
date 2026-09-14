@@ -21,7 +21,7 @@ services:
 
   # MinIO S3-Compatible Object Storage for Data Lakehouse
   minio:
-    image: minio/minio:latest
+    image: quay.io/minio/minio:latest
     container_name: gaungnusa-minio
     restart: always
     command: server /data --console-address ":9001"
@@ -41,7 +41,7 @@ services:
 
   # Provisioning MinIO Buckets automatically on startup
   minio-create-buckets:
-    image: minio/mc:latest
+    image: quay.io/minio/mc:latest
     container_name: gaungnusa-minio-buckets
     depends_on:
       minio:
