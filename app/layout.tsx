@@ -2,8 +2,13 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Gaung — Data Lakehouse Platform",
-  description: "Upload, transform, visualize. Your data, your echo.",
+  title: "GaungNusa — Data Lakehouse Platform",
+  description: "Enterprise Data Lakehouse, ETL Pipelines, and AI Analytics Platform.",
+  icons: {
+    icon: "/icon.png",
+    shortcut: "/icon.png",
+    apple: "/icon.png",
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -113,20 +113,31 @@ export default function RegisterPage() {
 
         {/* Brand text */}
         <div style={{ position: "relative", textAlign: "center", zIndex: 1 }}>
+          <img
+            src="/logo-emblem.png"
+            alt="GaungNusa Emblem"
+            style={{
+              width: 140,
+              height: 140,
+              objectFit: "contain",
+              margin: "0 auto 20px",
+              filter: "drop-shadow(0 14px 32px rgba(0, 0, 0, 0.55))",
+            }}
+          />
           <h1
             style={{
               fontFamily: "var(--font-display)",
-              fontSize: "clamp(52px, 7.5vw, 88px)",
+              fontSize: "clamp(46px, 6vw, 76px)",
               fontWeight: 400,
               fontStyle: "italic",
               color: "var(--gold-400)",
               lineHeight: 1,
               margin: 0,
               letterSpacing: "-0.02em",
-              textShadow: "0 0 48px rgba(212, 168, 83, 0.10)",
+              textShadow: "0 0 48px rgba(212, 168, 83, 0.12)",
             }}
           >
-            Gaung
+            GaungNusa
           </h1>
           <p
             style={{

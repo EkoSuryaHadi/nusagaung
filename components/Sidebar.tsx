@@ -113,38 +113,61 @@ export default function Sidebar() {
           href="/dashboard"
           className="flex items-center no-underline"
           style={{
-            padding: collapsed ? "18px 0 18px 0" : "22px 24px 18px 22px",
+            padding: collapsed ? "18px 0 18px 0" : "20px 20px 18px 20px",
             borderBottom: "1px solid var(--border-subtle)",
             justifyContent: collapsed ? "center" : "flex-start",
           }}
         >
           {collapsed ? (
-            <span
+            <img
+              src="/logo-emblem.png"
+              alt="GaungNusa"
               style={{
-                fontFamily: "var(--font-display)",
-                fontSize: "18px",
-                fontWeight: 400,
-                fontStyle: "italic",
-                color: "var(--gold-400)",
-                letterSpacing: "-0.02em",
+                width: 28,
+                height: 28,
+                objectFit: "contain",
+                filter: "drop-shadow(0 2px 6px rgba(0,0,0,0.4))",
               }}
-            >
-              G
-            </span>
+            />
           ) : (
-            <span
-              style={{
-                fontFamily: "var(--font-display)",
-                fontSize: "23px",
-                fontWeight: 400,
-                fontStyle: "italic",
-                color: "var(--gold-400)",
-                letterSpacing: "-0.01em",
-                lineHeight: 1,
-              }}
-            >
-              Gaung
-            </span>
+            <div className="flex items-center gap-3">
+              <img
+                src="/logo-emblem.png"
+                alt="GaungNusa"
+                style={{
+                  width: 34,
+                  height: 34,
+                  objectFit: "contain",
+                  filter: "drop-shadow(0 3px 8px rgba(0,0,0,0.5))",
+                }}
+              />
+              <div className="flex flex-col">
+                <span
+                  style={{
+                    fontFamily: "var(--font-display)",
+                    fontSize: "20px",
+                    fontWeight: 500,
+                    fontStyle: "italic",
+                    color: "var(--gold-400)",
+                    letterSpacing: "-0.01em",
+                    lineHeight: 1.1,
+                  }}
+                >
+                  GaungNusa
+                </span>
+                <span
+                  style={{
+                    fontFamily: "var(--font-mono)",
+                    fontSize: "9px",
+                    color: "var(--text-tertiary)",
+                    letterSpacing: "0.1em",
+                    textTransform: "uppercase",
+                  }}
+                >
+                  Lakehouse Platform
+                </span>
+              </div>
+            </div>
           )}
         </Link>
 
