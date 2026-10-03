@@ -50,3 +50,13 @@ __pycache__/
 # scratch
 scratch/
 
+# DuckDB local data & temp files
+data/*.duckdb*
+data/duckdb/*.duckdb*
+data/duckdb_temp/*
+data/**/*.parquet
+data/bronze/
+!data/duckdb/.gitkeep
+!data/duckdb_temp/.gitkeep
+
+

@@ -34,6 +34,7 @@ import {
   ResponsiveContainer,
   Cell,
 } from "@/components/charts";
+import { Table as AntTable, Card as AntCard, Typography } from "antd";
 
 const CHART_COLORS = ["#D4A853", "#60a5fa", "#34d399", "#fbbf24", "#f87171", "#a78bfa"];
 
@@ -544,54 +545,29 @@ export default function TanyaDataPage() {
 
           {/* ── TAB 2: TABEL DATA ── */}
           {activeTab === "table" && (
-            <div className="card-raised" style={{ padding: "20px", overflowX: "auto" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, textAlign: "left" }}>
-                <thead>
-                  <tr style={{ borderBottom: "1px solid var(--border-default)" }}>
-                    {result.columns.map((col) => (
-                      <th
-                        key={col}
-                        style={{
-                          padding: "10px 14px",
-                          color: "var(--gold-400)",
-                          fontWeight: 500,
-                          fontSize: 12,
-                          textTransform: "uppercase",
-                          letterSpacing: "0.04em",
-                          whiteSpace: "nowrap",
-                        }}
-                      >
-                        {col}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {result.data.map((row, rIdx) => (
-                    <tr
-                      key={rIdx}
-                      style={{
-                        borderBottom: "1px solid var(--border-subtle)",
-                        background: rIdx % 2 === 0 ? "transparent" : "rgba(255,255,255,0.015)",
-                      }}
-                    >
-                      {result.columns.map((col) => (
-                        <td
-                          key={col}
-                          style={{
-                            padding: "10px 14px",
-                            color: "var(--text-secondary)",
-                            whiteSpace: "nowrap",
-                            fontFamily: typeof row[col] === "number" ? "monospace" : "inherit",
-                          }}
-                        >
-                          {row[col] !== null && row[col] !== undefined ? String(row[col]) : "—"}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="card-raised" style={{ padding: "16px", overflowX: "auto" }}>
+              <AntTable
+                dataSource={result.data.map((row, idx) => ({ ...row, _rowKey: idx }))}
+                columns={result.columns.map((col) => ({
+                  title: col,
+                  dataIndex: col,
+                  key: col,
+                  sorter: (a: any, b: any) => {
+                    if (typeof a[col] === "number" && typeof b[col] === "number") {
+                      return a[col] - b[col];
+                    }
+                    return String(a[col] || "").localeCompare(String(b[col] || ""));
+                  },
+                  render: (val: any) => (
+                    <span style={{ fontFamily: typeof val === "number" ? "monospace" : "inherit" }}>
+                      {val !== null && val !== undefined ? String(val) : "—"}
+                    </span>
+                  ),
+                }))}
+                rowKey="_rowKey"
+                pagination={{ pageSize: 10, showSizeChanger: true }}
+                size="middle"
+              />
             </div>
           )}
 

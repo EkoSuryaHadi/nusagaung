@@ -12,8 +12,8 @@ export async function middleware(request: NextRequest) {
   const isProtectedApi = PROTECTED_API_PREFIXES.some(p => pathname.startsWith(p));
   if (!isProtectedApi) return NextResponse.next();
 
-  // Allow POST to /api/tenants (tenant registration) without auth
-  if (pathname === "/api/tenants" && request.method === "POST") {
+  // Allow POST to /api/tenants (tenant registration) and /api/sources/stream-ingest without auth
+  if ((pathname === "/api/tenants" || pathname === "/api/sources/stream-ingest") && request.method === "POST") {
     return NextResponse.next();
   }
 

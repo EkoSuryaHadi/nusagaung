@@ -1,0 +1,190 @@
+import { NextRequest, NextResponse } from "next/server";
+import { 
+  broadcastStreamEvent, 
+  getStreamTelemetry, 
+  registerStreamSubscriber 
+} from "@/lib/stream-bus";
+import { WebSocketServer, WebSocket } from "ws";
+
+// Singleton WebSocket server reference
+const globalForWS = globalThis as unknown as {
+  wss: WebSocketServer | null;
+  isWssInitialized: boolean;
+};
+
+function ensureWebSocketServer() {
+  if (globalForWS.isWssInitialized || process.env.NODE_ENV === "test") return;
+
+  const port = parseInt(process.env.WS_PORT || "3008", 10);
+  try {
+    const wss = new WebSocketServer({ port });
+    globalForWS.wss = wss;
+    globalForWS.isWssInitialized = true;
+    console.log(`[StreamWS] WebSocket Server listening on port ${port}`);
+
+    wss.on("connection", (ws: WebSocket) => {
+      let isAlive = true;
+      ws.on("pong", () => { isAlive = true; });
+
+      // Default subscribe to telemetry & alerts
+      const unsubs: (() => void)[] = [];
+
+      unsubs.push(
+        registerStreamSubscriber("telemetry", (data) => {
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ channel: "telemetry", data }));
+          }
+        })
+      );
+
+      unsubs.push(
+        registerStreamSubscriber("alerts", (data) => {
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ channel: "alerts", data }));
+          }
+        })
+      );
+
+      unsubs.push(
+        registerStreamSubscriber("stream-ingest", (data) => {
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ channel: "stream-ingest", data }));
+          }
+        })
+      );
+
+      ws.on("message", (msg: any) => {
+        try {
+          const parsed = JSON.parse(msg.toString());
+          if (parsed.type === "subscribe" && parsed.channel) {
+            unsubs.push(
+              registerStreamSubscriber(parsed.channel, (data) => {
+                if (ws.readyState === WebSocket.OPEN) {
+                  ws.send(JSON.stringify({ channel: parsed.channel, data }));
+                }
+              })
+            );
+          } else if (parsed.type === "broadcast" && parsed.channel && parsed.data) {
+            broadcastStreamEvent(parsed.channel, parsed.data);
+          }
+        } catch (e) {
+          // ignore invalid client packets
+        }
+      });
+
+      ws.on("close", () => {
+        unsubs.forEach((unsub) => unsub());
+      });
+
+      ws.on("error", (err: any) => {
+        console.warn("[StreamWS] Client socket error:", err.message);
+      });
+    });
+
+    // Heartbeat ping interval
+    const interval = setInterval(() => {
+      if (!globalForWS.wss) return;
+      globalForWS.wss.clients.forEach((ws: WebSocket) => {
+        if ((ws as any).isAlive === false) return ws.terminate();
+        (ws as any).isAlive = false;
+        ws.ping();
+      });
+    }, 30000);
+
+    wss.on("close", () => {
+      clearInterval(interval);
+    });
+
+  } catch (err: any) {
+    console.warn(`[StreamWS] Could not bind WebSocket Server on port ${port} (${err.message}) - continuing with SSE/HTTP.`);
+    globalForWS.isWssInitialized = true;
+  }
+}
+
+// Auto-initialize ws server if in server runtime
+ensureWebSocketServer();
+
+/**
+ * GET /api/stream
+ * Returns real-time telemetry metrics, or streams SSE if requested
+ */
+export async function GET(req: NextRequest) {
+  const url = new URL(req.url);
+  const isSSE = req.headers.get("accept")?.includes("text/event-stream") || url.searchParams.get("sse") === "true";
+
+  if (!isSSE) {
+    const telemetry = getStreamTelemetry();
+    return NextResponse.json({
+      success: true,
+      telemetry,
+      wsUrl: process.env.NEXT_PUBLIC_WS_URL || "ws://localhost:3008",
+    });
+  }
+
+  // Server-Sent Events (SSE) Stream
+  const responseStream = new TransformStream();
+  const writer = responseStream.writable.getWriter();
+  const encoder = new TextEncoder();
+
+  // Send initial connected event
+  writer.write(encoder.encode(`event: connected\ndata: ${JSON.stringify({ status: "connected", time: new Date().toISOString() })}\n\n`));
+
+  // Subscribe to all channels
+  const unsubTelemetry = registerStreamSubscriber("telemetry", (data) => {
+    writer.write(encoder.encode(`event: telemetry\ndata: ${JSON.stringify(data)}\n\n`));
+  });
+
+  const unsubAlerts = registerStreamSubscriber("alerts", (data) => {
+    writer.write(encoder.encode(`event: alerts\ndata: ${JSON.stringify(data)}\n\n`));
+  });
+
+  const unsubIngest = registerStreamSubscriber("stream-ingest", (data) => {
+    writer.write(encoder.encode(`event: stream-ingest\ndata: ${JSON.stringify(data)}\n\n`));
+  });
+
+  req.signal.addEventListener("abort", () => {
+    unsubTelemetry();
+    unsubAlerts();
+    unsubIngest();
+    writer.close();
+  });
+
+  return new NextResponse(responseStream.readable, {
+    headers: {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache, no-transform",
+      Connection: "keep-alive",
+    },
+  });
+}
+
+/**
+ * POST /api/stream
+ * Broadcast an event payload to a channel
+ */
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const { channel, data } = body;
+
+    if (!channel || typeof channel !== "string") {
+      return NextResponse.json(
+        { error: "Missing or invalid 'channel' string parameter" },
+        { status: 400 }
+      );
+    }
+
+    broadcastStreamEvent(channel, data || {});
+
+    return NextResponse.json({
+      success: true,
+      channel,
+      telemetry: getStreamTelemetry(),
+    });
+  } catch (error: any) {
+    return NextResponse.json(
+      { error: "Failed to broadcast stream event", details: error.message },
+      { status: 500 }
+    );
+  }
+}

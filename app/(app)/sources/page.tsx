@@ -1,23 +1,35 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  Upload,
-  RefreshCw,
-  AlertCircle,
-  Rows3,
-  Clock,
-  Eye,
-  Zap,
-} from "lucide-react";
+  Table,
+  Tag,
+  Button,
+  Input,
+  Select,
+  Space,
+  Card,
+  Tooltip,
+  Modal,
+  message,
+} from "antd";
+import type { ColumnsType } from "antd/es/table";
+import {
+  UploadOutlined,
+  ReloadOutlined,
+  SearchOutlined,
+  EyeOutlined,
+  ThunderboltOutlined,
+  DatabaseOutlined,
+  FileTextOutlined,
+  FileExcelOutlined,
+  ApiOutlined,
+  FilterOutlined,
+} from "@ant-design/icons";
 import DeleteSourceButton from "./delete-button";
-import { authFetch, clearAuth } from "@/lib/auth-client";
-
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
+import { authFetch } from "@/lib/auth-client";
 
 interface DataSource {
   id: number;
@@ -32,20 +44,8 @@ interface DataSource {
   createdAt: string;
 }
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-const TYPE_LABEL: Record<string, string> = {
-  CSV: "CSV",
-  EXCEL: "Excel",
-  JSON: "JSON",
-  API: "API",
-  DATABASE: "Database",
-};
-
 function formatBytes(bytes: number | null): string {
-  if (bytes == null) return "\u2014";
+  if (bytes == null) return "—";
   const units = ["B", "KB", "MB", "GB"];
   let i = 0;
   let size = bytes;
@@ -67,23 +67,23 @@ function formatDate(iso: string | null): string {
   });
 }
 
-// ---------------------------------------------------------------------------
-// Page
-// ---------------------------------------------------------------------------
+const TYPE_COLORS: Record<string, string> = {
+  CSV: "green",
+  EXCEL: "cyan",
+  JSON: "blue",
+  API: "purple",
+  DATABASE: "gold",
+};
 
 export default function SourcesPage() {
   const router = useRouter();
   const [sources, setSources] = useState<DataSource[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  const handleSourceDeleted = useCallback((id: number) => {
-    setSources((prev) => prev.filter((s) => s.id !== id));
-  }, []);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedType, setSelectedType] = useState<string>("ALL");
 
   const fetchSources = useCallback(async () => {
     setLoading(true);
-    setError("");
     try {
       const res = await authFetch("/api/sources");
       if (res.status === 401) {
@@ -94,7 +94,7 @@ export default function SourcesPage() {
       const data = await res.json();
       setSources(data.sources ?? data ?? []);
     } catch (err: any) {
-      setError(err.message || "Something went wrong");
+      message.error(err.message || "Failed to load sources");
     } finally {
       setLoading(false);
     }
@@ -104,336 +104,221 @@ export default function SourcesPage() {
     fetchSources();
   }, [fetchSources]);
 
-  // ----- Loading skeleton -----
-  if (loading) {
-    return (
-      <div style={{ maxWidth: 1200, margin: "0 auto", padding: "32px 24px" }}>
-        {/* Header skeleton */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            marginBottom: 32,
-          }}
+  const handleSourceDeleted = useCallback((id: number) => {
+    setSources((prev) => prev.filter((s) => s.id !== id));
+    message.success("Source successfully removed");
+  }, []);
+
+  const filteredSources = useMemo(() => {
+    return sources.filter((item) => {
+      const matchesSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase());
+      const matchesType = selectedType === "ALL" || item.type.toUpperCase() === selectedType.toUpperCase();
+      return matchesSearch && matchesType;
+    });
+  }, [sources, searchQuery, selectedType]);
+
+  const columns: ColumnsType<DataSource> = [
+    {
+      title: "Data Source Name",
+      dataIndex: "name",
+      key: "name",
+      sorter: (a, b) => a.name.localeCompare(b.name),
+      render: (name: string, record) => (
+        <Link
+          href={`/sources/${record.id}`}
+          style={{ fontWeight: 600, color: "#D4A853", textDecoration: "none" }}
         >
-          <div>
-            <div
-              className="skeleton"
-              style={{ width: 200, height: 28, marginBottom: 8 }}
-            />
-            <div className="skeleton" style={{ width: 160, height: 16 }} />
-          </div>
-          <div
-            className="skeleton"
-            style={{ width: 140, height: 40, borderRadius: "var(--radius-md)" }}
+          {name}
+        </Link>
+      ),
+    },
+    {
+      title: "Source Type",
+      dataIndex: "type",
+      key: "type",
+      width: 140,
+      render: (type: string) => {
+        const color = TYPE_COLORS[type.toUpperCase()] || "default";
+        return (
+          <Tag color={color} style={{ fontWeight: 600, borderRadius: 4 }}>
+            {type.toUpperCase()}
+          </Tag>
+        );
+      },
+    },
+    {
+      title: "Row Count",
+      dataIndex: "rowsCount",
+      key: "rowsCount",
+      width: 130,
+      sorter: (a, b) => (a.rowsCount || 0) - (b.rowsCount || 0),
+      render: (count: number | null) => (
+        <span style={{ fontFamily: "monospace", color: "#E2E8F0" }}>
+          {count != null ? count.toLocaleString("id-ID") : "—"}
+        </span>
+      ),
+    },
+    {
+      title: "File Size",
+      dataIndex: "fileSize",
+      key: "fileSize",
+      width: 120,
+      sorter: (a, b) => (a.fileSize || 0) - (b.fileSize || 0),
+      render: (bytes: number | null) => (
+        <span style={{ color: "#94A3B8", fontSize: 13 }}>
+          {formatBytes(bytes)}
+        </span>
+      ),
+    },
+    {
+      title: "Created At",
+      dataIndex: "createdAt",
+      key: "createdAt",
+      width: 170,
+      sorter: (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
+      render: (date: string) => (
+        <span style={{ color: "#64748B", fontSize: 12 }}>
+          {formatDate(date)}
+        </span>
+      ),
+    },
+    {
+      title: "Actions",
+      key: "actions",
+      width: 220,
+      render: (_, record) => (
+        <Space size="small">
+          <Link href={`/sources/${record.id}`}>
+            <Button size="small" icon={<EyeOutlined />}>
+              View
+            </Button>
+          </Link>
+          <Link href={`/pipelines/new?sourceId=${record.id}&sourceName=${encodeURIComponent(record.name)}`}>
+            <Button
+              size="small"
+              type="primary"
+              icon={<ThunderboltOutlined />}
+              style={{ background: "#D4A853", borderColor: "#D4A853", color: "#0F1117" }}
+            >
+              Pipeline
+            </Button>
+          </Link>
+          <DeleteSourceButton
+            sourceId={record.id}
+            sourceName={record.name}
+            onDeleted={handleSourceDeleted}
           />
-        </div>
-        {/* Card skeletons */}
-        <div
-          className="stagger"
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
-            gap: 16,
-          }}
-        >
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="card" style={{ padding: 20 }}>
-              <div
-                className="skeleton"
-                style={{ width: "60%", height: 18, marginBottom: 12 }}
-              />
-              <div
-                className="skeleton"
-                style={{
-                  width: 80,
-                  height: 22,
-                  borderRadius: 20,
-                  marginBottom: 16,
-                }}
-              />
-              <div style={{ display: "flex", gap: 16 }}>
-                <div className="skeleton" style={{ flex: 1, height: 14 }} />
-                <div className="skeleton" style={{ flex: 1, height: 14 }} />
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
+        </Space>
+      ),
+    },
+  ];
 
-  // ----- Error state -----
-  if (error) {
-    return (
-      <div style={{ maxWidth: 1200, margin: "0 auto", padding: "32px 24px" }}>
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            marginBottom: 32,
-          }}
-        >
-          <h1
-            style={{
-              fontFamily: "var(--font-display)",
-              fontSize: 28,
-              fontWeight: 400,
-              fontStyle: "italic",
-              color: "var(--gold-400)",
-              margin: 0,
-              lineHeight: 1.2,
-            }}
-          >
-            Data Sources
-          </h1>
-        </div>
-        <div
-          className="card"
-          style={{
-            padding: 48,
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            gap: 16,
-          }}
-        >
-          <AlertCircle size={40} style={{ color: "var(--clay-400)" }} />
-          <p
-            style={{
-              color: "var(--clay-400)",
-              fontFamily: "var(--font-body)",
-              fontSize: 14,
-              fontWeight: 300,
-              margin: 0,
-            }}
-          >
-            {error}
-          </p>
-          <button onClick={fetchSources} className="btn btn-secondary">
-            <RefreshCw size={16} />
-            Retry
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  // ----- Main render -----
   return (
-    <div style={{ maxWidth: 1200, margin: "0 auto", padding: "32px 24px" }}>
-      {/* Header */}
+    <div style={{ maxWidth: 1400, margin: "0 auto" }}>
+      {/* Header Bar */}
       <div
         style={{
           display: "flex",
-          alignItems: "flex-start",
           justifyContent: "space-between",
-          marginBottom: 32,
+          alignItems: "center",
+          marginBottom: 24,
           flexWrap: "wrap",
           gap: 16,
         }}
       >
         <div>
-          <h1
-            style={{
-              fontFamily: "var(--font-display)",
-              fontSize: 28,
-              fontWeight: 400,
-              fontStyle: "italic",
-              color: "var(--gold-400)",
-              margin: 0,
-              lineHeight: 1.2,
-            }}
-          >
+          <h1 style={{ fontSize: 24, fontWeight: 700, color: "#F8FAFC", margin: 0 }}>
             Data Sources
           </h1>
-          <p
-            style={{
-              fontFamily: "var(--font-body)",
-              fontSize: 14,
-              color: "var(--text-muted)",
-              marginTop: 4,
-              fontWeight: 300,
-            }}
-          >
-            {sources.length} source{sources.length !== 1 ? "s" : ""} connected
+          <p style={{ color: "#94A3B8", margin: "4px 0 0 0", fontSize: 13 }}>
+            Manage raw data sources, file uploads, API endpoints, and direct database feeds.
           </p>
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <button
+
+        <Space>
+          <Button
+            icon={<ReloadOutlined />}
             onClick={fetchSources}
-            className="btn btn-ghost"
-            title="Refresh"
+            loading={loading}
+            style={{ borderColor: "rgba(212, 168, 83, 0.3)" }}
           >
-            <RefreshCw size={16} />
-          </button>
-          <Link href="/sources/new" className="btn btn-primary">
-            <Upload size={16} />
-            Upload New
-          </Link>
-        </div>
-      </div>
-
-      {/* Empty state */}
-      {sources.length === 0 && (
-        <div className="empty-state">
-          <h3>Belum ada data source</h3>
-          <p
-            style={{
-              fontFamily: "var(--font-body)",
-              fontSize: 14,
-              color: "var(--text-muted)",
-              fontWeight: 300,
-              maxWidth: 360,
-              position: "relative",
-              margin: 0,
-            }}
-          >
-            Upload CSV atau connect API
-          </p>
-          <Link
-            href="/sources/new"
-            className="btn btn-primary"
-            style={{ position: "relative" }}
-          >
-            <Upload size={16} />
-            Upload Source
-          </Link>
-        </div>
-      )}
-
-      {/* Source Cards Grid */}
-      {sources.length > 0 && (
-        <div
-          className="stagger"
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
-            gap: 16,
-          }}
-        >
-          {sources.map((src) => (
-            <div
-              key={src.id}
-              className="card pipeline-card source-card"
+            Refresh
+          </Button>
+          <Link href="/sources/new">
+            <Button
+              type="primary"
+              icon={<UploadOutlined />}
               style={{
-                padding: 20,
-                display: "flex",
-                flexDirection: "column",
-                gap: 14,
-                position: "relative",
+                background: "#D4A853",
+                borderColor: "#D4A853",
+                color: "#0F1117",
+                fontWeight: 600,
               }}
             >
-              {/* Source name + type badge */}
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "flex-start",
-                  justifyContent: "space-between",
-                  gap: 8,
-                }}
-              >
-                <h3
-                  style={{
-                    fontFamily: "var(--font-display)",
-                    fontSize: 16,
-                    fontWeight: 500,
-                    color: "var(--text-primary)",
-                    margin: 0,
-                    lineHeight: 1.3,
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
-                    flex: 1,
-                    minWidth: 0,
-                  }}
-                >
-                  {src.name}
-                </h3>
-                <span
-                  className="badge badge-draft"
-                  style={{ flexShrink: 0 }}
-                >
-                  {TYPE_LABEL[src.type] ?? src.type}
-                </span>
-              </div>
+              Upload New
+            </Button>
+          </Link>
+        </Space>
+      </div>
 
-              {/* Meta: row count + created time */}
-              <div
-                style={{
-                  display: "flex",
-                  gap: 20,
-                  fontSize: 13,
-                  fontFamily: "var(--font-body)",
-                  fontWeight: 300,
-                }}
-              >
-                <span
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 6,
-                    color: "var(--text-muted)",
-                  }}
-                >
-                  <Rows3 size={14} />
-                  {src.rowsCount != null
-                    ? src.rowsCount.toLocaleString()
-                    : "\u2014"}
-                </span>
-                <span
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 6,
-                    color: "var(--text-muted)",
-                  }}
-                >
-                  <Clock size={14} />
-                  {formatDate(src.createdAt)}
-                </span>
-              </div>
+      {/* Filter Toolbar */}
+      <Card
+        style={{
+          background: "#161922",
+          border: "1px solid rgba(212, 168, 83, 0.15)",
+          borderRadius: 8,
+          marginBottom: 16,
+        }}
+        styles={{ body: { padding: "12px 16px" } }}
+      >
+        <Space wrap style={{ width: "100%", justifyContent: "space-between" }}>
+          <Space wrap size="middle">
+            <Input
+              prefix={<SearchOutlined style={{ color: "#D4A853" }} />}
+              placeholder="Search source by name..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              style={{ width: 280 }}
+              allowClear
+            />
+            <Select
+              value={selectedType}
+              onChange={(val) => setSelectedType(val)}
+              style={{ width: 160 }}
+              options={[
+                { value: "ALL", label: "All Types" },
+                { value: "CSV", label: "CSV Files" },
+                { value: "EXCEL", label: "Excel (.xlsx)" },
+                { value: "JSON", label: "JSON Documents" },
+                { value: "API", label: "REST API Feeds" },
+                { value: "DATABASE", label: "Direct Database" },
+              ]}
+            />
+          </Space>
+          <span style={{ fontSize: 13, color: "#64748B" }}>
+            Showing {filteredSources.length} of {sources.length} sources
+          </span>
+        </Space>
+      </Card>
 
-              {/* Action buttons — always visible */}
-              <div
-                className="source-card-actions"
-                style={{
-                  display: "flex",
-                  gap: 8,
-                  paddingTop: 10,
-                  borderTop: "1px solid var(--border-subtle)",
-                }}
-              >
-                <Link
-                  href={`/sources/${src.id}`}
-                  className="btn btn-ghost"
-                  style={{ padding: "6px 10px", fontSize: 12, gap: 5, flex: 1, justifyContent: "center" }}
-                  title="View details"
-                >
-                  <Eye size={14} />
-                  View
-                </Link>
-                <Link
-                  href={`/pipelines/new?sourceId=${src.id}&sourceName=${encodeURIComponent(src.name)}`}
-                  className="btn btn-primary"
-                  style={{ padding: "6px 12px", fontSize: 12, gap: 5, flex: 1, justifyContent: "center" }}
-                  title="Create pipeline from this source"
-                >
-                  <Zap size={14} />
-                  Pipeline
-                </Link>
-                <DeleteSourceButton
-                  sourceId={src.id}
-                  sourceName={src.name}
-                  onDeleted={handleSourceDeleted}
-                />
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+      {/* Pro Data Table */}
+      <Card
+        style={{
+          background: "#161922",
+          border: "1px solid rgba(212, 168, 83, 0.15)",
+          borderRadius: 8,
+        }}
+        styles={{ body: { padding: 0 } }}
+      >
+        <Table<DataSource>
+          dataSource={filteredSources}
+          columns={columns}
+          rowKey="id"
+          loading={loading}
+          pagination={{ pageSize: 10, showSizeChanger: true }}
+          locale={{ emptyText: "No data sources found. Click 'Upload New' to connect a data source." }}
+        />
+      </Card>
     </div>
   );
 }

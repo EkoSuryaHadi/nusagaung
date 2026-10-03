@@ -106,6 +106,7 @@ services:
       - .env
     volumes:
       - ./uploads:/app/uploads
+      - ./data/duckdb:/app/data
     depends_on:
       postgres:
         condition: service_healthy
