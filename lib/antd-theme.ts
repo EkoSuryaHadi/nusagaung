@@ -93,7 +93,7 @@ export const enterpriseLightTheme: ThemeConfig = {
     colorBorderSecondary: "#EFECE4",
     colorText: "#1C1B18",
     colorTextSecondary: "#57534A",
-    colorTextTertiary: "#857F72",
+    colorTextTertiary: "#6E685C",
     borderRadius: 8,
     fontFamily: "var(--font-body), -apple-system, BlinkMacSystemFont, sans-serif",
   },
@@ -111,7 +111,7 @@ export const enterpriseLightTheme: ThemeConfig = {
       itemHoverBg: "rgba(221, 214, 199, 0.45)",
       itemSelectedBg: "#E6F2EE",
       itemSelectedColor: "#0D5C46",
-      groupTitleColor: "#857F72",
+      groupTitleColor: "#6E685C",
       groupTitleFontSize: 11,
     },
     Table: {

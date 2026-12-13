@@ -18,6 +18,8 @@ describe("Task 1: Nusantara Editorial Warm Light Theme Foundation", () => {
     expect(enterpriseLightTheme.token?.colorBgBase).toBe("#FAF8F5");
     expect(enterpriseLightTheme.token?.colorBgContainer).toBe("#FFFFFF");
     expect(enterpriseLightTheme.token?.colorText).toBe("#1C1B18");
+    expect(enterpriseLightTheme.token?.colorTextTertiary).toBe("#6E685C");
+    expect(enterpriseLightTheme.components?.Menu?.groupTitleColor).toBe("#6E685C");
   });
 
   it("exposes light-calibrated chart palette and Medallion tier styles", () => {
@@ -56,9 +58,13 @@ describe("Task 1: Nusantara Editorial Warm Light Theme Foundation", () => {
     expect(registrySrc).toContain("enterpriseLightTheme");
 
     const cssSrc = fs.readFileSync(path.resolve(process.cwd(), "app/globals.css"), "utf-8");
+    expect(cssSrc).toContain("color-scheme: light;");
     expect(cssSrc).toContain("--bg-root: #FAF8F5");
     expect(cssSrc).toContain("--emerald-700: #0D5C46");
+    expect(cssSrc).toContain("--text-muted: #6E685C;");
     expect(cssSrc).toMatch(/\.studio-canvas\s*\{[\s\S]*?background-color:\s*var\(--bg-surface\);[\s\S]*?background-image:\s*radial-gradient\(var\(--border-default\)\s*1px,\s*transparent\s*1px\);/);
+    expect(cssSrc).toMatch(/\.btn\s*\{[\s\S]*?text-decoration:\s*none;/);
+    expect(cssSrc).toMatch(/\.btn-primary:hover\s*\{[\s\S]*?color:\s*#FFFFFF;/);
     expect(cssSrc).not.toContain("#0d0d0c");
     expect(cssSrc).not.toContain("#151412");
     expect(cssSrc).not.toContain("#1c1a17");
