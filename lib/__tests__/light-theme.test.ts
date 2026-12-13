@@ -58,6 +58,7 @@ describe("Task 1: Nusantara Editorial Warm Light Theme Foundation", () => {
     const cssSrc = fs.readFileSync(path.resolve(process.cwd(), "app/globals.css"), "utf-8");
     expect(cssSrc).toContain("--bg-root: #FAF8F5");
     expect(cssSrc).toContain("--emerald-700: #0D5C46");
+    expect(cssSrc).toMatch(/\.studio-canvas\s*\{[\s\S]*?background-color:\s*var\(--bg-surface\);[\s\S]*?background-image:\s*radial-gradient\(var\(--border-default\)\s*1px,\s*transparent\s*1px\);/);
     expect(cssSrc).not.toContain("#0d0d0c");
     expect(cssSrc).not.toContain("#151412");
     expect(cssSrc).not.toContain("#1c1a17");

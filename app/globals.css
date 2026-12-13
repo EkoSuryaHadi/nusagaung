@@ -111,8 +111,8 @@ body {
 
 /* Studio Canvas — architectural dot-matrix workspace */
 .studio-canvas {
-  background-color: var(--bg-root);
-  background-image: radial-gradient(var(--border-strong) 1px, transparent 1px);
+  background-color: var(--bg-surface);
+  background-image: radial-gradient(var(--border-default) 1px, transparent 1px);
   background-size: 20px 20px;
 }
 
