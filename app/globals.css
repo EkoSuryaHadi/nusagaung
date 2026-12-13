@@ -1,60 +1,84 @@
-@import url('https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,400&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=JetBrains+Mono:wght@400;500&display=swap');
 @import "tailwindcss";
 
-/* ═══════════════════════════════════════════
-   GAUNG DESIGN SYSTEM — "BATIK GOLD"
-   Hand-crafted, not AI-generated.
-   Warm, earthy, asymmetric. Echo motif.
-   ═══════════════════════════════════════════ */
+/* ═══════════════════════════════════════════════════
+   GAUNG DESIGN SYSTEM — "NUSANTARA EDITORIAL WARM LIGHT"
+   Emerald-Alabaster surfaces, Burnished Batik Gold heritage,
+   crisp editorial hierarchy, and calm daylight legibility.
+   ═══════════════════════════════════════════════════ */
 
 /* ── Design Tokens ── */
 :root {
-  /* Background — deep warm charcoal, not pure black */
-  --bg-root: #0d0d0c;
-  --bg-surface: #151412;
-  --bg-elevated: #1c1a17;
-  --bg-overlay: rgba(13, 13, 12, 0.85);
+  /* Surfaces — warm alabaster & parchment, never sterile cold gray */
+  --bg-root: #FAF8F5;
+  --bg-sidebar: #F4F0E8;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: #FFFFFF;
+  --bg-subtle: #EFECE4;
+  --bg-overlay: rgba(28, 27, 24, 0.35);
 
-  /* Gold accent — like hand-beaten batik gold leaf */
-  --gold-400: #d4a853;
-  --gold-500: #c4963f;
-  --gold-600: #a87a2e;
-  --gold-dim: rgba(212, 168, 83, 0.08);
-  --gold-glow: rgba(212, 168, 83, 0.18);
+  /* Primary Accent — Deep Nusantara Emerald */
+  --emerald-700: #0D5C46;
+  --emerald-600: #127358;
+  --emerald-500: #1A8C6D;
+  --emerald-tint: #E6F2EE;
+  --emerald-border: #BCE3D6;
 
-  /* Terracotta — warm earth tone */
-  --clay-400: #c4724f;
-  --clay-500: #b85c3a;
-  --clay-dim: rgba(184, 92, 58, 0.10);
+  /* Heritage & Gold Medallion — Burnished Batik Gold */
+  --gold-700: #8F5B14;
+  --gold-600: #A66A18;
+  --gold-500: #C4841D;
+  --gold-400: #8F5B14;
+  --gold-tint: #FCF5E3;
+  --gold-border: #EAD096;
+  --gold-dim: rgba(196, 132, 29, 0.10);
+  --gold-glow: rgba(196, 132, 29, 0.24);
 
-  /* Sage — muted green, like aged copper */
-  --sage-400: #8a9b7a;
-  --sage-dim: rgba(138, 155, 122, 0.08);
+  /* Bronze Medallion & Terracotta Clay */
+  --bronze-700: #9E472A;
+  --bronze-tint: #FDF0EB;
+  --bronze-border: #F3CEBF;
+  --clay-400: #9E472A;
+  --clay-500: #B85C3A;
+  --clay-dim: rgba(184, 92, 58, 0.12);
 
-  /* Text — warm off-white, not cold gray */
-  --text-primary: #e8e2d5;
-  --text-secondary: #a09888;
-  --text-muted: #6b6457;
+  /* Silver Medallion — Mineral Slate */
+  --silver-700: #3F4E63;
+  --silver-tint: #EEF2F6;
+  --silver-border: #CFD8E3;
 
-  /* Borders — warm, not gray */
-  --border-subtle: rgba(168, 154, 132, 0.10);
-  --border-default: rgba(168, 154, 132, 0.15);
-  --border-strong: rgba(168, 154, 132, 0.22);
+  /* Sage & Danger semantics */
+  --sage-400: #0D5C46;
+  --sage-dim: #E6F2EE;
+  --danger-700: #B42318;
+  --danger-tint: #FEF3F2;
+  --danger-border: #FECDCA;
 
-  /* Radius — slightly irregular, not perfect */
+  /* Typography colors — warm stone charcoal */
+  --text-primary: #1C1B18;
+  --text-secondary: #57534A;
+  --text-muted: #857F72;
+
+  /* Borders — crisp parchment rules */
+  --border-subtle: #EAE5DA;
+  --border-default: #DDD6C7;
+  --border-strong: #C7BFA9;
+
+  /* Radius */
   --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
-  --radius-xl: 24px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 18px;
 
-  /* Shadows — layered, not flat */
-  --shadow-card: 0 1px 3px rgba(0,0,0,0.4), 0 4px 12px rgba(0,0,0,0.25);
-  --shadow-elevated: 0 2px 6px rgba(0,0,0,0.5), 0 8px 24px rgba(0,0,0,0.35);
-  --shadow-glow: 0 0 24px rgba(212, 168, 83, 0.12);
+  /* Shadows — crisp daylight elevation */
+  --shadow-card: 0 1px 2px rgba(28, 27, 24, 0.04), 0 4px 12px rgba(28, 27, 24, 0.03);
+  --shadow-elevated: 0 2px 6px rgba(28, 27, 24, 0.06), 0 10px 24px rgba(28, 27, 24, 0.06);
+  --shadow-glow: 0 0 0 1px rgba(13, 92, 70, 0.14), 0 8px 24px rgba(13, 92, 70, 0.08);
 
   /* Typography */
   --font-display: 'Newsreader', Georgia, serif;
   --font-body: 'DM Sans', 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 /* ── Base ── */
@@ -62,12 +86,12 @@ body {
   background: var(--bg-root);
   color: var(--text-primary);
   font-family: var(--font-body);
-  font-weight: 300;
+  font-weight: 400;
   -webkit-font-smoothing: antialiased;
 }
 
 /* ── Custom Scrollbar — understated, warm ── */
-::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
   background: var(--border-strong);
@@ -77,26 +101,34 @@ body {
 
 /* ── Selection ── */
 ::selection {
-  background: rgba(212, 168, 83, 0.25);
-  color: var(--text-primary);
+  background: var(--emerald-tint);
+  color: var(--emerald-700);
 }
 
-/* ═══════════════════════════════════════════
-   UTILITY CLASSES — hand-named, not AI generic
-   ═══════════════════════════════════════════ */
+/* ═══════════════════════════════════════════════════
+   UTILITY CLASSES — Nusantara Editorial & Studio
+   ═══════════════════════════════════════════════════ */
 
-/* Card — three tiers of elevation */
+/* Studio Canvas — architectural dot-matrix workspace */
+.studio-canvas {
+  background-color: var(--bg-root);
+  background-image: radial-gradient(var(--border-strong) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* Card — three tiers of daylight elevation */
 .card {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
-  transition: all 220ms cubic-bezier(0.2, 0, 0, 1);
+  transition: border-color 200ms cubic-bezier(0.2, 0, 0, 1),
+              box-shadow 200ms cubic-bezier(0.2, 0, 0, 1),
+              transform 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 .card:hover {
   border-color: var(--border-default);
   box-shadow: var(--shadow-elevated);
-  transform: translateY(-1px);
 }
 .card-raised {
   background: var(--bg-elevated);
@@ -106,40 +138,47 @@ body {
 }
 .card-glow {
   background: var(--bg-elevated);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--emerald-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-glow), var(--shadow-card);
 }
 
-/* Button — warm, tactile */
+/* Button — crisp, tactile */
 .btn {
-  display: inline-flex; align-items: center; gap: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   padding: 9px 18px;
   border-radius: var(--radius-md);
-  font-family: var(--font-body); font-weight: 500; font-size: 14px;
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: 14px;
   transition: all 180ms cubic-bezier(0.2, 0, 0, 1);
   cursor: pointer;
   border: 1px solid transparent;
 }
 .btn-primary {
-  background: var(--gold-500);
-  color: #0d0d0c;
-  border-color: var(--gold-500);
+  background: var(--emerald-700);
+  color: #FFFFFF;
+  border-color: var(--emerald-700);
+  box-shadow: 0 1px 2px rgba(13, 92, 70, 0.18);
 }
 .btn-primary:hover {
-  background: var(--gold-400);
-  box-shadow: 0 0 20px rgba(212, 168, 83, 0.25);
+  background: var(--emerald-600);
+  border-color: var(--emerald-600);
+  box-shadow: 0 3px 10px rgba(13, 92, 70, 0.22);
   transform: translateY(-1px);
 }
 .btn-secondary {
-  background: var(--bg-elevated);
+  background: var(--bg-surface);
   color: var(--text-primary);
   border-color: var(--border-default);
 }
 .btn-secondary:hover {
-  border-color: var(--gold-500);
-  color: var(--gold-400);
-  background: var(--gold-dim);
+  border-color: var(--emerald-700);
+  color: var(--emerald-700);
+  background: var(--emerald-tint);
 }
 .btn-ghost {
   background: transparent;
@@ -147,38 +186,58 @@ body {
 }
 .btn-ghost:hover {
   color: var(--text-primary);
-  background: var(--bg-surface);
+  background: var(--bg-subtle);
 }
 .btn-danger {
-  background: transparent;
-  color: var(--clay-400);
-  border-color: var(--clay-dim);
+  background: var(--danger-tint);
+  color: var(--danger-700);
+  border-color: var(--danger-border);
 }
 .btn-danger:hover {
-  background: rgba(184, 92, 58, 0.12);
-  border-color: var(--clay-400);
+  background: #FEE4E2;
+  border-color: var(--danger-700);
 }
 
-/* Badge — status indicators */
+/* Badge — status & Medallion tier indicators */
 .badge {
-  display: inline-flex; align-items: center; gap: 5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   padding: 2px 10px;
   border-radius: 20px;
-  font-size: 11px; font-weight: 500; letter-spacing: 0.03em;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
 }
 .badge-active {
-  background: rgba(138, 155, 122, 0.15);
-  color: var(--sage-400);
-  border: 1px solid rgba(138, 155, 122, 0.2);
+  background: var(--emerald-tint);
+  color: var(--emerald-700);
+  border: 1px solid var(--emerald-border);
+  animation: statusPulse 2.4s ease-in-out infinite;
 }
 .badge-draft {
-  background: rgba(168, 154, 132, 0.08);
-  color: var(--text-muted);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
   border: 1px solid var(--border-default);
 }
+.badge-bronze {
+  background: var(--bronze-tint);
+  color: var(--bronze-700);
+  border: 1px solid var(--bronze-border);
+}
+.badge-silver {
+  background: var(--silver-tint);
+  color: var(--silver-700);
+  border: 1px solid var(--silver-border);
+}
+.badge-gold {
+  background: var(--gold-tint);
+  color: var(--gold-700);
+  border: 1px solid var(--gold-border);
+}
 
-/* Input — understated with warm focus */
+/* Input — editorial clarity with emerald focus */
 .input {
   width: 100%;
   padding: 10px 14px;
@@ -186,14 +245,19 @@ body {
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   color: var(--text-primary);
-  font-family: var(--font-body); font-size: 14px; font-weight: 400;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 400;
   transition: border-color 180ms, box-shadow 180ms;
   outline: none;
 }
-.input::placeholder { color: var(--text-muted); font-weight: 300; }
+.input::placeholder {
+  color: var(--text-muted);
+  font-weight: 400;
+}
 .input:focus {
-  border-color: var(--gold-500);
-  box-shadow: 0 0 0 3px var(--gold-dim);
+  border-color: var(--emerald-700);
+  box-shadow: 0 0 0 3px rgba(13, 92, 70, 0.12);
 }
 
 /* Select — custom styled */
@@ -208,30 +272,36 @@ body {
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
   color: var(--text-primary);
-  font-family: var(--font-body); font-size: 14px;
+  font-family: var(--font-body);
+  font-size: 14px;
   cursor: pointer;
   outline: none;
-  transition: border-color 180ms;
+  transition: border-color 180ms, box-shadow 180ms;
 }
 .select-wrap select:focus {
-  border-color: var(--gold-500);
-  box-shadow: 0 0 0 3px var(--gold-dim);
+  border-color: var(--emerald-700);
+  box-shadow: 0 0 0 3px rgba(13, 92, 70, 0.12);
 }
 .select-wrap::after {
-  content: '▾'; position: absolute; right: 12px; top: 50%;
-  transform: translateY(-50%); color: var(--text-muted);
-  font-size: 11px; pointer-events: none;
+  content: '▾';
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  font-size: 11px;
+  pointer-events: none;
 }
 
-/* Divider — echo wave motif */
+/* Divider — subtle editorial hairline */
 .divider {
   height: 1px;
   background: linear-gradient(
     90deg,
     transparent 0%,
-    var(--border-default) 15%,
-    var(--border-strong) 50%,
-    var(--border-default) 85%,
+    var(--border-subtle) 12%,
+    var(--border-default) 50%,
+    var(--border-subtle) 88%,
     transparent 100%
   );
   border: none;
@@ -239,37 +309,55 @@ body {
 
 /* Empty state — concentric echo circles */
 .empty-state {
-  display: flex; flex-direction: column; align-items: center;
-  justify-content: center; gap: 18px; padding: 64px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 64px 24px;
   text-align: center;
   position: relative;
 }
 .empty-state::before {
   content: '';
-  position: absolute; width: 180px; height: 180px;
+  position: absolute;
+  width: 180px;
+  height: 180px;
   border-radius: 50%;
   border: 1px solid var(--border-subtle);
-  top: 50%; left: 50%; transform: translate(-50%, -50%);
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
 }
 .empty-state::after {
   content: '';
-  position: absolute; width: 260px; height: 260px;
+  position: absolute;
+  width: 260px;
+  height: 260px;
   border-radius: 50%;
-  border: 1px solid rgba(168, 154, 132, 0.04);
-  top: 50%; left: 50%; transform: translate(-50%, -50%);
+  border: 1px solid rgba(199, 191, 169, 0.35);
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
 }
 .empty-state h3 {
-  font-family: var(--font-display); font-size: 20px; font-weight: 400;
-  color: var(--text-secondary); font-style: italic; position: relative;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 400;
+  color: var(--text-secondary);
+  font-style: italic;
+  position: relative;
 }
 
-/* Skeleton — warm pulse */
+/* Skeleton — warm parchment pulse */
 .skeleton {
   background: linear-gradient(
     110deg,
-    var(--bg-surface) 30%,
-    var(--bg-elevated) 50%,
-    var(--bg-surface) 70%
+    var(--bg-subtle) 30%,
+    var(--bg-root) 50%,
+    var(--bg-subtle) 70%
   );
   background-size: 200% 100%;
   animation: shimmer 1.4s ease-in-out infinite;
@@ -286,40 +374,42 @@ body {
 }
 .echo-ring::before {
   content: '';
-  position: absolute; inset: -4px;
+  position: absolute;
+  inset: -4px;
   border-radius: inherit;
   border: 1px solid var(--border-subtle);
   pointer-events: none;
 }
 .echo-ring::after {
   content: '';
-  position: absolute; inset: -8px;
+  position: absolute;
+  inset: -8px;
   border-radius: inherit;
-  border: 1px solid rgba(168, 154, 132, 0.04);
+  border: 1px solid rgba(199, 191, 169, 0.35);
   pointer-events: none;
 }
 
 /* ── Page transition ── */
 .page-enter {
-  animation: fadeSlideIn 280ms cubic-bezier(0.2, 0, 0, 1);
+  animation: fadeSlideIn 260ms cubic-bezier(0.2, 0, 0, 1);
 }
 @keyframes fadeSlideIn {
-  from { opacity: 0; transform: translateY(8px); }
+  from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
 /* ── Stagger children animation ── */
 .stagger > * {
-  animation: fadeSlideIn 350ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation: fadeSlideIn 320ms cubic-bezier(0.2, 0, 0, 1) both;
 }
-.stagger > *:nth-child(1) { animation-delay: 40ms; }
-.stagger > *:nth-child(2) { animation-delay: 80ms; }
-.stagger > *:nth-child(3) { animation-delay: 120ms; }
-.stagger > *:nth-child(4) { animation-delay: 160ms; }
-.stagger > *:nth-child(5) { animation-delay: 200ms; }
-.stagger > *:nth-child(6) { animation-delay: 240ms; }
-.stagger > *:nth-child(7) { animation-delay: 280ms; }
-.stagger > *:nth-child(8) { animation-delay: 320ms; }
+.stagger > *:nth-child(1) { animation-delay: 35ms; }
+.stagger > *:nth-child(2) { animation-delay: 70ms; }
+.stagger > *:nth-child(3) { animation-delay: 105ms; }
+.stagger > *:nth-child(4) { animation-delay: 140ms; }
+.stagger > *:nth-child(5) { animation-delay: 175ms; }
+.stagger > *:nth-child(6) { animation-delay: 210ms; }
+.stagger > *:nth-child(7) { animation-delay: 245ms; }
+.stagger > *:nth-child(8) { animation-delay: 280ms; }
 
 /* ── Tooltip ── */
 [data-tooltip] {
@@ -327,14 +417,21 @@ body {
 }
 [data-tooltip]::after {
   content: attr(data-tooltip);
-  position: absolute; bottom: calc(100% + 6px); left: 50%;
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
   transform: translateX(-50%);
-  background: var(--bg-elevated); color: var(--text-primary);
-  padding: 4px 10px; border-radius: var(--radius-sm);
-  font-size: 12px; font-weight: 400;
-  border: 1px solid var(--border-default);
-  white-space: nowrap; pointer-events: none;
-  opacity: 0; transition: opacity 150ms;
+  background: var(--text-primary);
+  color: var(--bg-surface);
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-weight: 400;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 150ms;
+  box-shadow: var(--shadow-elevated);
 }
 [data-tooltip]:hover::after { opacity: 1; }
 
@@ -342,51 +439,53 @@ body {
 .link-echo {
   position: relative;
   text-decoration: none;
-  color: var(--gold-400);
+  color: var(--emerald-700);
 }
 .link-echo::after {
   content: '';
-  position: absolute; bottom: -1px; left: 0; right: 0;
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  right: 0;
   height: 1px;
-  background: var(--gold-500);
+  background: var(--emerald-600);
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 250ms cubic-bezier(0.2, 0, 0, 1);
+  transition: transform 240ms cubic-bezier(0.2, 0, 0, 1);
 }
 .link-echo:hover::after { transform: scaleX(1); }
 
-/* ── Pipeline card — gold left border on hover ── */
+/* ── Pipeline card — emerald left border on hover ── */
 .pipeline-card {
   border-left: 3px solid transparent;
   transition: border-color 220ms cubic-bezier(0.2, 0, 0, 1);
 }
 .pipeline-card:hover {
-  border-left-color: var(--gold-500);
+  border-left-color: var(--emerald-700);
 }
 
 /* ── Mini flow diagram — dots + lines ── */
 .flow-dot {
-  width: 6px; height: 6px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   flex-shrink: 0;
   transition: background 220ms;
 }
-.flow-dot.active { background: var(--gold-400); }
+.flow-dot.active { background: var(--emerald-700); }
 .flow-dot.draft { background: var(--text-muted); }
 
 .flow-line {
-  width: 12px; height: 1px;
+  width: 12px;
+  height: 1px;
   flex-shrink: 0;
   transition: background 220ms, opacity 220ms;
 }
-.flow-line.active { background: var(--gold-400); opacity: 0.4; }
-.flow-line.draft { background: var(--text-muted); opacity: 0.3; }
+.flow-line.active { background: var(--emerald-700); opacity: 0.45; }
+.flow-line.draft { background: var(--text-muted); opacity: 0.35; }
 
-/* ── Status badge pulse animation (active only) ── */
+/* ── Status badge pulse animation ── */
 @keyframes statusPulse {
   0%, 100% { opacity: 1; }
-  50% { opacity: 0.7; }
-}
-.badge-active {
-  animation: statusPulse 2.2s ease-in-out infinite;
+  50% { opacity: 0.78; }
 }
