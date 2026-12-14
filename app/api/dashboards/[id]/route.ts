@@ -68,6 +68,12 @@ export async function PUT(
               gridY: w.gridY || 0,
               gridW: w.gridW || 4,
               gridH: w.gridH || 3,
+              refreshInterval:
+                typeof w.refreshInterval === "number" &&
+                Number.isFinite(w.refreshInterval) &&
+                w.refreshInterval > 0
+                  ? Math.floor(w.refreshInterval)
+                  : null,
             })),
           },
         }),

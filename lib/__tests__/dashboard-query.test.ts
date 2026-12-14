@@ -36,6 +36,7 @@ import {
   buildSafeWidgetSql,
   serializeQueryRows,
   executeSafeWidgetQuery,
+  validateSortDir,
 } from "@/lib/dashboard-query";
 import { PUT as putDashboard } from "@/app/api/dashboards/[id]/route";
 import { POST as postDashboardData } from "@/app/api/dashboards/[id]/data/route";
@@ -266,6 +267,172 @@ describe("dashboard-query: buildSafeWidgetSql", () => {
     expect(plan!.sql).toContain("$1");
     expect(plan!.params).toEqual([payload]);
   });
+
+  it("validateSortDir strictly returns DESC or ASC", () => {
+    expect(validateSortDir("DESC")).toBe("DESC");
+    expect(validateSortDir("desc")).toBe("DESC");
+    expect(validateSortDir("  desc  ")).toBe("DESC");
+    expect(validateSortDir("ASC")).toBe("ASC");
+    expect(validateSortDir("asc")).toBe("ASC");
+    expect(validateSortDir(undefined)).toBe("ASC");
+    expect(validateSortDir("DESC; DROP TABLE users")).toBe("ASC");
+  });
+
+  it("builds server-side ORDER BY for TABLE, BAR, LINE, and PIE", () => {
+    const tableSorted = buildSafeWidgetSql("TABLE", {
+      layer: "gold",
+      table: "sales",
+      sortField: "created_at",
+      sortDir: "DESC",
+      limit: 50,
+    });
+    expect(tableSorted!.sql).toBe(
+      `SELECT * FROM "gold"."sales" ORDER BY "created_at" DESC LIMIT 50`
+    );
+
+    const barByValueAsc = buildSafeWidgetSql("BAR", {
+      layer: "gold",
+      table: "sales",
+      xField: "category",
+      yField: "amount",
+      aggregation: "SUM",
+      sortField: "value",
+      sortDir: "ASC",
+    });
+    expect(barByValueAsc!.sql).toBe(
+      `SELECT "category" as name, SUM("amount") as value FROM "gold"."sales" GROUP BY "category" ORDER BY value ASC LIMIT 200`
+    );
+
+    const barByNameDesc = buildSafeWidgetSql("BAR", {
+      layer: "gold",
+      table: "sales",
+      xField: "category",
+      yField: "amount",
+      aggregation: "SUM",
+      sortField: "name",
+      sortDir: "DESC",
+    });
+    expect(barByNameDesc!.sql).toBe(
+      `SELECT "category" as name, SUM("amount") as value FROM "gold"."sales" GROUP BY "category" ORDER BY "category" DESC LIMIT 200`
+    );
+
+    const barMultiByCol = buildSafeWidgetSql("BAR", {
+      layer: "gold",
+      table: "sales",
+      xField: "month",
+      yFields: ["revenue", "profit"],
+      aggregation: "SUM",
+      sortField: "profit",
+      sortDir: "DESC",
+    });
+    expect(barMultiByCol!.sql).toBe(
+      `SELECT "month" as name, SUM("revenue") as "revenue", SUM("profit") as "profit" FROM "gold"."sales" GROUP BY "month" ORDER BY "profit" DESC LIMIT 200`
+    );
+
+    const barMultiByValue = buildSafeWidgetSql("BAR", {
+      layer: "gold",
+      table: "sales",
+      xField: "month",
+      yFields: ["revenue", "profit"],
+      aggregation: "SUM",
+      sortField: "value",
+      sortDir: "DESC",
+    });
+    expect(barMultiByValue!.sql).toBe(
+      `SELECT "month" as name, SUM("revenue") as "revenue", SUM("profit") as "profit" FROM "gold"."sales" GROUP BY "month" ORDER BY "revenue" DESC LIMIT 200`
+    );
+
+    const barNonProjectedFallback = buildSafeWidgetSql("BAR", {
+      layer: "gold",
+      table: "sales",
+      xField: "category",
+      yField: "amount",
+      aggregation: "SUM",
+      sortField: "unselected_col",
+      sortDir: "DESC",
+    });
+    expect(barNonProjectedFallback!.sql).toBe(
+      `SELECT "category" as name, SUM("amount") as value FROM "gold"."sales" GROUP BY "category" ORDER BY "category" DESC LIMIT 200`
+    );
+
+    const lineByValue = buildSafeWidgetSql("LINE", {
+      layer: "silver",
+      table: "metrics",
+      xField: "date",
+      yField: "visits",
+      aggregation: "SUM",
+      sortField: "value",
+      sortDir: "DESC",
+    });
+    expect(lineByValue!.sql).toBe(
+      `SELECT "date" as name, SUM("visits") as value FROM "silver"."metrics" GROUP BY "date" ORDER BY value DESC LIMIT 200`
+    );
+
+    const pieByName = buildSafeWidgetSql("PIE", {
+      layer: "gold",
+      table: "sales",
+      xField: "region",
+      yField: "revenue",
+      aggregation: "SUM",
+      sortField: "name",
+      sortDir: "ASC",
+    });
+    expect(pieByName!.sql).toBe(
+      `SELECT "region" as name, SUM("revenue") as value FROM "gold"."sales" GROUP BY "region" ORDER BY "region" ASC LIMIT 50`
+    );
+  });
+
+  it("rejects SQL injection attempts in sortField", () => {
+    expect(() =>
+      buildSafeWidgetSql("TABLE", {
+        layer: "gold",
+        table: "sales",
+        sortField: 'amount"; DROP TABLE users;--',
+      })
+    ).toThrow(TypeError);
+
+    expect(() =>
+      buildSafeWidgetSql("BAR", {
+        layer: "gold",
+        table: "sales",
+        xField: "category",
+        yField: "amount",
+        sortField: "1; DROP TABLE users",
+      })
+    ).toThrow(TypeError);
+
+    expect(() =>
+      buildSafeWidgetSql("PIE", {
+        layer: "gold",
+        table: "sales",
+        xField: "region",
+        yField: "revenue",
+        sortField: 'region" DESC; --',
+      })
+    ).toThrow(TypeError);
+  });
+
+  it("combines widget filterField/filterValue ($1) and globalFilters ($2, $3) safely", () => {
+    const plan = buildSafeWidgetSql("BAR", {
+      layer: "gold",
+      table: "sales",
+      xField: "category",
+      yField: "amount",
+      aggregation: "SUM",
+      filterField: "status",
+      filterValue: "PAID",
+      globalFilters: [
+        { field: "region", value: "Jakarta" },
+        { field: "", value: "ignored" },
+        { field: "channel", value: "" },
+        { field: "year", value: "2026" },
+      ],
+    });
+    expect(plan!.sql).toBe(
+      `SELECT "category" as name, SUM("amount") as value FROM "gold"."sales" WHERE CAST("status" AS TEXT) = $1 AND CAST("region" AS TEXT) = $2 AND CAST("year" AS TEXT) = $3 GROUP BY "category" ORDER BY value DESC LIMIT 200`
+    );
+    expect(plan!.params).toEqual(["PAID", "Jakarta", "2026"]);
+  });
 });
 
 describe("dashboard-query: serializeQueryRows", () => {
@@ -393,6 +560,38 @@ describe("dashboard-query: executeSafeWidgetQuery", () => {
     );
     expect(result.rows).toEqual([{ revenue: 500 }]);
   });
+
+  it("silently skips globalFilters whose column is not in tableMeta.schema while applying matching ones", async () => {
+    mockFindFirst.mockResolvedValueOnce({
+      id: 1,
+      schema: JSON.stringify([
+        { name: "region", type: "text" },
+        { name: "revenue", type: "numeric" },
+      ]),
+    });
+    mockQueryRawUnsafe.mockResolvedValueOnce([{ revenue: BigInt(250) }]);
+
+    const result = await executeSafeWidgetQuery(
+      "KPI",
+      {
+        layer: "gold",
+        table: "sales",
+        kpiField: "revenue",
+        aggregation: "SUM",
+        globalFilters: [
+          { field: "region", value: "Surabaya" },
+          { field: "nonexistent_col", value: "foo" },
+        ],
+      },
+      { tenantId: 7, verifyTenantTable: true }
+    );
+
+    expect(mockQueryRawUnsafe).toHaveBeenCalledWith(
+      `SELECT SUM("revenue") as "revenue" FROM "gold"."sales" WHERE CAST("region" AS TEXT) = $1`,
+      "Surabaya"
+    );
+    expect(result.rows).toEqual([{ revenue: 250 }]);
+  });
 });
 
 describe("dashboard API route hardening", () => {
@@ -514,6 +713,115 @@ describe("dashboard API route hardening", () => {
     const json = await res.json();
     expect(json.results["1"].rows).toEqual([{ revenue: 100 }]);
     expect(json.results["2"].rows).toEqual([{ name: "East", value: 50 }]);
+  });
+
+  it("POST /api/dashboards/[id]/data forwards top-level globalFilters to batch widgets", async () => {
+    mockGetSession.mockResolvedValueOnce({ userId: 10, tenantId: 2 });
+    mockDashboardFindFirst.mockResolvedValueOnce({ id: 5 });
+    mockFindFirst
+      .mockResolvedValueOnce({
+        id: 1,
+        schema: JSON.stringify([
+          { name: "region", type: "text" },
+          { name: "revenue", type: "numeric" },
+        ]),
+      })
+      .mockResolvedValueOnce({
+        id: 2,
+        schema: JSON.stringify([
+          { name: "category", type: "text" },
+          { name: "count", type: "integer" },
+        ]),
+      });
+    mockQueryRawUnsafe
+      .mockResolvedValueOnce([{ revenue: BigInt(100) }])
+      .mockResolvedValueOnce([{ name: "Tech", value: BigInt(12) }]);
+
+    const req = new Request("http://localhost/api/dashboards/5/data", {
+      method: "POST",
+      body: JSON.stringify({
+        globalFilters: [{ field: "region", value: "Jakarta" }],
+        widgets: [
+          {
+            id: 1,
+            type: "KPI",
+            config: { layer: "gold", table: "sales", kpiField: "revenue", aggregation: "SUM" },
+          },
+          {
+            id: 2,
+            type: "BAR",
+            config: { layer: "gold", table: "inventory", xField: "category", aggregation: "COUNT" },
+          },
+        ],
+      }),
+    });
+
+    const res = await postDashboardData(req as any, { params: Promise.resolve({ id: "5" }) });
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json.results["1"].rows).toEqual([{ revenue: 100 }]);
+    expect(json.results["2"].rows).toEqual([{ name: "Tech", value: 12 }]);
+
+    // First widget has 'region' in schema -> filter applied
+    expect(mockQueryRawUnsafe).toHaveBeenNthCalledWith(
+      1,
+      `SELECT SUM("revenue") as "revenue" FROM "gold"."sales" WHERE CAST("region" AS TEXT) = $1`,
+      "Jakarta"
+    );
+    // Second widget does NOT have 'region' in schema -> filter skipped
+    expect(mockQueryRawUnsafe).toHaveBeenNthCalledWith(
+      2,
+      `SELECT "category" as name, COUNT(*) as value FROM "gold"."inventory" GROUP BY "category" ORDER BY value DESC LIMIT 200`
+    );
+  });
+
+  it("PUT /api/dashboards/[id] persists widget refreshInterval", async () => {
+    mockGetSession.mockResolvedValueOnce({ userId: 10, tenantId: 2 });
+    mockDashboardFindFirst.mockResolvedValueOnce({ id: 5, userId: 10, tenantId: 2 });
+    mockTransaction.mockImplementationOnce(async (fn: any) =>
+      fn({
+        dashboardWidget: { deleteMany: mockWidgetDeleteMany },
+        dashboard: { update: mockDashboardUpdate },
+      })
+    );
+    mockWidgetDeleteMany.mockResolvedValueOnce({ count: 2 });
+    mockDashboardUpdate.mockResolvedValueOnce({ id: 5, name: "Updated", widgets: [] });
+
+    const req = new Request("http://localhost/api/dashboards/5", {
+      method: "PUT",
+      body: JSON.stringify({
+        name: "Updated",
+        widgets: [
+          {
+            type: "KPI",
+            title: "Live Rev",
+            config: { layer: "gold", table: "sales" },
+            refreshInterval: 30.8,
+          },
+          {
+            type: "TABLE",
+            title: "Manual Table",
+            config: { layer: "gold", table: "sales" },
+            refreshInterval: 0,
+          },
+        ],
+      }),
+    });
+
+    const res = await putDashboard(req as any, { params: Promise.resolve({ id: "5" }) });
+    expect(res.status).toBe(200);
+    expect(mockDashboardUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          widgets: {
+            create: [
+              expect.objectContaining({ title: "Live Rev", refreshInterval: 30 }),
+              expect.objectContaining({ title: "Manual Table", refreshInterval: null }),
+            ],
+          },
+        }),
+      })
+    );
   });
 
   it("POST /api/dashboards/[id]/data rejects batch requests exceeding 50 widgets with 400", async () => {

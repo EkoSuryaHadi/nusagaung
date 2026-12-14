@@ -1,7 +1,42 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { executeSafeWidgetQuery, type WidgetQueryConfig } from "@/lib/dashboard-query";
+import {
+  executeSafeWidgetQuery,
+  type GlobalFilterItem,
+  type WidgetQueryConfig,
+} from "@/lib/dashboard-query";
+
+function sanitizeGlobalFilters(raw: unknown): GlobalFilterItem[] {
+  if (!Array.isArray(raw)) return [];
+  const result: GlobalFilterItem[] = [];
+  for (const item of raw) {
+    if (result.length >= 10) break;
+    if (item && typeof item === "object") {
+      const rec = item as Record<string, unknown>;
+      if (typeof rec.field === "string" && rec.value !== undefined && rec.value !== null) {
+        const field = rec.field.trim();
+        const value = String(rec.value);
+        if (field !== "" && value !== "") {
+          result.push({ field, value });
+        }
+      }
+    }
+  }
+  return result;
+}
+
+function mergeGlobalFilters(
+  cfg: WidgetQueryConfig,
+  topLevelFilters: GlobalFilterItem[]
+): WidgetQueryConfig {
+  if (topLevelFilters.length === 0) return cfg;
+  const existing = Array.isArray(cfg.globalFilters) ? cfg.globalFilters : [];
+  return {
+    ...cfg,
+    globalFilters: [...existing, ...topLevelFilters],
+  };
+}
 
 interface BatchWidgetInput {
   id: number | string;
@@ -40,7 +75,8 @@ export async function POST(
 
   try {
     const body = await req.json();
-    const { widgetType, config, widgets, query, layer, table } = body ?? {};
+    const { widgetType, config, widgets, query, layer, table, globalFilters } = body ?? {};
+    const sanitizedGlobalFilters = sanitizeGlobalFilters(globalFilters);
 
     // Reject raw client SQL
     if (query && !widgetType && !config && !Array.isArray(widgets)) {
@@ -69,7 +105,11 @@ export async function POST(
           try {
             const cfg: WidgetQueryConfig =
               typeof w.config === "string" ? JSON.parse(w.config || "{}") : w.config || {};
-            const { rows } = await executeSafeWidgetQuery(w.type || "TABLE", cfg, queryOptions);
+            const { rows } = await executeSafeWidgetQuery(
+              w.type || "TABLE",
+              mergeGlobalFilters(cfg, sanitizedGlobalFilters),
+              queryOptions
+            );
             return [key, { rows }] as const;
           } catch (err: unknown) {
             const message = err instanceof Error ? err.message : "Query execution failed";
@@ -102,7 +142,7 @@ export async function POST(
 
     const { rows, sql } = await executeSafeWidgetQuery(
       resolvedType,
-      resolvedConfig,
+      mergeGlobalFilters(resolvedConfig, sanitizedGlobalFilters),
       queryOptions
     );
     return NextResponse.json({ rows, sql });
