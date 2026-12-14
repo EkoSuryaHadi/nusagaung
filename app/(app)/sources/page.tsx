@@ -11,8 +11,6 @@ import {
   Select,
   Space,
   Card,
-  Tooltip,
-  Modal,
   message,
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
@@ -22,11 +20,6 @@ import {
   SearchOutlined,
   EyeOutlined,
   ThunderboltOutlined,
-  DatabaseOutlined,
-  FileTextOutlined,
-  FileExcelOutlined,
-  ApiOutlined,
-  FilterOutlined,
 } from "@ant-design/icons";
 import DeleteSourceButton from "./delete-button";
 import { authFetch } from "@/lib/auth-client";
@@ -67,12 +60,12 @@ function formatDate(iso: string | null): string {
   });
 }
 
-const TYPE_COLORS: Record<string, string> = {
-  CSV: "green",
-  EXCEL: "cyan",
-  JSON: "blue",
-  API: "purple",
-  DATABASE: "gold",
+const TYPE_BADGE_STYLES: Record<string, { bg: string; color: string; border: string }> = {
+  CSV: { bg: "#E6F2EE", color: "#0D5C46", border: "#BCE3D6" },
+  EXCEL: { bg: "#E6F2EE", color: "#127358", border: "#BCE3D6" },
+  JSON: { bg: "#EEF2F6", color: "#3F4E63", border: "#CFD8E3" },
+  API: { bg: "#FDF0EB", color: "#9E472A", border: "#F3CEBF" },
+  DATABASE: { bg: "#FCF5E3", color: "#8F5B14", border: "#EAD096" },
 };
 
 export default function SourcesPage() {
@@ -126,7 +119,7 @@ export default function SourcesPage() {
       render: (name: string, record) => (
         <Link
           href={`/sources/${record.id}`}
-          style={{ fontWeight: 600, color: "#D4A853", textDecoration: "none" }}
+          style={{ fontWeight: 600, color: "#0D5C46", textDecoration: "none" }}
         >
           {name}
         </Link>
@@ -138,9 +131,22 @@ export default function SourcesPage() {
       key: "type",
       width: 140,
       render: (type: string) => {
-        const color = TYPE_COLORS[type.toUpperCase()] || "default";
+        const style = TYPE_BADGE_STYLES[type.toUpperCase()] || {
+          bg: "#F4F0E8",
+          color: "#57534A",
+          border: "#EAE5DA",
+        };
         return (
-          <Tag color={color} style={{ fontWeight: 600, borderRadius: 4 }}>
+          <Tag
+            style={{
+              fontWeight: 600,
+              borderRadius: 6,
+              background: style.bg,
+              color: style.color,
+              borderColor: style.border,
+              marginInlineEnd: 0,
+            }}
+          >
             {type.toUpperCase()}
           </Tag>
         );
@@ -153,7 +159,7 @@ export default function SourcesPage() {
       width: 130,
       sorter: (a, b) => (a.rowsCount || 0) - (b.rowsCount || 0),
       render: (count: number | null) => (
-        <span style={{ fontFamily: "monospace", color: "#E2E8F0" }}>
+        <span style={{ fontFamily: "var(--font-mono)", color: "#1C1B18" }}>
           {count != null ? count.toLocaleString("id-ID") : "—"}
         </span>
       ),
@@ -165,7 +171,7 @@ export default function SourcesPage() {
       width: 120,
       sorter: (a, b) => (a.fileSize || 0) - (b.fileSize || 0),
       render: (bytes: number | null) => (
-        <span style={{ color: "#94A3B8", fontSize: 13 }}>
+        <span style={{ color: "#57534A", fontSize: 13 }}>
           {formatBytes(bytes)}
         </span>
       ),
@@ -177,7 +183,7 @@ export default function SourcesPage() {
       width: 170,
       sorter: (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
       render: (date: string) => (
-        <span style={{ color: "#64748B", fontSize: 12 }}>
+        <span style={{ color: "#6E685C", fontSize: 12 }}>
           {formatDate(date)}
         </span>
       ),
@@ -185,7 +191,7 @@ export default function SourcesPage() {
     {
       title: "Actions",
       key: "actions",
-      width: 220,
+      width: 230,
       render: (_, record) => (
         <Space size="small">
           <Link href={`/sources/${record.id}`}>
@@ -198,7 +204,6 @@ export default function SourcesPage() {
               size="small"
               type="primary"
               icon={<ThunderboltOutlined />}
-              style={{ background: "#D4A853", borderColor: "#D4A853", color: "#0F1117" }}
             >
               Pipeline
             </Button>
@@ -214,23 +219,32 @@ export default function SourcesPage() {
   ];
 
   return (
-    <div style={{ maxWidth: 1400, margin: "0 auto" }}>
+    <div style={{ maxWidth: 1400, margin: "0 auto", padding: "8px 0" }}>
       {/* Header Bar */}
       <div
         style={{
           display: "flex",
           justifyContent: "space-between",
-          alignItems: "center",
+          alignItems: "flex-end",
           marginBottom: 24,
           flexWrap: "wrap",
           gap: 16,
         }}
       >
         <div>
-          <h1 style={{ fontSize: 24, fontWeight: 700, color: "#F8FAFC", margin: 0 }}>
+          <h1
+            style={{
+              fontFamily: "var(--font-display)",
+              fontSize: "clamp(26px, 3vw, 32px)",
+              fontWeight: 500,
+              color: "#1C1B18",
+              margin: 0,
+              lineHeight: 1.2,
+            }}
+          >
             Data Sources
           </h1>
-          <p style={{ color: "#94A3B8", margin: "4px 0 0 0", fontSize: 13 }}>
+          <p style={{ color: "#57534A", margin: "6px 0 0 0", fontSize: 14 }}>
             Manage raw data sources, file uploads, API endpoints, and direct database feeds.
           </p>
         </div>
@@ -240,7 +254,6 @@ export default function SourcesPage() {
             icon={<ReloadOutlined />}
             onClick={fetchSources}
             loading={loading}
-            style={{ borderColor: "rgba(212, 168, 83, 0.3)" }}
           >
             Refresh
           </Button>
@@ -248,12 +261,6 @@ export default function SourcesPage() {
             <Button
               type="primary"
               icon={<UploadOutlined />}
-              style={{
-                background: "#D4A853",
-                borderColor: "#D4A853",
-                color: "#0F1117",
-                fontWeight: 600,
-              }}
             >
               Upload New
             </Button>
@@ -264,9 +271,9 @@ export default function SourcesPage() {
       {/* Filter Toolbar */}
       <Card
         style={{
-          background: "#161922",
-          border: "1px solid rgba(212, 168, 83, 0.15)",
-          borderRadius: 8,
+          background: "#FFFFFF",
+          border: "1px solid #EAE5DA",
+          borderRadius: 12,
           marginBottom: 16,
         }}
         styles={{ body: { padding: "12px 16px" } }}
@@ -274,7 +281,7 @@ export default function SourcesPage() {
         <Space wrap style={{ width: "100%", justifyContent: "space-between" }}>
           <Space wrap size="middle">
             <Input
-              prefix={<SearchOutlined style={{ color: "#D4A853" }} />}
+              prefix={<SearchOutlined style={{ color: "#6E685C" }} />}
               placeholder="Search source by name..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -295,18 +302,19 @@ export default function SourcesPage() {
               ]}
             />
           </Space>
-          <span style={{ fontSize: 13, color: "#64748B" }}>
+          <span style={{ fontSize: 13, color: "#6E685C" }}>
             Showing {filteredSources.length} of {sources.length} sources
           </span>
         </Space>
       </Card>
 
-      {/* Pro Data Table */}
+      {/* Data Table */}
       <Card
         style={{
-          background: "#161922",
-          border: "1px solid rgba(212, 168, 83, 0.15)",
-          borderRadius: 8,
+          background: "#FFFFFF",
+          border: "1px solid #EAE5DA",
+          borderRadius: 12,
+          overflow: "hidden",
         }}
         styles={{ body: { padding: 0 } }}
       >

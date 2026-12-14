@@ -17,6 +17,7 @@ import {
   BarChart3,
 } from "lucide-react";
 import { authFetch } from "@/lib/auth-client";
+import { MEDALLION_BADGE_STYLES } from "@/lib/antd-theme";
 import {
   Table,
   TableHeader,
@@ -84,14 +85,14 @@ function formatDate(iso: string): string {
   }
 }
 
-function layerColor(layer: string): string {
+function getTierBadgeStyle(layer: string) {
   switch (layer.toUpperCase()) {
     case "GOLD":
-      return "emerald";
+      return MEDALLION_BADGE_STYLES.GOLD;
     case "BRONZE":
-      return "amber";
+      return MEDALLION_BADGE_STYLES.BRONZE;
     default:
-      return "slate";
+      return MEDALLION_BADGE_STYLES.SILVER;
   }
 }
 
@@ -159,8 +160,8 @@ export default function TableDetailPage() {
   if (loading) {
     return (
       <div className="max-w-6xl mx-auto px-6 py-20 text-center">
-        <RefreshCw className="w-8 h-8 text-slate-500 animate-spin mx-auto mb-3" />
-        <p className="text-slate-500">Loading table...</p>
+        <RefreshCw className="w-8 h-8 animate-spin mx-auto mb-3" style={{ color: "#0D5C46" }} />
+        <p style={{ color: "#6E685C" }}>Loading table...</p>
       </div>
     );
   }
@@ -169,138 +170,194 @@ export default function TableDetailPage() {
   if (error || !tableData) {
     return (
       <div className="max-w-6xl mx-auto px-6 py-20 text-center space-y-4">
-        <div className="text-4xl">⚠️</div>
-        <p className="text-red-400 text-lg">{error || "Table not found"}</p>
-        <Link
-          href="/lakehouse"
-          className="inline-flex items-center gap-1.5 text-sm text-slate-400 hover:text-white transition-colors"
+        <div
+          className="bg-white border rounded-xl max-w-md mx-auto p-8 space-y-4"
+          style={{ borderColor: "#FECDCA" }}
         >
-          <ArrowLeft className="w-4 h-4" /> Back to Lakehouse
-        </Link>
+          <p className="text-lg font-medium" style={{ color: "#B42318", fontFamily: "var(--font-display)" }}>
+            {error || "Table not found"}
+          </p>
+          <Link href="/lakehouse" className="btn btn-secondary inline-flex items-center gap-1.5 text-sm">
+            <ArrowLeft className="w-4 h-4" /> Back to Lakehouse
+          </Link>
+        </div>
       </div>
     );
   }
 
   const { table: meta, columns, rows, totalRows } = tableData;
-  const color = layerColor(meta.layer);
+  const tierStyle = getTierBadgeStyle(meta.layer);
 
   return (
-    <div className="max-w-6xl mx-auto px-6 py-8 space-y-8">
+    <div className="max-w-6xl mx-auto px-6 py-8 space-y-7">
       {/* Breadcrumb & Back */}
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-3 text-sm">
         <Link
           href="/lakehouse"
-          className="text-sm text-slate-400 hover:text-white flex items-center gap-1.5 transition-colors"
+          className="inline-flex items-center gap-1.5 transition-colors hover:underline"
+          style={{ color: "#6E685C" }}
         >
           <ArrowLeft className="w-4 h-4" /> Lakehouse
         </Link>
-        <span className="text-slate-600">/</span>
+        <span style={{ color: "#C7BFA9" }}>/</span>
         <span
-          className={`text-xs font-bold px-2 py-0.5 rounded bg-${color}-500/10 text-${color}-400 uppercase`}
+          className="text-xs font-semibold px-2.5 py-0.5 rounded-full uppercase"
+          style={{
+            background: tierStyle.bg,
+            color: tierStyle.text,
+            border: `1px solid ${tierStyle.border}`,
+          }}
         >
           {meta.layer}
         </span>
-        <span className="text-slate-600">/</span>
-        <span className="text-sm text-white font-medium truncate">
+        <span style={{ color: "#C7BFA9" }}>/</span>
+        <span className="font-medium truncate" style={{ color: "#1C1B18" }}>
           {meta.displayName}
         </span>
       </div>
 
-      {/* Header */}
-      <div className="glass p-6 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="flex items-center gap-3">
+      {/* Header Card */}
+      <div className="bg-white border border-[#EAE5DA] rounded-xl p-6 space-y-5">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div className="flex items-center gap-3.5">
             <div
-              className={`p-2.5 rounded-lg bg-${color}-500/10 border border-${color}-500/20`}
+              className="p-2.5 rounded-lg shrink-0"
+              style={{
+                background: tierStyle.bg,
+                border: `1px solid ${tierStyle.border}`,
+                color: tierStyle.text,
+              }}
             >
-              <Database className={`w-5 h-5 text-${color}-400`} />
+              <Database className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="text-xl font-bold text-white">
+              <h1
+                style={{
+                  fontFamily: "var(--font-display)",
+                  fontSize: "clamp(22px, 2.5vw, 28px)",
+                  fontWeight: 500,
+                  color: "#1C1B18",
+                  margin: 0,
+                  lineHeight: 1.2,
+                }}
+              >
                 {meta.displayName}
               </h1>
-              <p className="text-xs text-slate-500 font-mono">
+              <p
+                className="text-xs mt-1 mb-0"
+                style={{ color: "#6E685C", fontFamily: "var(--font-mono)" }}
+              >
                 {meta.tableName}
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+
+          <div className="flex flex-wrap items-center gap-2.5">
             {/* Context-aware flow button */}
             {meta.layer.toUpperCase() === "BRONZE" && (
               <Link
                 href={`/pipelines/new?sourceTable=${meta.tableName}&sourceLayer=BRONZE&targetLayer=SILVER`}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-slate-400 text-slate-950 font-bold text-sm hover:brightness-110 shadow-lg shadow-amber-500/20 transition-all"
+                className="btn btn-primary"
               >
                 <Layers className="w-4 h-4" />
-                ⬆️ Process to Silver
+                Process to Silver
               </Link>
             )}
             {meta.layer.toUpperCase() === "SILVER" && (
               <Link
                 href={`/pipelines/new?sourceTable=${meta.tableName}&sourceLayer=SILVER&targetLayer=GOLD`}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-gradient-to-r from-slate-400 to-emerald-500 text-slate-950 font-bold text-sm hover:brightness-110 shadow-lg shadow-emerald-500/20 transition-all"
+                className="btn btn-primary"
               >
                 <Layers className="w-4 h-4" />
-                ⬆️ Process to Gold
+                Process to Gold
               </Link>
             )}
             {/* Custom pipeline (all layers) */}
             <Link
               href={`/pipelines/new?sourceTable=${meta.tableName}&sourceLayer=${meta.layer.toUpperCase()}`}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800/50 border border-slate-700/50 text-slate-400 text-xs font-medium hover:bg-slate-700/50 hover:text-slate-300 transition-all"
+              className="btn btn-secondary"
             >
-              <Layers className="w-3.5 h-3.5" />
+              <Layers className="w-4 h-4" />
               Custom Pipeline
             </Link>
+            <Link
+              href={`/dashboards/new?table=${meta.tableName}&layer=${meta.layer}`}
+              className="btn btn-secondary"
+              style={{
+                background: "#FCF5E3",
+                borderColor: "#EAD096",
+                color: "#8F5B14",
+              }}
+            >
+              <BarChart3 className="w-4 h-4" />
+              Create Dashboard
+            </Link>
           </div>
-          <Link
-            href={`/dashboards/new?table=${meta.tableName}&layer=${meta.layer}`}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-400 text-sm font-medium hover:bg-purple-500/20 transition-all"
-          >
-            <BarChart3 className="w-4 h-4" />
-            Create Dashboard
-          </Link>
         </div>
 
         {meta.description && (
-          <p className="text-sm text-slate-400">{meta.description}</p>
+          <p className="text-sm m-0" style={{ color: "#57534A" }}>
+            {meta.description}
+          </p>
         )}
 
         {/* Stats Row */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
-            <p className="text-xs text-slate-500 mb-1">Total Rows</p>
-            <div className="flex items-center gap-1.5">
-              <Rows3 className="w-4 h-4 text-slate-400" />
-              <span className="text-lg font-bold text-white">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+          <div className="p-3.5 rounded-lg border border-[#EAE5DA]" style={{ background: "#FAF8F5" }}>
+            <p className="text-xs mb-1 font-medium" style={{ color: "#6E685C" }}>
+              Total Rows
+            </p>
+            <div className="flex items-center gap-2">
+              <Rows3 className="w-4 h-4" style={{ color: "#0D5C46" }} />
+              <span
+                className="text-lg font-semibold"
+                style={{ color: "#1C1B18", fontFamily: "var(--font-mono)" }}
+              >
                 {formatNumber(totalRows)}
               </span>
             </div>
           </div>
-          <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
-            <p className="text-xs text-slate-500 mb-1">Columns</p>
-            <div className="flex items-center gap-1.5">
-              <Table2 className="w-4 h-4 text-slate-400" />
-              <span className="text-lg font-bold text-white">
+
+          <div className="p-3.5 rounded-lg border border-[#EAE5DA]" style={{ background: "#FAF8F5" }}>
+            <p className="text-xs mb-1 font-medium" style={{ color: "#6E685C" }}>
+              Columns
+            </p>
+            <div className="flex items-center gap-2">
+              <Table2 className="w-4 h-4" style={{ color: "#0D5C46" }} />
+              <span
+                className="text-lg font-semibold"
+                style={{ color: "#1C1B18", fontFamily: "var(--font-mono)" }}
+              >
                 {columns.length}
               </span>
             </div>
           </div>
-          <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
-            <p className="text-xs text-slate-500 mb-1">Size</p>
-            <div className="flex items-center gap-1.5">
-              <HardDrive className="w-4 h-4 text-slate-400" />
-              <span className="text-lg font-bold text-white">
+
+          <div className="p-3.5 rounded-lg border border-[#EAE5DA]" style={{ background: "#FAF8F5" }}>
+            <p className="text-xs mb-1 font-medium" style={{ color: "#6E685C" }}>
+              Size
+            </p>
+            <div className="flex items-center gap-2">
+              <HardDrive className="w-4 h-4" style={{ color: "#8F5B14" }} />
+              <span className="text-lg font-semibold" style={{ color: "#1C1B18" }}>
                 {formatBytes(meta.sizeBytes)}
               </span>
             </div>
           </div>
-          <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
-            <p className="text-xs text-slate-500 mb-1">Layer</p>
+
+          <div className="p-3.5 rounded-lg border border-[#EAE5DA]" style={{ background: "#FAF8F5" }}>
+            <p className="text-xs mb-1.5 font-medium" style={{ color: "#6E685C" }}>
+              Layer
+            </p>
             <span
-              className={`inline-block text-xs font-bold px-2 py-1 rounded bg-${color}-500/10 text-${color}-400 uppercase`}
+              className="inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full"
+              style={{
+                background: tierStyle.bg,
+                color: tierStyle.text,
+                border: `1px solid ${tierStyle.border}`,
+              }}
             >
-              {meta.layer}
+              {tierStyle.label}
             </span>
           </div>
         </div>
@@ -308,10 +365,20 @@ export default function TableDetailPage() {
 
       {/* Schema Section */}
       {schemaData && schemaData.columns.length > 0 && (
-        <div className="glass p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-white">Schema</h2>
-            <div className="flex items-center gap-4 text-xs text-slate-500">
+        <div className="bg-white border border-[#EAE5DA] rounded-xl p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2
+              style={{
+                fontFamily: "var(--font-display)",
+                fontSize: 20,
+                fontWeight: 500,
+                color: "#1C1B18",
+                margin: 0,
+              }}
+            >
+              Schema
+            </h2>
+            <div className="flex items-center gap-4 text-xs" style={{ color: "#6E685C" }}>
               <span className="flex items-center gap-1">
                 <Calendar className="w-3.5 h-3.5" />
                 Created: {formatDate(schemaData.createdAt)}
@@ -332,10 +399,16 @@ export default function TableDetailPage() {
             <TableBody>
               {schemaData.columns.map((col, i) => (
                 <TableRow key={i}>
-                  <TableCell className="font-mono text-sm text-slate-200">
+                  <TableCell
+                    className="text-sm font-medium"
+                    style={{ fontFamily: "var(--font-mono)", color: "#1C1B18" }}
+                  >
                     {col.name}
                   </TableCell>
-                  <TableCell className="font-mono text-xs text-slate-500">
+                  <TableCell
+                    className="text-xs"
+                    style={{ fontFamily: "var(--font-mono)", color: "#0D5C46" }}
+                  >
                     {col.type}
                   </TableCell>
                 </TableRow>
@@ -346,26 +419,35 @@ export default function TableDetailPage() {
       )}
 
       {/* Data Table */}
-      <div className="glass p-6 space-y-4">
+      <div className="bg-white border border-[#EAE5DA] rounded-xl p-6 space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-white">Data</h2>
-          <p className="text-xs text-slate-500">
+          <h2
+            style={{
+              fontFamily: "var(--font-display)",
+              fontSize: 20,
+              fontWeight: 500,
+              color: "#1C1B18",
+              margin: 0,
+            }}
+          >
+            Data
+          </h2>
+          <p className="text-xs m-0" style={{ color: "#6E685C" }}>
             Showing {rows.length} of {formatNumber(totalRows)} rows
           </p>
         </div>
 
         {columns.length > 0 && rows.length > 0 ? (
-          <div className="overflow-x-auto -mx-2">
-            <div className="inline-block min-w-full align-middle px-2">
+          <div className="overflow-x-auto">
+            <div className="inline-block min-w-full align-middle">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-12 text-slate-600">#</TableHead>
+                    <TableHead className="w-12" style={{ color: "#6E685C" }}>
+                      #
+                    </TableHead>
                     {columns.map((col) => (
-                      <TableHead
-                        key={col}
-                        className="whitespace-nowrap"
-                      >
+                      <TableHead key={col} className="whitespace-nowrap">
                         {col}
                       </TableHead>
                     ))}
@@ -374,7 +456,10 @@ export default function TableDetailPage() {
                 <TableBody>
                   {rows.map((row, i) => (
                     <TableRow key={i}>
-                      <TableCell className="text-slate-600 text-xs">
+                      <TableCell
+                        className="text-xs"
+                        style={{ color: "#6E685C", fontFamily: "var(--font-mono)" }}
+                      >
                         {i + 1}
                       </TableCell>
                       {columns.map((col) => (
@@ -384,7 +469,9 @@ export default function TableDetailPage() {
                           title={row[col] === null ? "null" : String(row[col])}
                         >
                           {row[col] === null ? (
-                            <span className="text-slate-700 italic">null</span>
+                            <span className="italic" style={{ color: "#6E685C" }}>
+                              null
+                            </span>
                           ) : (
                             String(row[col])
                           )}
@@ -397,15 +484,20 @@ export default function TableDetailPage() {
             </div>
           </div>
         ) : (
-          <div className="text-center py-12 rounded-xl bg-slate-950 border border-slate-800">
-            <Table2 className="w-10 h-10 text-slate-700 mx-auto mb-3" />
-            <p className="text-slate-500">No data available</p>
-            <p className="text-xs text-slate-600 mt-1">
+          <div
+            className="text-center py-12 rounded-xl border border-[#EAE5DA]"
+            style={{ background: "#FAF8F5" }}
+          >
+            <Table2 className="w-10 h-10 mx-auto mb-3" style={{ color: "#6E685C" }} />
+            <p className="font-medium m-0" style={{ color: "#1C1B18" }}>
+              No data available
+            </p>
+            <p className="text-xs mt-1 mb-4" style={{ color: "#6E685C" }}>
               Run a pipeline to populate this table
             </p>
             <Link
               href={`/pipelines/new?sourceTable=${meta.tableName}&sourceLayer=${meta.layer.toUpperCase()}`}
-              className="inline-flex items-center gap-1.5 mt-3 px-4 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-sm font-medium hover:bg-emerald-500/20 transition-all"
+              className="btn btn-primary inline-flex items-center gap-1.5 text-sm"
             >
               <Layers className="w-3.5 h-3.5" />
               Create Pipeline
@@ -416,16 +508,13 @@ export default function TableDetailPage() {
 
       {/* Quick Actions */}
       <div className="flex items-center gap-3">
-        <Link
-          href="/lakehouse"
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-700 bg-slate-900/60 text-slate-400 text-sm hover:bg-slate-800 hover:text-white transition-all"
-        >
+        <Link href="/lakehouse" className="btn btn-secondary">
           <ArrowLeft className="w-4 h-4" />
           Back to Explorer
         </Link>
         <Link
           href={`/pipelines/new?sourceTable=${meta.tableName}&sourceLayer=${meta.layer.toUpperCase()}`}
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-500 text-slate-950 text-sm font-bold hover:bg-emerald-400 transition-all"
+          className="btn btn-primary"
         >
           <ExternalLink className="w-4 h-4" />
           New Pipeline

@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useState, useCallback, useMemo } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   Tabs,
@@ -14,14 +13,12 @@ import {
   Modal,
   Progress,
   Badge,
-  Tooltip,
   message,
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import {
   DatabaseOutlined,
   AppstoreOutlined,
-  HddOutlined,
   ReloadOutlined,
   SearchOutlined,
   EyeOutlined,
@@ -30,6 +27,8 @@ import {
   TrophyOutlined,
 } from "@ant-design/icons";
 import { authFetch } from "@/lib/auth-client";
+import { MEDALLION_BADGE_STYLES } from "@/lib/antd-theme";
+import DataQualityBadge from "@/components/DataQualityBadge";
 import LakehouseDeleteButton from "./delete-button";
 
 type Layer = "bronze" | "silver" | "gold";
@@ -59,8 +58,13 @@ function formatNumber(n: number): string {
   return n ? n.toLocaleString("id-ID") : "0";
 }
 
+function getMedallionStyle(layer: Layer) {
+  if (layer === "gold") return MEDALLION_BADGE_STYLES.GOLD;
+  if (layer === "silver") return MEDALLION_BADGE_STYLES.SILVER;
+  return MEDALLION_BADGE_STYLES.BRONZE;
+}
+
 export default function LakehousePage() {
-  const router = useRouter();
   const [activeTab, setActiveTab] = useState<Layer>("bronze");
   const [tables, setTables] = useState<LakehouseTableSummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -114,21 +118,27 @@ export default function LakehousePage() {
     fetchAllCounts();
   }, []);
 
-  const handleTableDeleted = useCallback((tableName: string) => {
-    setTables((prev) => prev.filter((t) => t.tableName !== tableName));
-    setLayerCounts((prev) => ({
-      ...prev,
-      [activeTab]: Math.max(0, prev[activeTab] - 1),
-    }));
-    message.success(`Table ${tableName} removed`);
-  }, [activeTab]);
+  const handleTableDeleted = useCallback(
+    (tableName: string) => {
+      setTables((prev) => prev.filter((t) => t.tableName !== tableName));
+      setLayerCounts((prev) => ({
+        ...prev,
+        [activeTab]: Math.max(0, prev[activeTab] - 1),
+      }));
+      message.success(`Table ${tableName} removed`);
+    },
+    [activeTab]
+  );
 
   const filteredTables = useMemo(() => {
-    return tables.filter((t) =>
-      t.displayName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      t.tableName.toLowerCase().includes(searchQuery.toLowerCase())
+    return tables.filter(
+      (t) =>
+        t.displayName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        t.tableName.toLowerCase().includes(searchQuery.toLowerCase())
     );
   }, [tables, searchQuery]);
+
+  const activeStyle = getMedallionStyle(activeTab);
 
   const columns: ColumnsType<LakehouseTableSummary> = [
     {
@@ -140,11 +150,11 @@ export default function LakehousePage() {
         <div>
           <Link
             href={`/lakehouse/${activeTab}/${record.tableName}`}
-            style={{ fontWeight: 600, color: "#D4A853", textDecoration: "none", fontSize: 14 }}
+            style={{ fontWeight: 600, color: "#0D5C46", textDecoration: "none", fontSize: 14 }}
           >
             {name}
           </Link>
-          <div style={{ color: "#64748B", fontSize: 11, fontFamily: "monospace" }}>
+          <div style={{ color: "#6E685C", fontSize: 11, fontFamily: "var(--font-mono)" }}>
             {record.tableName}
           </div>
         </div>
@@ -153,15 +163,21 @@ export default function LakehousePage() {
     {
       title: "Layer",
       key: "layer",
-      width: 110,
-      render: () => {
-        const color = activeTab === "gold" ? "gold" : activeTab === "silver" ? "cyan" : "orange";
-        return (
-          <Tag color={color} style={{ textTransform: "uppercase", fontWeight: 600 }}>
-            {activeTab}
-          </Tag>
-        );
-      },
+      width: 150,
+      render: () => (
+        <Tag
+          style={{
+            background: activeStyle.bg,
+            color: activeStyle.text,
+            borderColor: activeStyle.border,
+            fontWeight: 600,
+            borderRadius: 999,
+            marginInlineEnd: 0,
+          }}
+        >
+          {activeStyle.label}
+        </Tag>
+      ),
     },
     {
       title: "Row Count",
@@ -170,7 +186,7 @@ export default function LakehousePage() {
       width: 140,
       sorter: (a, b) => a.rowsCount - b.rowsCount,
       render: (rows: number) => (
-        <span style={{ fontFamily: "monospace", color: "#E2E8F0" }}>
+        <span style={{ fontFamily: "var(--font-mono)", color: "#1C1B18" }}>
           {formatNumber(rows)}
         </span>
       ),
@@ -181,9 +197,7 @@ export default function LakehousePage() {
       key: "columnsCount",
       width: 130,
       render: (cols: number) => (
-        <span style={{ color: "#94A3B8" }}>
-          {cols} columns
-        </span>
+        <span style={{ color: "#57534A" }}>{cols} columns</span>
       ),
     },
     {
@@ -193,38 +207,36 @@ export default function LakehousePage() {
       width: 130,
       sorter: (a, b) => a.sizeBytes - b.sizeBytes,
       render: (size: number) => (
-        <span style={{ color: "#94A3B8" }}>
-          {formatBytes(size)}
-        </span>
+        <span style={{ color: "#57534A" }}>{formatBytes(size)}</span>
       ),
     },
     {
       title: "Quality Audit",
       key: "qualityScore",
-      width: 150,
+      width: 185,
       render: (_, record) => {
         if (record.qualityScore == null) {
-          return <span style={{ color: "#64748B", fontSize: 12 }}>Not Audited</span>;
+          return <span style={{ color: "#6E685C", fontSize: 12 }}>Not Audited</span>;
         }
-        const score = record.qualityScore;
-        const color = score >= 90 ? "#34D399" : "#FBBF24";
-
         return (
-          <Button
-            size="small"
-            icon={<SafetyCertificateOutlined style={{ color }} />}
+          <div
+            role="button"
+            tabIndex={0}
             onClick={() => setSelectedQualityTable(record)}
-            style={{ borderColor: color, color }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") setSelectedQualityTable(record);
+            }}
+            style={{ display: "inline-block" }}
           >
-            {score.toFixed(0)}% Score
-          </Button>
+            <DataQualityBadge score={record.qualityScore} details={record.qualityDetails} />
+          </div>
         );
       },
     },
     {
       title: "Actions",
       key: "actions",
-      width: 160,
+      width: 170,
       render: (_, record) => (
         <Space size="small">
           <Link href={`/lakehouse/${activeTab}/${record.tableName}`}>
@@ -244,26 +256,45 @@ export default function LakehousePage() {
   ];
 
   return (
-    <div style={{ maxWidth: 1400, margin: "0 auto" }}>
+    <div style={{ maxWidth: 1400, margin: "0 auto", padding: "8px 0" }}>
       {/* Header Bar */}
       <div
         style={{
           display: "flex",
           justifyContent: "space-between",
-          alignItems: "center",
+          alignItems: "flex-end",
           marginBottom: 24,
           flexWrap: "wrap",
           gap: 16,
         }}
       >
         <div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <h1 style={{ fontSize: 24, fontWeight: 700, color: "#F8FAFC", margin: 0 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            <h1
+              style={{
+                fontFamily: "var(--font-display)",
+                fontSize: "clamp(26px, 3vw, 32px)",
+                fontWeight: 500,
+                color: "#1C1B18",
+                margin: 0,
+                lineHeight: 1.2,
+              }}
+            >
               Lakehouse Explorer
             </h1>
-            <Tag color="gold">MEDALLION ARCHITECTURE</Tag>
+            <Tag
+              style={{
+                background: MEDALLION_BADGE_STYLES.GOLD.bg,
+                color: MEDALLION_BADGE_STYLES.GOLD.text,
+                borderColor: MEDALLION_BADGE_STYLES.GOLD.border,
+                fontWeight: 600,
+                borderRadius: 999,
+              }}
+            >
+              MEDALLION ARCHITECTURE
+            </Tag>
           </div>
-          <p style={{ color: "#94A3B8", margin: "4px 0 0 0", fontSize: 13 }}>
+          <p style={{ color: "#57534A", margin: "6px 0 0 0", fontSize: 14 }}>
             Inspect columnar Parquet storage and relational metadata across Bronze, Silver, and Gold layers.
           </p>
         </div>
@@ -273,21 +304,11 @@ export default function LakehousePage() {
             icon={<ReloadOutlined />}
             onClick={() => fetchTables(activeTab)}
             loading={loading}
-            style={{ borderColor: "rgba(212, 168, 83, 0.3)" }}
           >
             Refresh
           </Button>
           <Link href="/pipelines/new">
-            <Button
-              type="primary"
-              icon={<ThunderboltOutlined />}
-              style={{
-                background: "#D4A853",
-                borderColor: "#D4A853",
-                color: "#0F1117",
-                fontWeight: 600,
-              }}
-            >
+            <Button type="primary" icon={<ThunderboltOutlined />}>
               Transform Pipeline
             </Button>
           </Link>
@@ -303,30 +324,60 @@ export default function LakehousePage() {
           {
             key: "bronze",
             label: (
-              <span>
-                <DatabaseOutlined style={{ marginRight: 6 }} />
-                Bronze Layer (Raw Ingest)
-                <Badge count={layerCounts.bronze} style={{ backgroundColor: "#D4A853", marginLeft: 8 }} />
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                <DatabaseOutlined style={{ color: MEDALLION_BADGE_STYLES.BRONZE.text }} />
+                <span>{MEDALLION_BADGE_STYLES.BRONZE.label}</span>
+                <Badge
+                  count={layerCounts.bronze}
+                  showZero
+                  style={{
+                    backgroundColor: MEDALLION_BADGE_STYLES.BRONZE.bg,
+                    color: MEDALLION_BADGE_STYLES.BRONZE.text,
+                    border: `1px solid ${MEDALLION_BADGE_STYLES.BRONZE.border}`,
+                    boxShadow: "none",
+                    fontWeight: 600,
+                  }}
+                />
               </span>
             ),
           },
           {
             key: "silver",
             label: (
-              <span>
-                <AppstoreOutlined style={{ marginRight: 6 }} />
-                Silver Layer (Cleaned & Validated)
-                <Badge count={layerCounts.silver} style={{ backgroundColor: "#60A5FA", marginLeft: 8 }} />
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                <AppstoreOutlined style={{ color: MEDALLION_BADGE_STYLES.SILVER.text }} />
+                <span>{MEDALLION_BADGE_STYLES.SILVER.label}</span>
+                <Badge
+                  count={layerCounts.silver}
+                  showZero
+                  style={{
+                    backgroundColor: MEDALLION_BADGE_STYLES.SILVER.bg,
+                    color: MEDALLION_BADGE_STYLES.SILVER.text,
+                    border: `1px solid ${MEDALLION_BADGE_STYLES.SILVER.border}`,
+                    boxShadow: "none",
+                    fontWeight: 600,
+                  }}
+                />
               </span>
             ),
           },
           {
             key: "gold",
             label: (
-              <span>
-                <TrophyOutlined style={{ marginRight: 6 }} />
-                Gold Layer (Curated & Aggregated)
-                <Badge count={layerCounts.gold} style={{ backgroundColor: "#34D399", marginLeft: 8 }} />
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                <TrophyOutlined style={{ color: MEDALLION_BADGE_STYLES.GOLD.text }} />
+                <span>{MEDALLION_BADGE_STYLES.GOLD.label}</span>
+                <Badge
+                  count={layerCounts.gold}
+                  showZero
+                  style={{
+                    backgroundColor: MEDALLION_BADGE_STYLES.GOLD.bg,
+                    color: MEDALLION_BADGE_STYLES.GOLD.text,
+                    border: `1px solid ${MEDALLION_BADGE_STYLES.GOLD.border}`,
+                    boxShadow: "none",
+                    fontWeight: 600,
+                  }}
+                />
               </span>
             ),
           },
@@ -336,34 +387,35 @@ export default function LakehousePage() {
       {/* Filter Toolbar */}
       <Card
         style={{
-          background: "#161922",
-          border: "1px solid rgba(212, 168, 83, 0.15)",
-          borderRadius: 8,
+          background: "#FFFFFF",
+          border: "1px solid #EAE5DA",
+          borderRadius: 12,
           marginBottom: 16,
         }}
         styles={{ body: { padding: "12px 16px" } }}
       >
         <Space wrap style={{ width: "100%", justifyContent: "space-between" }}>
           <Input
-            prefix={<SearchOutlined style={{ color: "#D4A853" }} />}
+            prefix={<SearchOutlined style={{ color: "#6E685C" }} />}
             placeholder={`Search ${activeTab} tables by name...`}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             style={{ width: 320 }}
             allowClear
           />
-          <span style={{ fontSize: 13, color: "#64748B" }}>
+          <span style={{ fontSize: 13, color: "#6E685C" }}>
             Showing {filteredTables.length} tables in {activeTab.toUpperCase()}
           </span>
         </Space>
       </Card>
 
-      {/* Pro Data Table */}
+      {/* Data Table */}
       <Card
         style={{
-          background: "#161922",
-          border: "1px solid rgba(212, 168, 83, 0.15)",
-          borderRadius: 8,
+          background: "#FFFFFF",
+          border: "1px solid #EAE5DA",
+          borderRadius: 12,
+          overflow: "hidden",
         }}
         styles={{ body: { padding: 0 } }}
       >
@@ -381,8 +433,8 @@ export default function LakehousePage() {
       <Modal
         title={
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <SafetyCertificateOutlined style={{ color: "#D4A853", fontSize: 20 }} />
-            <span style={{ color: "#E2E8F0" }}>
+            <SafetyCertificateOutlined style={{ color: "#0D5C46", fontSize: 18 }} />
+            <span style={{ color: "#1C1B18", fontFamily: "var(--font-display)", fontSize: 18, fontWeight: 500 }}>
               Audit Kualitas Data (5 Dimensi) — {selectedQualityTable?.displayName}
             </span>
           </div>
@@ -391,22 +443,15 @@ export default function LakehousePage() {
         onCancel={() => setSelectedQualityTable(null)}
         footer={null}
         width={560}
-        styles={{
-          content: {
-            background: "#161922",
-            border: "1px solid rgba(212, 168, 83, 0.25)",
-            borderRadius: 8,
-          },
-        }}
       >
         {selectedQualityTable && (
-          <div>
+          <div style={{ paddingTop: 8 }}>
             <div
               style={{
                 padding: "14px 18px",
-                background: "rgba(212, 168, 83, 0.08)",
-                border: "1px solid rgba(212, 168, 83, 0.2)",
-                borderRadius: 8,
+                background: "#FAF8F5",
+                border: "1px solid #EAE5DA",
+                borderRadius: 10,
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
@@ -414,20 +459,21 @@ export default function LakehousePage() {
               }}
             >
               <div>
-                <div style={{ fontSize: 11, color: "#94A3B8", textTransform: "uppercase" }}>
+                <div style={{ fontSize: 11, color: "#6E685C", textTransform: "uppercase", fontWeight: 600 }}>
                   Skor Kepercayaan Data (Overall Trust)
                 </div>
                 <div
                   style={{
                     fontSize: 28,
                     fontWeight: 700,
-                    color: (selectedQualityTable.qualityScore ?? 100) >= 90 ? "#34D399" : "#D4A853",
+                    color: (selectedQualityTable.qualityScore ?? 100) >= 90 ? "#0D5C46" : "#8F5B14",
+                    fontFamily: "var(--font-display)",
                   }}
                 >
                   {(selectedQualityTable.qualityScore ?? 100).toFixed(1)}%
                 </div>
               </div>
-              <div style={{ textAlign: "right", fontSize: 12, color: "#94A3B8" }}>
+              <div style={{ textAlign: "right", fontSize: 12, color: "#57534A" }}>
                 <div>Total Baris: {formatNumber(selectedQualityTable.rowsCount)}</div>
                 <div>Kolom: {selectedQualityTable.columnsCount}</div>
               </div>
@@ -459,21 +505,24 @@ export default function LakehousePage() {
                 <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
                   {dims.map((d) => {
                     const score = details[d.key] ?? 100;
+                    const barColor = score >= 90 ? "#0D5C46" : "#C4841D";
+                    const textColor = score >= 90 ? "#0D5C46" : "#8F5B14";
                     return (
                       <div key={d.key}>
                         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 4 }}>
-                          <span style={{ color: "#E2E8F0", fontWeight: 500 }}>{d.label}</span>
-                          <span style={{ color: score >= 90 ? "#34D399" : "#D4A853", fontWeight: 600 }}>
+                          <span style={{ color: "#1C1B18", fontWeight: 500 }}>{d.label}</span>
+                          <span style={{ color: textColor, fontWeight: 600, fontFamily: "var(--font-mono)" }}>
                             {score.toFixed(1)}%
                           </span>
                         </div>
                         <Progress
                           percent={score}
                           showInfo={false}
-                          strokeColor={score >= 90 ? "#34D399" : "#D4A853"}
+                          strokeColor={barColor}
+                          trailColor="#EFECE4"
                           size="small"
                         />
-                        <div style={{ fontSize: 11, color: "#64748B", marginTop: 2 }}>{d.desc}</div>
+                        <div style={{ fontSize: 11, color: "#6E685C", marginTop: 2 }}>{d.desc}</div>
                       </div>
                     );
                   })}

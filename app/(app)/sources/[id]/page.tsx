@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Pencil, Trash2, FileSpreadsheet, Rows3, Columns3, Clock, HardDrive } from "lucide-react";
+import { ArrowLeft, Pencil, FileSpreadsheet, Rows3, Columns3, Clock, HardDrive } from "lucide-react";
 import DeleteSourceButton from "../delete-button";
 
 interface DataSource {
@@ -38,7 +38,10 @@ export default function SourceDetailPage() {
     async function load() {
       try {
         const res = await fetch(`/api/sources/${params.id}`);
-        if (res.status === 401) { router.push("/login"); return; }
+        if (res.status === 401) {
+          router.push("/login");
+          return;
+        }
         if (!res.ok) throw new Error(`Source fetch failed: ${res.status}`);
         const data = await res.json();
         setSource(data);
@@ -57,69 +60,68 @@ export default function SourceDetailPage() {
   }, [params.id, router]);
 
   // ── Loading skeleton ──
-  if (loading) return (
-    <div style={{ maxWidth: 1400, margin: "0 auto", padding: "32px 24px" }}>
-      {/* Header skeleton */}
-      <div style={{ marginBottom: 32 }}>
-        <div className="skeleton" style={{ width: 100, height: 12, marginBottom: 16 }} />
-        <div className="skeleton" style={{ width: 340, height: 36, marginBottom: 8 }} />
-        <div className="skeleton" style={{ width: 180, height: 12 }} />
+  if (loading)
+    return (
+      <div style={{ maxWidth: 1400, margin: "0 auto", padding: "32px 24px" }}>
+        <div style={{ marginBottom: 32 }}>
+          <div className="skeleton" style={{ width: 100, height: 12, marginBottom: 16 }} />
+          <div className="skeleton" style={{ width: 340, height: 36, marginBottom: 8 }} />
+          <div className="skeleton" style={{ width: 180, height: 12 }} />
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 16, marginBottom: 24 }}>
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="bg-white border border-[#EAE5DA] rounded-xl" style={{ padding: "20px 24px" }}>
+              <div className="skeleton" style={{ width: 48, height: 10, marginBottom: 10 }} />
+              <div className="skeleton" style={{ width: "60%", height: 24 }} />
+            </div>
+          ))}
+        </div>
+        <div className="bg-white border border-[#EAE5DA] rounded-xl" style={{ padding: 24 }}>
+          <div className="skeleton" style={{ width: 140, height: 16, marginBottom: 16 }} />
+          <div className="skeleton" style={{ width: "100%", height: 320, borderRadius: 6 }} />
+        </div>
       </div>
-      {/* Stats skeleton */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 16, marginBottom: 24 }}>
-        {[1, 2, 3, 4].map((i) => (
-          <div key={i} className="card" style={{ padding: "20px 24px" }}>
-            <div className="skeleton" style={{ width: 48, height: 10, marginBottom: 10 }} />
-            <div className="skeleton" style={{ width: "60%", height: 24 }} />
-          </div>
-        ))}
-      </div>
-      {/* Table skeleton */}
-      <div className="card" style={{ padding: 24 }}>
-        <div className="skeleton" style={{ width: 140, height: 16, marginBottom: 16 }} />
-        <div className="skeleton" style={{ width: "100%", height: 320, borderRadius: 6 }} />
-      </div>
-    </div>
-  );
+    );
 
   // ── Error state ──
-  if (error || !source) return (
-    <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", padding: "0 24px" }}>
-      <div
-        className="card"
-        style={{
-          maxWidth: 420,
-          width: "100%",
-          padding: "40px 32px",
-          textAlign: "center",
-          borderColor: "var(--clay-dim)",
-          background: "var(--bg-surface)",
-        }}
-      >
-        <p
+  if (error || !source)
+    return (
+      <div style={{ minHeight: "60vh", display: "flex", alignItems: "center", justifyContent: "center", padding: "0 24px" }}>
+        <div
+          className="bg-white border rounded-xl"
           style={{
-            fontFamily: "var(--font-display)",
-            fontSize: 18,
-            fontStyle: "italic",
-            color: "var(--clay-400)",
-            marginBottom: 8,
+            maxWidth: 420,
+            width: "100%",
+            padding: "40px 32px",
+            textAlign: "center",
+            borderColor: "#FECDCA",
+            background: "#FFFFFF",
           }}
         >
-          {error || "Source not found"}
-        </p>
-        <p style={{ color: "var(--text-muted)", fontSize: 14, marginBottom: 20 }}>
-          The source you are looking for could not be loaded.
-        </p>
-        <Link href="/sources" className="btn btn-secondary">
-          <ArrowLeft size={15} />
-          Back to Sources
-        </Link>
+          <p
+            style={{
+              fontFamily: "var(--font-display)",
+              fontSize: 20,
+              fontWeight: 500,
+              color: "#B42318",
+              marginBottom: 8,
+            }}
+          >
+            {error || "Source not found"}
+          </p>
+          <p style={{ color: "#6E685C", fontSize: 14, marginBottom: 20 }}>
+            The source you are looking for could not be loaded.
+          </p>
+          <Link href="/sources" className="btn btn-secondary">
+            <ArrowLeft size={15} />
+            Back to Sources
+          </Link>
+        </div>
       </div>
-    </div>
-  );
+    );
 
   return (
-    <div className="page-enter" style={{ maxWidth: 1400, margin: "0 auto", padding: "32px 24px" }}>
+    <div className="page-enter" style={{ maxWidth: 1400, margin: "0 auto", padding: "24px 16px" }}>
       {/* ═══ Header ═══ */}
       <div
         className="stagger"
@@ -127,33 +129,43 @@ export default function SourceDetailPage() {
           display: "flex",
           alignItems: "flex-start",
           justifyContent: "space-between",
-          marginBottom: 32,
+          marginBottom: 28,
           flexWrap: "wrap",
           gap: 20,
         }}
       >
         <div>
           {/* Breadcrumb */}
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
             <Link
               href="/sources"
               style={{
                 fontSize: 13,
-                color: "var(--text-muted)",
+                color: "#6E685C",
                 textDecoration: "none",
                 display: "inline-flex",
                 alignItems: "center",
                 gap: 6,
                 transition: "color 180ms",
               }}
-              onMouseEnter={(e) => (e.currentTarget.style.color = "var(--text-primary)")}
-              onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-muted)")}
+              onMouseEnter={(e) => (e.currentTarget.style.color = "#0D5C46")}
+              onMouseLeave={(e) => (e.currentTarget.style.color = "#6E685C")}
             >
               <ArrowLeft size={14} />
               Sources
             </Link>
-            <span style={{ color: "var(--border-strong)", fontSize: 13 }}>/</span>
-            <span style={{ fontSize: 13, color: "var(--text-secondary)", fontWeight: 400, maxWidth: 280, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            <span style={{ color: "#C7BFA9", fontSize: 13 }}>/</span>
+            <span
+              style={{
+                fontSize: 13,
+                color: "#57534A",
+                fontWeight: 500,
+                maxWidth: 280,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
               {source.name}
             </span>
           </div>
@@ -162,10 +174,9 @@ export default function SourceDetailPage() {
           <h1
             style={{
               fontFamily: "var(--font-display)",
-              fontSize: 32,
-              fontWeight: 400,
-              fontStyle: "italic",
-              color: "var(--gold-400)",
+              fontSize: "clamp(26px, 3vw, 34px)",
+              fontWeight: 500,
+              color: "#1C1B18",
               margin: 0,
               lineHeight: 1.2,
               overflow: "hidden",
@@ -176,14 +187,14 @@ export default function SourceDetailPage() {
           </h1>
 
           {/* Subtitle */}
-          <p style={{ color: "var(--text-muted)", fontSize: 13, marginTop: 6, marginBottom: 0 }}>
+          <p style={{ color: "#57534A", fontSize: 13, marginTop: 6, marginBottom: 0 }}>
             {source.fileName && <span>{source.fileName} · </span>}
-            {source.type} · {source.status}
+            <span style={{ fontFamily: "var(--font-mono)", fontWeight: 500 }}>{source.type}</span> · {source.status}
           </p>
         </div>
 
         {/* Actions */}
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
           <Link
             href={`/pipelines/new?sourceId=${source.id}&sourceName=${encodeURIComponent(source.name)}`}
             className="btn btn-primary"
@@ -191,10 +202,7 @@ export default function SourceDetailPage() {
             <FileSpreadsheet size={15} />
             Create Pipeline
           </Link>
-          <Link
-            href={`/sources/${source.id}/edit`}
-            className="btn btn-secondary"
-          >
+          <Link href={`/sources/${source.id}/edit`} className="btn btn-secondary">
             <Pencil size={15} />
             Edit
           </Link>
@@ -208,68 +216,107 @@ export default function SourceDetailPage() {
 
       {/* ═══ Source Info Card ═══ */}
       <div
-        className="card-raised"
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(4, 1fr)",
-          gap: 0,
-          marginBottom: 24,
-          overflow: "hidden",
-        }}
+        className="bg-white border border-[#EAE5DA] rounded-xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 overflow-hidden mb-6"
       >
         {/* Type badge */}
-        <div style={{ padding: "24px 28px", borderRight: "1px solid var(--border-subtle)" }}>
-          <p style={{ fontSize: 10, fontWeight: 500, letterSpacing: "0.04em", textTransform: "uppercase", color: "var(--text-muted)", marginBottom: 10 }}>
+        <div className="p-6 border-b sm:border-b-0 sm:border-r border-[#EAE5DA]">
+          <p
+            style={{
+              fontSize: 11,
+              fontWeight: 600,
+              letterSpacing: "0.04em",
+              textTransform: "uppercase",
+              color: "#6E685C",
+              marginBottom: 10,
+            }}
+          >
             Type
           </p>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <FileSpreadsheet size={18} style={{ color: "var(--gold-400)", flexShrink: 0 }} />
-            <span style={{ fontSize: 16, fontWeight: 500, color: "var(--text-primary)" }}>
-              {source.type}
-            </span>
+            <FileSpreadsheet size={18} style={{ color: "#8F5B14", flexShrink: 0 }} />
+            <span style={{ fontSize: 16, fontWeight: 600, color: "#1C1B18" }}>{source.type}</span>
           </div>
         </div>
 
         {/* Row count */}
-        <div style={{ padding: "24px 28px", borderRight: "1px solid var(--border-subtle)" }}>
-          <p style={{ fontSize: 10, fontWeight: 500, letterSpacing: "0.04em", textTransform: "uppercase", color: "var(--text-muted)", marginBottom: 10 }}>
+        <div className="p-6 border-b sm:border-b-0 lg:border-r border-[#EAE5DA]">
+          <p
+            style={{
+              fontSize: 11,
+              fontWeight: 600,
+              letterSpacing: "0.04em",
+              textTransform: "uppercase",
+              color: "#6E685C",
+              marginBottom: 10,
+            }}
+          >
             Rows
           </p>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <Rows3 size={18} style={{ color: "var(--sage-400)", flexShrink: 0 }} />
-            <span style={{ fontFamily: "var(--font-display)", fontSize: 22, fontWeight: 400, fontStyle: "italic", color: "var(--text-primary)" }}>
+            <Rows3 size={18} style={{ color: "#0D5C46", flexShrink: 0 }} />
+            <span
+              style={{
+                fontFamily: "var(--font-display)",
+                fontSize: 24,
+                fontWeight: 500,
+                color: "#1C1B18",
+              }}
+            >
               {source.rowsCount?.toLocaleString() ?? "—"}
             </span>
           </div>
         </div>
 
         {/* Column count */}
-        <div style={{ padding: "24px 28px", borderRight: "1px solid var(--border-subtle)" }}>
-          <p style={{ fontSize: 10, fontWeight: 500, letterSpacing: "0.04em", textTransform: "uppercase", color: "var(--text-muted)", marginBottom: 10 }}>
+        <div className="p-6 border-b sm:border-b-0 sm:border-r border-[#EAE5DA]">
+          <p
+            style={{
+              fontSize: 11,
+              fontWeight: 600,
+              letterSpacing: "0.04em",
+              textTransform: "uppercase",
+              color: "#6E685C",
+              marginBottom: 10,
+            }}
+          >
             Columns
           </p>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <Columns3 size={18} style={{ color: "var(--sage-400)", flexShrink: 0 }} />
-            <span style={{ fontFamily: "var(--font-display)", fontSize: 22, fontWeight: 400, fontStyle: "italic", color: "var(--text-primary)" }}>
+            <Columns3 size={18} style={{ color: "#0D5C46", flexShrink: 0 }} />
+            <span
+              style={{
+                fontFamily: "var(--font-display)",
+                fontSize: 24,
+                fontWeight: 500,
+                color: "#1C1B18",
+              }}
+            >
               {source.columnsCount ?? "—"}
             </span>
           </div>
         </div>
 
         {/* Size + Created */}
-        <div style={{ padding: "24px 28px" }}>
-          <p style={{ fontSize: 10, fontWeight: 500, letterSpacing: "0.04em", textTransform: "uppercase", color: "var(--text-muted)", marginBottom: 10 }}>
-            Size
+        <div className="p-6">
+          <p
+            style={{
+              fontSize: 11,
+              fontWeight: 600,
+              letterSpacing: "0.04em",
+              textTransform: "uppercase",
+              color: "#6E685C",
+              marginBottom: 10,
+            }}
+          >
+            Size &amp; Created
           </p>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-            <HardDrive size={16} style={{ color: "var(--text-muted)", flexShrink: 0 }} />
-            <span style={{ fontSize: 14, fontWeight: 500, color: "var(--text-primary)" }}>
-              {formatBytes(source.fileSize)}
-            </span>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+            <HardDrive size={15} style={{ color: "#6E685C", flexShrink: 0 }} />
+            <span style={{ fontSize: 14, fontWeight: 500, color: "#1C1B18" }}>{formatBytes(source.fileSize)}</span>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <Clock size={16} style={{ color: "var(--text-muted)", flexShrink: 0 }} />
-            <span style={{ fontSize: 13, color: "var(--text-secondary)" }}>
+            <Clock size={15} style={{ color: "#6E685C", flexShrink: 0 }} />
+            <span style={{ fontSize: 13, color: "#57534A" }}>
               {new Date(source.createdAt).toLocaleDateString("id-ID")}
             </span>
           </div>
@@ -277,23 +324,22 @@ export default function SourceDetailPage() {
       </div>
 
       {/* ═══ Data Preview ═══ */}
-      <div className="card" style={{ padding: "24px 28px" }}>
+      <div className="bg-white border border-[#EAE5DA] rounded-xl" style={{ padding: "24px 28px" }}>
         {/* Preview header */}
         <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 16 }}>
           <h2
             style={{
               fontFamily: "var(--font-display)",
-              fontSize: 18,
-              fontWeight: 400,
-              fontStyle: "italic",
-              color: "var(--text-primary)",
+              fontSize: 20,
+              fontWeight: 500,
+              color: "#1C1B18",
               margin: 0,
             }}
           >
             Data Preview
           </h2>
           {preview?.totalRows != null && (
-            <p style={{ fontSize: 12, color: "var(--text-muted)", margin: 0 }}>
+            <p style={{ fontSize: 12, color: "#6E685C", margin: 0 }}>
               Showing first {Math.min(preview.rows.length, 100)} of {preview.totalRows.toLocaleString()} rows
             </p>
           )}
@@ -303,11 +349,11 @@ export default function SourceDetailPage() {
         {preview?.error ? (
           <div
             style={{
-              padding: "20px 24px",
+              padding: "16px 20px",
               borderRadius: "var(--radius-md)",
-              background: "rgba(184, 92, 58, 0.08)",
-              border: "1px solid var(--clay-dim)",
-              color: "var(--clay-400)",
+              background: "#FDF0EB",
+              border: "1px solid #F3CEBF",
+              color: "#9E472A",
               fontSize: 13,
             }}
           >
@@ -319,7 +365,7 @@ export default function SourceDetailPage() {
               overflow: "auto",
               maxHeight: 600,
               borderRadius: "var(--radius-md)",
-              border: "1px solid var(--border-subtle)",
+              border: "1px solid #EAE5DA",
             }}
           >
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
@@ -327,16 +373,16 @@ export default function SourceDetailPage() {
                 <tr style={{ position: "sticky", top: 0, zIndex: 10 }}>
                   <th
                     style={{
-                      padding: "8px 12px",
-                      background: "var(--bg-root)",
-                      color: "var(--text-muted)",
-                      fontWeight: 500,
-                      fontSize: 10,
+                      padding: "10px 12px",
+                      background: "#F4F0E8",
+                      color: "#57534A",
+                      fontWeight: 600,
+                      fontSize: 11,
                       textTransform: "uppercase",
                       letterSpacing: "0.04em",
                       textAlign: "left",
-                      borderBottom: "1px solid var(--border-default)",
-                      borderRight: "1px solid var(--border-subtle)",
+                      borderBottom: "1px solid #EAE5DA",
+                      borderRight: "1px solid #EAE5DA",
                       width: 48,
                     }}
                   >
@@ -346,16 +392,16 @@ export default function SourceDetailPage() {
                     <th
                       key={col}
                       style={{
-                        padding: "8px 12px",
-                        background: "var(--bg-root)",
-                        color: "var(--text-muted)",
-                        fontWeight: 500,
-                        fontSize: 10,
+                        padding: "10px 12px",
+                        background: "#F4F0E8",
+                        color: "#57534A",
+                        fontWeight: 600,
+                        fontSize: 11,
                         textTransform: "uppercase",
                         letterSpacing: "0.04em",
                         textAlign: "left",
-                        borderBottom: "1px solid var(--border-default)",
-                        borderRight: "1px solid var(--border-subtle)",
+                        borderBottom: "1px solid #EAE5DA",
+                        borderRight: "1px solid #EAE5DA",
                         whiteSpace: "nowrap",
                       }}
                     >
@@ -369,19 +415,22 @@ export default function SourceDetailPage() {
                   <tr
                     key={i}
                     style={{
-                      background: i % 2 === 0 ? "var(--bg-surface)" : "var(--bg-root)",
+                      background: i % 2 === 0 ? "#FFFFFF" : "#FAF8F5",
                       transition: "background 120ms",
                     }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = "var(--bg-elevated)")}
-                    onMouseLeave={(e) => (e.currentTarget.style.background = i % 2 === 0 ? "var(--bg-surface)" : "var(--bg-root)")}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = "#E6F2EE")}
+                    onMouseLeave={(e) =>
+                      (e.currentTarget.style.background = i % 2 === 0 ? "#FFFFFF" : "#FAF8F5")
+                    }
                   >
                     <td
                       style={{
-                        padding: "6px 12px",
-                        color: "var(--text-muted)",
-                        borderBottom: "1px solid var(--border-subtle)",
-                        borderRight: "1px solid var(--border-subtle)",
+                        padding: "7px 12px",
+                        color: "#6E685C",
+                        borderBottom: "1px solid #EAE5DA",
+                        borderRight: "1px solid #EAE5DA",
                         fontSize: 11,
+                        fontFamily: "var(--font-mono)",
                       }}
                     >
                       {i + 1}
@@ -392,11 +441,11 @@ export default function SourceDetailPage() {
                         <td
                           key={col}
                           style={{
-                            padding: "6px 12px",
-                            color: val == null ? "var(--text-muted)" : "var(--text-primary)",
+                            padding: "7px 12px",
+                            color: val == null ? "#6E685C" : "#1C1B18",
                             fontStyle: val == null ? "italic" : undefined,
-                            borderBottom: "1px solid var(--border-subtle)",
-                            borderRight: "1px solid var(--border-subtle)",
+                            borderBottom: "1px solid #EAE5DA",
+                            borderRight: "1px solid #EAE5DA",
                             maxWidth: 250,
                             overflow: "hidden",
                             textOverflow: "ellipsis",
@@ -413,14 +462,13 @@ export default function SourceDetailPage() {
             </table>
           </div>
         ) : (
-          <p style={{ fontSize: 13, color: "var(--text-muted)", fontStyle: "italic" }}>
+          <p style={{ fontSize: 13, color: "#6E685C", fontStyle: "italic" }}>
             No preview data available for this source.
           </p>
         )}
       </div>
     </div>
   );
-
 }
 
 function formatBytes(bytes: number | null): string {
@@ -428,6 +476,9 @@ function formatBytes(bytes: number | null): string {
   const units = ["B", "KB", "MB", "GB"];
   let i = 0;
   let size = bytes;
-  while (size >= 1024 && i < units.length - 1) { size /= 1024; i++; }
+  while (size >= 1024 && i < units.length - 1) {
+    size /= 1024;
+    i++;
+  }
   return `${size.toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
 }

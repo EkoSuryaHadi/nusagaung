@@ -461,32 +461,32 @@ export default function NewSourcePage() {
   // -------------------------------------------------------------------
 
   return (
-    <div className="max-w-2xl mx-auto px-6 py-10 page-enter" style={{ fontFamily: "var(--font-body)" }}>
+    <div className="max-w-3xl mx-auto px-6 py-8 page-enter" style={{ fontFamily: "var(--font-body)" }}>
       {/* ── Back link ── */}
       <Link
         href="/sources"
-        className="btn btn-ghost mb-8"
+        className="btn btn-ghost mb-6"
         style={{ padding: "6px 14px", fontSize: "13px" }}
       >
-        <ArrowLeft size={16} style={{ color: "var(--text-secondary)" }} />
-        <span style={{ color: "var(--text-secondary)" }}>Back to Sources</span>
+        <ArrowLeft size={16} style={{ color: "#57534A" }} />
+        <span style={{ color: "#57534A" }}>Back to Sources</span>
       </Link>
 
       {/* ── Page header ── */}
-      <div className="mb-10" style={{ textAlign: "center" }}>
+      <div className="mb-8" style={{ textAlign: "center" }}>
         <h1
           style={{
             fontFamily: "var(--font-display)",
-            fontSize: "32px",
-            fontWeight: 400,
-            fontStyle: "italic",
-            color: "var(--gold-400)",
-            lineHeight: 1.25,
+            fontSize: "clamp(26px, 3.5vw, 34px)",
+            fontWeight: 500,
+            color: "#1C1B18",
+            lineHeight: 1.2,
+            margin: 0,
           }}
         >
           Hubungkan Sumber Data
         </h1>
-        <p style={{ color: "var(--text-muted)", fontSize: "14px", marginTop: "6px" }}>
+        <p style={{ color: "#57534A", fontSize: "14px", marginTop: "8px", marginBottom: 0 }}>
           Upload file lokal, sambungkan Google Sheets, atau tarik tabel dari PostgreSQL ke Bronze Lakehouse.
         </p>
       </div>
@@ -497,7 +497,7 @@ export default function NewSourcePage() {
         <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
           {/* Success banner */}
           <div
-            className="card"
+            className="bg-white rounded-xl"
             style={{
               display: "flex",
               flexDirection: "column",
@@ -505,39 +505,40 @@ export default function NewSourcePage() {
               gap: "20px",
               padding: "40px 32px",
               textAlign: "center",
-              borderColor: "rgba(94, 178, 127, 0.25)",
-              background: "rgba(94, 178, 127, 0.04)",
+              border: "1px solid #BCE3D6",
+              background: "#FFFFFF",
             }}
           >
             {/* Checkmark circle */}
             <div
               style={{
-                width: "72px",
-                height: "72px",
+                width: "68px",
+                height: "68px",
                 borderRadius: "50%",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                background: "rgba(94, 178, 127, 0.12)",
-                border: "2px solid rgba(94, 178, 127, 0.25)",
+                background: "#E6F2EE",
+                border: "2px solid #BCE3D6",
               }}
             >
-              <Check size={36} style={{ color: "var(--sage-400)", strokeWidth: 3 }} />
+              <Check size={34} style={{ color: "#0D5C46", strokeWidth: 3 }} />
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-              <h2 style={{
-                fontFamily: "var(--font-display)",
-                fontSize: "20px",
-                fontWeight: 400,
-                fontStyle: "italic",
-                color: "var(--gold-400)",
-                margin: 0,
-              }}>
+              <h2
+                style={{
+                  fontFamily: "var(--font-display)",
+                  fontSize: "22px",
+                  fontWeight: 500,
+                  color: "#1C1B18",
+                  margin: 0,
+                }}
+              >
                 Data Berhasil Masuk ke Bronze Layer!
               </h2>
-              <p style={{ color: "var(--text-secondary)", fontSize: "14px", margin: 0 }}>
-                Data mentah telah di-ingest ke layer <strong>Bronze</strong> di Lakehouse. Data tidak langsung diproses ke Silver agar Anda dapat menyesuaikan pipeline jika diperlukan.
+              <p style={{ color: "#57534A", fontSize: "14px", margin: 0, maxWidth: 520 }}>
+                Data mentah telah di-ingest ke layer <strong style={{ color: "#9E472A" }}>Bronze</strong> di Lakehouse. Data tidak langsung diproses ke Silver agar Anda dapat menyesuaikan pipeline jika diperlukan.
               </p>
             </div>
 
@@ -548,56 +549,49 @@ export default function NewSourcePage() {
                 gap: "24px",
                 padding: "16px 24px",
                 borderRadius: "var(--radius-md)",
-                background: "var(--bg-root)",
-                border: "1px solid var(--border-subtle)",
+                background: "#FAF8F5",
+                border: "1px solid #EAE5DA",
                 flexWrap: "wrap",
                 justifyContent: "center",
                 alignItems: "center",
               }}
             >
               <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <Database size={16} style={{ color: "var(--gold-400)" }} />
-                <span style={{ fontSize: "13px", color: "var(--text-primary)", fontWeight: 500 }}>
+                <Database size={16} style={{ color: "#0D5C46" }} />
+                <span style={{ fontSize: "13px", color: "#1C1B18", fontWeight: 600 }}>
                   {success.name}
                 </span>
               </div>
-              <div style={{ width: "1px", height: "24px", background: "var(--border-subtle)" }} />
+              <div style={{ width: "1px", height: "24px", background: "#EAE5DA" }} />
               {success.bronzeTable && (
                 <>
                   <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "2px" }}>
-                    <span style={{ fontSize: "12px", fontFamily: "monospace", color: "var(--amber-400)" }}>
+                    <span style={{ fontSize: "12px", fontFamily: "var(--font-mono)", color: "#9E472A", fontWeight: 600 }}>
                       bronze.{success.bronzeTable}
                     </span>
-                    <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>Tabel Bronze</span>
+                    <span style={{ fontSize: "11px", color: "#6E685C" }}>Tabel Bronze</span>
                   </div>
-                  <div style={{ width: "1px", height: "24px", background: "var(--border-subtle)" }} />
+                  <div style={{ width: "1px", height: "24px", background: "#EAE5DA" }} />
                 </>
               )}
               <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "2px" }}>
-                <span style={{ fontSize: "16px", fontWeight: 600, color: "var(--gold-400)" }}>
+                <span style={{ fontSize: "16px", fontWeight: 600, color: "#0D5C46" }}>
                   {success.rows.toLocaleString()}
                 </span>
-                <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>Baris</span>
+                <span style={{ fontSize: "11px", color: "#6E685C" }}>Baris</span>
               </div>
-              <div style={{ width: "1px", height: "24px", background: "var(--border-subtle)" }} />
+              <div style={{ width: "1px", height: "24px", background: "#EAE5DA" }} />
               <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "2px" }}>
-                <span style={{ fontSize: "16px", fontWeight: 600, color: "var(--gold-400)" }}>
+                <span style={{ fontSize: "16px", fontWeight: 600, color: "#0D5C46" }}>
                   {success.columns}
                 </span>
-                <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>Kolom</span>
+                <span style={{ fontSize: "11px", color: "#6E685C" }}>Kolom</span>
               </div>
             </div>
           </div>
 
           {/* Actions */}
-          <div
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: "12px",
-            }}
-          >
-            {/* Primary Action Buttons */}
+          <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
               <Link
                 href="/lakehouse"
@@ -612,7 +606,7 @@ export default function NewSourcePage() {
                   fontWeight: 500,
                 }}
               >
-                <Database size={16} style={{ color: "var(--amber-400)" }} />
+                <Database size={16} style={{ color: "#9E472A" }} />
                 Lihat di Lakehouse (Bronze)
               </Link>
               <Link
@@ -626,7 +620,6 @@ export default function NewSourcePage() {
                   padding: "12px 20px",
                   fontSize: "14px",
                   fontWeight: 500,
-                  boxShadow: "0 0 20px rgba(212, 168, 83, 0.2)",
                 }}
               >
                 <Zap size={16} />
@@ -635,7 +628,6 @@ export default function NewSourcePage() {
               </Link>
             </div>
 
-            {/* Secondary actions row */}
             <div
               style={{
                 display: "flex",
@@ -656,7 +648,7 @@ export default function NewSourcePage() {
               <button
                 onClick={resetForm}
                 className="btn btn-ghost"
-                style={{ fontSize: "13px", padding: "10px 20px", color: "var(--text-muted)" }}
+                style={{ fontSize: "13px", padding: "10px 20px", color: "#6E685C" }}
               >
                 <Upload size={14} />
                 Upload File Lain
@@ -673,9 +665,9 @@ export default function NewSourcePage() {
               gridTemplateColumns: "1fr 1fr 1fr",
               gap: "8px",
               padding: "6px",
-              background: "rgba(255, 255, 255, 0.03)",
+              background: "#F4F0E8",
               borderRadius: "var(--radius-lg)",
-              border: "1px solid var(--border-subtle)",
+              border: "1px solid #EAE5DA",
             }}
           >
             <button
@@ -689,12 +681,13 @@ export default function NewSourcePage() {
                 padding: "10px 14px",
                 borderRadius: "var(--radius-md)",
                 fontSize: "13px",
-                fontWeight: 500,
+                fontWeight: 600,
                 cursor: "pointer",
-                border: "none",
+                border: activeTab === "file" ? "1px solid #BCE3D6" : "1px solid transparent",
                 transition: "all 0.2s ease",
-                background: activeTab === "file" ? "var(--gold-400)" : "transparent",
-                color: activeTab === "file" ? "#12110f" : "var(--text-secondary)",
+                background: activeTab === "file" ? "#FFFFFF" : "transparent",
+                color: activeTab === "file" ? "#0D5C46" : "#57534A",
+                boxShadow: activeTab === "file" ? "0 1px 2px rgba(28,27,24,0.06)" : "none",
               }}
             >
               <Upload size={16} />
@@ -711,12 +704,13 @@ export default function NewSourcePage() {
                 padding: "10px 14px",
                 borderRadius: "var(--radius-md)",
                 fontSize: "13px",
-                fontWeight: 500,
+                fontWeight: 600,
                 cursor: "pointer",
-                border: "none",
+                border: activeTab === "sheets" ? "1px solid #BCE3D6" : "1px solid transparent",
                 transition: "all 0.2s ease",
-                background: activeTab === "sheets" ? "var(--gold-400)" : "transparent",
-                color: activeTab === "sheets" ? "#12110f" : "var(--text-secondary)",
+                background: activeTab === "sheets" ? "#FFFFFF" : "transparent",
+                color: activeTab === "sheets" ? "#0D5C46" : "#57534A",
+                boxShadow: activeTab === "sheets" ? "0 1px 2px rgba(28,27,24,0.06)" : "none",
               }}
             >
               <Globe size={16} />
@@ -733,12 +727,13 @@ export default function NewSourcePage() {
                 padding: "10px 14px",
                 borderRadius: "var(--radius-md)",
                 fontSize: "13px",
-                fontWeight: 500,
+                fontWeight: 600,
                 cursor: "pointer",
-                border: "none",
+                border: activeTab === "database" ? "1px solid #BCE3D6" : "1px solid transparent",
                 transition: "all 0.2s ease",
-                background: activeTab === "database" ? "var(--gold-400)" : "transparent",
-                color: activeTab === "database" ? "#12110f" : "var(--text-secondary)",
+                background: activeTab === "database" ? "#FFFFFF" : "transparent",
+                color: activeTab === "database" ? "#0D5C46" : "#57534A",
+                boxShadow: activeTab === "database" ? "0 1px 2px rgba(28,27,24,0.06)" : "none",
               }}
             >
               <Server size={16} />
@@ -750,7 +745,11 @@ export default function NewSourcePage() {
           {/* TAB 1: FILE UPLOAD (CSV / EXCEL)                               */}
           {/* ═══════════════════════════════════════════════════════════════ */}
           {activeTab === "file" && (
-            <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+            <form
+              onSubmit={handleSubmit}
+              className="bg-white border border-[#EAE5DA] rounded-xl p-6"
+              style={{ display: "flex", flexDirection: "column", gap: "22px" }}
+            >
               {/* Source name input */}
               <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
                 <label
@@ -758,8 +757,7 @@ export default function NewSourcePage() {
                   style={{
                     fontSize: "13px",
                     fontWeight: 500,
-                    color: "var(--text-secondary)",
-                    letterSpacing: "0.02em",
+                    color: "#57534A",
                   }}
                 >
                   Source Name
@@ -781,8 +779,7 @@ export default function NewSourcePage() {
                   style={{
                     fontSize: "13px",
                     fontWeight: 500,
-                    color: "var(--text-secondary)",
-                    letterSpacing: "0.02em",
+                    color: "#57534A",
                   }}
                 >
                   Data File
@@ -795,7 +792,11 @@ export default function NewSourcePage() {
                     onDragLeave={handleDragLeave}
                     onDrop={handleDrop}
                     onClick={() => fileInputRef.current?.click()}
-                    className="card-glow"
+                    className={`bg-white border-2 border-dashed rounded-xl transition-all cursor-pointer ${
+                      dragOver
+                        ? "border-[#0D5C46] bg-[#E6F2EE]/40"
+                        : "border-[#C7BFA9] hover:border-[#0D5C46] hover:bg-[#E6F2EE]/40"
+                    }`}
                     style={{
                       display: "flex",
                       flexDirection: "column",
@@ -803,33 +804,23 @@ export default function NewSourcePage() {
                       justifyContent: "center",
                       gap: "16px",
                       padding: "48px 24px",
-                      cursor: "pointer",
-                      borderStyle: "dashed",
-                      borderColor: dragOver
-                        ? "var(--gold-400)"
-                        : "var(--gold-600)",
-                      borderWidth: "2px",
-                      transition: "all 220ms cubic-bezier(0.2, 0, 0, 1)",
-                      background: dragOver
-                        ? "rgba(212, 168, 83, 0.06)"
-                        : undefined,
                       minHeight: "220px",
                     }}
                   >
                     {/* Large Upload icon */}
                     <div
                       style={{
-                        width: "64px",
-                        height: "64px",
+                        width: "60px",
+                        height: "60px",
                         borderRadius: "50%",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
-                        background: "var(--gold-dim)",
-                        border: "1px solid rgba(212, 168, 83, 0.12)",
+                        background: "#E6F2EE",
+                        border: "1px solid #BCE3D6",
                       }}
                     >
-                      <Upload size={28} style={{ color: "var(--gold-400)" }} />
+                      <Upload size={26} style={{ color: "#0D5C46" }} />
                     </div>
 
                     {/* CTA text */}
@@ -838,7 +829,7 @@ export default function NewSourcePage() {
                         style={{
                           fontSize: "15px",
                           fontWeight: 500,
-                          color: "var(--text-primary)",
+                          color: "#1C1B18",
                           margin: 0,
                         }}
                       >
@@ -847,7 +838,7 @@ export default function NewSourcePage() {
                       <p
                         style={{
                           fontSize: "12px",
-                          color: "var(--text-muted)",
+                          color: "#6E685C",
                           marginTop: "4px",
                         }}
                       >
@@ -865,7 +856,17 @@ export default function NewSourcePage() {
                   </div>
                 ) : (
                   /* ---- File selected card ---- */
-                  <div className="card" style={{ padding: "20px", display: "flex", flexDirection: "column", gap: "16px" }}>
+                  <div
+                    className="rounded-xl"
+                    style={{
+                      padding: "20px",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "16px",
+                      background: "#FAF8F5",
+                      border: "1px solid #EAE5DA",
+                    }}
+                  >
                     {/* File info row */}
                     <div
                       style={{
@@ -883,17 +884,17 @@ export default function NewSourcePage() {
                             display: "flex",
                             alignItems: "center",
                             justifyContent: "center",
-                            background: "rgba(212, 168, 83, 0.08)",
-                            border: "1px solid rgba(212, 168, 83, 0.15)",
+                            background: "#E6F2EE",
+                            border: "1px solid #BCE3D6",
                           }}
                         >
-                          <FileSpreadsheet size={20} style={{ color: "var(--gold-400)" }} />
+                          <FileSpreadsheet size={20} style={{ color: "#0D5C46" }} />
                         </div>
                         <div>
-                          <p style={{ fontSize: "14px", fontWeight: 500, color: "var(--text-primary)", margin: 0 }}>
+                          <p style={{ fontSize: "14px", fontWeight: 500, color: "#1C1B18", margin: 0 }}>
                             {file.name}
                           </p>
-                          <p style={{ fontSize: "12px", color: "var(--text-muted)", margin: 0 }}>
+                          <p style={{ fontSize: "12px", color: "#6E685C", margin: 0 }}>
                             {(file.size / 1024).toFixed(1)} KB
                           </p>
                         </div>
@@ -905,7 +906,7 @@ export default function NewSourcePage() {
                         style={{ padding: "6px", borderRadius: "var(--radius-md)" }}
                         title="Remove file"
                       >
-                        <X size={18} style={{ color: "var(--text-muted)" }} />
+                        <X size={18} style={{ color: "#6E685C" }} />
                       </button>
                     </div>
 
@@ -926,7 +927,7 @@ export default function NewSourcePage() {
                         {showPreview ? "Refresh Preview" : "Preview Data"}
                       </button>
                       {previewTotalRows != null && (
-                        <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
+                        <span style={{ fontSize: "12px", color: "#6E685C" }}>
                           {previewTotalRows.toLocaleString()} rows, {previewHeaders.length} columns
                         </span>
                       )}
@@ -935,27 +936,27 @@ export default function NewSourcePage() {
                     {/* ── Preview mini table (CSV only) ── */}
                     {showPreview && !isExcel && previewHeaders.length > 0 && (
                       <div
-                        className="card"
                         style={{
                           overflow: "hidden",
                           borderRadius: "var(--radius-md)",
-                          border: "1px solid var(--border-subtle)",
+                          border: "1px solid #EAE5DA",
+                          background: "#FFFFFF",
                         }}
                       >
                         <div style={{ overflowX: "auto" }}>
                           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12px" }}>
                             <thead>
-                              <tr style={{ background: "var(--bg-root)" }}>
+                              <tr style={{ background: "#F4F0E8" }}>
                                 {previewHeaders.map((h) => (
                                   <th
                                     key={h}
                                     style={{
                                       padding: "8px 12px",
                                       textAlign: "left",
-                                      fontWeight: 500,
-                                      color: "var(--text-secondary)",
+                                      fontWeight: 600,
+                                      color: "#57534A",
                                       whiteSpace: "nowrap",
-                                      borderBottom: "1px solid var(--border-subtle)",
+                                      borderBottom: "1px solid #EAE5DA",
                                       fontFamily: "var(--font-body)",
                                     }}
                                   >
@@ -969,11 +970,11 @@ export default function NewSourcePage() {
                                 <tr
                                   key={i}
                                   style={{
-                                    borderBottom: "1px solid rgba(168, 154, 132, 0.06)",
+                                    borderBottom: "1px solid #EAE5DA",
                                     transition: "background 150ms",
                                   }}
                                   onMouseEnter={(e) => {
-                                    (e.currentTarget as HTMLElement).style.background = "var(--bg-root)";
+                                    (e.currentTarget as HTMLElement).style.background = "#FAF8F5";
                                   }}
                                   onMouseLeave={(e) => {
                                     (e.currentTarget as HTMLElement).style.background = "";
@@ -984,7 +985,7 @@ export default function NewSourcePage() {
                                       key={h}
                                       style={{
                                         padding: "6px 12px",
-                                        color: "var(--text-muted)",
+                                        color: "#1C1B18",
                                         whiteSpace: "nowrap",
                                         maxWidth: "200px",
                                         overflow: "hidden",
@@ -1009,18 +1010,18 @@ export default function NewSourcePage() {
                           display: "flex",
                           alignItems: "center",
                           gap: "12px",
-                          padding: "16px 20px",
+                          padding: "14px 18px",
                           borderRadius: "var(--radius-md)",
-                          background: "rgba(212, 168, 83, 0.05)",
-                          border: "1px solid rgba(212, 168, 83, 0.12)",
+                          background: "#FCF5E3",
+                          border: "1px solid #EAD096",
                         }}
                       >
-                        <span style={{ fontSize: "22px" }}>📊</span>
+                        <FileSpreadsheet size={20} style={{ color: "#8F5B14" }} />
                         <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                          <span style={{ fontSize: "13px", fontWeight: 500, color: "var(--text-primary)" }}>
+                          <span style={{ fontSize: "13px", fontWeight: 600, color: "#1C1B18" }}>
                             Excel file detected
                           </span>
-                          <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
+                          <span style={{ fontSize: "12px", color: "#57534A" }}>
                             Rows and columns will be parsed on upload
                           </span>
                         </div>
@@ -1028,7 +1029,7 @@ export default function NewSourcePage() {
                     )}
 
                     {showPreview && !isExcel && previewHeaders.length === 0 && !previewing && (
-                      <p style={{ fontSize: "12px", color: "var(--text-muted)" }}>
+                      <p style={{ fontSize: "12px", color: "#6E685C" }}>
                         No columns detected in this file.
                       </p>
                     )}
@@ -1045,25 +1046,12 @@ export default function NewSourcePage() {
                     gap: "10px",
                     padding: "12px 16px",
                     borderRadius: "var(--radius-md)",
-                    background: "rgba(184, 92, 58, 0.08)",
-                    border: "1px solid rgba(184, 92, 58, 0.18)",
+                    background: "#FEF3F2",
+                    border: "1px solid #FECDCA",
                   }}
                 >
-                  <div
-                    style={{
-                      width: "20px",
-                      height: "20px",
-                      borderRadius: "50%",
-                      flexShrink: 0,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      background: "rgba(184, 92, 58, 0.15)",
-                    }}
-                  >
-                    <span style={{ color: "var(--clay-400)", fontSize: "13px", fontWeight: 700, lineHeight: 1 }}>!</span>
-                  </div>
-                  <p style={{ fontSize: "13px", color: "var(--clay-400)", margin: 0 }}>{error}</p>
+                  <AlertCircle size={16} style={{ color: "#B42318", flexShrink: 0 }} />
+                  <p style={{ fontSize: "13px", color: "#B42318", margin: 0 }}>{error}</p>
                 </div>
               )}
 
@@ -1084,11 +1072,6 @@ export default function NewSourcePage() {
                   type="submit"
                   disabled={!file || !name.trim() || submitting}
                   className="btn btn-primary"
-                  style={{
-                    boxShadow: !file || !name.trim() || submitting
-                      ? undefined
-                      : "0 0 24px rgba(212, 168, 83, 0.2)",
-                  }}
                 >
                   {submitting ? (
                     <>
@@ -1112,14 +1095,12 @@ export default function NewSourcePage() {
           {activeTab === "sheets" && (
             <form onSubmit={handleGoogleSheetsSubmit} style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
               <div
-                className="card"
+                className="bg-white border border-[#EAE5DA] rounded-xl"
                 style={{
                   padding: "24px",
                   display: "flex",
                   flexDirection: "column",
                   gap: "20px",
-                  background: "rgba(212, 168, 83, 0.02)",
-                  border: "1px solid var(--border-subtle)",
                 }}
               >
                 <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
@@ -1128,20 +1109,20 @@ export default function NewSourcePage() {
                       width: "44px",
                       height: "44px",
                       borderRadius: "var(--radius-md)",
-                      background: "rgba(94, 178, 127, 0.12)",
-                      border: "1px solid rgba(94, 178, 127, 0.25)",
+                      background: "#E6F2EE",
+                      border: "1px solid #BCE3D6",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
                     }}
                   >
-                    <Globe size={22} style={{ color: "var(--sage-400)" }} />
+                    <Globe size={22} style={{ color: "#0D5C46" }} />
                   </div>
                   <div>
-                    <h3 style={{ margin: 0, fontSize: "16px", color: "var(--gold-400)", fontWeight: 500 }}>
+                    <h3 style={{ margin: 0, fontSize: "16px", color: "#1C1B18", fontWeight: 600 }}>
                       Google Sheets Live Connector
                     </h3>
-                    <p style={{ margin: "2px 0 0", fontSize: "12px", color: "var(--text-muted)" }}>
+                    <p style={{ margin: "2px 0 0", fontSize: "12px", color: "#57534A" }}>
                       Impor data spreadsheet Google Sheets publik atau terbagi langsung ke Bronze Layer Lakehouse.
                     </p>
                   </div>
@@ -1149,8 +1130,8 @@ export default function NewSourcePage() {
 
                 {/* Sheets URL */}
                 <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                  <label style={{ fontSize: "13px", fontWeight: 500, color: "var(--text-secondary)" }}>
-                    Google Sheets Share URL <span style={{ color: "var(--gold-400)" }}>*</span>
+                  <label style={{ fontSize: "13px", fontWeight: 500, color: "#57534A" }}>
+                    Google Sheets Share URL <span style={{ color: "#B42318" }}>*</span>
                   </label>
                   <input
                     type="url"
@@ -1167,10 +1148,10 @@ export default function NewSourcePage() {
                       gap: "8px",
                       marginTop: "4px",
                       fontSize: "12px",
-                      color: "var(--text-muted)",
+                      color: "#6E685C",
                     }}
                   >
-                    <AlertCircle size={14} style={{ color: "var(--gold-400)", flexShrink: 0, marginTop: "2px" }} />
+                    <AlertCircle size={14} style={{ color: "#8F5B14", flexShrink: 0, marginTop: "2px" }} />
                     <span>
                       Pastikan tautan spreadsheet diset: <strong>&ldquo;Anyone with the link can view&rdquo;</strong> (Siapa saja yang memiliki link dapat melihat).
                     </span>
@@ -1179,7 +1160,7 @@ export default function NewSourcePage() {
 
                 {/* Source Name */}
                 <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                  <label style={{ fontSize: "13px", fontWeight: 500, color: "var(--text-secondary)" }}>
+                  <label style={{ fontSize: "13px", fontWeight: 500, color: "#57534A" }}>
                     Nama Sumber Data (Opsional)
                   </label>
                   <input
@@ -1189,7 +1170,7 @@ export default function NewSourcePage() {
                     onChange={(e) => setSheetsName(e.target.value)}
                     className="input"
                   />
-                  <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>
+                  <span style={{ fontSize: "11px", color: "#6E685C" }}>
                     Jika dikosongkan, nama akan otomatis diambil dari judul spreadsheet.
                   </span>
                 </div>
@@ -1204,12 +1185,12 @@ export default function NewSourcePage() {
                     gap: "10px",
                     padding: "12px 16px",
                     borderRadius: "var(--radius-md)",
-                    background: "rgba(184, 92, 58, 0.08)",
-                    border: "1px solid rgba(184, 92, 58, 0.18)",
+                    background: "#FEF3F2",
+                    border: "1px solid #FECDCA",
                   }}
                 >
-                  <AlertCircle size={16} style={{ color: "var(--clay-400)", flexShrink: 0 }} />
-                  <p style={{ fontSize: "13px", color: "var(--clay-400)", margin: 0 }}>{sheetsError}</p>
+                  <AlertCircle size={16} style={{ color: "#B42318", flexShrink: 0 }} />
+                  <p style={{ fontSize: "13px", color: "#B42318", margin: 0 }}>{sheetsError}</p>
                 </div>
               )}
 
@@ -1230,11 +1211,6 @@ export default function NewSourcePage() {
                   type="submit"
                   disabled={!sheetsUrl.trim() || sheetsSubmitting}
                   className="btn btn-primary"
-                  style={{
-                    boxShadow: !sheetsUrl.trim() || sheetsSubmitting
-                      ? undefined
-                      : "0 0 24px rgba(212, 168, 83, 0.2)",
-                  }}
                 >
                   {sheetsSubmitting ? (
                     <>
@@ -1259,14 +1235,12 @@ export default function NewSourcePage() {
             <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
               {/* Connection Card */}
               <div
-                className="card"
+                className="bg-white border border-[#EAE5DA] rounded-xl"
                 style={{
                   padding: "24px",
                   display: "flex",
                   flexDirection: "column",
                   gap: "20px",
-                  background: "rgba(212, 168, 83, 0.02)",
-                  border: "1px solid var(--border-subtle)",
                 }}
               >
                 <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
@@ -1275,20 +1249,20 @@ export default function NewSourcePage() {
                       width: "44px",
                       height: "44px",
                       borderRadius: "var(--radius-md)",
-                      background: "rgba(212, 168, 83, 0.12)",
-                      border: "1px solid rgba(212, 168, 83, 0.25)",
+                      background: "#FCF5E3",
+                      border: "1px solid #EAD096",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
                     }}
                   >
-                    <Server size={22} style={{ color: "var(--gold-400)" }} />
+                    <Server size={22} style={{ color: "#8F5B14" }} />
                   </div>
                   <div>
-                    <h3 style={{ margin: 0, fontSize: "16px", color: "var(--gold-400)", fontWeight: 500 }}>
+                    <h3 style={{ margin: 0, fontSize: "16px", color: "#1C1B18", fontWeight: 600 }}>
                       Konektor Remote Relational Database
                     </h3>
-                    <p style={{ margin: "2px 0 0", fontSize: "12px", color: "var(--text-muted)" }}>
+                    <p style={{ margin: "2px 0 0", fontSize: "12px", color: "#57534A" }}>
                       Hubungkan PostgreSQL eksternal, lakukan introspeksi schema tabel, dan stream data ke Bronze.
                     </p>
                   </div>
@@ -1297,7 +1271,7 @@ export default function NewSourcePage() {
                 {/* Connection Parameters Grid */}
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
                   <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                    <label style={{ fontSize: "12px", fontWeight: 500, color: "var(--text-secondary)" }}>
+                    <label style={{ fontSize: "12px", fontWeight: 500, color: "#57534A" }}>
                       Database Host
                     </label>
                     <input
@@ -1310,7 +1284,7 @@ export default function NewSourcePage() {
                   </div>
 
                   <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                    <label style={{ fontSize: "12px", fontWeight: 500, color: "var(--text-secondary)" }}>
+                    <label style={{ fontSize: "12px", fontWeight: 500, color: "#57534A" }}>
                       Port
                     </label>
                     <input
@@ -1323,7 +1297,7 @@ export default function NewSourcePage() {
                   </div>
 
                   <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                    <label style={{ fontSize: "12px", fontWeight: 500, color: "var(--text-secondary)" }}>
+                    <label style={{ fontSize: "12px", fontWeight: 500, color: "#57534A" }}>
                       Database Name
                     </label>
                     <input
@@ -1336,7 +1310,7 @@ export default function NewSourcePage() {
                   </div>
 
                   <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                    <label style={{ fontSize: "12px", fontWeight: 500, color: "var(--text-secondary)" }}>
+                    <label style={{ fontSize: "12px", fontWeight: 500, color: "#57534A" }}>
                       Username
                     </label>
                     <input
@@ -1349,7 +1323,7 @@ export default function NewSourcePage() {
                   </div>
 
                   <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                    <label style={{ fontSize: "12px", fontWeight: 500, color: "var(--text-secondary)" }}>
+                    <label style={{ fontSize: "12px", fontWeight: 500, color: "#57534A" }}>
                       Password
                     </label>
                     <input
@@ -1367,16 +1341,16 @@ export default function NewSourcePage() {
                       type="checkbox"
                       checked={dbConfig.ssl}
                       onChange={(e) => setDbConfig({ ...dbConfig, ssl: e.target.checked })}
-                      style={{ cursor: "pointer" }}
+                      style={{ cursor: "pointer", accentColor: "#0D5C46" }}
                     />
-                    <label htmlFor="dbSsl" style={{ fontSize: "13px", color: "var(--text-secondary)", cursor: "pointer" }}>
+                    <label htmlFor="dbSsl" style={{ fontSize: "13px", color: "#57534A", cursor: "pointer" }}>
                       Gunakan SSL / TLS Connection
                     </label>
                   </div>
                 </div>
 
                 {/* Test Connection Button */}
-                <div style={{ display: "flex", alignItems: "center", gap: "12px", paddingTop: "8px" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "12px", paddingTop: "8px", flexWrap: "wrap" }}>
                   <button
                     type="button"
                     onClick={handleTestDbConnection}
@@ -1404,7 +1378,8 @@ export default function NewSourcePage() {
                         alignItems: "center",
                         gap: "6px",
                         fontSize: "12px",
-                        color: dbTestResult.success ? "var(--sage-400)" : "var(--clay-400)",
+                        fontWeight: 500,
+                        color: dbTestResult.success ? "#0D5C46" : "#B42318",
                       }}
                     >
                       {dbTestResult.success ? <Check size={15} /> : <AlertCircle size={15} />}
@@ -1414,30 +1389,29 @@ export default function NewSourcePage() {
                 </div>
               </div>
 
-              {/* Table Selection & Import Card (Shows once tables are available or test succeeds) */}
+              {/* Table Selection & Import Card */}
               {dbTables.length > 0 && (
                 <form
                   onSubmit={handleRemoteDbImport}
-                  className="card"
+                  className="bg-white rounded-xl"
                   style={{
                     padding: "24px",
                     display: "flex",
                     flexDirection: "column",
                     gap: "18px",
-                    border: "1px solid rgba(212, 168, 83, 0.2)",
-                    background: "rgba(212, 168, 83, 0.03)",
+                    border: "1px solid #BCE3D6",
                   }}
                 >
                   <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                    <Database size={18} style={{ color: "var(--gold-400)" }} />
-                    <h4 style={{ margin: 0, fontSize: "15px", color: "var(--gold-400)", fontWeight: 500 }}>
+                    <Database size={18} style={{ color: "#0D5C46" }} />
+                    <h4 style={{ margin: 0, fontSize: "15px", color: "#1C1B18", fontWeight: 600 }}>
                       Pilih Tabel Sumber untuk Di-ingest
                     </h4>
                   </div>
 
                   <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr 1fr", gap: "14px" }}>
                     <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                      <label style={{ fontSize: "12px", fontWeight: 500, color: "var(--text-secondary)" }}>
+                      <label style={{ fontSize: "12px", fontWeight: 500, color: "#57534A" }}>
                         Tabel Database ({dbTables.length} ditemukan)
                       </label>
                       <select
@@ -1458,7 +1432,7 @@ export default function NewSourcePage() {
                     </div>
 
                     <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                      <label style={{ fontSize: "12px", fontWeight: 500, color: "var(--text-secondary)" }}>
+                      <label style={{ fontSize: "12px", fontWeight: 500, color: "#57534A" }}>
                         Nama Sumber Data di Lakehouse
                       </label>
                       <input
@@ -1472,7 +1446,7 @@ export default function NewSourcePage() {
                     </div>
 
                     <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                      <label style={{ fontSize: "12px", fontWeight: 500, color: "var(--text-secondary)" }}>
+                      <label style={{ fontSize: "12px", fontWeight: 500, color: "#57534A" }}>
                         Batas Baris (Limit)
                       </label>
                       <input
@@ -1482,7 +1456,7 @@ export default function NewSourcePage() {
                         placeholder="10000"
                         className="input"
                       />
-                      <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>
+                      <span style={{ fontSize: "11px", color: "#6E685C" }}>
                         0 = Tanpa batas (semua baris)
                       </span>
                     </div>
@@ -1496,12 +1470,12 @@ export default function NewSourcePage() {
                         gap: "10px",
                         padding: "10px 14px",
                         borderRadius: "var(--radius-md)",
-                        background: "rgba(184, 92, 58, 0.08)",
-                        border: "1px solid rgba(184, 92, 58, 0.18)",
+                        background: "#FEF3F2",
+                        border: "1px solid #FECDCA",
                       }}
                     >
-                      <AlertCircle size={15} style={{ color: "var(--clay-400)" }} />
-                      <p style={{ fontSize: "12px", color: "var(--clay-400)", margin: 0 }}>{dbError}</p>
+                      <AlertCircle size={15} style={{ color: "#B42318" }} />
+                      <p style={{ fontSize: "12px", color: "#B42318", margin: 0 }}>{dbError}</p>
                     </div>
                   )}
 
@@ -1513,11 +1487,6 @@ export default function NewSourcePage() {
                       type="submit"
                       disabled={dbImporting || !selectedDbTable}
                       className="btn btn-primary"
-                      style={{
-                        boxShadow: dbImporting || !selectedDbTable
-                          ? undefined
-                          : "0 0 24px rgba(212, 168, 83, 0.2)",
-                      }}
                     >
                       {dbImporting ? (
                         <>
