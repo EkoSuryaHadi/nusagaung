@@ -115,10 +115,10 @@ export default function DashboardsPage() {
           style={{
             maxWidth: "1280px",
             margin: "0 auto",
-            padding: "36px 24px",
+            padding: "32px 24px",
             display: "flex",
             flexDirection: "column",
-            gap: "36px",
+            gap: "32px",
           }}
         >
           {/* Header skeleton */}
@@ -145,7 +145,7 @@ export default function DashboardsPage() {
                 <div className="skeleton" style={{ width: "60%", height: 18 }} />
                 <div className="skeleton" style={{ width: "80%", height: 14 }} />
                 <div className="skeleton" style={{ width: "80%", height: 14 }} />
-                <div style={{ display: "flex", justifyContent: "space-between", paddingTop: 14, borderTop: "1px solid var(--border-subtle)" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", paddingTop: 14, borderTop: "1px solid #EAE5DA" }}>
                   <div className="skeleton" style={{ width: 80, height: 12 }} />
                   <div className="skeleton" style={{ width: 60, height: 12 }} />
                 </div>
@@ -165,10 +165,10 @@ export default function DashboardsPage() {
         style={{
           maxWidth: "1280px",
           margin: "0 auto",
-          padding: "36px 24px",
+          padding: "32px 24px",
           display: "flex",
           flexDirection: "column",
-          gap: "36px",
+          gap: "32px",
         }}
       >
         <div
@@ -185,8 +185,8 @@ export default function DashboardsPage() {
               style={{
                 fontFamily: "var(--font-display)",
                 fontSize: "34px",
-                fontWeight: 400,
-                color: "var(--gold-400)",
+                fontWeight: 500,
+                color: "#1C1B18",
                 lineHeight: 1.15,
                 margin: 0,
                 letterSpacing: "-0.01em",
@@ -197,8 +197,10 @@ export default function DashboardsPage() {
           </div>
         </div>
         <div
-          className="card"
           style={{
+            background: "#FEF3F2",
+            border: "1px solid #FECDCA",
+            borderRadius: 12,
             padding: 48,
             display: "flex",
             flexDirection: "column",
@@ -206,10 +208,10 @@ export default function DashboardsPage() {
             gap: 16,
           }}
         >
-          <AlertCircle size={40} style={{ color: "var(--clay-400)" }} />
+          <AlertCircle size={40} style={{ color: "#B42318" }} />
           <p
             style={{
-              color: "var(--clay-400)",
+              color: "#B42318",
               fontSize: 14,
               margin: 0,
             }}
@@ -237,6 +239,7 @@ export default function DashboardsPage() {
           display: flex;
           flex-direction: column;
           gap: 16px;
+          background: #FFFFFF;
           transition: transform 280ms cubic-bezier(0.2, 0, 0, 1),
                       box-shadow 280ms cubic-bezier(0.2, 0, 0, 1);
         }
@@ -247,7 +250,7 @@ export default function DashboardsPage() {
           top: 16px;
           bottom: 16px;
           width: 3px;
-          background: var(--gold-400);
+          background: #0D5C46;
           border-radius: 0 3px 3px 0;
           transform: scaleY(0);
           transform-origin: top;
@@ -285,23 +288,23 @@ export default function DashboardsPage() {
           width: 32px;
           height: 32px;
           border-radius: var(--radius-sm);
-          background: var(--bg-elevated);
-          border: 1px solid var(--border-default);
-          color: var(--text-secondary);
+          background: #FFFFFF;
+          border: 1px solid #DDD6C7;
+          color: #57534A;
           cursor: pointer;
           transition: all 160ms;
           text-decoration: none;
         }
         .dash-action:hover {
-          color: var(--text-primary);
-          border-color: var(--border-strong);
-          background: var(--bg-surface);
+          color: #0D5C46;
+          border-color: #0D5C46;
+          background: #E6F2EE;
           box-shadow: var(--shadow-card);
         }
         .dash-action--danger:hover {
-          color: var(--clay-400);
-          border-color: rgba(184, 92, 58, 0.25);
-          background: rgba(184, 92, 58, 0.08);
+          color: #B42318;
+          border-color: #FECDCA;
+          background: #FEF3F2;
         }
 
         /* Card overlay link — covers entire card for navigation */
@@ -348,10 +351,10 @@ export default function DashboardsPage() {
         style={{
           maxWidth: "1280px",
           margin: "0 auto",
-          padding: "36px 24px",
+          padding: "32px 24px",
           display: "flex",
           flexDirection: "column",
-          gap: "36px",
+          gap: "32px",
         }}
       >
         {/* ── Header ── */}
@@ -369,8 +372,8 @@ export default function DashboardsPage() {
               style={{
                 fontFamily: "var(--font-display)",
                 fontSize: "34px",
-                fontWeight: 400,
-                color: "var(--gold-400)",
+                fontWeight: 500,
+                color: "#1C1B18",
                 lineHeight: 1.15,
                 margin: 0,
                 letterSpacing: "-0.01em",
@@ -380,14 +383,14 @@ export default function DashboardsPage() {
             </h1>
             <p
               style={{
-                color: "var(--text-secondary)",
+                color: "#57534A",
                 fontSize: "14px",
                 marginTop: "6px",
               }}
             >
               {dashboards.length} dashboard{dashboards.length !== 1 ? "s" : ""}
               {dashboards.length > 0 && (
-                <span style={{ color: "var(--text-muted)" }}>
+                <span style={{ color: "#6E685C" }}>
                   {" "}
                   &middot; Terakhir diperbarui{" "}
                   {timeAgo(dashboards[0].updatedAt)}
@@ -410,7 +413,7 @@ export default function DashboardsPage() {
             <h3>Belum ada dashboard</h3>
             <p
               style={{
-                color: "var(--text-muted)",
+                color: "#6E685C",
                 fontSize: "14px",
                 maxWidth: "360px",
                 position: "relative",
@@ -466,9 +469,9 @@ export default function DashboardsPage() {
                   <h3
                     style={{
                       fontFamily: "var(--font-display)",
-                      fontSize: span === 2 ? "20px" : "17px",
-                      fontWeight: 400,
-                      color: "var(--text-primary)",
+                      fontSize: span === 2 ? "20px" : "18px",
+                      fontWeight: 500,
+                      color: "#1C1B18",
                       lineHeight: 1.3,
                       margin: 0,
                       overflow: "hidden",
@@ -486,7 +489,7 @@ export default function DashboardsPage() {
                   {dashboard.description ? (
                     <p
                       style={{
-                        color: "var(--text-muted)",
+                        color: "#57534A",
                         fontSize: "13px",
                         lineHeight: 1.55,
                         margin: 0,
@@ -504,12 +507,11 @@ export default function DashboardsPage() {
                   ) : (
                     <p
                       style={{
-                        color: "var(--text-muted)",
+                        color: "#6E685C",
                         fontSize: "13px",
                         fontStyle: "italic",
                         margin: 0,
                         flex: 1,
-                        opacity: 0.5,
                         position: "relative",
                         zIndex: 0,
                       }}
@@ -525,9 +527,9 @@ export default function DashboardsPage() {
                       alignItems: "center",
                       justifyContent: "space-between",
                       paddingTop: "14px",
-                      borderTop: "1px solid var(--border-subtle)",
+                      borderTop: "1px solid #EAE5DA",
                       fontSize: "12px",
-                      color: "var(--text-muted)",
+                      color: "#6E685C",
                       position: "relative",
                       zIndex: 0,
                     }}
@@ -539,10 +541,7 @@ export default function DashboardsPage() {
                         gap: "6px",
                       }}
                     >
-                      <BarChart3
-                        size={14}
-                        style={{ color: "var(--gold-dim)" }}
-                      />
+                      <BarChart3 size={14} style={{ color: "#0D5C46" }} />
                       {dashboard.widgets.length} widget
                       {dashboard.widgets.length !== 1 ? "s" : ""}
                     </span>
@@ -553,7 +552,7 @@ export default function DashboardsPage() {
                         gap: "5px",
                       }}
                     >
-                      <Clock size={13} style={{ opacity: 0.6 }} />
+                      <Clock size={13} style={{ color: "#6E685C" }} />
                       {timeAgo(dashboard.updatedAt)}
                     </span>
                   </div>

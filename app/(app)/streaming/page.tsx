@@ -14,7 +14,6 @@ import {
   Modal,
   Form,
   Badge,
-  Tooltip,
   message,
 } from "antd";
 import {
@@ -24,10 +23,20 @@ import {
   PlayCircleOutlined,
   PauseCircleOutlined,
   SendOutlined,
-  ReloadOutlined,
-  CheckCircleOutlined,
   SyncOutlined,
 } from "@ant-design/icons";
+import {
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip as RechartsTooltip,
+  ResponsiveContainer,
+  CHART_TOOLTIP_STYLE,
+  CHART_AXIS_TICK,
+  CHART_GRID_STROKE,
+} from "@/components/charts";
 
 interface StreamEventItem {
   id: string;
@@ -165,6 +174,11 @@ export default function StreamingMonitorPage() {
     }
   };
 
+  const chartData = throughputHistory.map((val, idx) => ({
+    interval: `T-${throughputHistory.length - idx}`,
+    eps: val,
+  }));
+
   const tableColumns = [
     {
       title: "Timestamp",
@@ -172,7 +186,7 @@ export default function StreamingMonitorPage() {
       key: "timestamp",
       width: 130,
       render: (text: string) => (
-        <span style={{ fontFamily: "monospace", color: "#94A3B8", fontSize: 12 }}>
+        <span style={{ fontFamily: "var(--font-mono)", color: "#6E685C", fontSize: 12 }}>
           {text}
         </span>
       ),
@@ -183,7 +197,14 @@ export default function StreamingMonitorPage() {
       key: "event",
       width: 220,
       render: (event: string) => (
-        <Tag color="gold" style={{ fontWeight: 600 }}>
+        <Tag
+          style={{
+            background: "#FCF5E3",
+            color: "#8F5B14",
+            border: "1px solid #EAD096",
+            fontWeight: 600,
+          }}
+        >
           {event}
         </Tag>
       ),
@@ -194,7 +215,14 @@ export default function StreamingMonitorPage() {
       key: "source",
       width: 160,
       render: (source: string) => (
-        <Tag color="cyan">
+        <Tag
+          style={{
+            background: "#E6F2EE",
+            color: "#0D5C46",
+            border: "1px solid #BCE3D6",
+            fontWeight: 500,
+          }}
+        >
           {source}
         </Tag>
       ),
@@ -204,15 +232,35 @@ export default function StreamingMonitorPage() {
       dataIndex: "payload",
       key: "payload",
       render: (payload: any) => (
-        <span style={{ fontFamily: "monospace", color: "#CBD5E1", fontSize: 12 }}>
+        <div
+          style={{
+            fontFamily: "var(--font-mono)",
+            color: "#1C1B18",
+            background: "#F4F0E8",
+            border: "1px solid #EAE5DA",
+            borderRadius: 6,
+            padding: "4px 10px",
+            fontSize: 12,
+            display: "inline-block",
+            maxWidth: "100%",
+            overflowX: "auto",
+          }}
+        >
           {JSON.stringify(payload)}
-        </span>
+        </div>
       ),
     },
   ];
 
+  const cardStyle = {
+    background: "#FFFFFF",
+    border: "1px solid #EAE5DA",
+    borderRadius: 12,
+    boxShadow: "var(--shadow-card)",
+  };
+
   return (
-    <div style={{ maxWidth: 1400, margin: "0 auto" }}>
+    <div style={{ maxWidth: 1400, margin: "0 auto" }} className="page-enter">
       {/* Header Bar */}
       <div
         style={{
@@ -220,16 +268,47 @@ export default function StreamingMonitorPage() {
           justifyContent: "space-between",
           alignItems: "center",
           marginBottom: 24,
+          flexWrap: "wrap",
+          gap: 16,
         }}
       >
         <div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <h1 style={{ fontSize: 24, fontWeight: 700, color: "#F8FAFC", margin: 0 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+            <h1
+              style={{
+                fontFamily: "var(--font-display)",
+                fontSize: 30,
+                fontWeight: 500,
+                color: "#1C1B18",
+                margin: 0,
+                lineHeight: 1.2,
+              }}
+            >
               Real-Time Streaming Monitor
             </h1>
-            <Badge status="processing" color="#34D399" text={<span style={{ color: "#34D399", fontWeight: 600 }}>LIVE INGEST BUS</span>} />
+            <span
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "3px 10px",
+                borderRadius: 999,
+                background: "#E6F2EE",
+                border: "1px solid #BCE3D6",
+              }}
+            >
+              <Badge
+                status="processing"
+                color="#0D5C46"
+                text={
+                  <span style={{ color: "#0D5C46", fontWeight: 600, fontSize: 11, letterSpacing: "0.04em" }}>
+                    LIVE INGEST BUS
+                  </span>
+                }
+              />
+            </span>
           </div>
-          <p style={{ color: "#94A3B8", margin: "4px 0 0 0", fontSize: 13 }}>
+          <p style={{ color: "#57534A", margin: "6px 0 0 0", fontSize: 14 }}>
             Micro-batching gateway to MinIO Bronze S3 with rolling WebSocket telemetry.
           </p>
         </div>
@@ -238,7 +317,11 @@ export default function StreamingMonitorPage() {
           <Button
             icon={isPaused ? <PlayCircleOutlined /> : <PauseCircleOutlined />}
             onClick={() => setIsPaused(!isPaused)}
-            style={{ borderColor: "rgba(212, 168, 83, 0.3)" }}
+            style={{
+              background: "#FFFFFF",
+              borderColor: "#DDD6C7",
+              color: "#1C1B18",
+            }}
           >
             {isPaused ? "Resume Ticker" : "Pause Ticker"}
           </Button>
@@ -247,9 +330,9 @@ export default function StreamingMonitorPage() {
             icon={<SendOutlined />}
             onClick={() => setIsTestModalOpen(true)}
             style={{
-              background: "#D4A853",
-              borderColor: "#D4A853",
-              color: "#0F1117",
+              background: "#0D5C46",
+              borderColor: "#0D5C46",
+              color: "#FFFFFF",
               fontWeight: 600,
             }}
           >
@@ -261,120 +344,114 @@ export default function StreamingMonitorPage() {
       {/* KPI Cards */}
       <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
         <Col xs={24} sm={12} lg={6}>
-          <Card
-            style={{
-              background: "#161922",
-              border: "1px solid rgba(212, 168, 83, 0.15)",
-              borderRadius: 8,
-            }}
-          >
+          <Card style={cardStyle}>
             <Statistic
-              title={<span style={{ color: "#94A3B8" }}>Throughput (EPS)</span>}
+              title={<span style={{ color: "#57534A", fontSize: 13 }}>Throughput (EPS)</span>}
               value={telemetry.eventsPerSecond}
-              suffix={<span style={{ fontSize: 14, color: "#34D399" }}>evt/s</span>}
-              valueStyle={{ color: "#34D399", fontWeight: 700 }}
+              suffix={<span style={{ fontSize: 14, color: "#0D5C46" }}>evt/s</span>}
+              valueStyle={{ color: "#0D5C46", fontWeight: 700 }}
               prefix={<ThunderboltOutlined />}
             />
-            <div style={{ marginTop: 8, fontSize: 11, color: "#64748B" }}>
+            <div style={{ marginTop: 8, fontSize: 12, color: "#6E685C" }}>
               Rolling 1s ingestion rate
             </div>
           </Card>
         </Col>
 
         <Col xs={24} sm={12} lg={6}>
-          <Card
-            style={{
-              background: "#161922",
-              border: "1px solid rgba(212, 168, 83, 0.15)",
-              borderRadius: 8,
-            }}
-          >
+          <Card style={cardStyle}>
             <Statistic
-              title={<span style={{ color: "#94A3B8" }}>In-Memory Buffer</span>}
+              title={<span style={{ color: "#57534A", fontSize: 13 }}>In-Memory Buffer</span>}
               value={bufferStatus.queueLength}
-              suffix={<span style={{ fontSize: 14, color: "#94A3B8" }}>/ {bufferStatus.maxRecords}</span>}
-              valueStyle={{ color: "#D4A853", fontWeight: 700 }}
+              suffix={<span style={{ fontSize: 14, color: "#6E685C" }}>/ {bufferStatus.maxRecords}</span>}
+              valueStyle={{ color: "#8F5B14", fontWeight: 700 }}
               prefix={<DashboardOutlined />}
             />
-            <div style={{ marginTop: 8, fontSize: 11, color: "#64748B" }}>
+            <div style={{ marginTop: 8, fontSize: 12, color: "#6E685C" }}>
               Flushes every 5,000ms or 5k records
             </div>
           </Card>
         </Col>
 
         <Col xs={24} sm={12} lg={6}>
-          <Card
-            style={{
-              background: "#161922",
-              border: "1px solid rgba(212, 168, 83, 0.15)",
-              borderRadius: 8,
-            }}
-          >
+          <Card style={cardStyle}>
             <Statistic
-              title={<span style={{ color: "#94A3B8" }}>Total Records Flushed</span>}
+              title={<span style={{ color: "#57534A", fontSize: 13 }}>Total Records Flushed</span>}
               value={bufferStatus.totalFlushed}
-              valueStyle={{ color: "#60A5FA", fontWeight: 700 }}
-              prefix={<CloudUploadOutlined />}
+              valueStyle={{ color: "#1C1B18", fontWeight: 700 }}
+              prefix={<CloudUploadOutlined style={{ color: "#0D5C46" }} />}
             />
-            <div style={{ marginTop: 8, fontSize: 11, color: "#64748B" }}>
+            <div style={{ marginTop: 8, fontSize: 12, color: "#6E685C" }}>
               Archived to Parquet S3 Bronze
             </div>
           </Card>
         </Col>
 
         <Col xs={24} sm={12} lg={6}>
-          <Card
-            style={{
-              background: "#161922",
-              border: "1px solid rgba(212, 168, 83, 0.15)",
-              borderRadius: 8,
-            }}
-          >
+          <Card style={cardStyle}>
             <Statistic
-              title={<span style={{ color: "#94A3B8" }}>Active Stream Listeners</span>}
+              title={<span style={{ color: "#57534A", fontSize: 13 }}>Active Stream Listeners</span>}
               value={telemetry.activeSubscribers}
-              valueStyle={{ color: "#FBBF24", fontWeight: 700 }}
-              prefix={<SyncOutlined spin={!isPaused} />}
+              valueStyle={{ color: "#3F4E63", fontWeight: 700 }}
+              prefix={<SyncOutlined spin={!isPaused} style={{ color: "#0D5C46" }} />}
             />
-            <div style={{ marginTop: 8, fontSize: 11, color: "#64748B" }}>
+            <div style={{ marginTop: 8, fontSize: 12, color: "#6E685C" }}>
               WebSocket & SSE channels
             </div>
           </Card>
         </Col>
       </Row>
 
-      {/* Real-time Sparkline Visualization */}
+      {/* Real-time Throughput AreaChart Visualization */}
       <Card
         title={
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <span style={{ color: "#F1F5F9", fontSize: 15, fontWeight: 600 }}>
+            <span style={{ color: "#1C1B18", fontSize: 15, fontWeight: 600 }}>
               Live Ingestion Throughput Activity (Last 20 Intervals)
             </span>
-            <Tag color="green">ONLINE</Tag>
+            <Tag
+              style={{
+                background: "#E6F2EE",
+                color: "#0D5C46",
+                border: "1px solid #BCE3D6",
+                fontWeight: 600,
+              }}
+            >
+              ONLINE
+            </Tag>
           </div>
         }
         style={{
-          background: "#161922",
-          border: "1px solid rgba(212, 168, 83, 0.15)",
-          borderRadius: 8,
+          ...cardStyle,
           marginBottom: 24,
         }}
       >
-        <div style={{ display: "flex", alignItems: "flex-end", height: 70, gap: 8, padding: "10px 0" }}>
-          {throughputHistory.map((val, idx) => (
-            <Tooltip key={idx} title={`${val} events/sec`}>
-              <div
-                style={{
-                  flex: 1,
-                  background: "linear-gradient(to top, rgba(212, 168, 83, 0.2), #D4A853)",
-                  height: `${Math.max(10, Math.min(100, val * 8))}%`,
-                  borderRadius: "3px 3px 0 0",
-                  transition: "height 0.3s ease",
-                  cursor: "pointer",
-                }}
+        <div style={{ width: "100%", height: 180 }}>
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={chartData} margin={{ top: 10, right: 16, left: -12, bottom: 0 }}>
+              <defs>
+                <linearGradient id="streamThroughputFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#0D5C46" stopOpacity={0.22} />
+                  <stop offset="95%" stopColor="#E6F2EE" stopOpacity={0.05} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" stroke={CHART_GRID_STROKE} />
+              <XAxis dataKey="interval" tick={CHART_AXIS_TICK} stroke={CHART_GRID_STROKE} />
+              <YAxis tick={CHART_AXIS_TICK} stroke={CHART_GRID_STROKE} allowDecimals={false} />
+              <RechartsTooltip
+                contentStyle={CHART_TOOLTIP_STYLE}
+                formatter={(val: any) => [`${val} events/sec`, "Throughput"]}
               />
-            </Tooltip>
-          ))}
+              <Area
+                type="monotone"
+                dataKey="eps"
+                stroke="#0D5C46"
+                strokeWidth={2.25}
+                fill="url(#streamThroughputFill)"
+                isAnimationActive={false}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
         </div>
       </Card>
 
@@ -382,19 +459,15 @@ export default function StreamingMonitorPage() {
       <Card
         title={
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <span style={{ color: "#F1F5F9", fontSize: 15, fontWeight: 600 }}>
+            <span style={{ color: "#1C1B18", fontSize: 15, fontWeight: 600 }}>
               Live Streaming Event Ticker
             </span>
-            <span style={{ fontSize: 12, color: "#64748B" }}>
+            <span style={{ fontSize: 12, color: "#6E685C" }}>
               Showing {events.length} latest events
             </span>
           </div>
         }
-        style={{
-          background: "#161922",
-          border: "1px solid rgba(212, 168, 83, 0.15)",
-          borderRadius: 8,
-        }}
+        style={cardStyle}
       >
         <Table
           dataSource={events}
@@ -408,15 +481,19 @@ export default function StreamingMonitorPage() {
 
       {/* Modal for Ingesting Test Event */}
       <Modal
-        title={<span style={{ color: "#D4A853" }}>Inject Simulated Stream Event</span>}
+        title={
+          <span style={{ fontFamily: "var(--font-display)", fontSize: 20, color: "#1C1B18" }}>
+            Inject Simulated Stream Event
+          </span>
+        }
         open={isTestModalOpen}
         onCancel={() => setIsTestModalOpen(false)}
         footer={null}
         styles={{
           content: {
-            background: "#161922",
-            border: "1px solid rgba(212, 168, 83, 0.25)",
-            borderRadius: 8,
+            background: "#FFFFFF",
+            border: "1px solid #EAE5DA",
+            borderRadius: 12,
           },
         }}
       >
@@ -427,12 +504,16 @@ export default function StreamingMonitorPage() {
           initialValues={{
             event: "ORDER_CREATED",
             source: "payment_gateway",
-            payload: JSON.stringify({ order_id: "ORD-" + Math.floor(Math.random() * 9000 + 1000), amount: 150000, currency: "IDR" }, null, 2),
+            payload: JSON.stringify(
+              { order_id: "ORD-" + Math.floor(Math.random() * 9000 + 1000), amount: 150000, currency: "IDR" },
+              null,
+              2
+            ),
           }}
         >
           <Form.Item
             name="event"
-            label={<span style={{ color: "#CBD5E1" }}>Event Name</span>}
+            label={<span style={{ color: "#57534A", fontWeight: 500 }}>Event Name</span>}
             rules={[{ required: true, message: "Please specify event name" }]}
           >
             <Input placeholder="e.g. USER_LOGIN, SENSOR_READING" />
@@ -440,16 +521,25 @@ export default function StreamingMonitorPage() {
 
           <Form.Item
             name="source"
-            label={<span style={{ color: "#CBD5E1" }}>Source</span>}
+            label={<span style={{ color: "#57534A", fontWeight: 500 }}>Source</span>}
           >
             <Input placeholder="e.g. mobile_app, iot_hub" />
           </Form.Item>
 
           <Form.Item
             name="payload"
-            label={<span style={{ color: "#CBD5E1" }}>JSON Payload</span>}
+            label={<span style={{ color: "#57534A", fontWeight: 500 }}>JSON Payload</span>}
           >
-            <Input.TextArea rows={4} placeholder="Valid JSON payload" style={{ fontFamily: "monospace" }} />
+            <Input.TextArea
+              rows={4}
+              placeholder="Valid JSON payload"
+              style={{
+                fontFamily: "var(--font-mono)",
+                background: "#F4F0E8",
+                color: "#1C1B18",
+                borderColor: "#EAE5DA",
+              }}
+            />
           </Form.Item>
 
           <Form.Item style={{ marginBottom: 0, textAlign: "right" }}>
@@ -460,9 +550,9 @@ export default function StreamingMonitorPage() {
                 htmlType="submit"
                 loading={injecting}
                 style={{
-                  background: "#D4A853",
-                  borderColor: "#D4A853",
-                  color: "#0F1117",
+                  background: "#0D5C46",
+                  borderColor: "#0D5C46",
+                  color: "#FFFFFF",
                   fontWeight: 600,
                 }}
               >

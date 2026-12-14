@@ -3,19 +3,14 @@
 import { useState, useEffect } from "react";
 import {
   Sparkles,
-  Send,
   RefreshCw,
   Copy,
   Check,
   Download,
-  Database,
   Table as TableIcon,
   BarChart3,
   Code2,
   Lightbulb,
-  ArrowRight,
-  TrendingUp,
-  Layers,
 } from "lucide-react";
 import {
   BarChart,
@@ -33,10 +28,12 @@ import {
   Legend,
   ResponsiveContainer,
   Cell,
+  GAUNG_CHART_COLORS,
+  CHART_TOOLTIP_STYLE,
+  CHART_AXIS_TICK,
+  CHART_GRID_STROKE,
 } from "@/components/charts";
-import { Table as AntTable, Card as AntCard, Typography } from "antd";
-
-const CHART_COLORS = ["#D4A853", "#60a5fa", "#34d399", "#fbbf24", "#f87171", "#a78bfa"];
+import { Table as AntTable } from "antd";
 
 interface QueryResult {
   success: boolean;
@@ -140,18 +137,20 @@ export default function TanyaDataPage() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-6 py-10 page-enter" style={{ display: "flex", flexDirection: "column", gap: 28 }}>
+    <div
+      className="max-w-7xl mx-auto px-6 py-8 page-enter"
+      style={{ display: "flex", flexDirection: "column", gap: 28 }}
+    >
       {/* ── Page Header ── */}
       <div>
         <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
-          <Sparkles size={22} style={{ color: "var(--gold-400)" }} />
+          <Sparkles size={22} style={{ color: "#0D5C46" }} />
           <h1
             style={{
               fontFamily: "var(--font-display)",
-              fontSize: "clamp(28px, 4vw, 40px)",
-              fontWeight: 400,
-              fontStyle: "italic",
-              color: "var(--gold-400)",
+              fontSize: "clamp(28px, 4vw, 38px)",
+              fontWeight: 500,
+              color: "#1C1B18",
               lineHeight: 1.15,
               margin: 0,
             }}
@@ -159,13 +158,16 @@ export default function TanyaDataPage() {
             Tanya Data Studio (AI Copilot)
           </h1>
         </div>
-        <p style={{ color: "var(--text-secondary)", fontSize: 15, margin: 0, fontWeight: 300, maxWidth: 720 }}>
+        <p style={{ color: "#57534A", fontSize: 15, margin: 0, maxWidth: 740, lineHeight: 1.6 }}>
           Ajukan pertanyaan analitik dalam bahasa alami. Sistem otomatis menganalisis skema Lakehouse, menyusun query SQL tervalidasi, me-render grafik interaktif, dan menghasilkan ringkasan narasi eksekutif.
         </p>
       </div>
 
       {/* ── Search Bar & Prompt Input ── */}
-      <div className="card-glow" style={{ padding: "20px 24px", display: "flex", flexDirection: "column", gap: 16 }}>
+      <div
+        className="bg-[#FFFFFF] border border-[#EAE5DA] rounded-xl shadow-xs"
+        style={{ padding: "22px 24px", display: "flex", flexDirection: "column", gap: 16 }}
+      >
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -179,12 +181,14 @@ export default function TanyaDataPage() {
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               placeholder="Tanya apa saja tentang data Anda... (contoh: 'Tampilkan tren suhu harian', 'Distribusi status kualitas')"
-              className="input-field"
+              className="input focus:border-[#0D5C46]"
               style={{
                 width: "100%",
-                padding: "14px 18px",
+                padding: "13px 18px",
                 fontSize: 15,
-                background: "var(--bg-elevated)",
+                background: "#FFFFFF",
+                borderColor: "#EAE5DA",
+                color: "#1C1B18",
                 borderRadius: "var(--radius-md)",
               }}
               disabled={loading}
@@ -194,12 +198,12 @@ export default function TanyaDataPage() {
           <button
             type="submit"
             disabled={loading || !prompt.trim()}
-            className="btn-gold"
+            className="btn btn-primary"
             style={{
               display: "flex",
               alignItems: "center",
               gap: 8,
-              padding: "14px 24px",
+              padding: "13px 24px",
               fontSize: 14,
               opacity: loading || !prompt.trim() ? 0.6 : 1,
               whiteSpace: "nowrap",
@@ -220,10 +224,10 @@ export default function TanyaDataPage() {
         </form>
 
         {/* Suggested Quick Prompts */}
-        {suggestions.length > 0 && (
+        {!catalogLoading && suggestions.length > 0 && (
           <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-            <span style={{ fontSize: 12, color: "var(--text-muted)", display: "flex", alignItems: "center", gap: 4 }}>
-              <Lightbulb size={13} style={{ color: "var(--gold-400)" }} />
+            <span style={{ fontSize: 12, color: "#6E685C", display: "flex", alignItems: "center", gap: 4 }}>
+              <Lightbulb size={13} style={{ color: "#8F5B14" }} />
               Rekomendasi:
             </span>
             {suggestions.map((s, idx) => (
@@ -232,23 +236,11 @@ export default function TanyaDataPage() {
                 type="button"
                 onClick={() => handleAsk(s)}
                 disabled={loading}
+                className="bg-[#F4F0E8] hover:bg-[#E6F2EE] text-[#1C1B18] border border-[#EAE5DA] hover:border-[#BCE3D6] transition-colors cursor-pointer"
                 style={{
                   fontSize: 12,
-                  padding: "4px 12px",
+                  padding: "5px 12px",
                   borderRadius: "16px",
-                  background: "var(--bg-surface)",
-                  border: "1px solid var(--border-subtle)",
-                  color: "var(--text-secondary)",
-                  cursor: "pointer",
-                  transition: "all 0.2s",
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.borderColor = "var(--gold-400)";
-                  e.currentTarget.style.color = "var(--gold-400)";
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.borderColor = "var(--border-subtle)";
-                  e.currentTarget.style.color = "var(--text-secondary)";
                 }}
               >
                 {s}
@@ -264,9 +256,9 @@ export default function TanyaDataPage() {
           style={{
             padding: "14px 18px",
             borderRadius: "var(--radius-md)",
-            background: "var(--clay-dim)",
-            border: "1px solid rgba(184, 92, 58, 0.35)",
-            color: "var(--clay-400)",
+            background: "#FEF3F2",
+            border: "1px solid #FECDCA",
+            color: "#B42318",
             fontSize: 14,
           }}
         >
@@ -276,12 +268,20 @@ export default function TanyaDataPage() {
 
       {/* ── Loading Skeleton ── */}
       {loading && (
-        <div className="card" style={{ padding: "64px 24px", textAlign: "center" }}>
-          <RefreshCw size={28} className="animate-spin" style={{ margin: "0 auto 16px", color: "var(--gold-400)" }} />
-          <h3 style={{ fontSize: 17, fontWeight: 500, color: "var(--text-primary)", margin: "0 0 6px" }}>
+        <div
+          style={{
+            background: "#FFFFFF",
+            border: "1px solid #EAE5DA",
+            borderRadius: 12,
+            padding: "64px 24px",
+            textAlign: "center",
+          }}
+        >
+          <RefreshCw size={28} className="animate-spin" style={{ margin: "0 auto 16px", color: "#0D5C46" }} />
+          <h3 style={{ fontSize: 17, fontWeight: 500, color: "#1C1B18", margin: "0 0 6px" }}>
             Menganalisis Kueri & Mengekstrak Data
           </h3>
-          <p style={{ color: "var(--text-muted)", fontSize: 13, margin: 0 }}>
+          <p style={{ color: "#6E685C", fontSize: 13, margin: 0 }}>
             Mencocokkan skema Lakehouse, memvalidasi keamanan query SELECT, dan menyusun visualisasi interaktif...
           </p>
         </div>
@@ -296,9 +296,9 @@ export default function TanyaDataPage() {
               style={{
                 display: "inline-flex",
                 padding: "3px",
-                background: "var(--bg-surface)",
+                background: "#F4F0E8",
                 borderRadius: "var(--radius-md)",
-                border: "1px solid var(--border-subtle)",
+                border: "1px solid #EAE5DA",
                 gap: 4,
               }}
             >
@@ -315,8 +315,9 @@ export default function TanyaDataPage() {
                   fontWeight: 500,
                   border: "none",
                   cursor: "pointer",
-                  background: activeTab === "chart" ? "var(--gold-dim)" : "transparent",
-                  color: activeTab === "chart" ? "var(--gold-400)" : "var(--text-muted)",
+                  background: activeTab === "chart" ? "#FFFFFF" : "transparent",
+                  color: activeTab === "chart" ? "#0D5C46" : "#57534A",
+                  boxShadow: activeTab === "chart" ? "0 1px 2px rgba(28, 27, 24, 0.06)" : "none",
                 }}
               >
                 <BarChart3 size={15} />
@@ -336,8 +337,9 @@ export default function TanyaDataPage() {
                   fontWeight: 500,
                   border: "none",
                   cursor: "pointer",
-                  background: activeTab === "table" ? "var(--gold-dim)" : "transparent",
-                  color: activeTab === "table" ? "var(--gold-400)" : "var(--text-muted)",
+                  background: activeTab === "table" ? "#FFFFFF" : "transparent",
+                  color: activeTab === "table" ? "#0D5C46" : "#57534A",
+                  boxShadow: activeTab === "table" ? "0 1px 2px rgba(28, 27, 24, 0.06)" : "none",
                 }}
               >
                 <TableIcon size={15} />
@@ -357,8 +359,9 @@ export default function TanyaDataPage() {
                   fontWeight: 500,
                   border: "none",
                   cursor: "pointer",
-                  background: activeTab === "sql" ? "var(--gold-dim)" : "transparent",
-                  color: activeTab === "sql" ? "var(--gold-400)" : "var(--text-muted)",
+                  background: activeTab === "sql" ? "#FFFFFF" : "transparent",
+                  color: activeTab === "sql" ? "#0D5C46" : "#57534A",
+                  boxShadow: activeTab === "sql" ? "0 1px 2px rgba(28, 27, 24, 0.06)" : "none",
                 }}
               >
                 <Code2 size={15} />
@@ -370,7 +373,7 @@ export default function TanyaDataPage() {
               <button
                 type="button"
                 onClick={handleDownloadCsv}
-                className="btn-ghost"
+                className="btn btn-secondary"
                 style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 12px", fontSize: 12 }}
               >
                 <Download size={13} />
@@ -381,13 +384,21 @@ export default function TanyaDataPage() {
 
           {/* ── TAB 1: VISUALISASI GRAFIK ── */}
           {activeTab === "chart" && (
-            <div className="card-raised" style={{ padding: "28px" }}>
+            <div
+              style={{
+                background: "#FFFFFF",
+                border: "1px solid #EAE5DA",
+                borderRadius: 12,
+                boxShadow: "var(--shadow-card)",
+                padding: "28px",
+              }}
+            >
               <div style={{ marginBottom: 20, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                 <div>
-                  <h3 style={{ fontFamily: "var(--font-display)", fontSize: 18, color: "var(--text-primary)", margin: 0 }}>
+                  <h3 style={{ fontFamily: "var(--font-display)", fontSize: 20, color: "#1C1B18", margin: 0 }}>
                     {result.prompt || "Visualisasi Data"}
                   </h3>
-                  <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
+                  <span style={{ fontSize: 12, color: "#6E685C" }}>
                     Rekomendasi model: {result.visualization.type.replace(/_/g, " ")} ({result.rowCount} data points)
                   </span>
                 </div>
@@ -396,10 +407,10 @@ export default function TanyaDataPage() {
               {/* KPI CARD */}
               {result.visualization.type === "KPI_CARD" && (
                 <div style={{ padding: "40px 20px", textAlign: "center" }}>
-                  <div style={{ fontSize: 13, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8 }}>
+                  <div style={{ fontSize: 13, color: "#6E685C", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8 }}>
                     {result.visualization.yKeys[0]?.replace(/_/g, " ")}
                   </div>
-                  <div style={{ fontSize: 48, fontWeight: 600, color: "var(--gold-400)" }}>
+                  <div style={{ fontSize: 48, fontWeight: 600, color: "#0D5C46" }}>
                     {result.data[0]?.[result.visualization.yKeys[0]] ?? "—"}
                   </div>
                 </div>
@@ -410,26 +421,19 @@ export default function TanyaDataPage() {
                 <div style={{ width: "100%", height: 380 }}>
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={result.data} margin={{ top: 10, right: 30, left: 10, bottom: 25 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-                      <XAxis dataKey={result.visualization.xKey} stroke="var(--text-muted)" fontSize={11} tickMargin={8} />
-                      <YAxis stroke="var(--text-muted)" fontSize={11} tickMargin={8} />
-                      <Tooltip
-                        contentStyle={{
-                          background: "#1a1917",
-                          border: "1px solid rgba(212,168,83,0.3)",
-                          borderRadius: "8px",
-                          fontSize: "12px",
-                        }}
-                      />
+                      <CartesianGrid strokeDasharray="3 3" stroke={CHART_GRID_STROKE} />
+                      <XAxis dataKey={result.visualization.xKey} tick={CHART_AXIS_TICK} stroke={CHART_GRID_STROKE} tickMargin={8} />
+                      <YAxis tick={CHART_AXIS_TICK} stroke={CHART_GRID_STROKE} tickMargin={8} />
+                      <Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
                       <Legend />
                       {result.visualization.yKeys.map((key, i) => (
                         <Line
                           key={key}
                           type="monotone"
                           dataKey={key}
-                          stroke={CHART_COLORS[i % CHART_COLORS.length]}
+                          stroke={GAUNG_CHART_COLORS[i % GAUNG_CHART_COLORS.length]}
                           strokeWidth={2.5}
-                          dot={{ r: 4, fill: CHART_COLORS[i % CHART_COLORS.length] }}
+                          dot={{ r: 4, fill: GAUNG_CHART_COLORS[i % GAUNG_CHART_COLORS.length] }}
                           activeDot={{ r: 7 }}
                         />
                       ))}
@@ -443,23 +447,16 @@ export default function TanyaDataPage() {
                 <div style={{ width: "100%", height: 380 }}>
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={result.data} margin={{ top: 10, right: 30, left: 10, bottom: 25 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-                      <XAxis dataKey={result.visualization.xKey} stroke="var(--text-muted)" fontSize={11} tickMargin={8} />
-                      <YAxis stroke="var(--text-muted)" fontSize={11} tickMargin={8} />
-                      <Tooltip
-                        contentStyle={{
-                          background: "#1a1917",
-                          border: "1px solid rgba(212,168,83,0.3)",
-                          borderRadius: "8px",
-                          fontSize: "12px",
-                        }}
-                      />
+                      <CartesianGrid strokeDasharray="3 3" stroke={CHART_GRID_STROKE} />
+                      <XAxis dataKey={result.visualization.xKey} tick={CHART_AXIS_TICK} stroke={CHART_GRID_STROKE} tickMargin={8} />
+                      <YAxis tick={CHART_AXIS_TICK} stroke={CHART_GRID_STROKE} tickMargin={8} />
+                      <Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
                       <Legend />
                       {result.visualization.yKeys.map((key, i) => (
                         <Bar
                           key={key}
                           dataKey={key}
-                          fill={CHART_COLORS[i % CHART_COLORS.length]}
+                          fill={GAUNG_CHART_COLORS[i % GAUNG_CHART_COLORS.length]}
                           radius={[4, 4, 0, 0]}
                         />
                       ))}
@@ -473,26 +470,19 @@ export default function TanyaDataPage() {
                 <div style={{ width: "100%", height: 380 }}>
                   <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={result.data} margin={{ top: 10, right: 30, left: 10, bottom: 25 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" />
-                      <XAxis dataKey={result.visualization.xKey} stroke="var(--text-muted)" fontSize={11} tickMargin={8} />
-                      <YAxis stroke="var(--text-muted)" fontSize={11} tickMargin={8} />
-                      <Tooltip
-                        contentStyle={{
-                          background: "#1a1917",
-                          border: "1px solid rgba(212,168,83,0.3)",
-                          borderRadius: "8px",
-                          fontSize: "12px",
-                        }}
-                      />
+                      <CartesianGrid strokeDasharray="3 3" stroke={CHART_GRID_STROKE} />
+                      <XAxis dataKey={result.visualization.xKey} tick={CHART_AXIS_TICK} stroke={CHART_GRID_STROKE} tickMargin={8} />
+                      <YAxis tick={CHART_AXIS_TICK} stroke={CHART_GRID_STROKE} tickMargin={8} />
+                      <Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
                       <Legend />
                       {result.visualization.yKeys.map((key, i) => (
                         <Area
                           key={key}
                           type="monotone"
                           dataKey={key}
-                          stroke={CHART_COLORS[i % CHART_COLORS.length]}
-                          fill={CHART_COLORS[i % CHART_COLORS.length]}
-                          fillOpacity={0.25}
+                          stroke={GAUNG_CHART_COLORS[i % GAUNG_CHART_COLORS.length]}
+                          fill={GAUNG_CHART_COLORS[i % GAUNG_CHART_COLORS.length]}
+                          fillOpacity={0.18}
                         />
                       ))}
                     </AreaChart>
@@ -505,14 +495,7 @@ export default function TanyaDataPage() {
                 <div style={{ width: "100%", height: 380 }}>
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
-                      <Tooltip
-                        contentStyle={{
-                          background: "#1a1917",
-                          border: "1px solid rgba(212,168,83,0.3)",
-                          borderRadius: "8px",
-                          fontSize: "12px",
-                        }}
-                      />
+                      <Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
                       <Legend />
                       <Pie
                         data={result.data}
@@ -526,7 +509,7 @@ export default function TanyaDataPage() {
                         label={({ name, percent }: any) => `${name} (${(percent * 100).toFixed(0)}%)`}
                       >
                         {result.data.map((_entry, index) => (
-                          <Cell key={`cell-${index}`} fill={CHART_COLORS[index % CHART_COLORS.length]} />
+                          <Cell key={`cell-${index}`} fill={GAUNG_CHART_COLORS[index % GAUNG_CHART_COLORS.length]} />
                         ))}
                       </Pie>
                     </PieChart>
@@ -536,7 +519,7 @@ export default function TanyaDataPage() {
 
               {/* Fallback Table when chart is not suitable */}
               {result.visualization.type === "TABLE" && (
-                <div style={{ padding: 20, textAlign: "center", color: "var(--text-muted)" }}>
+                <div style={{ padding: 20, textAlign: "center", color: "#6E685C" }}>
                   Data lebih optimal disajikan dalam format tabel. Buka tab <strong>Tabel Data</strong> untuk melihat rincian kolom.
                 </div>
               )}
@@ -545,7 +528,16 @@ export default function TanyaDataPage() {
 
           {/* ── TAB 2: TABEL DATA ── */}
           {activeTab === "table" && (
-            <div className="card-raised" style={{ padding: "16px", overflowX: "auto" }}>
+            <div
+              style={{
+                background: "#FFFFFF",
+                border: "1px solid #EAE5DA",
+                borderRadius: 12,
+                boxShadow: "var(--shadow-card)",
+                padding: "16px",
+                overflowX: "auto",
+              }}
+            >
               <AntTable
                 dataSource={result.data.map((row, idx) => ({ ...row, _rowKey: idx }))}
                 columns={result.columns.map((col) => ({
@@ -559,7 +551,7 @@ export default function TanyaDataPage() {
                     return String(a[col] || "").localeCompare(String(b[col] || ""));
                   },
                   render: (val: any) => (
-                    <span style={{ fontFamily: typeof val === "number" ? "monospace" : "inherit" }}>
+                    <span style={{ fontFamily: typeof val === "number" ? "var(--font-mono)" : "inherit", color: "#1C1B18" }}>
                       {val !== null && val !== undefined ? String(val) : "—"}
                     </span>
                   ),
@@ -573,7 +565,15 @@ export default function TanyaDataPage() {
 
           {/* ── TAB 3: QUERY SQL ── */}
           {activeTab === "sql" && (
-            <div className="card-raised" style={{ padding: "24px" }}>
+            <div
+              style={{
+                background: "#FFFFFF",
+                border: "1px solid #EAE5DA",
+                borderRadius: 12,
+                boxShadow: "var(--shadow-card)",
+                padding: "24px",
+              }}
+            >
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
                 <span
                   style={{
@@ -584,11 +584,12 @@ export default function TanyaDataPage() {
                     fontWeight: 600,
                     padding: "3px 10px",
                     borderRadius: "12px",
-                    background: "rgba(110, 156, 110, 0.15)",
-                    color: "var(--sage-400)",
+                    background: "#E6F2EE",
+                    color: "#0D5C46",
+                    border: "1px solid #BCE3D6",
                   }}
                 >
-                  🛡️ Query Guard: Read-Only SELECT
+                  Query Guard: Read-Only SELECT
                 </span>
 
                 <button
@@ -600,7 +601,8 @@ export default function TanyaDataPage() {
                     gap: 6,
                     background: "transparent",
                     border: "none",
-                    color: "var(--gold-400)",
+                    color: "#0D5C46",
+                    fontWeight: 500,
                     fontSize: 13,
                     cursor: "pointer",
                   }}
@@ -612,14 +614,14 @@ export default function TanyaDataPage() {
 
               <pre
                 style={{
-                  background: "#0d0d0c",
+                  background: "#F4F0E8",
                   padding: "16px 20px",
                   borderRadius: "var(--radius-sm)",
-                  fontFamily: "monospace",
+                  fontFamily: "var(--font-mono)",
                   fontSize: 13,
-                  color: "var(--gold-400)",
+                  color: "#1C1B18",
                   overflowX: "auto",
-                  border: "1px solid var(--border-subtle)",
+                  border: "1px solid #EAE5DA",
                   margin: 0,
                   whiteSpace: "pre-wrap",
                 }}
@@ -632,23 +634,25 @@ export default function TanyaDataPage() {
           {/* ── NARRATIVE EXECUTIVE INSIGHT ── */}
           {result.narrative && (
             <div
+              className="bg-[#E6F2EE]/60 border-l-4 border-[#0D5C46] text-[#1C1B18]"
               style={{
                 padding: "18px 22px",
-                borderRadius: "var(--radius-md)",
-                background: "var(--gold-dim)",
-                border: "1px solid rgba(212, 168, 83, 0.25)",
+                borderRadius: "0 var(--radius-md) var(--radius-md) 0",
+                borderTop: "1px solid #BCE3D6",
+                borderRight: "1px solid #BCE3D6",
+                borderBottom: "1px solid #BCE3D6",
                 display: "flex",
                 alignItems: "flex-start",
                 gap: 14,
               }}
             >
-              <Lightbulb size={20} style={{ color: "var(--gold-400)", flexShrink: 0, marginTop: 2 }} />
+              <Lightbulb size={20} style={{ color: "#0D5C46", flexShrink: 0, marginTop: 2 }} />
               <div>
-                <div style={{ fontSize: 12, fontWeight: 600, color: "var(--gold-400)", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 4 }}>
+                <div style={{ fontSize: 12, fontWeight: 600, color: "#0D5C46", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 4 }}>
                   Ringkasan Insight Analitik
                 </div>
                 <div
-                  style={{ fontSize: 14, color: "var(--text-primary)", lineHeight: 1.6 }}
+                  style={{ fontSize: 14, color: "#1C1B18", lineHeight: 1.6 }}
                   dangerouslySetInnerHTML={{
                     __html: result.narrative.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>"),
                   }}

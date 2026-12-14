@@ -9,17 +9,14 @@ import {
   CheckCircle2,
   XCircle,
   Clock,
-  ExternalLink,
   ArrowRight,
-  Database,
   Layers,
-  Settings2,
   FileSpreadsheet,
   Webhook,
   Cloud,
-  ChevronDown,
   History,
 } from "lucide-react";
+import { MEDALLION_BADGE_STYLES } from "@/lib/antd-theme";
 
 interface LakehouseTableItem {
   id: number;
@@ -158,7 +155,6 @@ export default function ReverseEtlPage() {
       }
 
       setShowModal(false);
-      // Reset form
       setFormName("");
       setFormUrl("");
       await fetchDestinations();
@@ -224,24 +220,27 @@ export default function ReverseEtlPage() {
   const activeDest = destinations.filter((d) => d.status === "ACTIVE").length;
   const totalRowsPushed = destinations.reduce((sum, d) => sum + (d.lastSyncRows || 0), 0);
   const successCount = destinations.filter((d) => d.lastSyncStatus === "SUCCESS").length;
-  const syncSuccessRate = destinations.filter((d) => d.lastSyncStatus).length > 0
-    ? Math.round((successCount / destinations.filter((d) => d.lastSyncStatus).length) * 100)
-    : 100;
+  const syncSuccessRate =
+    destinations.filter((d) => d.lastSyncStatus).length > 0
+      ? Math.round((successCount / destinations.filter((d) => d.lastSyncStatus).length) * 100)
+      : 100;
 
   return (
-    <div className="max-w-7xl mx-auto px-6 py-10 page-enter" style={{ display: "flex", flexDirection: "column", gap: 32 }}>
+    <div
+      className="max-w-7xl mx-auto px-6 py-8 page-enter"
+      style={{ display: "flex", flexDirection: "column", gap: 28 }}
+    >
       {/* ── Header ── */}
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap", gap: 16 }}>
         <div>
           <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
-            <Send size={22} style={{ color: "var(--gold-400)" }} />
+            <Send size={22} style={{ color: "#0D5C46" }} />
             <h1
               style={{
                 fontFamily: "var(--font-display)",
-                fontSize: "clamp(28px, 4vw, 40px)",
-                fontWeight: 400,
-                fontStyle: "italic",
-                color: "var(--gold-400)",
+                fontSize: "clamp(28px, 4vw, 38px)",
+                fontWeight: 500,
+                color: "#1C1B18",
                 lineHeight: 1.15,
                 margin: 0,
               }}
@@ -249,7 +248,7 @@ export default function ReverseEtlPage() {
               Reverse ETL Hub
             </h1>
           </div>
-          <p style={{ color: "var(--text-secondary)", fontSize: 15, margin: 0, fontWeight: 300, maxWidth: 680 }}>
+          <p style={{ color: "#57534A", fontSize: 15, margin: 0, maxWidth: 680, lineHeight: 1.6 }}>
             Kirim data terkurasi dari Lakehouse (Gold & Silver) langsung ke sistem operasional eksternal seperti Webhook REST API, ERP, CRM, dan Google Sheets.
           </p>
         </div>
@@ -257,7 +256,7 @@ export default function ReverseEtlPage() {
         <button
           type="button"
           onClick={() => setShowModal(true)}
-          className="btn-gold"
+          className="btn btn-primary"
           style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 18px", fontSize: 14 }}
         >
           <Plus size={16} />
@@ -267,38 +266,70 @@ export default function ReverseEtlPage() {
 
       {/* ── Summary Cards ── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="card" style={{ padding: "18px 20px" }}>
-          <span style={{ fontSize: 12, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+        <div
+          style={{
+            background: "#FFFFFF",
+            border: "1px solid #EAE5DA",
+            borderRadius: 12,
+            boxShadow: "var(--shadow-card)",
+            padding: "18px 20px",
+          }}
+        >
+          <span style={{ fontSize: 12, color: "#6E685C", textTransform: "uppercase", letterSpacing: "0.04em", fontWeight: 500 }}>
             Total Destinasi
           </span>
-          <p style={{ fontSize: 28, fontWeight: 500, color: "var(--gold-400)", margin: "4px 0 0 0" }}>
+          <p style={{ fontSize: 28, fontWeight: 600, color: "#1C1B18", margin: "4px 0 0 0" }}>
             {totalDest}
           </p>
         </div>
 
-        <div className="card" style={{ padding: "18px 20px" }}>
-          <span style={{ fontSize: 12, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+        <div
+          style={{
+            background: "#FFFFFF",
+            border: "1px solid #EAE5DA",
+            borderRadius: 12,
+            boxShadow: "var(--shadow-card)",
+            padding: "18px 20px",
+          }}
+        >
+          <span style={{ fontSize: 12, color: "#6E685C", textTransform: "uppercase", letterSpacing: "0.04em", fontWeight: 500 }}>
             Destinasi Aktif
           </span>
-          <p style={{ fontSize: 28, fontWeight: 500, color: "var(--sage-400)", margin: "4px 0 0 0" }}>
+          <p style={{ fontSize: 28, fontWeight: 600, color: "#0D5C46", margin: "4px 0 0 0" }}>
             {activeDest}
           </p>
         </div>
 
-        <div className="card" style={{ padding: "18px 20px" }}>
-          <span style={{ fontSize: 12, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+        <div
+          style={{
+            background: "#FFFFFF",
+            border: "1px solid #EAE5DA",
+            borderRadius: 12,
+            boxShadow: "var(--shadow-card)",
+            padding: "18px 20px",
+          }}
+        >
+          <span style={{ fontSize: 12, color: "#6E685C", textTransform: "uppercase", letterSpacing: "0.04em", fontWeight: 500 }}>
             Baris Terdistribusi
           </span>
-          <p style={{ fontSize: 28, fontWeight: 500, color: "var(--text-primary)", margin: "4px 0 0 0" }}>
+          <p style={{ fontSize: 28, fontWeight: 600, color: "#8F5B14", margin: "4px 0 0 0" }}>
             {totalRowsPushed.toLocaleString("id-ID")}
           </p>
         </div>
 
-        <div className="card" style={{ padding: "18px 20px" }}>
-          <span style={{ fontSize: 12, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+        <div
+          style={{
+            background: "#FFFFFF",
+            border: "1px solid #EAE5DA",
+            borderRadius: 12,
+            boxShadow: "var(--shadow-card)",
+            padding: "18px 20px",
+          }}
+        >
+          <span style={{ fontSize: 12, color: "#6E685C", textTransform: "uppercase", letterSpacing: "0.04em", fontWeight: 500 }}>
             Tingkat Sukses Sinkronisasi
           </span>
-          <p style={{ fontSize: 28, fontWeight: 500, color: syncSuccessRate >= 90 ? "var(--sage-400)" : "var(--clay-400)", margin: "4px 0 0 0" }}>
+          <p style={{ fontSize: 28, fontWeight: 600, color: syncSuccessRate >= 90 ? "#0D5C46" : "#B42318", margin: "4px 0 0 0" }}>
             {syncSuccessRate}%
           </p>
         </div>
@@ -310,13 +341,13 @@ export default function ReverseEtlPage() {
           style={{
             padding: "14px 18px",
             borderRadius: "var(--radius-md)",
-            background: syncResult.success ? "var(--sage-dim)" : "var(--clay-dim)",
-            border: `1px solid ${syncResult.success ? "rgba(110, 156, 110, 0.35)" : "rgba(184, 92, 58, 0.35)"}`,
+            background: syncResult.success ? "#E6F2EE" : "#FEF3F2",
+            border: `1px solid ${syncResult.success ? "#BCE3D6" : "#FECDCA"}`,
             display: "flex",
             alignItems: "center",
             gap: 12,
             fontSize: 14,
-            color: syncResult.success ? "var(--sage-400)" : "var(--clay-400)",
+            color: syncResult.success ? "#0D5C46" : "#B42318",
           }}
         >
           {syncResult.success ? <CheckCircle2 size={18} /> : <XCircle size={18} />}
@@ -333,23 +364,40 @@ export default function ReverseEtlPage() {
 
       {/* ── Destinations List ── */}
       {loading ? (
-        <div className="card" style={{ padding: 48, textAlign: "center", color: "var(--text-muted)" }}>
-          <RefreshCw size={24} className="animate-spin" style={{ margin: "0 auto 12px", color: "var(--gold-400)" }} />
+        <div
+          style={{
+            background: "#FFFFFF",
+            border: "1px solid #EAE5DA",
+            borderRadius: 12,
+            padding: 48,
+            textAlign: "center",
+            color: "#6E685C",
+          }}
+        >
+          <RefreshCw size={24} className="animate-spin" style={{ margin: "0 auto 12px", color: "#0D5C46" }} />
           Memuat destinasi Reverse ETL...
         </div>
       ) : destinations.length === 0 ? (
-        <div className="card" style={{ padding: "56px 24px", textAlign: "center" }}>
-          <Send size={40} style={{ margin: "0 auto 16px", color: "var(--border-default)", opacity: 0.6 }} />
-          <h3 style={{ fontSize: 18, fontWeight: 500, color: "var(--text-primary)", margin: "0 0 8px 0" }}>
+        <div
+          style={{
+            background: "#FFFFFF",
+            border: "1px solid #EAE5DA",
+            borderRadius: 12,
+            padding: "56px 24px",
+            textAlign: "center",
+          }}
+        >
+          <Send size={40} style={{ margin: "0 auto 16px", color: "#6E685C" }} />
+          <h3 style={{ fontFamily: "var(--font-display)", fontSize: 22, fontWeight: 500, color: "#1C1B18", margin: "0 0 8px 0" }}>
             Belum Ada Destinasi Reverse ETL
           </h3>
-          <p style={{ color: "var(--text-muted)", fontSize: 14, maxWidth: 500, margin: "0 auto 24px auto" }}>
+          <p style={{ color: "#57534A", fontSize: 14, maxWidth: 500, margin: "0 auto 24px auto" }}>
             Hubungkan tabel Lakehouse Anda ke endpoint Webhook eksternal, Google Sheets, atau aplikasi downstream untuk sinkronisasi otomatis.
           </p>
           <button
             type="button"
             onClick={() => setShowModal(true)}
-            className="btn-gold"
+            className="btn btn-primary"
             style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "10px 20px" }}
           >
             <Plus size={16} />
@@ -362,12 +410,17 @@ export default function ReverseEtlPage() {
             const isSyncing = syncingId === dest.id;
             const isSuccess = dest.lastSyncStatus === "SUCCESS";
             const isFailed = dest.lastSyncStatus === "FAILED";
+            const layerKey = dest.sourceLayer?.toUpperCase() as keyof typeof MEDALLION_BADGE_STYLES;
+            const layerBadge = MEDALLION_BADGE_STYLES[layerKey] || MEDALLION_BADGE_STYLES.GOLD;
 
             return (
               <div
                 key={dest.id}
-                className="card-glow"
                 style={{
+                  background: "#FFFFFF",
+                  border: "1px solid #EAE5DA",
+                  borderRadius: 12,
+                  boxShadow: "var(--shadow-card)",
                   padding: "24px",
                   display: "flex",
                   flexDirection: "column",
@@ -376,7 +429,7 @@ export default function ReverseEtlPage() {
                 }}
               >
                 <div>
-                  {/* Top Bar: Type + Schedule + Status */}
+                  {/* Top Bar: Type + Schedule + Delete */}
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                       <span
@@ -391,16 +444,23 @@ export default function ReverseEtlPage() {
                           letterSpacing: "0.04em",
                           background:
                             dest.type === "GOOGLE_SHEETS"
-                              ? "rgba(16, 185, 129, 0.15)"
+                              ? "#E6F2EE"
                               : dest.type === "S3_PARQUET"
-                              ? "rgba(59, 130, 246, 0.15)"
-                              : "rgba(212, 168, 83, 0.15)",
+                              ? "#EEF2F6"
+                              : "#FCF5E3",
                           color:
                             dest.type === "GOOGLE_SHEETS"
-                              ? "#34d399"
+                              ? "#0D5C46"
                               : dest.type === "S3_PARQUET"
-                              ? "#60a5fa"
-                              : "var(--gold-400)",
+                              ? "#3F4E63"
+                              : "#8F5B14",
+                          border: `1px solid ${
+                            dest.type === "GOOGLE_SHEETS"
+                              ? "#BCE3D6"
+                              : dest.type === "S3_PARQUET"
+                              ? "#CFD8E3"
+                              : "#EAD096"
+                          }`,
                         }}
                       >
                         {dest.type === "GOOGLE_SHEETS" ? (
@@ -418,9 +478,9 @@ export default function ReverseEtlPage() {
                           fontSize: 11,
                           padding: "2px 8px",
                           borderRadius: "8px",
-                          background: "var(--bg-surface)",
-                          color: "var(--text-muted)",
-                          border: "1px solid var(--border-subtle)",
+                          background: "#F4F0E8",
+                          color: "#57534A",
+                          border: "1px solid #EAE5DA",
                         }}
                       >
                         {dest.schedule === "ON_PIPELINE_COMPLETE" ? "Auto-Trigger" : "Manual"}
@@ -433,7 +493,7 @@ export default function ReverseEtlPage() {
                       style={{
                         background: "transparent",
                         border: "none",
-                        color: "var(--text-muted)",
+                        color: "#6E685C",
                         cursor: "pointer",
                         padding: 4,
                         borderRadius: "4px",
@@ -448,10 +508,10 @@ export default function ReverseEtlPage() {
                   <h3
                     style={{
                       fontFamily: "var(--font-display)",
-                      fontSize: 20,
+                      fontSize: 21,
                       fontWeight: 500,
-                      color: "var(--text-primary)",
-                      margin: "0 0 8px 0",
+                      color: "#1C1B18",
+                      margin: "0 0 10px 0",
                     }}
                   >
                     {dest.name}
@@ -462,8 +522,8 @@ export default function ReverseEtlPage() {
                     style={{
                       padding: "12px 14px",
                       borderRadius: "var(--radius-sm)",
-                      background: "var(--bg-elevated)",
-                      border: "1px solid var(--border-subtle)",
+                      background: "#F4F0E8",
+                      border: "1px solid #EAE5DA",
                       display: "flex",
                       alignItems: "center",
                       gap: 10,
@@ -471,21 +531,34 @@ export default function ReverseEtlPage() {
                       marginBottom: 16,
                     }}
                   >
-                    <div style={{ display: "flex", alignItems: "center", gap: 6, color: "var(--gold-400)", fontWeight: 500 }}>
-                      <Layers size={14} />
+                    <div
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 6,
+                        color: layerBadge.text,
+                        background: layerBadge.bg,
+                        border: `1px solid ${layerBadge.border}`,
+                        padding: "2px 8px",
+                        borderRadius: 6,
+                        fontWeight: 600,
+                        fontSize: 12,
+                      }}
+                    >
+                      <Layers size={13} />
                       <span>
                         {dest.sourceLayer}.{dest.sourceTable}
                       </span>
                     </div>
-                    <ArrowRight size={14} style={{ color: "var(--text-muted)" }} />
+                    <ArrowRight size={14} style={{ color: "#6E685C", flexShrink: 0 }} />
                     <div
                       style={{
                         flex: 1,
                         overflow: "hidden",
                         textOverflow: "ellipsis",
                         whiteSpace: "nowrap",
-                        color: "var(--text-secondary)",
-                        fontFamily: "monospace",
+                        color: "#1C1B18",
+                        fontFamily: "var(--font-mono)",
                         fontSize: 12,
                       }}
                       title={dest.targetUrl}
@@ -497,8 +570,8 @@ export default function ReverseEtlPage() {
                   {/* Last Sync Status */}
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 12 }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                      <Clock size={13} style={{ color: "var(--text-muted)" }} />
-                      <span style={{ color: "var(--text-muted)" }}>
+                      <Clock size={13} style={{ color: "#6E685C" }} />
+                      <span style={{ color: "#6E685C" }}>
                         {dest.lastSyncAt
                           ? `Sinkronisasi: ${new Date(dest.lastSyncAt).toLocaleString("id-ID")}`
                           : "Belum pernah disinkronkan"}
@@ -511,11 +584,15 @@ export default function ReverseEtlPage() {
                           display: "inline-flex",
                           alignItems: "center",
                           gap: 4,
-                          fontWeight: 500,
-                          color: isSuccess ? "var(--sage-400)" : "var(--clay-400)",
+                          fontWeight: 600,
+                          padding: "2px 8px",
+                          borderRadius: 999,
+                          background: isSuccess ? "#E6F2EE" : "#FEF3F2",
+                          color: isSuccess ? "#0D5C46" : "#B42318",
+                          border: `1px solid ${isSuccess ? "#BCE3D6" : "#FECDCA"}`,
                         }}
                       >
-                        {isSuccess ? <CheckCircle2 size={13} /> : <XCircle size={13} />}
+                        {isSuccess ? <CheckCircle2 size={12} /> : <XCircle size={12} />}
                         {isSuccess ? `${dest.lastSyncRows} baris` : "Gagal"}
                       </span>
                     )}
@@ -527,9 +604,10 @@ export default function ReverseEtlPage() {
                         marginTop: 10,
                         padding: "8px 12px",
                         borderRadius: "var(--radius-sm)",
-                        background: "var(--clay-dim)",
+                        background: "#FEF3F2",
+                        border: "1px solid #FECDCA",
                         fontSize: 12,
-                        color: "var(--clay-400)",
+                        color: "#B42318",
                       }}
                     >
                       {dest.errorMessage}
@@ -544,23 +622,19 @@ export default function ReverseEtlPage() {
                     alignItems: "center",
                     justifyContent: "space-between",
                     paddingTop: 16,
-                    borderTop: "1px solid var(--border-subtle)",
+                    borderTop: "1px solid #EAE5DA",
                   }}
                 >
                   <button
                     type="button"
                     onClick={() => setSelectedLogsDest(dest)}
+                    className="btn btn-ghost"
                     style={{
                       display: "flex",
                       alignItems: "center",
                       gap: 6,
-                      background: "transparent",
-                      border: "none",
-                      color: "var(--text-secondary)",
                       fontSize: 13,
-                      cursor: "pointer",
                       padding: "6px 10px",
-                      borderRadius: "var(--radius-sm)",
                     }}
                   >
                     <History size={14} />
@@ -571,7 +645,7 @@ export default function ReverseEtlPage() {
                     type="button"
                     onClick={() => handleSync(dest)}
                     disabled={isSyncing}
-                    className="btn-gold"
+                    className="btn btn-primary"
                     style={{
                       display: "flex",
                       alignItems: "center",
@@ -597,8 +671,8 @@ export default function ReverseEtlPage() {
           style={{
             position: "fixed",
             inset: 0,
-            background: "rgba(10, 10, 9, 0.82)",
-            backdropFilter: "blur(6px)",
+            background: "var(--bg-overlay)",
+            backdropFilter: "blur(4px)",
             zIndex: 100,
             display: "flex",
             alignItems: "center",
@@ -608,29 +682,30 @@ export default function ReverseEtlPage() {
           onClick={() => !submitting && setShowModal(false)}
         >
           <div
-            className="card-glow"
             style={{
               width: "100%",
               maxWidth: 620,
               maxHeight: "90vh",
               overflowY: "auto",
               padding: 28,
-              background: "var(--bg-surface)",
-              border: "1px solid var(--border-default)",
+              background: "#FFFFFF",
+              border: "1px solid #EAE5DA",
+              borderRadius: 12,
+              boxShadow: "var(--shadow-elevated)",
             }}
             onClick={(e) => e.stopPropagation()}
           >
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <Send size={20} style={{ color: "var(--gold-400)" }} />
-                <h2 style={{ fontFamily: "var(--font-display)", fontSize: 22, fontWeight: 400, color: "var(--text-primary)", margin: 0 }}>
+                <Send size={20} style={{ color: "#0D5C46" }} />
+                <h2 style={{ fontFamily: "var(--font-display)", fontSize: 22, fontWeight: 500, color: "#1C1B18", margin: 0 }}>
                   Destinasi Reverse ETL Baru
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
-                style={{ background: "transparent", border: "none", color: "var(--text-muted)", fontSize: 20, cursor: "pointer" }}
+                style={{ background: "transparent", border: "none", color: "#6E685C", fontSize: 20, cursor: "pointer" }}
               >
                 ×
               </button>
@@ -641,8 +716,9 @@ export default function ReverseEtlPage() {
                 style={{
                   padding: "10px 14px",
                   borderRadius: "var(--radius-sm)",
-                  background: "var(--clay-dim)",
-                  color: "var(--clay-400)",
+                  background: "#FEF3F2",
+                  border: "1px solid #FECDCA",
+                  color: "#B42318",
                   fontSize: 13,
                   marginBottom: 16,
                 }}
@@ -654,7 +730,7 @@ export default function ReverseEtlPage() {
             <form onSubmit={handleCreate} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
               {/* Nama Destinasi */}
               <div>
-                <label style={{ display: "block", fontSize: 13, color: "var(--text-secondary)", marginBottom: 6, fontWeight: 500 }}>
+                <label style={{ display: "block", fontSize: 13, color: "#57534A", marginBottom: 6, fontWeight: 500 }}>
                   Nama Destinasi *
                 </label>
                 <input
@@ -662,8 +738,7 @@ export default function ReverseEtlPage() {
                   placeholder="Contoh: Webhook CRM Hubspot / ERP Sales"
                   value={formName}
                   onChange={(e) => setFormName(e.target.value)}
-                  className="input-field"
-                  style={{ width: "100%" }}
+                  className="input"
                   required
                 />
               </div>
@@ -671,14 +746,13 @@ export default function ReverseEtlPage() {
               {/* Tipe & Jadwal */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label style={{ display: "block", fontSize: 13, color: "var(--text-secondary)", marginBottom: 6, fontWeight: 500 }}>
+                  <label style={{ display: "block", fontSize: 13, color: "#57534A", marginBottom: 6, fontWeight: 500 }}>
                     Tipe Destinasi
                   </label>
                   <select
                     value={formType}
                     onChange={(e) => setFormType(e.target.value)}
-                    className="input-field"
-                    style={{ width: "100%" }}
+                    className="input"
                   >
                     <option value="WEBHOOK">Webhook (REST POST)</option>
                     <option value="GOOGLE_SHEETS">Google Sheets (Web App)</option>
@@ -687,14 +761,13 @@ export default function ReverseEtlPage() {
                 </div>
 
                 <div>
-                  <label style={{ display: "block", fontSize: 13, color: "var(--text-secondary)", marginBottom: 6, fontWeight: 500 }}>
+                  <label style={{ display: "block", fontSize: 13, color: "#57534A", marginBottom: 6, fontWeight: 500 }}>
                     Mode Jadwal
                   </label>
                   <select
                     value={formSchedule}
                     onChange={(e) => setFormSchedule(e.target.value)}
-                    className="input-field"
-                    style={{ width: "100%" }}
+                    className="input"
                   >
                     <option value="MANUAL">Manual (On Demand)</option>
                     <option value="ON_PIPELINE_COMPLETE">Otomatis (Saat Pipeline Selesai)</option>
@@ -705,14 +778,13 @@ export default function ReverseEtlPage() {
               {/* Sumber Tabel Lakehouse */}
               <div className="grid grid-cols-3 gap-4">
                 <div>
-                  <label style={{ display: "block", fontSize: 13, color: "var(--text-secondary)", marginBottom: 6, fontWeight: 500 }}>
+                  <label style={{ display: "block", fontSize: 13, color: "#57534A", marginBottom: 6, fontWeight: 500 }}>
                     Layer
                   </label>
                   <select
                     value={formLayer}
                     onChange={(e) => setFormLayer(e.target.value)}
-                    className="input-field"
-                    style={{ width: "100%" }}
+                    className="input"
                   >
                     <option value="GOLD">GOLD (Koleksi Analitik)</option>
                     <option value="SILVER">SILVER (Data Bersih)</option>
@@ -721,14 +793,13 @@ export default function ReverseEtlPage() {
                 </div>
 
                 <div className="col-span-2">
-                  <label style={{ display: "block", fontSize: 13, color: "var(--text-secondary)", marginBottom: 6, fontWeight: 500 }}>
+                  <label style={{ display: "block", fontSize: 13, color: "#57534A", marginBottom: 6, fontWeight: 500 }}>
                     Pilih Tabel Lakehouse *
                   </label>
                   <select
                     value={formTable}
                     onChange={(e) => setFormTable(e.target.value)}
-                    className="input-field"
-                    style={{ width: "100%" }}
+                    className="input"
                     required
                   >
                     <option value="">-- Pilih Tabel --</option>
@@ -745,7 +816,7 @@ export default function ReverseEtlPage() {
 
               {/* Target URL */}
               <div>
-                <label style={{ display: "block", fontSize: 13, color: "var(--text-secondary)", marginBottom: 6, fontWeight: 500 }}>
+                <label style={{ display: "block", fontSize: 13, color: "#57534A", marginBottom: 6, fontWeight: 500 }}>
                   Target Endpoint URL *
                 </label>
                 <input
@@ -753,37 +824,37 @@ export default function ReverseEtlPage() {
                   placeholder="https://webhook.site/... atau https://api.crm.com/v1/leads"
                   value={formUrl}
                   onChange={(e) => setFormUrl(e.target.value)}
-                  className="input-field"
-                  style={{ width: "100%", fontFamily: "monospace", fontSize: 13 }}
+                  className="input"
+                  style={{ fontFamily: "var(--font-mono)", fontSize: 13 }}
                   required
                 />
               </div>
 
               {/* Custom Headers JSON */}
               <div>
-                <label style={{ display: "block", fontSize: 13, color: "var(--text-secondary)", marginBottom: 6, fontWeight: 500 }}>
+                <label style={{ display: "block", fontSize: 13, color: "#57534A", marginBottom: 6, fontWeight: 500 }}>
                   Custom HTTP Headers (JSON, opsional)
                 </label>
                 <textarea
                   value={formHeaders}
                   onChange={(e) => setFormHeaders(e.target.value)}
-                  className="input-field"
+                  className="input"
                   rows={3}
-                  style={{ width: "100%", fontFamily: "monospace", fontSize: 12 }}
+                  style={{ fontFamily: "var(--font-mono)", fontSize: 12, background: "#F4F0E8" }}
                 />
               </div>
 
               {/* Column Mapping JSON */}
               <div>
-                <label style={{ display: "block", fontSize: 13, color: "var(--text-secondary)", marginBottom: 6, fontWeight: 500 }}>
+                <label style={{ display: "block", fontSize: 13, color: "#57534A", marginBottom: 6, fontWeight: 500 }}>
                   Pemetaan Kolom / Mapping (JSON, opsional)
                 </label>
                 <textarea
                   value={formMapping}
                   onChange={(e) => setFormMapping(e.target.value)}
-                  className="input-field"
+                  className="input"
                   rows={3}
-                  style={{ width: "100%", fontFamily: "monospace", fontSize: 12 }}
+                  style={{ fontFamily: "var(--font-mono)", fontSize: 12, background: "#F4F0E8" }}
                 />
               </div>
 
@@ -793,7 +864,7 @@ export default function ReverseEtlPage() {
                   type="button"
                   onClick={() => setShowModal(false)}
                   disabled={submitting}
-                  className="btn-ghost"
+                  className="btn btn-secondary"
                   style={{ padding: "10px 18px", fontSize: 14 }}
                 >
                   Batal
@@ -801,7 +872,7 @@ export default function ReverseEtlPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="btn-gold"
+                  className="btn btn-primary"
                   style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 20px", fontSize: 14 }}
                 >
                   {submitting ? (
@@ -825,8 +896,8 @@ export default function ReverseEtlPage() {
           style={{
             position: "fixed",
             inset: 0,
-            background: "rgba(10, 10, 9, 0.82)",
-            backdropFilter: "blur(6px)",
+            background: "var(--bg-overlay)",
+            backdropFilter: "blur(4px)",
             zIndex: 100,
             display: "flex",
             alignItems: "center",
@@ -836,31 +907,32 @@ export default function ReverseEtlPage() {
           onClick={() => setSelectedLogsDest(null)}
         >
           <div
-            className="card-glow"
             style={{
               width: "100%",
               maxWidth: 680,
               maxHeight: "85vh",
               overflowY: "auto",
               padding: 28,
-              background: "var(--bg-surface)",
-              border: "1px solid var(--border-default)",
+              background: "#FFFFFF",
+              border: "1px solid #EAE5DA",
+              borderRadius: 12,
+              boxShadow: "var(--shadow-elevated)",
             }}
             onClick={(e) => e.stopPropagation()}
           >
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20 }}>
               <div>
-                <h3 style={{ fontFamily: "var(--font-display)", fontSize: 20, color: "var(--gold-400)", margin: "0 0 4px 0" }}>
+                <h3 style={{ fontFamily: "var(--font-display)", fontSize: 22, color: "#1C1B18", margin: "0 0 4px 0" }}>
                   Riwayat Sinkronisasi
                 </h3>
-                <p style={{ fontSize: 13, color: "var(--text-muted)", margin: 0 }}>
+                <p style={{ fontSize: 13, color: "#6E685C", margin: 0 }}>
                   {selectedLogsDest.name} · {selectedLogsDest.sourceLayer}.{selectedLogsDest.sourceTable}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedLogsDest(null)}
-                style={{ background: "transparent", border: "none", color: "var(--text-muted)", fontSize: 20, cursor: "pointer" }}
+                style={{ background: "transparent", border: "none", color: "#6E685C", fontSize: 20, cursor: "pointer" }}
               >
                 ×
               </button>
@@ -876,8 +948,8 @@ export default function ReverseEtlPage() {
                       style={{
                         padding: "14px 16px",
                         borderRadius: "var(--radius-sm)",
-                        background: "var(--bg-elevated)",
-                        border: "1px solid var(--border-subtle)",
+                        background: "#F4F0E8",
+                        border: "1px solid #EAE5DA",
                         fontSize: 13,
                       }}
                     >
@@ -889,33 +961,29 @@ export default function ReverseEtlPage() {
                               alignItems: "center",
                               gap: 4,
                               fontWeight: 600,
-                              color: ok ? "var(--sage-400)" : "var(--clay-400)",
+                              color: ok ? "#0D5C46" : "#B42318",
                             }}
                           >
                             {ok ? <CheckCircle2 size={14} /> : <XCircle size={14} />}
                             {log.status}
                           </span>
-                          <span style={{ color: "var(--text-muted)" }}>·</span>
-                          <span style={{ color: "var(--text-secondary)" }}>
-                            HTTP {log.httpCode || "-"}
-                          </span>
-                          <span style={{ color: "var(--text-muted)" }}>·</span>
-                          <span style={{ color: "var(--text-secondary)" }}>
-                            {log.durationMs}ms
-                          </span>
+                          <span style={{ color: "#6E685C" }}>·</span>
+                          <span style={{ color: "#57534A" }}>HTTP {log.httpCode || "-"}</span>
+                          <span style={{ color: "#6E685C" }}>·</span>
+                          <span style={{ color: "#57534A" }}>{log.durationMs}ms</span>
                         </div>
-                        <span style={{ fontSize: 11, color: "var(--text-muted)" }}>
+                        <span style={{ fontSize: 11, color: "#6E685C" }}>
                           {new Date(log.createdAt).toLocaleString("id-ID")}
                         </span>
                       </div>
 
-                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", color: "var(--text-secondary)", fontSize: 12 }}>
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", color: "#57534A", fontSize: 12 }}>
                         <span>Baris terkirim: {log.rowsPushed} baris</span>
                         <span>Pemicu: {log.triggeredBy}</span>
                       </div>
 
                       {log.errorMessage && (
-                        <div style={{ marginTop: 8, color: "var(--clay-400)", fontSize: 11, fontFamily: "monospace" }}>
+                        <div style={{ marginTop: 8, color: "#B42318", fontSize: 11, fontFamily: "var(--font-mono)" }}>
                           Error: {log.errorMessage}
                         </div>
                       )}
@@ -924,7 +992,7 @@ export default function ReverseEtlPage() {
                 })}
               </div>
             ) : (
-              <div style={{ padding: 32, textAlign: "center", color: "var(--text-muted)", fontSize: 14 }}>
+              <div style={{ padding: 32, textAlign: "center", color: "#6E685C", fontSize: 14 }}>
                 Belum ada rekaman log untuk destinasi ini.
               </div>
             )}
