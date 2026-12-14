@@ -91,6 +91,7 @@ services:
       - "${PORT:-3006}:3000"
       - "${WS_PORT:-3008}:3008"
     environment:
+      PORT: "3000"
       DATABASE_URL: "postgresql://${POSTGRES_USER:-gaung}:${POSTGRES_PASSWORD:-gaung123}@postgres:5432/${POSTGRES_DB:-gaungnusa}?schema=public"
       NODE_ENV: "production"
       NEXT_TELEMETRY_DISABLED: "1"
