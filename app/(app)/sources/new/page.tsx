@@ -1272,8 +1272,52 @@ export default function NewSourcePage() {
                       Konektor Remote Relational Database
                     </h3>
                     <p style={{ margin: "2px 0 0", fontSize: "12px", color: "#57534A" }}>
-                      Hubungkan PostgreSQL eksternal, lakukan introspeksi schema tabel, dan stream data ke Bronze.
+                      Hubungkan PostgreSQL atau MySQL/MariaDB eksternal, lakukan introspeksi schema tabel, dan stream data ke Bronze.
                     </p>
+                  </div>
+                </div>
+
+                {/* Engine Selector */}
+                <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                  <label style={{ fontSize: "12px", fontWeight: 500, color: "#57534A" }}>
+                    Tipe Database Engine
+                  </label>
+                  <div style={{ display: "flex", gap: "10px" }}>
+                    {[
+                      { id: "postgresql", label: "PostgreSQL", defaultPort: 5432 },
+                      { id: "mysql", label: "MySQL / MariaDB", defaultPort: 3306 },
+                    ].map((eng) => {
+                      const active =
+                        (dbConfig.type === "postgres" ? "postgresql" : dbConfig.type) === eng.id;
+                      return (
+                        <button
+                          key={eng.id}
+                          type="button"
+                          onClick={() => {
+                            setDbConfig({
+                              ...dbConfig,
+                              type: eng.id,
+                              port: eng.defaultPort,
+                            });
+                            setDbTables([]);
+                            setSelectedDbTable("");
+                            setDbTestResult(null);
+                          }}
+                          style={{
+                            padding: "8px 16px",
+                            borderRadius: "8px",
+                            fontSize: "13px",
+                            fontWeight: 500,
+                            cursor: "pointer",
+                            border: active ? "1px solid #0D5C46" : "1px solid #DDD6C7",
+                            background: active ? "#E6F2EE" : "#FFFFFF",
+                            color: active ? "#0D5C46" : "#57534A",
+                          }}
+                        >
+                          {eng.label} (:{eng.defaultPort})
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
@@ -1324,7 +1368,7 @@ export default function NewSourcePage() {
                     </label>
                     <input
                       type="text"
-                      placeholder="postgres atau read_only_user"
+                      placeholder={dbConfig.type === "mysql" ? "root atau readonly_user" : "postgres atau read_only_user"}
                       value={dbConfig.user}
                       onChange={(e) => setDbConfig({ ...dbConfig, user: e.target.value })}
                       className="input"
