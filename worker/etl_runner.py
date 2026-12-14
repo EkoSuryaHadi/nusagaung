@@ -477,6 +477,19 @@ def step_clean(df: pd.DataFrame, config: dict) -> pd.DataFrame:
                             result[col] = result[col].fillna(val_str)
                         print(f"[CLEAN] Filled {null_count} nulls in '{col}' with '{val_str}'")
 
+    # Structured handleMissing config: {"strategy": "drop" | "fill", "value": ...}
+    handle_missing = config.get("handleMissing")
+    if isinstance(handle_missing, dict):
+        strategy = str(handle_missing.get("strategy", "")).lower()
+        if strategy == "drop":
+            before = len(result)
+            result = result.dropna().reset_index(drop=True)
+            print(f"[CLEAN] Dropped {before - len(result)} rows with missing values")
+        elif strategy == "fill":
+            fill_val = handle_missing.get("value", 0)
+            result = result.fillna(fill_val)
+            print(f"[CLEAN] Filled missing values with {fill_val}")
+
     return result
 
 
@@ -1019,8 +1032,45 @@ def step_transform(df: pd.DataFrame, config: dict) -> pd.DataFrame:
 
 
 def step_filter(df: pd.DataFrame, config: dict) -> pd.DataFrame:
-    """Filter rows using pandas query expression."""
+    """Filter rows using pandas query expression or structured conditions list."""
     condition = config.get("condition", "")
+    conditions = config.get("conditions")
+
+    if conditions and isinstance(conditions, list):
+        logic = str(config.get("logic", "AND")).upper()
+        masks = []
+        for cond in conditions:
+            col = cond.get("column") or cond.get("field")
+            op = str(cond.get("operator", "eq")).lower()
+            val = cond.get("value")
+            if not col or col not in df.columns:
+                continue
+            series = df[col]
+            if op in ("eq", "==", "="):
+                masks.append(series == val)
+            elif op in ("neq", "!=", "<>"):
+                masks.append(series != val)
+            elif op in ("gt", ">"):
+                masks.append(series > val)
+            elif op in ("gte", ">="):
+                masks.append(series >= val)
+            elif op in ("lt", "<"):
+                masks.append(series < val)
+            elif op in ("lte", "<="):
+                masks.append(series <= val)
+            elif op == "contains":
+                masks.append(series.astype(str).str.contains(str(val), case=False, na=False))
+            elif op == "in" and isinstance(val, list):
+                masks.append(series.isin(val))
+        if not masks:
+            return df
+        combined = masks[0]
+        for m in masks[1:]:
+            combined = (combined | m) if logic == "OR" else (combined & m)
+        result = df[combined].reset_index(drop=True)
+        print(f"[FILTER] Filtered {len(df) - len(result)} rows via {len(masks)} structured condition(s) ({logic})")
+        return result
+
     if not condition:
         return df
 
@@ -1037,14 +1087,27 @@ def step_filter(df: pd.DataFrame, config: dict) -> pd.DataFrame:
 
 
 def step_categorize(df: pd.DataFrame, config: dict) -> pd.DataFrame:
-    """Bucket numeric field into categories."""
+    """Bucket numeric field into categories (supports categories/thresholds or bins+labels)."""
     result = df.copy()
-    field = config.get("field", "")
-    new_col = config.get("newColumn", f"{field}_tier")
-    categories = config.get("categories", [])
+    field = config.get("field") or config.get("column", "")
+    new_col = config.get("newColumn") or config.get("output") or f"{field}_tier"
+    categories = config.get("categories") or config.get("thresholds") or []
+    bins = config.get("bins")
+    labels = config.get("labels")
 
     if field not in result.columns:
         print(f"[CATEGORIZE] Field '{field}' not found")
+        return result
+
+    if bins and isinstance(bins, list):
+        result[new_col] = pd.cut(
+            result[field],
+            bins=bins,
+            labels=labels if labels else False,
+            right=False,
+            include_lowest=True,
+        ).astype(str)
+        print(f"[CATEGORIZE] Created '{new_col}' using {len(bins) - 1} bin ranges")
         return result
 
     result[new_col] = "Unknown"
@@ -1121,7 +1184,31 @@ def step_aggregate(df: pd.DataFrame, config: dict) -> pd.DataFrame:
     agg_funcs: list[tuple] = []  # (pandas_func, column, output_name)
 
     for out_col, expr in aggs.items():
-        parts = expr.split()
+        # Support programmatic dict format: {"sales": ["sum", "avg", "count"]}
+        if isinstance(expr, list):
+            if out_col not in df.columns:
+                print(f"[AGGREGATE] Column '{out_col}' not found, skipping")
+                continue
+            for fn_item in expr:
+                fn_str = str(fn_item).strip()
+                pandas_func = FUNC_MAP.get(fn_str.upper())
+                if pandas_func:
+                    agg_funcs.append((pandas_func, out_col, f"{out_col}_{fn_str.lower()}"))
+                else:
+                    print(f"[AGGREGATE] Unknown function '{fn_str}', skipping")
+            continue
+
+        parts = str(expr).split()
+        if len(parts) == 1 and out_col in df.columns:
+            # Support shorthand dict format: {"sales": "sum"} -> output "sales_sum"
+            fn_str = parts[0].strip()
+            pandas_func = FUNC_MAP.get(fn_str.upper())
+            if pandas_func:
+                agg_funcs.append((pandas_func, out_col, f"{out_col}_{fn_str.lower()}"))
+            else:
+                print(f"[AGGREGATE] Unknown function '{fn_str}', skipping")
+            continue
+
         if len(parts) < 2:
             continue
         inp_col = parts[0].strip('"')  # strip quotes from config
@@ -1174,11 +1261,11 @@ def step_aggregate(df: pd.DataFrame, config: dict) -> pd.DataFrame:
 
 
 def step_sort(df: pd.DataFrame, config: dict) -> pd.DataFrame:
-    """Sort by columns."""
-    by = config.get("by", [])
+    """Sort by columns (supports 'by' or 'columns' key)."""
+    by = config.get("by") or config.get("columns", [])
     ascending = config.get("ascending", True)
     if by:
-        result = df.sort_values(by=by, ascending=ascending)
+        result = df.sort_values(by=by, ascending=ascending).reset_index(drop=True)
         print(f"[SORT] Sorted by {by} {'ASC' if ascending else 'DESC'}")
         return result
     return df
