@@ -90,7 +90,7 @@ export function SafeMarkdown({ content }: { content: string }) {
     }
     flushBullets(idx);
     elements.push(
-      <p key={`p-${idx}`} className="text-sm leading-relaxed text-[#57534A] my-1 break-words">
+      <p key={`p-${idx}`} className="text-sm leading-relaxed text-[#57534A] my-1 wrap-break-word">
         {renderInlineBold(line)}
       </p>
     );

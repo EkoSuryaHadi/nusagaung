@@ -689,7 +689,7 @@ export default function DashboardViewPage() {
       {/* ── Global Dashboard Filter Bar ── */}
       {availableColumns.length > 0 && (
         <div className="bg-white border-b border-[#EAE5DA] px-6 py-2.5">
-          <div className="max-w-[1400px] mx-auto flex flex-wrap items-center gap-2.5">
+          <div className="max-w-350 mx-auto flex flex-wrap items-center gap-2.5">
             <div className="inline-flex items-center gap-1.5 mr-1">
               <Filter size={14} className="text-[#0D5C46]" />
               <span className="text-xs font-semibold text-[#1C1B18]">Global Filter</span>
@@ -752,7 +752,7 @@ export default function DashboardViewPage() {
                   aria-label="Global filter value"
                   value={selectedGlobalVal}
                   onChange={(e) => setSelectedGlobalVal(e.target.value)}
-                  className="h-8 rounded-lg border border-[#DDD6C7] bg-[#FAF8F5] px-2.5 text-xs text-[#1C1B18] focus:border-[#0D5C46] focus:bg-white focus:outline-none cursor-pointer max-w-[220px]"
+                  className="h-8 rounded-lg border border-[#DDD6C7] bg-[#FAF8F5] px-2.5 text-xs text-[#1C1B18] focus:border-[#0D5C46] focus:bg-white focus:outline-none cursor-pointer max-w-55"
                 >
                   <option value="">Pilih nilai…</option>
                   {globalDistinctVals.map((val) => (
@@ -850,7 +850,7 @@ export default function DashboardViewPage() {
       `}</style>
 
       <div className="flex-1 studio-canvas">
-        <div className="stagger max-w-[1400px] mx-auto px-6 py-7 dashboard-fidelity-grid">
+        <div className="stagger max-w-350 mx-auto px-6 py-7 dashboard-fidelity-grid">
           {dashboard.widgets.map((w) => {
             const cfg = parseConfig(w.config);
             const live = widgetData[String(w.id)];
@@ -971,7 +971,7 @@ export default function DashboardViewPage() {
                           {Object.keys(drillDown.rows[0]).map((col) => (
                             <td
                               key={col}
-                              className="px-3 py-1.5 text-[#1C1B18] whitespace-nowrap max-w-[220px] truncate"
+                              className="px-3 py-1.5 text-[#1C1B18] whitespace-nowrap max-w-55 truncate"
                               title={row[col] == null ? "" : String(row[col])}
                             >
                               {row[col] == null ? "—" : String(row[col])}

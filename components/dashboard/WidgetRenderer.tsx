@@ -274,7 +274,7 @@ function WidgetTableBody({
                   return (
                     <td
                       key={col}
-                      className="px-2.5 py-1.5 text-[#1C1B18] whitespace-nowrap max-w-[180px] truncate"
+                      className="px-2.5 py-1.5 text-[#1C1B18] whitespace-nowrap max-w-45 truncate"
                       title={val == null ? "" : String(val)}
                     >
                       {val == null ? "—" : formatTooltipValue(val)}
@@ -371,7 +371,7 @@ function WidgetTableBody({
                     return (
                       <td
                         key={col}
-                        className="px-3 py-2 text-[#1C1B18] whitespace-nowrap max-w-[260px] truncate"
+                        className="px-3 py-2 text-[#1C1B18] whitespace-nowrap max-w-65 truncate"
                         title={val == null ? "" : String(val)}
                       >
                         {val == null ? "—" : formatTooltipValue(val)}
@@ -564,7 +564,7 @@ function WidgetRendererInner({
         <div className={`w-full h-full flex items-center justify-center ${compact ? "p-3" : "p-5"}`}>
           <div className="w-full bg-[#FEF3F2] text-[#B42318] border border-[#FECDCA] rounded-lg p-3 text-xs flex items-start gap-2">
             <AlertCircle size={15} className="shrink-0 mt-0.5 text-[#B42318]" />
-            <span className="break-words">{error}</span>
+            <span className="wrap-break-word">{error}</span>
           </div>
         </div>
       );
