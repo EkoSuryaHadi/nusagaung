@@ -65,7 +65,7 @@ export default function DataQualityBadge({ score = 100, details }: DataQualityBa
         <span className={`w-2 h-2 rounded-full animate-pulse ${dotColor}`} />
         <span className="font-mono font-bold">{numScore.toFixed(1)}</span>
         <span>/ 100</span>
-        <span className="opacity-80">({label})</span>
+        <span className="font-normal">({label})</span>
       </div>
 
       {showTooltip && (

@@ -35,4 +35,9 @@ describe("Task 3: Shared Light UI Primitives & Chart Theme Constants", () => {
       expect(src, `${rel} still contains dark classes or hex`).not.toMatch(FORBIDDEN_DARK);
     }
   });
+
+  it("keeps full opacity on DataQualityBadge label for WCAG AA contrast", () => {
+    const src = fs.readFileSync(path.resolve(process.cwd(), "components/DataQualityBadge.tsx"), "utf-8");
+    expect(src).not.toMatch(/\bopacity-(?:75|80)\b/);
+  });
 });
