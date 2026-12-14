@@ -148,5 +148,3 @@ export const enterpriseLightTheme: ThemeConfig = {
     },
   },
 };
-
-export const enterpriseDarkTheme = enterpriseLightTheme;
