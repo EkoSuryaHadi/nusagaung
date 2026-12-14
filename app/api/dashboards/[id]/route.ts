@@ -47,7 +47,7 @@ export async function PUT(
   const { name, description, layout, isPublic, widgets } = body;
 
   const dashboard = await prisma.$transaction(async (tx) => {
-    if (widgets) {
+    if (Array.isArray(widgets)) {
       await tx.dashboardWidget.deleteMany({ where: { dashboardId: parsedId } });
     }
 
@@ -58,7 +58,7 @@ export async function PUT(
         ...(description !== undefined && { description }),
         ...(layout !== undefined && { layout: typeof layout === "string" ? layout : JSON.stringify(layout) }),
         ...(isPublic !== undefined && { isPublic }),
-        ...(widgets && {
+        ...(Array.isArray(widgets) && {
           widgets: {
             create: widgets.map((w: any) => ({
               type: w.type || "TEXT",

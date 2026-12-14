@@ -177,12 +177,30 @@ export default function DashboardViewPage() {
           })),
         }),
       });
-      if (res.ok) {
-        const payload = await res.json();
-        setWidgetData(payload.results || {});
+      if (!res.ok) {
+        let errMsg = `Gagal memuat data widget (HTTP ${res.status})`;
+        try {
+          const errBody = await res.json();
+          if (errBody?.error) errMsg = String(errBody.error);
+        } catch {
+          // ignore JSON parse errors
+        }
+        const errorMap: Record<string, WidgetBatchResult> = {};
+        for (const w of dataWidgets) {
+          errorMap[String(w.id)] = { rows: [], error: errMsg };
+        }
+        setWidgetData(errorMap);
+        return;
       }
-    } catch {
-      // Keep empty widgetData on network error
+      const payload = await res.json();
+      setWidgetData(payload.results || {});
+    } catch (err: unknown) {
+      const errMsg = err instanceof Error ? err.message : "Gagal memuat data widget";
+      const errorMap: Record<string, WidgetBatchResult> = {};
+      for (const w of dataWidgets) {
+        errorMap[String(w.id)] = { rows: [], error: errMsg };
+      }
+      setWidgetData(errorMap);
     } finally {
       setLoadingWidgets(false);
     }
@@ -291,7 +309,7 @@ export default function DashboardViewPage() {
           {dashboard.widgets.map((w) => {
             const cfg = parseConfig(w.config);
             const live = widgetData[String(w.id)];
-            const colStart = Math.max(1, Math.min(12, (w.gridX ?? 0) + 1));
+            const colStart = Math.max(1, Math.min(11, (w.gridX ?? 0) + 1));
             const colSpan = Math.max(2, Math.min(13 - colStart, w.gridW || 4));
             const rowStart = Math.max(1, (w.gridY ?? 0) + 1);
             const rowSpan = Math.max(2, w.gridH || 3);

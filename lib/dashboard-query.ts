@@ -257,10 +257,25 @@ export function serializeQueryRows(rows: unknown[]): Record<string, unknown>[] {
       return value;
     }),
     (_key: string, value: unknown) => {
-      if (typeof value === "string" && /^-?\d+(\.\d+)?$/.test(value) && value.length <= 20) {
-        const n = Number(value);
-        if (!Number.isNaN(n)) {
-          return Number.isInteger(n) ? n : parseFloat(n.toFixed(6));
+      if (typeof value === "string" && /^-?\d+(\.\d+)?$/.test(value)) {
+        if (/^-?0\d+/.test(value)) {
+          return value;
+        }
+        if (value.includes(".")) {
+          if (value.length <= 20) {
+            const n = Number(value);
+            if (!Number.isNaN(n)) {
+              return parseFloat(n.toFixed(6));
+            }
+          }
+          return value;
+        }
+        const digitsOnly = value.startsWith("-") ? value.slice(1) : value;
+        if (digitsOnly.length <= 15) {
+          const n = Number(value);
+          if (Number.isSafeInteger(n)) {
+            return n;
+          }
         }
       }
       return value;
@@ -281,17 +296,19 @@ export async function executeSafeWidgetQuery(
     return { rows: [], sql: "" };
   }
 
-  if (options?.verifyTenantTable && options?.tenantId) {
-    const accessible = await prisma.lakehouseTable.findFirst({
+  if (options?.verifyTenantTable) {
+    const tableMeta = await prisma.lakehouseTable.findFirst({
       where: {
         layer: plan.layer.toUpperCase(),
         tableName: plan.table,
-        OR: [{ tenantId: options.tenantId }, { tenantId: null }],
+        ...(options.tenantId
+          ? { OR: [{ tenantId: options.tenantId }, { tenantId: null }] }
+          : { tenantId: null }),
       },
       select: { id: true },
     });
 
-    if (!accessible) {
+    if (!tableMeta) {
       throw new Error("Table not accessible for this tenant");
     }
   }

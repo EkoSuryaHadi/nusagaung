@@ -210,6 +210,7 @@ export default function NewDashboardPage() {
   const [loadingDistinctValues, setLoadingDistinctValues] = useState(false);
 
   const { width, containerRef } = useContainerWidth();
+  const activeColsRef = useRef<number>(12);
 
   const selectedWidget = widgets.find((w) => w.id === selectedWidgetId) ?? null;
 
@@ -562,6 +563,7 @@ export default function NewDashboardPage() {
 
   /* ── Layout change handler ── */
   const onLayoutChange = useCallback((layout: readonly any[]) => {
+    if (activeColsRef.current !== 12) return;
     setWidgets((prev) =>
       prev.map((w) => {
         const item = layout.find((l: any) => l.i === w.id);
@@ -585,16 +587,32 @@ export default function NewDashboardPage() {
         if (data && data.name) {
           setName(data.name);
           if (data.widgets && Array.isArray(data.widgets)) {
-            const loaded: Widget[] = data.widgets.map((w: any) => ({
-              id: "widget-" + w.id,
-              type: w.type as WidgetType,
-              title: w.title,
-              gridX: w.gridX || 0,
-              gridY: w.gridY || 0,
-              gridW: w.gridW || 4,
-              gridH: w.gridH || 3,
-              config: typeof w.config === "string" ? JSON.parse(w.config) : (w.config || {}),
-            }));
+            const loaded: Widget[] = data.widgets.map((w: any) => {
+              let parsed: Partial<WidgetConfig> & { layer?: string; table?: string } = {};
+              if (typeof w.config === "string") {
+                try {
+                  parsed = JSON.parse(w.config) || {};
+                } catch {
+                  parsed = {};
+                }
+              } else if (w.config && typeof w.config === "object") {
+                parsed = w.config;
+              }
+              const merged: WidgetConfig = { ...DEFAULT_CONFIG, ...parsed };
+              if (!merged.dataSource && parsed.layer && parsed.table) {
+                merged.dataSource = `${parsed.layer}/${parsed.table}`;
+              }
+              return {
+                id: "widget-" + w.id,
+                type: w.type as WidgetType,
+                title: w.title,
+                gridX: w.gridX || 0,
+                gridY: w.gridY || 0,
+                gridW: w.gridW || 4,
+                gridH: w.gridH || 3,
+                config: merged,
+              };
+            });
             previewKeyRef.current = {};
             setPreviewData({});
             setWidgets(loaded);
@@ -1005,10 +1023,11 @@ export default function NewDashboardPage() {
                 <Responsive
                   className="layout"
                   width={Math.max(320, (width || 960) - 48)}
-                  layouts={{ lg: gridLayout, md: gridLayout }}
-                  breakpoints={{ lg: 1200, md: 768, sm: 640, xs: 480, xxs: 0 }}
-                  cols={{ lg: 12, md: 12, sm: 6, xs: 4, xxs: 2 }}
+                  layouts={{ lg: gridLayout, md: gridLayout, sm: gridLayout }}
+                  breakpoints={{ lg: 1024, md: 520, sm: 420, xs: 320, xxs: 0 }}
+                  cols={{ lg: 12, md: 12, sm: 12, xs: 6, xxs: 4 }}
                   rowHeight={90}
+                  onBreakpointChange={(_bp, newCols) => { activeColsRef.current = newCols; }}
                   onLayoutChange={(layout) => onLayoutChange(layout)}
                   dragConfig={{ enabled: true, handle: ".drag-handle" }}
                   resizeConfig={{ enabled: true }}

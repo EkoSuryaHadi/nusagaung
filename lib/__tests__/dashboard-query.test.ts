@@ -290,6 +290,33 @@ describe("dashboard-query: serializeQueryRows", () => {
       },
     ]);
   });
+
+  it("preserves leading-zero strings and >15-digit numeric IDs while converting normal numbers", () => {
+    const serialized = serializeQueryRows([
+      {
+        phone: "08123456789",
+        postalCode: "01234",
+        negLeadingZero: "-0123",
+        nik: "3171012345678901",
+        count: "42",
+        zero: "0",
+        decimal: "123.45",
+        negDecimal: "-0.75",
+      },
+    ]);
+    expect(serialized).toEqual([
+      {
+        phone: "08123456789",
+        postalCode: "01234",
+        negLeadingZero: "-0123",
+        nik: "3171012345678901",
+        count: 42,
+        zero: 0,
+        decimal: 123.45,
+        negDecimal: -0.75,
+      },
+    ]);
+  });
 });
 
 describe("dashboard-query: executeSafeWidgetQuery", () => {
@@ -308,6 +335,29 @@ describe("dashboard-query: executeSafeWidgetQuery", () => {
       )
     ).rejects.toThrow("Table not accessible for this tenant");
 
+    expect(mockQueryRawUnsafe).not.toHaveBeenCalled();
+  });
+
+  it("enforces tenantId: null lookup when verifyTenantTable is true and tenantId is undefined", async () => {
+    mockFindFirst.mockResolvedValueOnce(null);
+
+    await expect(
+      executeSafeWidgetQuery(
+        "TABLE",
+        { layer: "gold", table: "tenant_private_table" },
+        { tenantId: undefined, verifyTenantTable: true }
+      )
+    ).rejects.toThrow("Table not accessible for this tenant");
+
+    expect(mockFindFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          layer: "GOLD",
+          tableName: "tenant_private_table",
+          tenantId: null,
+        },
+      })
+    );
     expect(mockQueryRawUnsafe).not.toHaveBeenCalled();
   });
 
@@ -391,6 +441,31 @@ describe("dashboard API route hardening", () => {
     expect(mockDashboardUpdate).toHaveBeenCalledTimes(1);
   });
 
+  it("PUT /api/dashboards/[id] ignores non-array widgets payload safely", async () => {
+    mockGetSession.mockResolvedValueOnce({ userId: 10, tenantId: 2 });
+    mockDashboardFindFirst.mockResolvedValueOnce({ id: 5, userId: 10, tenantId: 2 });
+    mockTransaction.mockImplementationOnce(async (fn: any) =>
+      fn({
+        dashboardWidget: { deleteMany: mockWidgetDeleteMany },
+        dashboard: { update: mockDashboardUpdate },
+      })
+    );
+    mockDashboardUpdate.mockResolvedValueOnce({ id: 5, name: "Updated", widgets: [] });
+
+    const req = new Request("http://localhost/api/dashboards/5", {
+      method: "PUT",
+      body: JSON.stringify({
+        name: "Updated",
+        widgets: "not-an-array",
+      }),
+    });
+
+    const res = await putDashboard(req as any, { params: Promise.resolve({ id: "5" }) });
+    expect(res.status).toBe(200);
+    expect(mockWidgetDeleteMany).not.toHaveBeenCalled();
+    expect(mockDashboardUpdate).toHaveBeenCalledTimes(1);
+  });
+
   it("POST /api/dashboards/[id]/data rejects raw client SQL queries with 400", async () => {
     mockGetSession.mockResolvedValueOnce({ userId: 10, tenantId: 2 });
 
@@ -439,6 +514,28 @@ describe("dashboard API route hardening", () => {
     const json = await res.json();
     expect(json.results["1"].rows).toEqual([{ revenue: 100 }]);
     expect(json.results["2"].rows).toEqual([{ name: "East", value: 50 }]);
+  });
+
+  it("POST /api/dashboards/[id]/data rejects batch requests exceeding 50 widgets with 400", async () => {
+    mockGetSession.mockResolvedValueOnce({ userId: 10, tenantId: 2 });
+    mockDashboardFindFirst.mockResolvedValueOnce({ id: 5 });
+
+    const oversizedBatch = Array.from({ length: 51 }, (_, idx) => ({
+      id: idx + 1,
+      type: "KPI",
+      config: { layer: "gold", table: "sales", kpiField: "revenue", aggregation: "SUM" },
+    }));
+
+    const req = new Request("http://localhost/api/dashboards/5/data", {
+      method: "POST",
+      body: JSON.stringify({ widgets: oversizedBatch }),
+    });
+
+    const res = await postDashboardData(req as any, { params: Promise.resolve({ id: "5" }) });
+    expect(res.status).toBe(400);
+    const json = await res.json();
+    expect(json.error).toContain("max 50");
+    expect(mockQueryRawUnsafe).not.toHaveBeenCalled();
   });
 
   it("export and public dashboard routes delegate SQL execution to executeSafeWidgetQuery", () => {

@@ -529,11 +529,6 @@ export function WidgetRenderer({
             compact ? "px-4 py-3" : "px-6 py-5"
           }`}
         >
-          {compact && title && (
-            <p className="text-[11px] font-medium uppercase tracking-wider text-[#6E685C] mb-1.5 truncate">
-              {title}
-            </p>
-          )}
           <p
             className="m-0 leading-tight font-medium tracking-tight truncate"
             style={{
@@ -586,18 +581,15 @@ export function WidgetRenderer({
         return <EmptyHint message="Belum ada data untuk ditampilkan" compact={compact} />;
       }
 
-      const chartWrapperStyle = {
-        minHeight: compact ? 140 : 240,
-      };
-      const containerHeight = compact ? "100%" : 260;
+      const chartMinHeight = compact ? 140 : 240;
+      const chartWrapperClass = `w-full h-full flex-1 ${
+        compact ? "p-2 min-h-[140px]" : "px-3 py-4 min-h-[240px]"
+      }`;
 
       if (normalizedType === "PIE") {
         return (
-          <div
-            className={`w-full h-full ${compact ? "p-2" : "px-3 py-4"}`}
-            style={chartWrapperStyle}
-          >
-            <ResponsiveContainer width="100%" height={containerHeight}>
+          <div className={chartWrapperClass}>
+            <ResponsiveContainer width="100%" height="100%" minHeight={chartMinHeight}>
               <PieChart>
                 <Pie
                   data={pieData}
@@ -634,11 +626,8 @@ export function WidgetRenderer({
 
       if (normalizedType === "BAR") {
         return (
-          <div
-            className={`w-full h-full ${compact ? "p-2" : "px-3 py-4"}`}
-            style={chartWrapperStyle}
-          >
-            <ResponsiveContainer width="100%" height={containerHeight}>
+          <div className={chartWrapperClass}>
+            <ResponsiveContainer width="100%" height="100%" minHeight={chartMinHeight}>
               <BarChart
                 data={chartData}
                 margin={{ top: 8, right: 16, left: 4, bottom: compact ? 4 : 16 }}
@@ -658,7 +647,7 @@ export function WidgetRenderer({
                   tick={{ ...CHART_AXIS_TICK, fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
-                  domain={[0, "auto"]}
+                  domain={["auto", "auto"]}
                 />
                 <Tooltip
                   contentStyle={{ ...CHART_TOOLTIP_STYLE, fontSize: 12 }}
@@ -700,11 +689,8 @@ export function WidgetRenderer({
 
       if (normalizedType === "LINE") {
         return (
-          <div
-            className={`w-full h-full ${compact ? "p-2" : "px-3 py-4"}`}
-            style={chartWrapperStyle}
-          >
-            <ResponsiveContainer width="100%" height={containerHeight}>
+          <div className={chartWrapperClass}>
+            <ResponsiveContainer width="100%" height="100%" minHeight={chartMinHeight}>
               <LineChart
                 data={chartData}
                 margin={{ top: 8, right: 16, left: 4, bottom: compact ? 4 : 16 }}
@@ -724,7 +710,7 @@ export function WidgetRenderer({
                   tick={{ ...CHART_AXIS_TICK, fontSize: 11 }}
                   axisLine={false}
                   tickLine={false}
-                  domain={[0, "auto"]}
+                  domain={["auto", "auto"]}
                 />
                 <Tooltip
                   contentStyle={{ ...CHART_TOOLTIP_STYLE, fontSize: 12 }}
@@ -773,11 +759,8 @@ export function WidgetRenderer({
 
       // AREA
       return (
-        <div
-          className={`w-full h-full ${compact ? "p-2" : "px-3 py-4"}`}
-          style={chartWrapperStyle}
-        >
-          <ResponsiveContainer width="100%" height={containerHeight}>
+        <div className={chartWrapperClass}>
+          <ResponsiveContainer width="100%" height="100%" minHeight={chartMinHeight}>
             <AreaChart
               data={chartData}
               margin={{ top: 8, right: 16, left: 4, bottom: compact ? 4 : 16 }}
@@ -828,7 +811,7 @@ export function WidgetRenderer({
                 tick={{ ...CHART_AXIS_TICK, fontSize: 11 }}
                 axisLine={false}
                 tickLine={false}
-                domain={[0, "auto"]}
+                domain={["auto", "auto"]}
               />
               <Tooltip
                 contentStyle={{ ...CHART_TOOLTIP_STYLE, fontSize: 12 }}
@@ -907,7 +890,7 @@ export function WidgetRenderer({
           </span>
         )}
       </div>
-      <div className="flex-1 min-h-0 overflow-hidden">{renderBody()}</div>
+      <div className="flex-1 min-h-0 overflow-hidden flex flex-col">{renderBody()}</div>
     </div>
   );
 }

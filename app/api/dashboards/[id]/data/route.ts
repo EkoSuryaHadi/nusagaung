@@ -57,6 +57,12 @@ export async function POST(
 
     // Batch parallel fetch mode
     if (Array.isArray(widgets)) {
+      if (widgets.length > 50) {
+        return NextResponse.json(
+          { error: "Too many widgets in batch (max 50)" },
+          { status: 400 }
+        );
+      }
       const entries = await Promise.all(
         (widgets as BatchWidgetInput[]).map(async (w) => {
           const key = String(w.id);
