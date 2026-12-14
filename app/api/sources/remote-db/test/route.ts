@@ -8,7 +8,8 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { dbType = "postgresql", host, port, database, user, password, ssl = false } = body;
+    const { dbType = "postgresql", type, host, port, database, user, password, ssl = false } = body;
+    const normalizedType = String(dbType || type || "postgresql").toLowerCase();
 
     if (!host || !database || !user) {
       return NextResponse.json(
@@ -19,7 +20,7 @@ export async function POST(req: NextRequest) {
 
     const startTime = Date.now();
 
-    if (dbType.toLowerCase() === "postgresql") {
+    if (normalizedType === "postgresql" || normalizedType === "postgres") {
       const client = new Client({
         host: host.trim(),
         port: port ? Number(port) : 5432,

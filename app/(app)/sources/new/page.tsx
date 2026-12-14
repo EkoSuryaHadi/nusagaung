@@ -387,7 +387,8 @@ export default function NewSourcePage() {
       const tables = data.tables || [];
       setDbTables(tables);
       if (tables.length > 0 && !selectedDbTable) {
-        setSelectedDbTable(tables[0].name);
+        const firstId = tables[0].fullIdentifier || `${tables[0].schema || "public"}.${tables[0].name}`;
+        setSelectedDbTable(firstId);
         if (!dbSourceName) setDbSourceName(`remote_${tables[0].name}`);
       }
     } catch (err: any) {
@@ -405,13 +406,21 @@ export default function NewSourcePage() {
     setDbError("");
 
     try {
+      const hasSchemaPrefix = selectedDbTable.includes(".");
+      const [selectedSchema, ...tableParts] = hasSchemaPrefix
+        ? selectedDbTable.split(".")
+        : ["public", selectedDbTable];
+      const pureTableName = tableParts.join(".");
+
       const res = await authFetch("/api/sources/remote-db/import", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...dbConfig,
-          table: selectedDbTable,
-          name: dbSourceName.trim() || `remote_${selectedDbTable}`,
+          schema: selectedSchema || "public",
+          table: pureTableName,
+          sourceName: dbSourceName.trim() || `remote_${pureTableName}`,
+          name: dbSourceName.trim() || `remote_${pureTableName}`,
           limit: dbImportLimit > 0 ? dbImportLimit : undefined,
         }),
       });
@@ -420,9 +429,9 @@ export default function NewSourcePage() {
       if (!res.ok) throw new Error(data.error || "Gagal mengimpor tabel database ke Bronze");
 
       setSuccess({
-        id: data.id,
-        name: data.name,
-        rows: data.rowsCount ?? 0,
+        id: data.source?.id ?? data.id,
+        name: data.source?.name ?? data.name ?? dbSourceName,
+        rows: data.rowsCount ?? data.rows ?? 0,
         columns: data.columnsCount ?? 0,
         bronzeTable: data.bronzeTable,
       });
@@ -1417,17 +1426,23 @@ export default function NewSourcePage() {
                       <select
                         value={selectedDbTable}
                         onChange={(e) => {
-                          setSelectedDbTable(e.target.value);
-                          setDbSourceName(`remote_${e.target.value}`);
+                          const val = e.target.value;
+                          setSelectedDbTable(val);
+                          const pureName = val.includes(".") ? val.split(".").slice(1).join(".") : val;
+                          setDbSourceName(`remote_${pureName}`);
                         }}
                         className="input select"
                         required
                       >
-                        {dbTables.map((t) => (
-                          <option key={t.name} value={t.name}>
-                            {t.name} ({t.columnCount} kolom, ~{t.estimatedRows.toLocaleString()} baris)
-                          </option>
-                        ))}
+                        {dbTables.map((t: any) => {
+                          const fullId = t.fullIdentifier || `${t.schema || "public"}.${t.name}`;
+                          const estRows = Number(t.estimatedRows ?? 0);
+                          return (
+                            <option key={fullId} value={fullId}>
+                              {fullId} ({t.columnCount ?? 0} kolom, ~{estRows.toLocaleString()} baris)
+                            </option>
+                          );
+                        })}
                       </select>
                     </div>
 

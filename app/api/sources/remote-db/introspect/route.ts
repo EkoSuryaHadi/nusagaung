@@ -8,7 +8,8 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { dbType = "postgresql", host, port, database, user, password, ssl = false } = body;
+    const { dbType = "postgresql", type, host, port, database, user, password, ssl = false } = body;
+    const normalizedType = String(dbType || type || "postgresql").toLowerCase();
 
     if (!host || !database || !user) {
       return NextResponse.json(
@@ -17,7 +18,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (dbType.toLowerCase() === "postgresql") {
+    if (normalizedType === "postgresql" || normalizedType === "postgres") {
       const client = new Client({
         host: host.trim(),
         port: port ? Number(port) : 5432,
@@ -31,13 +32,18 @@ export async function POST(req: NextRequest) {
       try {
         await client.connect();
 
-        // 1. Get user tables
+        // 1. Get user tables with estimated live row counts
         const tablesQuery = `
-          SELECT table_schema, table_name
-          FROM information_schema.tables
-          WHERE table_type = 'BASE TABLE'
-            AND table_schema NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
-          ORDER BY table_schema, table_name;
+          SELECT
+            t.table_schema,
+            t.table_name,
+            COALESCE(s.n_live_tup, 0)::bigint AS estimated_rows
+          FROM information_schema.tables t
+          LEFT JOIN pg_stat_user_tables s
+            ON s.schemaname = t.table_schema AND s.relname = t.table_name
+          WHERE t.table_type = 'BASE TABLE'
+            AND t.table_schema NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+          ORDER BY t.table_schema, t.table_name;
         `;
         const tablesRes = await client.query(tablesQuery);
 
@@ -68,6 +74,7 @@ export async function POST(req: NextRequest) {
             name: row.table_name,
             fullIdentifier: full,
             columnCount: columns.length,
+            estimatedRows: Number(row.estimated_rows || 0),
             columns: columns.map((c) => c.name),
             columnDetails: columns,
           };

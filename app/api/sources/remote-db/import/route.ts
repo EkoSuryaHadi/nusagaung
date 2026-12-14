@@ -14,6 +14,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const {
       dbType = "postgresql",
+      type,
       host,
       port,
       database,
@@ -22,9 +23,11 @@ export async function POST(req: NextRequest) {
       schema = "public",
       table,
       sourceName,
+      name,
       ssl = false,
       limit = 50000,
     } = body;
+    const normalizedType = String(dbType || type || "postgresql").toLowerCase();
 
     if (!host || !database || !user || !table) {
       return NextResponse.json(
@@ -33,9 +36,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (dbType.toLowerCase() !== "postgresql") {
+    if (normalizedType !== "postgresql" && normalizedType !== "postgres") {
       return NextResponse.json(
-        { error: `Tipe database '${dbType}' belum didukung untuk impor otomatis.` },
+        { error: `Tipe database '${normalizedType}' belum didukung untuk impor otomatis.` },
         { status: 400 }
       );
     }
@@ -90,7 +93,7 @@ export async function POST(req: NextRequest) {
     const uploadDir = path.join(process.cwd(), "uploads");
     await mkdir(uploadDir, { recursive: true });
 
-    const baseName = (sourceName || `${safeTable}_from_${database}`)
+    const baseName = (sourceName || name || `${safeTable}_from_${database}`)
       .trim()
       .replace(/[^a-zA-Z0-9_\- ]/g, "");
     const fileName = `${Date.now()}_remotedb_${safeTable}.csv`;
@@ -138,6 +141,9 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
+      id: source.id,
+      name: source.name,
+      rowsCount: rows.length,
       source,
       bronzeTable: bronzeResult.tableName,
       rows: rows.length,
