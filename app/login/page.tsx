@@ -3,8 +3,9 @@
 import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { LogIn, Eye, EyeOff, Sparkles, HelpCircle, X, Check, ArrowRight } from "lucide-react";
+import { LogIn, Eye, EyeOff, Sparkles, X, ArrowRight } from "lucide-react";
 import { storeAuth } from "@/lib/auth-client";
+import { MEDALLION_BADGE_STYLES } from "@/lib/antd-theme";
 
 function LoginForm() {
   const router = useRouter();
@@ -53,174 +54,114 @@ function LoginForm() {
 
   const inputErrorStyle = error
     ? {
-        borderColor: "var(--clay-400)",
-        boxShadow: "0 0 0 3px var(--clay-dim)",
+        borderColor: "#B42318",
+        boxShadow: "0 0 0 3px rgba(180, 35, 24, 0.10)",
       }
     : undefined;
 
   return (
-    <div style={{ display: "flex", minHeight: "100vh" }}>
-      {/* ═══════════ LEFT: BRANDING ═══════════ */}
-      <div
-        style={{
-          width: "45%",
-          background: "var(--bg-root)",
-          position: "relative",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          overflow: "hidden",
-        }}
-      >
-        {/* Concentric echo rings */}
+    <div className="min-h-screen grid lg:grid-cols-12 bg-[#FAF8F5] text-[#1C1B18]">
+      {/* ═══════════ LEFT: EDITORIAL BRAND PANEL ═══════════ */}
+      <div className="lg:col-span-5 bg-[#F4F0E8] border-b lg:border-b-0 lg:border-r border-[#EAE5DA] relative flex flex-col justify-between p-8 sm:p-10 lg:p-12 overflow-hidden">
+        {/* Subtle concentric echo rings */}
         <div
-          style={{
-            position: "absolute",
-            width: 420,
-            height: 420,
-            borderRadius: "50%",
-            border: "1px solid rgba(168, 154, 132, 0.04)",
-            pointerEvents: "none",
-          }}
+          className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#DDD6C7]/50"
+          style={{ width: 440, height: 440 }}
         />
         <div
-          style={{
-            position: "absolute",
-            width: 320,
-            height: 320,
-            borderRadius: "50%",
-            border: "1px solid rgba(168, 154, 132, 0.07)",
-            pointerEvents: "none",
-          }}
+          className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#DDD6C7]/70"
+          style={{ width: 310, height: 310 }}
         />
         <div
-          style={{
-            position: "absolute",
-            width: 230,
-            height: 230,
-            borderRadius: "50%",
-            border: "1px solid rgba(168, 154, 132, 0.10)",
-            pointerEvents: "none",
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            width: 140,
-            height: 140,
-            borderRadius: "50%",
-            border: "1px solid var(--border-default)",
-            pointerEvents: "none",
-          }}
+          className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#C7BFA9]/60"
+          style={{ width: 190, height: 190 }}
         />
 
-        {/* Brand text */}
-        <div style={{ position: "relative", textAlign: "center", zIndex: 1 }}>
+        {/* Top Breadcrumb / Home Link */}
+        <div className="relative z-10 flex items-center justify-between">
+          <Link href="/" className="inline-flex items-center gap-2.5 group no-underline">
+            <div className="w-8 h-8 rounded-lg bg-[#E6F2EE] border border-[#BCE3D6] flex items-center justify-center text-[#0D5C46]">
+              <span className="font-serif font-bold text-base italic">G</span>
+            </div>
+            <span
+              className="text-sm font-medium tracking-wide text-[#1C1B18] group-hover:text-[#0D5C46] transition-colors"
+              style={{ fontFamily: "var(--font-display)" }}
+            >
+              GAUNG NUSA
+            </span>
+          </Link>
+          <span className="text-[10px] font-mono uppercase tracking-widest text-[#6E685C]">
+            Lakehouse v2
+          </span>
+        </div>
+
+        {/* Center Emblem & Editorial Headline */}
+        <div className="relative z-10 text-center py-10 lg:py-0">
           <img
             src="/logo-emblem.png"
             alt="GaungNusa Emblem"
-            style={{
-              width: 140,
-              height: 140,
-              objectFit: "contain",
-              margin: "0 auto 20px",
-              filter: "drop-shadow(0 14px 32px rgba(0, 0, 0, 0.55))",
-            }}
+            className="w-28 h-28 lg:w-32 lg:h-32 object-contain mx-auto mb-5"
+            style={{ filter: "drop-shadow(0 10px 24px rgba(28, 27, 24, 0.14))" }}
           />
           <h1
-            style={{
-              fontFamily: "var(--font-display)",
-              fontSize: "clamp(46px, 6vw, 76px)",
-              fontWeight: 400,
-              fontStyle: "italic",
-              color: "var(--gold-400)",
-              lineHeight: 1,
-              margin: 0,
-              letterSpacing: "-0.02em",
-              textShadow: "0 0 48px rgba(212, 168, 83, 0.12)",
-            }}
+            className="text-4xl lg:text-5xl font-normal italic text-[#0D5C46] tracking-tight m-0 leading-none"
+            style={{ fontFamily: "var(--font-display)" }}
           >
             GaungNusa
           </h1>
-          <p
-            style={{
-              fontFamily: "var(--font-body)",
-              fontSize: 15,
-              fontWeight: 300,
-              fontStyle: "italic",
-              color: "var(--text-secondary)",
-              marginTop: 16,
-              letterSpacing: "0.05em",
-            }}
-          >
-            Echo dari data Anda
+          <p className="text-sm text-[#57534A] mt-3 max-w-xs mx-auto leading-relaxed">
+            Echo dari data Anda — orkestrasi Medallion Lakehouse &amp; analitik DuckDB berkecepatan tinggi.
           </p>
+        </div>
+
+        {/* Bottom Medallion 3-Tier Highlights */}
+        <div className="relative z-10 space-y-2.5">
+          <p className="text-[10px] font-mono uppercase tracking-widest text-[#6E685C] text-center lg:text-left">
+            Arsitektur Medallion 3-Tier
+          </p>
+          <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2">
+            {(["BRONZE", "SILVER", "GOLD"] as const).map((tier) => {
+              const style = MEDALLION_BADGE_STYLES[tier];
+              return (
+                <span
+                  key={tier}
+                  className="text-[11px] font-mono font-medium px-2.5 py-1 rounded-full"
+                  style={{
+                    background: style.bg,
+                    color: style.text,
+                    border: `1px solid ${style.border}`,
+                  }}
+                >
+                  {style.label}
+                </span>
+              );
+            })}
+          </div>
         </div>
       </div>
 
-      {/* ═══════════ RIGHT: FORM ═══════════ */}
-      <div
-        style={{
-          width: "55%",
-          background: "var(--bg-surface)",
-          display: "flex",
-          alignItems: "center",
-        }}
-      >
-        <div
-          style={{
-            maxWidth: 400,
-            width: "100%",
-            paddingLeft: "clamp(40px, 7vw, 96px)",
-            paddingRight: "clamp(24px, 5vw, 56px)",
-          }}
-        >
-          <div style={{ marginBottom: 24 }}>
+      {/* ═══════════ RIGHT: FORM PANEL ═══════════ */}
+      <div className="lg:col-span-7 flex items-center justify-center p-6 sm:p-10 lg:p-12">
+        <div className="w-full max-w-md bg-white border border-[#EAE5DA] rounded-2xl shadow-sm p-7 sm:p-9">
+          <div className="mb-6">
             <h2
-              style={{
-                fontFamily: "var(--font-display)",
-                fontSize: 28,
-                fontWeight: 400,
-                color: "var(--text-primary)",
-                margin: 0,
-                marginBottom: 6,
-              }}
+              className="text-[28px] font-normal text-[#1C1B18] m-0 mb-1.5 leading-tight"
+              style={{ fontFamily: "var(--font-display)" }}
             >
               Selamat Datang
             </h2>
-            <p
-              style={{
-                fontFamily: "var(--font-body)",
-                fontSize: 13,
-                color: "var(--text-secondary)",
-                margin: 0,
-              }}
-            >
+            <p className="text-[13px] text-[#57534A] m-0">
               Akses konsol Lakehouse &amp; Visual Analytics GaungNusa.
             </p>
           </div>
 
           {/* ════════ Google Sign-In Button ════════ */}
-          <div style={{ marginBottom: 20 }}>
+          <div className="mb-5">
             <a
               href="/api/auth/google"
-              className="w-full flex items-center justify-center gap-3 px-4 py-2.5 rounded-lg border transition-all no-underline text-sm font-medium"
-              style={{
-                background: "rgba(255, 255, 255, 0.03)",
-                borderColor: "var(--border-default)",
-                color: "var(--text-primary)",
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.background = "rgba(255, 255, 255, 0.08)";
-                e.currentTarget.style.borderColor = "var(--gold-400)";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.background = "rgba(255, 255, 255, 0.03)";
-                e.currentTarget.style.borderColor = "var(--border-default)";
-              }}
+              className="w-full flex items-center justify-center gap-3 px-4 py-2.5 rounded-lg bg-white border border-[#DDD6C7] text-[#1C1B18] hover:bg-[#FAF8F5] hover:border-[#0D5C46] transition-all no-underline text-sm font-medium"
             >
-              {/* Google G Logo SVG */}
-              <svg style={{ width: 18, height: 18 }} viewBox="0 0 24 24">
+              <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24">
                 <path
                   fill="#4285F4"
                   d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
@@ -243,52 +184,17 @@ function LoginForm() {
           </div>
 
           {/* ════════ Divider ════════ */}
-          <div
-            style={{
-              position: "relative",
-              textAlign: "center",
-              margin: "20px 0",
-            }}
-          >
-            <div
-              style={{
-                position: "absolute",
-                top: "50%",
-                left: 0,
-                right: 0,
-                borderTop: "1px solid var(--border-subtle)",
-              }}
-            />
-            <span
-              style={{
-                position: "relative",
-                padding: "0 12px",
-                background: "var(--bg-surface)",
-                fontSize: 11,
-                fontFamily: "var(--font-mono)",
-                color: "var(--text-muted)",
-                letterSpacing: "0.08em",
-                textTransform: "uppercase",
-              }}
-            >
+          <div className="relative text-center my-5">
+            <div className="absolute top-1/2 left-0 right-0 border-t border-[#EAE5DA]" />
+            <span className="relative px-3 bg-white text-[11px] font-mono text-[#6E685C] tracking-wider uppercase">
               atau email &amp; kata sandi
             </span>
           </div>
 
           <form onSubmit={handleLogin}>
             {/* Email field */}
-            <div style={{ marginBottom: 18 }}>
-              <label
-                style={{
-                  display: "block",
-                  fontFamily: "var(--font-body)",
-                  fontSize: 13,
-                  fontWeight: 500,
-                  color: "var(--text-secondary)",
-                  marginBottom: 7,
-                  letterSpacing: "0.02em",
-                }}
-              >
+            <div className="mb-4">
+              <label className="block text-[13px] font-medium text-[#57534A] mb-1.5">
                 Email
               </label>
               <input
@@ -306,34 +212,19 @@ function LoginForm() {
             </div>
 
             {/* Password field */}
-            <div style={{ marginBottom: 14 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 7 }}>
-                <label
-                  style={{
-                    display: "block",
-                    fontFamily: "var(--font-body)",
-                    fontSize: 13,
-                    fontWeight: 500,
-                    color: "var(--text-secondary)",
-                    letterSpacing: "0.02em",
-                  }}
-                >
+            <div className="mb-3.5">
+              <div className="flex justify-between items-center mb-1.5">
+                <label className="block text-[13px] font-medium text-[#57534A]">
                   Kata sandi
                 </label>
                 <Link
                   href="/forgot-password"
-                  style={{
-                    fontFamily: "var(--font-body)",
-                    fontSize: 12,
-                    color: "var(--gold-400)",
-                    textDecoration: "none",
-                    fontWeight: 400,
-                  }}
+                  className="text-xs text-[#0D5C46] hover:underline no-underline font-medium"
                 >
                   Lupa kata sandi?
                 </Link>
               </div>
-              <div style={{ position: "relative" }}>
+              <div className="relative">
                 <input
                   type={showPassword ? "text" : "password"}
                   placeholder="••••••••"
@@ -353,19 +244,7 @@ function LoginForm() {
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-                  style={{
-                    position: "absolute",
-                    right: 12,
-                    top: "50%",
-                    transform: "translateY(-50%)",
-                    background: "none",
-                    border: "none",
-                    color: "var(--text-muted)",
-                    cursor: "pointer",
-                    padding: 0,
-                    display: "flex",
-                    alignItems: "center",
-                  }}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 bg-transparent border-0 text-[#6E685C] hover:text-[#1C1B18] cursor-pointer p-0 flex items-center"
                 >
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
@@ -373,26 +252,17 @@ function LoginForm() {
             </div>
 
             {/* Remember Me */}
-            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: error ? 14 : 22 }}>
+            <div className={`flex items-center gap-2 ${error ? "mb-3.5" : "mb-5"}`}>
               <input
                 type="checkbox"
                 id="rememberMe"
                 checked={rememberMe}
                 onChange={(e) => setRememberMe(e.target.checked)}
-                style={{
-                  accentColor: "var(--gold-400)",
-                  cursor: "pointer",
-                }}
+                className="accent-[#0D5C46] cursor-pointer"
               />
               <label
                 htmlFor="rememberMe"
-                style={{
-                  fontFamily: "var(--font-body)",
-                  fontSize: 12,
-                  color: "var(--text-secondary)",
-                  cursor: "pointer",
-                  userSelect: "none",
-                }}
+                className="text-xs text-[#57534A] cursor-pointer select-none"
               >
                 Ingat saya selama 30 hari
               </label>
@@ -400,26 +270,19 @@ function LoginForm() {
 
             {/* Error message */}
             {error && (
-              <p
-                style={{
-                  fontFamily: "var(--font-body)",
-                  fontSize: 13,
-                  fontWeight: 400,
-                  color: "var(--clay-400)",
-                  marginTop: 0,
-                  marginBottom: 20,
-                }}
+              <div
+                role="alert"
+                className="mb-5 rounded-lg px-3.5 py-2.5 text-xs bg-[#FEF3F2] border border-[#FECDCA] text-[#B42318]"
               >
                 {error}
-              </p>
+              </div>
             )}
 
             {/* Submit button */}
             <button
               type="submit"
               disabled={loading}
-              className="btn btn-primary"
-              style={{ width: "100%", justifyContent: "center" }}
+              className="btn btn-primary w-full justify-center"
             >
               {loading ? (
                 "Menunggu..."
@@ -432,11 +295,11 @@ function LoginForm() {
             </button>
 
             {/* Register link */}
-            <div style={{ marginTop: 24, textAlign: "center", fontSize: 13, color: "var(--text-muted)" }}>
+            <div className="mt-6 text-center text-[13px] text-[#6E685C]">
               Belum memiliki akun?{" "}
               <Link
                 href="/register"
-                style={{ color: "var(--gold-400)", textDecoration: "none", fontWeight: 500 }}
+                className="text-[#0D5C46] hover:underline no-underline font-medium"
               >
                 Buat Akun Baru
               </Link>
@@ -448,103 +311,53 @@ function LoginForm() {
       {/* ════════ Google Setup / Demo Modal ════════ */}
       {showGoogleSetup && (
         <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(0, 0, 0, 0.75)",
-            backdropFilter: "blur(6px)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 9999,
-            padding: 16,
-          }}
+          className="fixed inset-0 flex items-center justify-center z-50 p-4 backdrop-blur-sm"
+          style={{ background: "rgba(28, 27, 24, 0.35)" }}
         >
-          <div
-            style={{
-              maxWidth: 480,
-              width: "100%",
-              background: "var(--bg-surface)",
-              border: "1px solid var(--border-default)",
-              borderRadius: 14,
-              padding: 24,
-              boxShadow: "0 24px 48px rgba(0,0,0,0.7)",
-              position: "relative",
-            }}
-          >
+          <div className="max-w-md w-full bg-white border border-[#EAE5DA] rounded-2xl p-6 shadow-xl relative">
             <button
               onClick={() => setShowGoogleSetup(false)}
-              style={{
-                position: "absolute",
-                top: 18,
-                right: 18,
-                background: "none",
-                border: "none",
-                color: "var(--text-muted)",
-                cursor: "pointer",
-              }}
+              aria-label="Tutup modal"
+              className="absolute top-4 right-4 bg-transparent border-0 text-[#6E685C] hover:text-[#1C1B18] cursor-pointer p-1"
             >
               <X size={18} />
             </button>
 
-            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 14 }}>
-              <div
-                style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: 8,
-                  background: "rgba(212, 168, 83, 0.12)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  color: "var(--gold-400)",
-                }}
-              >
+            <div className="flex items-center gap-2.5 mb-3.5">
+              <div className="w-9 h-9 rounded-lg bg-[#E6F2EE] border border-[#BCE3D6] flex items-center justify-center text-[#0D5C46]">
                 <Sparkles size={18} />
               </div>
               <h3
-                style={{
-                  fontFamily: "var(--font-display)",
-                  fontSize: 18,
-                  color: "var(--text-primary)",
-                  margin: 0,
-                }}
+                className="text-lg font-medium text-[#1C1B18] m-0"
+                style={{ fontFamily: "var(--font-display)" }}
               >
                 Konfigurasi Google OAuth
               </h3>
             </div>
 
-            <p style={{ fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.5, margin: "0 0 16px" }}>
-              Login dengan Google siap digunakan! Tambahkan kredensial OAuth berikut pada file <code>.env</code> Anda:
+            <p className="text-[13px] text-[#57534A] leading-relaxed m-0 mb-4">
+              Login dengan Google siap digunakan! Tambahkan kredensial OAuth berikut pada file{" "}
+              <code className="font-mono text-[#0D5C46]">.env</code> Anda:
             </p>
 
-            <div
-              style={{
-                background: "var(--bg-root)",
-                padding: "12px 14px",
-                borderRadius: 8,
-                border: "1px solid var(--border-subtle)",
-                fontFamily: "var(--font-mono)",
-                fontSize: 11,
-                color: "var(--gold-300)",
-                lineHeight: 1.7,
-                marginBottom: 16,
-              }}
-            >
-              GOOGLE_CLIENT_ID="xxx.apps.googleusercontent.com"<br />
-              GOOGLE_CLIENT_SECRET="GOCSPX-xxx"
+            <div className="bg-[#FAF8F5] px-3.5 py-3 rounded-lg border border-[#EAE5DA] font-mono text-[11px] text-[#0D5C46] leading-relaxed mb-4 overflow-x-auto">
+              GOOGLE_CLIENT_ID=&quot;xxx.apps.googleusercontent.com&quot;
+              <br />
+              GOOGLE_CLIENT_SECRET=&quot;GOCSPX-xxx&quot;
             </div>
 
-            <div style={{ fontSize: 12, color: "var(--text-muted)", lineHeight: 1.5, marginBottom: 20 }}>
-              <strong>Authorized Redirect URI:</strong><br />
-              <code style={{ color: "var(--text-primary)" }}>http://localhost:3000/api/auth/callback/google</code>
+            <div className="text-xs text-[#6E685C] leading-relaxed mb-5">
+              <strong className="text-[#57534A]">Authorized Redirect URI:</strong>
+              <br />
+              <code className="text-[#1C1B18] font-mono">
+                http://localhost:3000/api/auth/callback/google
+              </code>
             </div>
 
-            <div style={{ display: "flex", gap: 10 }}>
+            <div className="flex gap-2.5">
               <a
                 href="/api/auth/google?mode=demo"
-                className="btn btn-primary"
-                style={{ flex: 1, justifyContent: "center", fontSize: 12 }}
+                className="btn btn-primary flex-1 justify-center text-xs"
               >
                 <span>Coba Akun Google (Demo)</span>
                 <ArrowRight size={14} />
@@ -552,8 +365,7 @@ function LoginForm() {
               <button
                 type="button"
                 onClick={() => setShowGoogleSetup(false)}
-                className="btn btn-secondary"
-                style={{ fontSize: 12 }}
+                className="btn btn-secondary text-xs"
               >
                 Tutup
               </button>
@@ -567,7 +379,7 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div style={{ minHeight: "100vh", background: "var(--bg-root)" }} />}>
+    <Suspense fallback={<div className="min-h-screen bg-[#FAF8F5]" />}>
       <LoginForm />
     </Suspense>
   );

@@ -46,302 +46,166 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div style={{ display: "flex", minHeight: "100vh" }}>
-      {/* ═══════════ LEFT: BRANDING ═══════════ */}
-      <div
-        style={{
-          width: "45%",
-          background: "var(--bg-root)",
-          position: "relative",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          overflow: "hidden",
-        }}
-      >
-        {/* Concentric echo rings */}
-        <div
-          style={{
-            position: "absolute",
-            width: 420,
-            height: 420,
-            borderRadius: "50%",
-            border: "1px solid rgba(168, 154, 132, 0.04)",
-            pointerEvents: "none",
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            width: 320,
-            height: 320,
-            borderRadius: "50%",
-            border: "1px solid rgba(168, 154, 132, 0.07)",
-            pointerEvents: "none",
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            width: 230,
-            height: 230,
-            borderRadius: "50%",
-            border: "1px solid rgba(168, 154, 132, 0.10)",
-            pointerEvents: "none",
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            width: 140,
-            height: 140,
-            borderRadius: "50%",
-            border: "1px solid var(--border-default)",
-            pointerEvents: "none",
-          }}
-        />
-
-        {/* Brand text */}
-        <div style={{ position: "relative", textAlign: "center", zIndex: 1 }}>
-          <img
-            src="/logo-emblem.png"
-            alt="GaungNusa Emblem"
-            style={{
-              width: 140,
-              height: 140,
-              objectFit: "contain",
-              margin: "0 auto 20px",
-              filter: "drop-shadow(0 14px 32px rgba(0, 0, 0, 0.55))",
-            }}
-          />
-          <h1
-            style={{
-              fontFamily: "var(--font-display)",
-              fontSize: "clamp(46px, 6vw, 76px)",
-              fontWeight: 400,
-              fontStyle: "italic",
-              color: "var(--gold-400)",
-              lineHeight: 1,
-              margin: 0,
-              letterSpacing: "-0.02em",
-              textShadow: "0 0 48px rgba(212, 168, 83, 0.12)",
-            }}
-          >
-            GaungNusa
-          </h1>
-          <p
-            style={{
-              fontFamily: "var(--font-body)",
-              fontSize: 15,
-              fontWeight: 300,
-              fontStyle: "italic",
-              color: "var(--text-secondary)",
-              marginTop: 16,
-              letterSpacing: "0.05em",
-            }}
-          >
-            Pemulihan Akses Akun
-          </p>
+    <div className="min-h-screen bg-[#FAF8F5] text-[#1C1B18] flex flex-col items-center justify-center p-6">
+      {/* Brand Header */}
+      <Link href="/" className="inline-flex items-center gap-2.5 mb-8 group no-underline">
+        <div className="w-8 h-8 rounded-lg bg-[#E6F2EE] border border-[#BCE3D6] flex items-center justify-center text-[#0D5C46]">
+          <span className="font-serif font-bold text-base italic">G</span>
         </div>
-      </div>
-
-      {/* ═══════════ RIGHT: FORM / RESULT ═══════════ */}
-      <div
-        style={{
-          width: "55%",
-          background: "var(--bg-surface)",
-          display: "flex",
-          alignItems: "center",
-        }}
-      >
-        <div
-          style={{
-            maxWidth: 420,
-            width: "100%",
-            paddingLeft: "clamp(40px, 7vw, 96px)",
-            paddingRight: "clamp(24px, 5vw, 56px)",
-          }}
+        <span
+          className="text-lg font-medium tracking-wide text-[#1C1B18] group-hover:text-[#0D5C46] transition-colors"
+          style={{ fontFamily: "var(--font-display)" }}
         >
-          {resetData ? (
-            /* Success & Reset Link Preview State */
-            <div className="space-y-6">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
-                  <CheckCircle2 size={20} />
-                </div>
-                <div>
-                  <h2
-                    style={{
-                      fontFamily: "var(--font-display)",
-                      fontSize: 24,
-                      color: "var(--text-primary)",
-                      margin: 0,
-                    }}
-                  >
-                    Permintaan Berhasil
-                  </h2>
-                  <p className="text-xs text-(--text-muted) font-mono mt-0.5">
-                    TOKEN KATA SANDI AKTIF (1 JAM)
+          GAUNG NUSA
+        </span>
+      </Link>
+
+      {/* Centered Editorial Card */}
+      <div className="w-full max-w-md bg-white border border-[#EAE5DA] rounded-2xl shadow-sm p-7 sm:p-9">
+        {resetData ? (
+          /* Success & Reset Link Preview State */
+          <div className="space-y-6">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg bg-[#E6F2EE] border border-[#BCE3D6] flex items-center justify-center text-[#0D5C46]">
+                <CheckCircle2 size={20} />
+              </div>
+              <div>
+                <h2
+                  className="text-2xl font-normal text-[#1C1B18] m-0"
+                  style={{ fontFamily: "var(--font-display)" }}
+                >
+                  Permintaan Berhasil
+                </h2>
+                <p className="text-[11px] text-[#6E685C] font-mono mt-0.5 m-0">
+                  TOKEN KATA SANDI AKTIF (1 JAM)
+                </p>
+              </div>
+            </div>
+
+            <div className="rounded-xl bg-[#FAF8F5] border border-[#EAE5DA] p-4 space-y-3 text-xs leading-relaxed text-[#57534A]">
+              <p className="m-0">{resetData.message}</p>
+              {resetData.resetUrl && (
+                <div className="pt-3 border-t border-[#EAE5DA] space-y-3">
+                  <p className="text-[11px] text-[#6E685C] m-0">
+                    Pada sistem mandiri (Self-Hosted), Anda dapat langsung membuka tautan verifikasi reset di bawah ini:
                   </p>
-                </div>
-              </div>
-
-              <div className="card-raised p-4 space-y-3 text-xs leading-relaxed text-(--text-secondary)">
-                <p>{resetData.message}</p>
-                {resetData.resetUrl && (
-                  <div className="pt-2 border-t border-(--border-subtle) space-y-3">
-                    <p className="text-[11px] text-(--text-muted)">
-                      Pada sistem mandiri (Self-Hosted), Anda dapat langsung membuka tautan verifikasi reset di bawah ini:
-                    </p>
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="text"
-                        readOnly
-                        value={typeof window !== "undefined" ? window.location.origin + resetData.resetUrl : resetData.resetUrl}
-                        className="input text-xs font-mono py-1.5 px-2 bg-(--bg-root) flex-1 select-all"
-                      />
-                      <button
-                        type="button"
-                        onClick={handleCopy}
-                        className="btn btn-secondary py-1.5 px-2.5 text-xs inline-flex items-center gap-1"
-                        title="Salin Tautan"
-                      >
-                        {copied ? <Check size={13} className="text-emerald-400" /> : <Copy size={13} />}
-                        <span>{copied ? "Tersalin" : "Salin"}</span>
-                      </button>
-                    </div>
-
-                    <Link
-                      href={resetData.resetUrl}
-                      className="btn btn-primary w-full text-xs font-semibold py-2.5 inline-flex items-center justify-center gap-2 shadow-sm"
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      readOnly
+                      value={
+                        typeof window !== "undefined"
+                          ? window.location.origin + resetData.resetUrl
+                          : resetData.resetUrl
+                      }
+                      className="input text-xs font-mono py-1.5 px-2.5 bg-white flex-1 select-all"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleCopy}
+                      className="btn btn-secondary py-1.5 px-2.5 text-xs inline-flex items-center gap-1"
+                      title="Salin Tautan"
                     >
-                      <span>Buka Form Reset Sandi</span>
-                      <ArrowRight size={14} />
-                    </Link>
+                      {copied ? <Check size={13} className="text-[#0D5C46]" /> : <Copy size={13} />}
+                      <span>{copied ? "Tersalin" : "Salin"}</span>
+                    </button>
                   </div>
-                )}
+
+                  <Link
+                    href={resetData.resetUrl}
+                    className="btn btn-primary w-full text-xs font-semibold py-2.5 inline-flex items-center justify-center gap-2"
+                  >
+                    <span>Buka Form Reset Sandi</span>
+                    <ArrowRight size={14} />
+                  </Link>
+                </div>
+              )}
+            </div>
+
+            <div className="pt-1 text-center">
+              <Link
+                href="/login"
+                className="inline-flex items-center gap-2 text-xs text-[#57534A] hover:text-[#0D5C46] transition-colors no-underline"
+              >
+                <ArrowLeft size={14} />
+                <span>Kembali ke Halaman Masuk</span>
+              </Link>
+            </div>
+          </div>
+        ) : (
+          /* Input Form State */
+          <div>
+            <div className="mb-6">
+              <h2
+                className="text-[28px] font-normal text-[#1C1B18] m-0 mb-1.5 leading-tight"
+                style={{ fontFamily: "var(--font-display)" }}
+              >
+                Lupa Kata Sandi?
+              </h2>
+              <p className="text-[13px] text-[#57534A] m-0 leading-relaxed">
+                Masukkan alamat email yang terdaftar pada akun Gaung Anda untuk mendapatkan tautan pemulihan kata sandi.
+              </p>
+            </div>
+
+            <form onSubmit={handleSubmit}>
+              <div className={error ? "mb-3.5" : "mb-6"}>
+                <label className="block text-[13px] font-medium text-[#57534A] mb-1.5">
+                  Email Akun
+                </label>
+                <input
+                  type="email"
+                  placeholder="nama@perusahaan.com"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    setError("");
+                  }}
+                  required
+                  className="input"
+                />
               </div>
 
-              <div className="pt-2">
+              {error && (
+                <div
+                  role="alert"
+                  className="mb-5 rounded-lg px-3.5 py-2.5 text-xs bg-[#FEF3F2] border border-[#FECDCA] text-[#B42318]"
+                >
+                  {error}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="btn btn-primary w-full justify-center"
+              >
+                {loading ? (
+                  "Mengirim Permintaan..."
+                ) : (
+                  <>
+                    <KeyRound size={16} />
+                    Kirim Tautan Reset
+                  </>
+                )}
+              </button>
+
+              <div className="mt-6 text-center">
                 <Link
                   href="/login"
-                  className="inline-flex items-center gap-2 text-xs text-(--text-secondary) hover:text-(--gold-400) transition-colors"
+                  className="inline-flex items-center gap-1.5 text-[13px] text-[#6E685C] hover:text-[#0D5C46] transition-colors no-underline"
                 >
                   <ArrowLeft size={14} />
                   <span>Kembali ke Halaman Masuk</span>
                 </Link>
               </div>
-            </div>
-          ) : (
-            /* Input Form State */
-            <div>
-              <div style={{ marginBottom: 28 }}>
-                <h2
-                  style={{
-                    fontFamily: "var(--font-display)",
-                    fontSize: 28,
-                    fontWeight: 400,
-                    color: "var(--text-primary)",
-                    margin: 0,
-                    marginBottom: 6,
-                  }}
-                >
-                  Lupa Kata Sandi?
-                </h2>
-                <p
-                  style={{
-                    fontFamily: "var(--font-body)",
-                    fontSize: 13,
-                    color: "var(--text-secondary)",
-                    margin: 0,
-                    lineHeight: 1.5,
-                  }}
-                >
-                  Masukkan alamat email yang terdaftar pada akun Gaung Anda untuk mendapatkan tautan pemulihan kata sandi.
-                </p>
-              </div>
-
-              <form onSubmit={handleSubmit}>
-                <div style={{ marginBottom: error ? 14 : 24 }}>
-                  <label
-                    style={{
-                      display: "block",
-                      fontFamily: "var(--font-body)",
-                      fontSize: 13,
-                      fontWeight: 500,
-                      color: "var(--text-secondary)",
-                      marginBottom: 7,
-                      letterSpacing: "0.02em",
-                    }}
-                  >
-                    Email Akun
-                  </label>
-                  <input
-                    type="email"
-                    placeholder="nama@perusahaan.com"
-                    value={email}
-                    onChange={(e) => {
-                      setEmail(e.target.value);
-                      setError("");
-                    }}
-                    required
-                    className="input"
-                  />
-                </div>
-
-                {error && (
-                  <p
-                    style={{
-                      fontFamily: "var(--font-body)",
-                      fontSize: 13,
-                      fontWeight: 400,
-                      color: "var(--clay-400)",
-                      marginTop: 0,
-                      marginBottom: 20,
-                    }}
-                  >
-                    {error}
-                  </p>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="btn btn-primary"
-                  style={{ width: "100%", justifyContent: "center" }}
-                >
-                  {loading ? (
-                    "Mengirim Permintaan..."
-                  ) : (
-                    <>
-                      <KeyRound size={16} />
-                      Kirim Tautan Reset
-                    </>
-                  )}
-                </button>
-
-                <div style={{ marginTop: 24, textAlign: "center" }}>
-                  <Link
-                    href="/login"
-                    style={{
-                      fontFamily: "var(--font-body)",
-                      fontSize: 13,
-                      color: "var(--text-muted)",
-                      textDecoration: "none",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 6,
-                    }}
-                  >
-                    <ArrowLeft size={14} />
-                    <span>Kembali ke Halaman Masuk</span>
-                  </Link>
-                </div>
-              </form>
-            </div>
-          )}
-        </div>
+            </form>
+          </div>
+        )}
       </div>
+
+      <p className="mt-6 text-xs text-[#6E685C]">
+        Pemulihan Akses Akun &bull; GaungNusa Data Lakehouse
+      </p>
     </div>
   );
 }

@@ -27,9 +27,9 @@ function ResetPasswordContent() {
     if (/\d/.test(p)) score += 1;
     if (/[^A-Za-z0-9]/.test(p)) score += 1;
 
-    if (score <= 2) return { label: "Lemah", color: "var(--clay-400)", percent: 33 };
-    if (score <= 3) return { label: "Cukup", color: "var(--gold-400)", percent: 66 };
-    return { label: "Kuat & Aman", color: "#10b981", percent: 100 };
+    if (score <= 2) return { label: "Lemah", color: "#B42318", percent: 33 };
+    if (score <= 3) return { label: "Cukup", color: "#8F5B14", percent: 66 };
+    return { label: "Kuat & Aman", color: "#0D5C46", percent: 100 };
   }
 
   const strength = getPasswordStrength(password);
@@ -73,374 +73,195 @@ function ResetPasswordContent() {
   }
 
   return (
-    <div style={{ display: "flex", minHeight: "100vh" }}>
-      {/* ═══════════ LEFT: BRANDING ═══════════ */}
-      <div
-        style={{
-          width: "45%",
-          background: "var(--bg-root)",
-          position: "relative",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          overflow: "hidden",
-        }}
-      >
-        {/* Concentric echo rings */}
-        <div
-          style={{
-            position: "absolute",
-            width: 420,
-            height: 420,
-            borderRadius: "50%",
-            border: "1px solid rgba(168, 154, 132, 0.04)",
-            pointerEvents: "none",
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            width: 320,
-            height: 320,
-            borderRadius: "50%",
-            border: "1px solid rgba(168, 154, 132, 0.07)",
-            pointerEvents: "none",
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            width: 230,
-            height: 230,
-            borderRadius: "50%",
-            border: "1px solid rgba(168, 154, 132, 0.10)",
-            pointerEvents: "none",
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            width: 140,
-            height: 140,
-            borderRadius: "50%",
-            border: "1px solid var(--border-default)",
-            pointerEvents: "none",
-          }}
-        />
-
-        {/* Brand text */}
-        <div style={{ position: "relative", textAlign: "center", zIndex: 1 }}>
-          <img
-            src="/logo-emblem.png"
-            alt="GaungNusa Emblem"
-            style={{
-              width: 140,
-              height: 140,
-              objectFit: "contain",
-              margin: "0 auto 20px",
-              filter: "drop-shadow(0 14px 32px rgba(0, 0, 0, 0.55))",
-            }}
-          />
-          <h1
-            style={{
-              fontFamily: "var(--font-display)",
-              fontSize: "clamp(46px, 6vw, 76px)",
-              fontWeight: 400,
-              fontStyle: "italic",
-              color: "var(--gold-400)",
-              lineHeight: 1,
-              margin: 0,
-              letterSpacing: "-0.02em",
-              textShadow: "0 0 48px rgba(212, 168, 83, 0.12)",
-            }}
-          >
-            GaungNusa
-          </h1>
-          <p
-            style={{
-              fontFamily: "var(--font-body)",
-              fontSize: 15,
-              fontWeight: 300,
-              fontStyle: "italic",
-              color: "var(--text-secondary)",
-              marginTop: 16,
-              letterSpacing: "0.05em",
-            }}
-          >
-            Atur Kata Sandi Baru
-          </p>
+    <div className="min-h-screen bg-[#FAF8F5] text-[#1C1B18] flex flex-col items-center justify-center p-6">
+      {/* Brand Header */}
+      <Link href="/" className="inline-flex items-center gap-2.5 mb-8 group no-underline">
+        <div className="w-8 h-8 rounded-lg bg-[#E6F2EE] border border-[#BCE3D6] flex items-center justify-center text-[#0D5C46]">
+          <span className="font-serif font-bold text-base italic">G</span>
         </div>
-      </div>
-
-      {/* ═══════════ RIGHT: FORM / SUCCESS ═══════════ */}
-      <div
-        style={{
-          width: "55%",
-          background: "var(--bg-surface)",
-          display: "flex",
-          alignItems: "center",
-        }}
-      >
-        <div
-          style={{
-            maxWidth: 400,
-            width: "100%",
-            paddingLeft: "clamp(40px, 7vw, 96px)",
-            paddingRight: "clamp(24px, 5vw, 56px)",
-          }}
+        <span
+          className="text-lg font-medium tracking-wide text-[#1C1B18] group-hover:text-[#0D5C46] transition-colors"
+          style={{ fontFamily: "var(--font-display)" }}
         >
-          {success ? (
-            <div className="space-y-6">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
-                  <CheckCircle2 size={20} />
-                </div>
-                <div>
-                  <h2
-                    style={{
-                      fontFamily: "var(--font-display)",
-                      fontSize: 24,
-                      color: "var(--text-primary)",
-                      margin: 0,
-                    }}
-                  >
-                    Kata Sandi Diperbarui
-                  </h2>
-                  <p className="text-xs text-(--text-muted) font-mono mt-0.5">
-                    AKUN SIAP DIGUNAKAN
-                  </p>
-                </div>
-              </div>
+          GAUNG NUSA
+        </span>
+      </Link>
 
-              <div className="card-raised p-4 text-xs leading-relaxed text-(--text-secondary) space-y-3">
-                <p>
-                  Kata sandi baru Anda telah berhasil disimpan dan dienkripsi. Anda sekarang dapat masuk kembali ke sistem Gaung menggunakan kata sandi baru.
+      {/* Centered Editorial Card */}
+      <div className="w-full max-w-md bg-white border border-[#EAE5DA] rounded-2xl shadow-sm p-7 sm:p-9">
+        {success ? (
+          <div className="space-y-6">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg bg-[#E6F2EE] border border-[#BCE3D6] flex items-center justify-center text-[#0D5C46]">
+                <CheckCircle2 size={20} />
+              </div>
+              <div>
+                <h2
+                  className="text-2xl font-normal text-[#1C1B18] m-0"
+                  style={{ fontFamily: "var(--font-display)" }}
+                >
+                  Kata Sandi Diperbarui
+                </h2>
+                <p className="text-[11px] text-[#6E685C] font-mono mt-0.5 m-0">
+                  AKUN SIAP DIGUNAKAN
                 </p>
-                <div className="pt-2">
-                  <Link
-                    href="/login"
-                    className="btn btn-primary w-full text-xs font-semibold py-2.5 inline-flex items-center justify-center gap-2 shadow-sm"
-                  >
-                    <span>Masuk ke Konsol Sekarang</span>
-                    <ArrowRight size={14} />
-                  </Link>
-                </div>
               </div>
             </div>
-          ) : (
-            <div>
-              <div style={{ marginBottom: 28 }}>
-                <h2
-                  style={{
-                    fontFamily: "var(--font-display)",
-                    fontSize: 28,
-                    fontWeight: 400,
-                    color: "var(--text-primary)",
-                    margin: 0,
-                    marginBottom: 6,
-                  }}
+
+            <div className="rounded-xl bg-[#FAF8F5] border border-[#EAE5DA] p-4 text-xs leading-relaxed text-[#57534A] space-y-3">
+              <p className="m-0">
+                Kata sandi baru Anda telah berhasil disimpan dan dienkripsi. Anda sekarang dapat masuk kembali ke sistem Gaung menggunakan kata sandi baru.
+              </p>
+              <div className="pt-2">
+                <Link
+                  href="/login"
+                  className="btn btn-primary w-full text-xs font-semibold py-2.5 inline-flex items-center justify-center gap-2"
                 >
-                  Setel Kata Sandi Baru
-                </h2>
-                <p
-                  style={{
-                    fontFamily: "var(--font-body)",
-                    fontSize: 13,
-                    color: "var(--text-secondary)",
-                    margin: 0,
-                  }}
-                >
-                  Masukkan kata sandi baru Anda yang aman untuk melanjutkan.
-                </p>
+                  <span>Masuk ke Konsol Sekarang</span>
+                  <ArrowRight size={14} />
+                </Link>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div>
+            <div className="mb-6">
+              <h2
+                className="text-[28px] font-normal text-[#1C1B18] m-0 mb-1.5 leading-tight"
+                style={{ fontFamily: "var(--font-display)" }}
+              >
+                Setel Kata Sandi Baru
+              </h2>
+              <p className="text-[13px] text-[#57534A] m-0">
+                Masukkan kata sandi baru Anda yang aman untuk melanjutkan.
+              </p>
+            </div>
+
+            {!token && (
+              <div className="p-3 mb-5 rounded-lg bg-[#FCF5E3] border border-[#EAD096] text-xs text-[#8F5B14] flex items-center gap-2">
+                <span>Peringatan: Token reset tidak ditemukan di tautan URL.</span>
+              </div>
+            )}
+
+            <form onSubmit={handleReset}>
+              <div className="mb-4">
+                <label className="block text-[13px] font-medium text-[#57534A] mb-1.5">
+                  Kata Sandi Baru (min. 6 karakter)
+                </label>
+                <div className="relative">
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    placeholder="••••••••"
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      setError("");
+                    }}
+                    required
+                    className="input"
+                    style={{ paddingRight: 40 }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 bg-transparent border-0 text-[#6E685C] hover:text-[#1C1B18] cursor-pointer p-0 flex items-center"
+                  >
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+
+                {/* Password Strength Meter */}
+                {password && (
+                  <div className="mt-1.5">
+                    <div className="h-1 w-full bg-[#EFECE4] rounded-full overflow-hidden">
+                      <div
+                        className="h-full transition-all duration-300"
+                        style={{
+                          width: `${strength.percent}%`,
+                          background: strength.color,
+                        }}
+                      />
+                    </div>
+                    <span
+                      className="text-[11px] font-medium mt-1 inline-block"
+                      style={{ color: strength.color }}
+                    >
+                      Kekuatan: {strength.label}
+                    </span>
+                  </div>
+                )}
               </div>
 
-              {!token && (
-                <div className="p-3 mb-5 rounded bg-(--clay-dim) border border-(--clay-400) text-xs text-(--clay-400) flex items-center gap-2">
-                  <span>Peringatan: Token reset tidak ditemukan di tautan URL.</span>
+              <div className={error ? "mb-3.5" : "mb-6"}>
+                <label className="block text-[13px] font-medium text-[#57534A] mb-1.5">
+                  Konfirmasi Kata Sandi Baru
+                </label>
+                <div className="relative">
+                  <input
+                    type={showConfirmPassword ? "text" : "password"}
+                    placeholder="••••••••"
+                    value={confirmPassword}
+                    onChange={(e) => {
+                      setConfirmPassword(e.target.value);
+                      setError("");
+                    }}
+                    required
+                    className="input"
+                    style={{ paddingRight: 40 }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    aria-label={showConfirmPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 bg-transparent border-0 text-[#6E685C] hover:text-[#1C1B18] cursor-pointer p-0 flex items-center"
+                  >
+                    {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+              </div>
+
+              {error && (
+                <div
+                  role="alert"
+                  className="mb-5 rounded-lg px-3.5 py-2.5 text-xs bg-[#FEF3F2] border border-[#FECDCA] text-[#B42318]"
+                >
+                  {error}
                 </div>
               )}
 
-              <form onSubmit={handleReset}>
-                <div style={{ marginBottom: 18 }}>
-                  <label
-                    style={{
-                      display: "block",
-                      fontFamily: "var(--font-body)",
-                      fontSize: 13,
-                      fontWeight: 500,
-                      color: "var(--text-secondary)",
-                      marginBottom: 7,
-                      letterSpacing: "0.02em",
-                    }}
-                  >
-                    Kata Sandi Baru (min. 6 karakter)
-                  </label>
-                  <div style={{ position: "relative" }}>
-                    <input
-                      type={showPassword ? "text" : "password"}
-                      placeholder="••••••••"
-                      value={password}
-                      onChange={(e) => {
-                        setPassword(e.target.value);
-                        setError("");
-                      }}
-                      required
-                      className="input"
-                      style={{ paddingRight: 40 }}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-                      style={{
-                        position: "absolute",
-                        right: 12,
-                        top: "50%",
-                        transform: "translateY(-50%)",
-                        background: "none",
-                        border: "none",
-                        color: "var(--text-muted)",
-                        cursor: "pointer",
-                        padding: 0,
-                        display: "flex",
-                        alignItems: "center",
-                      }}
-                    >
-                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                    </button>
-                  </div>
-
-                  {/* Password Strength Meter */}
-                  {password && (
-                    <div style={{ marginTop: 6 }}>
-                      <div
-                        style={{
-                          height: 3,
-                          width: "100%",
-                          background: "rgba(255, 255, 255, 0.08)",
-                          borderRadius: 2,
-                          overflow: "hidden",
-                        }}
-                      >
-                        <div
-                          style={{
-                            height: "100%",
-                            width: `${strength.percent}%`,
-                            background: strength.color,
-                            transition: "width 0.3s ease, background 0.3s ease",
-                          }}
-                        />
-                      </div>
-                      <span style={{ fontSize: 11, color: strength.color, marginTop: 4, display: "inline-block" }}>
-                        Kekuatan: {strength.label}
-                      </span>
-                    </div>
-                  )}
-                </div>
-
-                <div style={{ marginBottom: error ? 14 : 26 }}>
-                  <label
-                    style={{
-                      display: "block",
-                      fontFamily: "var(--font-body)",
-                      fontSize: 13,
-                      fontWeight: 500,
-                      color: "var(--text-secondary)",
-                      marginBottom: 7,
-                      letterSpacing: "0.02em",
-                    }}
-                  >
-                    Konfirmasi Kata Sandi Baru
-                  </label>
-                  <div style={{ position: "relative" }}>
-                    <input
-                      type={showConfirmPassword ? "text" : "password"}
-                      placeholder="••••••••"
-                      value={confirmPassword}
-                      onChange={(e) => {
-                        setConfirmPassword(e.target.value);
-                        setError("");
-                      }}
-                      required
-                      className="input"
-                      style={{ paddingRight: 40 }}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      aria-label={showConfirmPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-                      style={{
-                        position: "absolute",
-                        right: 12,
-                        top: "50%",
-                        transform: "translateY(-50%)",
-                        background: "none",
-                        border: "none",
-                        color: "var(--text-muted)",
-                        cursor: "pointer",
-                        padding: 0,
-                        display: "flex",
-                        alignItems: "center",
-                      }}
-                    >
-                      {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                    </button>
-                  </div>
-                </div>
-
-                {error && (
-                  <p
-                    style={{
-                      fontFamily: "var(--font-body)",
-                      fontSize: 13,
-                      fontWeight: 400,
-                      color: "var(--clay-400)",
-                      marginTop: 0,
-                      marginBottom: 20,
-                    }}
-                  >
-                    {error}
-                  </p>
+              <button
+                type="submit"
+                disabled={loading || !token}
+                className="btn btn-primary w-full justify-center"
+              >
+                {loading ? (
+                  "Menyimpan Kata Sandi..."
+                ) : (
+                  <>
+                    <Lock size={16} />
+                    Simpan Kata Sandi Baru
+                  </>
                 )}
+              </button>
 
-                <button
-                  type="submit"
-                  disabled={loading || !token}
-                  className="btn btn-primary"
-                  style={{ width: "100%", justifyContent: "center" }}
+              <div className="mt-6 text-center">
+                <Link
+                  href="/login"
+                  className="inline-flex items-center gap-1.5 text-[13px] text-[#6E685C] hover:text-[#0D5C46] transition-colors no-underline"
                 >
-                  {loading ? (
-                    "Menyimpan Kata Sandi..."
-                  ) : (
-                    <>
-                      <Lock size={16} />
-                      Simpan Kata Sandi Baru
-                    </>
-                  )}
-                </button>
-
-                <div style={{ marginTop: 24, textAlign: "center" }}>
-                  <Link
-                    href="/login"
-                    style={{
-                      fontFamily: "var(--font-body)",
-                      fontSize: 13,
-                      color: "var(--text-muted)",
-                      textDecoration: "none",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 6,
-                    }}
-                  >
-                    <ArrowLeft size={14} />
-                    <span>Kembali ke Halaman Masuk</span>
-                  </Link>
-                </div>
-              </form>
-            </div>
-          )}
-        </div>
+                  <ArrowLeft size={14} />
+                  <span>Kembali ke Halaman Masuk</span>
+                </Link>
+              </div>
+            </form>
+          </div>
+        )}
       </div>
+
+      <p className="mt-6 text-xs text-[#6E685C]">
+        Atur Kata Sandi Baru &bull; GaungNusa Data Lakehouse
+      </p>
     </div>
   );
 }
@@ -449,7 +270,7 @@ export default function ResetPasswordPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-(--bg-root) flex items-center justify-center text-xs font-mono text-(--text-muted)">
+        <div className="min-h-screen bg-[#FAF8F5] flex items-center justify-center text-xs font-mono text-[#6E685C]">
           Memuat halaman pemulihan kata sandi...
         </div>
       }

@@ -19,19 +19,13 @@ import {
   AreaChart,
   Area,
 } from "recharts";
-import { BarChart3, Layers, Lock, ShieldCheck } from "lucide-react";
-
-// Batik Gold 8-color palette
-const CHART_COLORS = [
-  "#d4a853", // gold-400
-  "#8b7355", // earth
-  "#5e4b3c", // dark earth
-  "#c49b3f", // warm gold
-  "#8a9b7a", // sage
-  "#c4724f", // terracotta
-  "#a0522d", // sienna
-  "#b87333", // copper
-];
+import { Lock, ShieldCheck } from "lucide-react";
+import {
+  GAUNG_CHART_COLORS,
+  CHART_TOOLTIP_STYLE,
+  CHART_AXIS_TICK,
+  CHART_GRID_STROKE,
+} from "@/components/charts";
 
 interface WidgetData {
   id: number;
@@ -74,7 +68,7 @@ export default function PublicDashboardPage({
     return (
       <div
         className="min-h-screen flex items-center justify-center"
-        style={{ background: "var(--bg-root)", color: "var(--text-secondary)" }}
+        style={{ background: "#FAF8F5", color: "#57534A" }}
       >
         <div style={{ textAlign: "center" }}>
           <div
@@ -94,7 +88,7 @@ export default function PublicDashboardPage({
     return (
       <div
         className="min-h-screen flex items-center justify-center px-6"
-        style={{ background: "var(--bg-root)" }}
+        style={{ background: "#FAF8F5" }}
       >
         <div
           className="card"
@@ -103,18 +97,19 @@ export default function PublicDashboardPage({
             width: "100%",
             padding: "40px 32px",
             textAlign: "center",
-            borderColor: "rgba(184, 92, 58, 0.3)",
+            background: "#FFFFFF",
+            borderColor: "#FECDCA",
           }}
         >
           <Lock
             size={36}
-            style={{ color: "var(--clay-400)", margin: "0 auto 16px" }}
+            style={{ color: "#B42318", margin: "0 auto 16px" }}
           />
           <h2
             style={{
               fontFamily: "var(--font-display)",
               fontSize: 22,
-              color: "var(--clay-400)",
+              color: "#B42318",
               margin: "0 0 8px 0",
               fontStyle: "italic",
             }}
@@ -123,7 +118,7 @@ export default function PublicDashboardPage({
           </h2>
           <p
             style={{
-              color: "var(--text-muted)",
+              color: "#6E685C",
               fontSize: 14,
               margin: "0 0 20px 0",
               lineHeight: 1.5,
@@ -143,8 +138,8 @@ export default function PublicDashboardPage({
     <div
       className="min-h-screen page-enter"
       style={{
-        background: "var(--bg-root)",
-        color: "var(--text-primary)",
+        background: "#FAF8F5",
+        color: "#1C1B18",
         fontFamily: "var(--font-body)",
       }}
     >
@@ -154,8 +149,8 @@ export default function PublicDashboardPage({
           position: "sticky",
           top: 0,
           zIndex: 40,
-          borderBottom: "1px solid var(--border-subtle)",
-          background: "rgba(13, 13, 12, 0.88)",
+          borderBottom: "1px solid #EAE5DA",
+          background: "rgba(250, 248, 245, 0.92)",
           backdropFilter: "blur(12px)",
           padding: "16px 24px",
         }}
@@ -178,12 +173,12 @@ export default function PublicDashboardPage({
                 width: 38,
                 height: 38,
                 borderRadius: "var(--radius-md)",
-                background: "var(--gold-dim)",
-                border: "1px solid var(--gold-glow)",
+                background: "#E6F2EE",
+                border: "1px solid #BCE3D6",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                color: "var(--gold-400)",
+                color: "#0D5C46",
                 fontFamily: "var(--font-display)",
                 fontSize: 20,
                 fontWeight: 700,
@@ -193,13 +188,13 @@ export default function PublicDashboardPage({
               G
             </div>
             <div>
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                 <h1
                   style={{
                     fontFamily: "var(--font-display)",
                     fontSize: 20,
-                    fontWeight: 400,
-                    color: "var(--gold-400)",
+                    fontWeight: 500,
+                    color: "#1C1B18",
                     margin: 0,
                     lineHeight: 1.2,
                   }}
@@ -209,14 +204,14 @@ export default function PublicDashboardPage({
                 <span
                   style={{
                     fontSize: 10,
-                    fontWeight: 500,
+                    fontWeight: 600,
                     letterSpacing: "0.04em",
                     textTransform: "uppercase",
                     padding: "2px 8px",
                     borderRadius: "12px",
-                    background: "var(--gold-dim)",
-                    color: "var(--gold-400)",
-                    border: "1px solid var(--gold-glow)",
+                    background: "#E6F2EE",
+                    color: "#0D5C46",
+                    border: "1px solid #BCE3D6",
                   }}
                 >
                   Read-Only Public View
@@ -225,7 +220,7 @@ export default function PublicDashboardPage({
               <p
                 style={{
                   fontSize: 12,
-                  color: "var(--text-muted)",
+                  color: "#6E685C",
                   margin: "2px 0 0 0",
                 }}
               >
@@ -241,10 +236,10 @@ export default function PublicDashboardPage({
               alignItems: "center",
               gap: 8,
               fontSize: 12,
-              color: "var(--text-muted)",
+              color: "#57534A",
             }}
           >
-            <ShieldCheck size={15} style={{ color: "var(--sage-400)" }} />
+            <ShieldCheck size={15} style={{ color: "#0D5C46" }} />
             <span>Tampilan publik terverifikasi</span>
           </div>
         </div>
@@ -256,7 +251,7 @@ export default function PublicDashboardPage({
           <p
             style={{
               fontSize: 14,
-              color: "var(--text-secondary)",
+              color: "#57534A",
               maxWidth: 720,
               lineHeight: 1.6,
               marginBottom: 28,
@@ -281,12 +276,14 @@ export default function PublicDashboardPage({
             return (
               <div
                 key={w.id}
-                className={w.type === "KPI" ? "card-glow echo-ring" : "card"}
+                className={w.type === "KPI" ? "card-glow" : "card"}
                 style={{
                   padding: 0,
                   overflow: "hidden",
                   display: "flex",
                   flexDirection: "column",
+                  background: "#FFFFFF",
+                  border: "1px solid #EAE5DA",
                   minHeight: w.type === "KPI" ? 140 : 320,
                 }}
               >
@@ -297,14 +294,14 @@ export default function PublicDashboardPage({
                     alignItems: "center",
                     justifyContent: "space-between",
                     padding: "16px 20px",
-                    borderBottom: "1px solid var(--border-subtle)",
+                    borderBottom: "1px solid #EAE5DA",
                   }}
                 >
                   <span
                     style={{
                       fontSize: 14,
                       fontWeight: 500,
-                      color: "var(--text-primary)",
+                      color: "#1C1B18",
                     }}
                   >
                     {w.title}
@@ -312,14 +309,14 @@ export default function PublicDashboardPage({
                   <span
                     style={{
                       fontSize: 10,
-                      fontWeight: 500,
+                      fontWeight: 600,
                       letterSpacing: "0.04em",
                       textTransform: "uppercase",
                       padding: "2px 8px",
                       borderRadius: "4px",
-                      background: "var(--bg-elevated)",
-                      color: "var(--text-muted)",
-                      border: "1px solid var(--border-subtle)",
+                      background: "#F4F0E8",
+                      color: "#6E685C",
+                      border: "1px solid #EAE5DA",
                     }}
                   >
                     {w.type}
@@ -352,7 +349,7 @@ export default function PublicDashboardPage({
                             fontSize: 48,
                             fontWeight: 400,
                             fontStyle: "italic",
-                            color: "var(--gold-400)",
+                            color: "#0D5C46",
                             lineHeight: 1.1,
                           }}
                         >
@@ -369,13 +366,13 @@ export default function PublicDashboardPage({
                           })()}
                         </span>
                       ) : (
-                        <span style={{ fontSize: 36, color: "var(--text-muted)" }}>—</span>
+                        <span style={{ fontSize: 36, color: "#6E685C" }}>—</span>
                       )}
                       <div
                         style={{
                           width: 36,
-                          height: 1,
-                          background: "var(--gold-dim)",
+                          height: 2,
+                          background: "#BCE3D6",
                           marginTop: 12,
                         }}
                       />
@@ -395,8 +392,8 @@ export default function PublicDashboardPage({
                         <thead>
                           <tr
                             style={{
-                              background: "var(--bg-elevated)",
-                              borderBottom: "1px solid var(--border-subtle)",
+                              background: "#F4F0E8",
+                              borderBottom: "1px solid #EAE5DA",
                             }}
                           >
                             {Object.keys(w.rows[0]).map((k) => (
@@ -405,8 +402,8 @@ export default function PublicDashboardPage({
                                 style={{
                                   padding: "8px 12px",
                                   textAlign: "left",
-                                  color: "var(--text-secondary)",
-                                  fontWeight: 500,
+                                  color: "#57534A",
+                                  fontWeight: 600,
                                   whiteSpace: "nowrap",
                                 }}
                               >
@@ -420,11 +417,8 @@ export default function PublicDashboardPage({
                             <tr
                               key={i}
                               style={{
-                                borderBottom: "1px solid var(--border-subtle)",
-                                background:
-                                  i % 2 === 0
-                                    ? "var(--bg-surface)"
-                                    : "var(--bg-elevated)",
+                                borderBottom: "1px solid #EAE5DA",
+                                background: i % 2 === 0 ? "#FFFFFF" : "#FAF8F5",
                               }}
                             >
                               {Object.keys(w.rows[0]).map((k) => (
@@ -432,7 +426,7 @@ export default function PublicDashboardPage({
                                   key={k}
                                   style={{
                                     padding: "8px 12px",
-                                    color: "var(--text-primary)",
+                                    color: "#1C1B18",
                                     whiteSpace: "nowrap",
                                     maxWidth: 220,
                                     overflow: "hidden",
@@ -457,7 +451,7 @@ export default function PublicDashboardPage({
                           style={{
                             fontSize: 13,
                             lineHeight: 1.65,
-                            color: "var(--text-secondary)",
+                            color: "#57534A",
                             whiteSpace: "pre-wrap",
                             wordBreak: "break-word",
                           }}
@@ -465,7 +459,7 @@ export default function PublicDashboardPage({
                           {w.cfg.content}
                         </div>
                       ) : (
-                        <p style={{ color: "var(--text-muted)", fontSize: 13, fontStyle: "italic", margin: 0 }}>
+                        <p style={{ color: "#6E685C", fontSize: 13, fontStyle: "italic", margin: 0 }}>
                           Tidak ada konten teks yang ditulis.
                         </p>
                       )}
@@ -487,23 +481,17 @@ export default function PublicDashboardPage({
                           >
                             <CartesianGrid
                               strokeDasharray="3 3"
-                              stroke="var(--border-subtle)"
+                              stroke={CHART_GRID_STROKE}
                             />
                             <XAxis
                               dataKey={w.cfg.xField || "name"}
-                              tick={{ fill: "var(--text-secondary)", fontSize: 11 }}
+                              tick={{ ...CHART_AXIS_TICK, fontSize: 11 }}
                             />
                             <YAxis
-                              tick={{ fill: "var(--text-secondary)", fontSize: 11 }}
+                              tick={{ ...CHART_AXIS_TICK, fontSize: 11 }}
                             />
                             <Tooltip
-                              contentStyle={{
-                                background: "var(--bg-elevated)",
-                                border: "1px solid var(--border-default)",
-                                borderRadius: "var(--radius-sm)",
-                                color: "var(--text-primary)",
-                                fontSize: 12,
-                              }}
+                              contentStyle={{ ...CHART_TOOLTIP_STYLE, fontSize: 12 }}
                             />
                             {isMulti ? (
                               seriesKeys.map((key: string, idx: number) => (
@@ -511,20 +499,20 @@ export default function PublicDashboardPage({
                                   key={key}
                                   dataKey={key}
                                   name={key}
-                                  fill={CHART_COLORS[idx % CHART_COLORS.length]}
+                                  fill={GAUNG_CHART_COLORS[idx % GAUNG_CHART_COLORS.length]}
                                   radius={[4, 4, 0, 0]}
                                 />
                               ))
                             ) : (
                               <Bar
                                 dataKey={w.cfg.yField || seriesKeys[0] || "value"}
-                                fill={w.cfg.color || CHART_COLORS[0]}
+                                fill={w.cfg.color || GAUNG_CHART_COLORS[0]}
                                 radius={[4, 4, 0, 0]}
                               />
                             )}
                             {isMulti && (
                               <Legend
-                                wrapperStyle={{ fontSize: 11, color: "var(--text-secondary)", paddingTop: 8 }}
+                                wrapperStyle={{ fontSize: 11, color: "#57534A", paddingTop: 8 }}
                                 iconType="circle"
                               />
                             )}
@@ -552,23 +540,17 @@ export default function PublicDashboardPage({
                             {w.rows.map((_: any, i: number) => (
                               <Cell
                                 key={i}
-                                fill={CHART_COLORS[i % CHART_COLORS.length]}
+                                fill={GAUNG_CHART_COLORS[i % GAUNG_CHART_COLORS.length]}
                               />
                             ))}
                           </Pie>
                           <Tooltip
-                            contentStyle={{
-                              background: "var(--bg-elevated)",
-                              border: "1px solid var(--border-default)",
-                              borderRadius: "var(--radius-sm)",
-                              color: "var(--text-primary)",
-                              fontSize: 12,
-                            }}
+                            contentStyle={{ ...CHART_TOOLTIP_STYLE, fontSize: 12 }}
                           />
                           <Legend
                             wrapperStyle={{
                               fontSize: 11,
-                              color: "var(--text-secondary)",
+                              color: "#57534A",
                             }}
                           />
                         </PieChart>
@@ -591,23 +573,17 @@ export default function PublicDashboardPage({
                           >
                             <CartesianGrid
                               strokeDasharray="3 3"
-                              stroke="var(--border-subtle)"
+                              stroke={CHART_GRID_STROKE}
                             />
                             <XAxis
                               dataKey={w.cfg.xField || "name"}
-                              tick={{ fill: "var(--text-secondary)", fontSize: 11 }}
+                              tick={{ ...CHART_AXIS_TICK, fontSize: 11 }}
                             />
                             <YAxis
-                              tick={{ fill: "var(--text-secondary)", fontSize: 11 }}
+                              tick={{ ...CHART_AXIS_TICK, fontSize: 11 }}
                             />
                             <Tooltip
-                              contentStyle={{
-                                background: "var(--bg-elevated)",
-                                border: "1px solid var(--border-default)",
-                                borderRadius: "var(--radius-sm)",
-                                color: "var(--text-primary)",
-                                fontSize: 12,
-                              }}
+                              contentStyle={{ ...CHART_TOOLTIP_STYLE, fontSize: 12 }}
                             />
                             {isMulti ? (
                               seriesKeys.map((key: string, idx: number) => (
@@ -616,9 +592,9 @@ export default function PublicDashboardPage({
                                   type="monotone"
                                   dataKey={key}
                                   name={key}
-                                  stroke={CHART_COLORS[idx % CHART_COLORS.length]}
+                                  stroke={GAUNG_CHART_COLORS[idx % GAUNG_CHART_COLORS.length]}
                                   strokeWidth={2}
-                                  dot={{ r: 3, fill: CHART_COLORS[idx % CHART_COLORS.length] }}
+                                  dot={{ r: 3, fill: GAUNG_CHART_COLORS[idx % GAUNG_CHART_COLORS.length] }}
                                   activeDot={{ r: 5 }}
                                 />
                               ))
@@ -626,14 +602,14 @@ export default function PublicDashboardPage({
                               <Line
                                 type="monotone"
                                 dataKey={w.cfg.yField || seriesKeys[0] || "value"}
-                                stroke={w.cfg.color || CHART_COLORS[0]}
+                                stroke={w.cfg.color || GAUNG_CHART_COLORS[0]}
                                 strokeWidth={2}
-                                dot={{ r: 3, fill: w.cfg.color || CHART_COLORS[0] }}
+                                dot={{ r: 3, fill: w.cfg.color || GAUNG_CHART_COLORS[0] }}
                               />
                             )}
                             {isMulti && (
                               <Legend
-                                wrapperStyle={{ fontSize: 11, color: "var(--text-secondary)", paddingTop: 8 }}
+                                wrapperStyle={{ fontSize: 11, color: "#57534A", paddingTop: 8 }}
                                 iconType="circle"
                               />
                             )}
@@ -658,23 +634,17 @@ export default function PublicDashboardPage({
                           >
                             <CartesianGrid
                               strokeDasharray="3 3"
-                              stroke="var(--border-subtle)"
+                              stroke={CHART_GRID_STROKE}
                             />
                             <XAxis
                               dataKey={w.cfg.xField || "name"}
-                              tick={{ fill: "var(--text-secondary)", fontSize: 11 }}
+                              tick={{ ...CHART_AXIS_TICK, fontSize: 11 }}
                             />
                             <YAxis
-                              tick={{ fill: "var(--text-secondary)", fontSize: 11 }}
+                              tick={{ ...CHART_AXIS_TICK, fontSize: 11 }}
                             />
                             <Tooltip
-                              contentStyle={{
-                                background: "var(--bg-elevated)",
-                                border: "1px solid var(--border-default)",
-                                borderRadius: "var(--radius-sm)",
-                                color: "var(--text-primary)",
-                                fontSize: 12,
-                              }}
+                              contentStyle={{ ...CHART_TOOLTIP_STYLE, fontSize: 12 }}
                             />
                             {isMulti ? (
                               seriesKeys.map((key: string, idx: number) => (
@@ -683,8 +653,8 @@ export default function PublicDashboardPage({
                                   type="monotone"
                                   dataKey={key}
                                   name={key}
-                                  stroke={CHART_COLORS[idx % CHART_COLORS.length]}
-                                  fill={CHART_COLORS[idx % CHART_COLORS.length]}
+                                  stroke={GAUNG_CHART_COLORS[idx % GAUNG_CHART_COLORS.length]}
+                                  fill={GAUNG_CHART_COLORS[idx % GAUNG_CHART_COLORS.length]}
                                   fillOpacity={0.15}
                                 />
                               ))
@@ -692,14 +662,14 @@ export default function PublicDashboardPage({
                               <Area
                                 type="monotone"
                                 dataKey={w.cfg.yField || seriesKeys[0] || "value"}
-                                stroke={w.cfg.color || CHART_COLORS[0]}
-                                fill={w.cfg.color || CHART_COLORS[0]}
+                                stroke={w.cfg.color || GAUNG_CHART_COLORS[0]}
+                                fill={w.cfg.color || GAUNG_CHART_COLORS[0]}
                                 fillOpacity={0.15}
                               />
                             )}
                             {isMulti && (
                               <Legend
-                                wrapperStyle={{ fontSize: 11, color: "var(--text-secondary)", paddingTop: 8 }}
+                                wrapperStyle={{ fontSize: 11, color: "#57534A", paddingTop: 8 }}
                                 iconType="circle"
                               />
                             )}
@@ -714,7 +684,7 @@ export default function PublicDashboardPage({
                       style={{
                         padding: "36px 16px",
                         textAlign: "center",
-                        color: "var(--text-muted)",
+                        color: "#6E685C",
                         fontSize: 13,
                         flex: 1,
                         display: "flex",

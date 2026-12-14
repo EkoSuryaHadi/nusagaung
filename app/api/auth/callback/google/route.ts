@@ -143,8 +143,8 @@ export async function GET(request: Request) {
   <style>
     body {
       margin: 0;
-      background: #0d0d0c;
-      color: #f7f4ed;
+      background: #FAF8F5;
+      color: #1C1B18;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       display: flex;
       align-items: center;
@@ -154,26 +154,26 @@ export async function GET(request: Request) {
     .card {
       text-align: center;
       padding: 32px;
-      background: #141412;
-      border: 1px solid rgba(212, 168, 83, 0.2);
+      background: #FFFFFF;
+      border: 1px solid #EAE5DA;
       border-radius: 16px;
-      box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+      box-shadow: 0 12px 32px rgba(28, 27, 24, 0.08);
       max-width: 360px;
     }
     .spinner {
       width: 40px;
       height: 40px;
       margin: 0 auto 20px;
-      border: 3px solid rgba(212, 168, 83, 0.15);
-      border-top-color: #d4a853;
+      border: 3px solid #E6F2EE;
+      border-top-color: #0D5C46;
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
     }
     @keyframes spin {
       to { transform: rotate(360deg); }
     }
-    h2 { font-size: 18px; font-weight: 500; margin: 0 0 8px; color: #d4a853; }
-    p { font-size: 13px; color: #8c887b; margin: 0; }
+    h2 { font-size: 18px; font-weight: 500; margin: 0 0 8px; color: #0D5C46; }
+    p { font-size: 13px; color: #57534A; margin: 0; }
   </style>
 </head>
 <body>

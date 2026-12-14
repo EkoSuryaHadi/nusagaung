@@ -8,6 +8,10 @@ import {
   PieChart, Pie, Cell, Legend,
   LineChart, Line,
   AreaChart, Area,
+  GAUNG_CHART_COLORS,
+  CHART_TOOLTIP_STYLE,
+  CHART_AXIS_TICK,
+  CHART_GRID_STROKE,
 } from "@/components/charts";
 
 interface Widget {
@@ -27,8 +31,6 @@ interface Dashboard {
   description: string | null;
   widgets: Widget[];
 }
-
-const CHART_COLORS = ["#10b981", "#f59e0b", "#3b82f6", "#ef4444", "#8b5cf6", "#ec4899", "#06b6d4", "#f97316"];
 
 export default function PrintDashboardPage() {
   const params = useParams<{ id: string }>();
@@ -122,24 +124,48 @@ export default function PrintDashboardPage() {
     }
   }, [loading, dashboard]);
 
-  if (loading) return <div className="p-8 text-center text-slate-400">Loading dashboard for printing...</div>;
-  if (error || !dashboard) return <div className="p-8 text-center text-red-400">{error || "Not found"}</div>;
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-white p-8 text-center text-[#57534A]">
+        Loading dashboard for printing...
+      </div>
+    );
+  }
+  if (error || !dashboard) {
+    return (
+      <div className="min-h-screen bg-white p-8 text-center text-[#B42318]">
+        {error || "Not found"}
+      </div>
+    );
+  }
 
   return (
-    <div className="p-8 print-preview" style={{ maxWidth: "100%", background: "white", color: "black" }}>
+    <div
+      className="min-h-screen p-8 print-preview"
+      style={{ maxWidth: "100%", background: "#FFFFFF", color: "#1C1B18" }}
+    >
       <style>{`
         @media print {
           @page { margin: 1cm; size: A4 landscape; }
-          body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-          .print-preview { background: white !important; color: black !important; }
-          .recharts-text { fill: #334155 !important; }
-          .recharts-cartesian-grid line { stroke: #e2e8f0 !important; }
+          body { -webkit-print-color-adjust: exact; print-color-adjust: exact; background: #FFFFFF !important; }
+          .print-preview { background: #FFFFFF !important; color: #1C1B18 !important; }
+          .recharts-text { fill: #57534A !important; }
+          .recharts-cartesian-grid line { stroke: #EAE5DA !important; }
           .recharts-tooltip-wrapper { display: none !important; }
         }
       `}</style>
 
-      <h1 className="text-2xl font-bold text-slate-900 mb-1">{dashboard.name}</h1>
-      {dashboard.description && <p className="text-sm text-slate-600 mb-6">{dashboard.description}</p>}
+      <div className="border-b border-[#EAE5DA] pb-4 mb-6">
+        <h1
+          className="text-2xl font-medium text-[#1C1B18] mb-1"
+          style={{ fontFamily: "var(--font-display)" }}
+        >
+          {dashboard.name}
+        </h1>
+        {dashboard.description && (
+          <p className="text-sm text-[#57534A] m-0">{dashboard.description}</p>
+        )}
+      </div>
 
       <div className="grid gap-4" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(350px, 1fr))" }}>
         {dashboard.widgets.map((w) => {
@@ -148,32 +174,53 @@ export default function PrintDashboardPage() {
           const hasLive = liveData && liveData.rows && liveData.rows.length > 0;
 
           return (
-            <div key={w.id} className="border border-slate-200 rounded-lg p-4 bg-white flex flex-col" style={{ breakInside: "avoid" }}>
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-semibold text-slate-800">{w.title}</h3>
-                <span className="text-[10px] uppercase text-slate-400 bg-slate-100 px-2 py-0.5 rounded">{w.type}</span>
+            <div
+              key={w.id}
+              className="border border-[#EAE5DA] rounded-xl p-4 bg-white flex flex-col"
+              style={{ breakInside: "avoid" }}
+            >
+              <div className="flex items-center justify-between mb-3 pb-2 border-b border-[#EAE5DA]">
+                <h3 className="text-sm font-semibold text-[#1C1B18] m-0">{w.title}</h3>
+                <span className="text-[10px] font-mono uppercase text-[#6E685C] bg-[#F4F0E8] border border-[#EAE5DA] px-2 py-0.5 rounded">
+                  {w.type}
+                </span>
               </div>
 
               {w.type === "KPI" && (
                 <div className="flex flex-col items-center py-4 flex-1">
                   {hasLive ? (
                     <>
-                      <span className="text-4xl font-extrabold text-emerald-600 tabular-nums">
+                      <span
+                        className="text-4xl font-semibold text-[#0D5C46] tabular-nums"
+                        style={{ fontFamily: "var(--font-display)" }}
+                      >
                         {(() => {
                           const val = liveData.rows[0][cfg.field];
                           if (val === undefined || val === null) return liveData.rows.length;
                           if (typeof val === "number") {
-                            return Number.isInteger(val) ? val.toLocaleString("en-US") : val.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                            return Number.isInteger(val)
+                              ? val.toLocaleString("en-US")
+                              : val.toLocaleString("en-US", {
+                                  minimumFractionDigits: 2,
+                                  maximumFractionDigits: 2,
+                                });
                           }
                           return val;
                         })()}
                       </span>
-                      <span className="text-xs text-slate-500 mt-1">{cfg.label || "from " + cfg.table}</span>
+                      <span className="text-xs text-[#6E685C] mt-1">
+                        {cfg.label || "from " + cfg.table}
+                      </span>
                     </>
                   ) : (
                     <>
-                      <span className="text-3xl font-extrabold text-emerald-600">{cfg.value || "--"}</span>
-                      <span className="text-xs text-slate-500 mt-1">{cfg.label || ""}</span>
+                      <span
+                        className="text-3xl font-semibold text-[#0D5C46]"
+                        style={{ fontFamily: "var(--font-display)" }}
+                      >
+                        {cfg.value || "--"}
+                      </span>
+                      <span className="text-xs text-[#6E685C] mt-1">{cfg.label || ""}</span>
                     </>
                   )}
                 </div>
@@ -182,37 +229,71 @@ export default function PrintDashboardPage() {
               {w.type === "TABLE" && (
                 <div className="overflow-auto max-h-64 text-xs">
                   {hasLive ? (
-                    <table className="w-full text-slate-700">
+                    <table className="w-full text-[#1C1B18] border-collapse">
                       <thead>
-                        <tr className="border-b border-slate-300">
+                        <tr className="bg-[#F4F0E8] border-b border-[#EAE5DA]">
                           {Object.keys(liveData.rows[0]).map((k) => (
-                            <th key={k} className="px-2 py-1.5 text-left text-slate-500 font-medium">{k}</th>
+                            <th key={k} className="px-2 py-1.5 text-left text-[#57534A] font-semibold">
+                              {k}
+                            </th>
                           ))}
                         </tr>
                       </thead>
                       <tbody>
                         {liveData.rows.slice(0, 50).map((row, i) => (
-                          <tr key={i} className="border-b border-slate-200">
+                          <tr
+                            key={i}
+                            className="border-b border-[#EAE5DA]"
+                            style={{ background: i % 2 === 0 ? "#FFFFFF" : "#FAF8F5" }}
+                          >
                             {Object.keys(liveData.rows[0]).map((k) => (
-                              <td key={k} className="px-2 py-1.5 whitespace-nowrap">{String(row[k] ?? "")}</td>
+                              <td key={k} className="px-2 py-1.5 whitespace-nowrap">
+                                {String(row[k] ?? "")}
+                              </td>
                             ))}
                           </tr>
                         ))}
                       </tbody>
                     </table>
                   ) : cfg.rows ? (
-                    <table className="w-full text-slate-700">
-                      <thead><tr className="border-b border-slate-300">{(Object.keys(cfg.rows[0] || {}) as string[]).map((c) => <th key={c} className="px-2 py-1 text-left text-slate-500">{c}</th>)}</tr></thead>
-                      <tbody>{cfg.rows.map((row: any, i: number) => <tr key={i} className="border-b border-slate-200">{(Object.keys(cfg.rows[0] || {}) as string[]).map((c) => <td key={c} className="px-2 py-1">{row[c]}</td>)}</tr>)}</tbody>
+                    <table className="w-full text-[#1C1B18] border-collapse">
+                      <thead>
+                        <tr className="bg-[#F4F0E8] border-b border-[#EAE5DA]">
+                          {(Object.keys(cfg.rows[0] || {}) as string[]).map((c) => (
+                            <th key={c} className="px-2 py-1 text-left text-[#57534A] font-semibold">
+                              {c}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {cfg.rows.map((row: any, i: number) => (
+                          <tr
+                            key={i}
+                            className="border-b border-[#EAE5DA]"
+                            style={{ background: i % 2 === 0 ? "#FFFFFF" : "#FAF8F5" }}
+                          >
+                            {(Object.keys(cfg.rows[0] || {}) as string[]).map((c) => (
+                              <td key={c} className="px-2 py-1">
+                                {row[c]}
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
                     </table>
                   ) : (
-                    <div className="flex items-center justify-center h-16 text-slate-400">No data source</div>
+                    <div className="flex items-center justify-center h-16 text-[#6E685C]">
+                      No data source
+                    </div>
                   )}
                 </div>
               )}
 
               {w.type === "TEXT" && (
-                <p className="text-sm text-slate-600 whitespace-pre-wrap leading-relaxed">{cfg.content || ""}</p>
+                <p className="text-sm text-[#57534A] whitespace-pre-wrap leading-relaxed m-0">
+                  {cfg.content || ""}
+                </p>
               )}
 
               {w.type === "BAR" && (
@@ -225,23 +306,35 @@ export default function PrintDashboardPage() {
                     return (
                       <ResponsiveContainer width="100%" height={280}>
                         <BarChart data={liveData.rows} margin={{ top: 5, right: 10, left: -10, bottom: 5 }}>
-                          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                          <XAxis dataKey={cfg.xField || "name"} tick={{ fill: "#475569", fontSize: 11 }} />
-                          <YAxis tick={{ fill: "#475569", fontSize: 11 }} />
-                          <Tooltip />
+                          <CartesianGrid strokeDasharray="3 3" stroke={CHART_GRID_STROKE} />
+                          <XAxis dataKey={cfg.xField || "name"} tick={{ ...CHART_AXIS_TICK, fontSize: 11 }} />
+                          <YAxis tick={{ ...CHART_AXIS_TICK, fontSize: 11 }} />
+                          <Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
                           {isMulti ? (
                             seriesKeys.map((key: string, idx: number) => (
-                              <Bar key={key} dataKey={key} name={key} fill={CHART_COLORS[idx % CHART_COLORS.length]} radius={[4, 4, 0, 0]} />
+                              <Bar
+                                key={key}
+                                dataKey={key}
+                                name={key}
+                                fill={GAUNG_CHART_COLORS[idx % GAUNG_CHART_COLORS.length]}
+                                radius={[4, 4, 0, 0]}
+                              />
                             ))
                           ) : (
-                            <Bar dataKey={cfg.yField || seriesKeys[0] || "value"} fill={cfg.color || CHART_COLORS[0]} radius={[4, 4, 0, 0]} />
+                            <Bar
+                              dataKey={cfg.yField || seriesKeys[0] || "value"}
+                              fill={cfg.color || GAUNG_CHART_COLORS[0]}
+                              radius={[4, 4, 0, 0]}
+                            />
                           )}
-                          {isMulti && <Legend wrapperStyle={{ fontSize: 11 }} />}
+                          {isMulti && <Legend wrapperStyle={{ fontSize: 11, color: "#57534A" }} />}
                         </BarChart>
                       </ResponsiveContainer>
                     );
                   })() : (
-                    <div className="flex items-center justify-center h-48 text-slate-300 text-3xl">📊</div>
+                    <div className="flex items-center justify-center h-48 text-[#6E685C] text-xs font-mono">
+                      Tidak ada data grafik batang
+                    </div>
                   )}
                 </div>
               )}
@@ -251,15 +344,28 @@ export default function PrintDashboardPage() {
                   {hasLive ? (
                     <ResponsiveContainer width="100%" height={280}>
                       <PieChart>
-                        <Pie data={liveData.rows} dataKey={cfg.yField || "value"} nameKey={cfg.xField || "name"} cx="50%" cy="50%" outerRadius={90} label={({ name, percent }: any) => `${name?.slice(0, 12)} ${(percent * 100).toFixed(0)}%`} labelLine={false}>
-                          {liveData.rows.map((_: any, i: number) => (<Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />))}
+                        <Pie
+                          data={liveData.rows}
+                          dataKey={cfg.yField || "value"}
+                          nameKey={cfg.xField || "name"}
+                          cx="50%"
+                          cy="50%"
+                          outerRadius={90}
+                          label={({ name, percent }: any) => `${name?.slice(0, 12)} ${(percent * 100).toFixed(0)}%`}
+                          labelLine={false}
+                        >
+                          {liveData.rows.map((_: any, i: number) => (
+                            <Cell key={i} fill={GAUNG_CHART_COLORS[i % GAUNG_CHART_COLORS.length]} />
+                          ))}
                         </Pie>
-                        <Tooltip />
-                        <Legend wrapperStyle={{ fontSize: 11 }} />
+                        <Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
+                        <Legend wrapperStyle={{ fontSize: 11, color: "#57534A" }} />
                       </PieChart>
                     </ResponsiveContainer>
                   ) : (
-                    <div className="flex items-center justify-center h-48 text-slate-300 text-3xl">🥧</div>
+                    <div className="flex items-center justify-center h-48 text-[#6E685C] text-xs font-mono">
+                      Tidak ada data grafik pai
+                    </div>
                   )}
                 </div>
               )}
@@ -274,23 +380,39 @@ export default function PrintDashboardPage() {
                     return (
                       <ResponsiveContainer width="100%" height={280}>
                         <LineChart data={liveData.rows} margin={{ top: 5, right: 10, left: -10, bottom: 5 }}>
-                          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                          <XAxis dataKey={cfg.xField || "name"} tick={{ fill: "#475569", fontSize: 11 }} />
-                          <YAxis tick={{ fill: "#475569", fontSize: 11 }} />
-                          <Tooltip />
+                          <CartesianGrid strokeDasharray="3 3" stroke={CHART_GRID_STROKE} />
+                          <XAxis dataKey={cfg.xField || "name"} tick={{ ...CHART_AXIS_TICK, fontSize: 11 }} />
+                          <YAxis tick={{ ...CHART_AXIS_TICK, fontSize: 11 }} />
+                          <Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
                           {isMulti ? (
                             seriesKeys.map((key: string, idx: number) => (
-                              <Line key={key} type="monotone" dataKey={key} name={key} stroke={CHART_COLORS[idx % CHART_COLORS.length]} strokeWidth={2} dot={{ r: 3 }} />
+                              <Line
+                                key={key}
+                                type="monotone"
+                                dataKey={key}
+                                name={key}
+                                stroke={GAUNG_CHART_COLORS[idx % GAUNG_CHART_COLORS.length]}
+                                strokeWidth={2}
+                                dot={{ r: 3 }}
+                              />
                             ))
                           ) : (
-                            <Line type="monotone" dataKey={cfg.yField || seriesKeys[0] || "value"} stroke={cfg.color || CHART_COLORS[0]} strokeWidth={2} dot={{ r: 3 }} />
+                            <Line
+                              type="monotone"
+                              dataKey={cfg.yField || seriesKeys[0] || "value"}
+                              stroke={cfg.color || GAUNG_CHART_COLORS[0]}
+                              strokeWidth={2}
+                              dot={{ r: 3 }}
+                            />
                           )}
-                          {isMulti && <Legend wrapperStyle={{ fontSize: 11 }} />}
+                          {isMulti && <Legend wrapperStyle={{ fontSize: 11, color: "#57534A" }} />}
                         </LineChart>
                       </ResponsiveContainer>
                     );
                   })() : (
-                    <div className="flex items-center justify-center h-48 text-slate-300 text-3xl">📈</div>
+                    <div className="flex items-center justify-center h-48 text-[#6E685C] text-xs font-mono">
+                      Tidak ada data grafik garis
+                    </div>
                   )}
                 </div>
               )}
@@ -305,23 +427,39 @@ export default function PrintDashboardPage() {
                     return (
                       <ResponsiveContainer width="100%" height={280}>
                         <AreaChart data={liveData.rows} margin={{ top: 5, right: 10, left: -10, bottom: 5 }}>
-                          <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                          <XAxis dataKey={cfg.xField || "name"} tick={{ fill: "#475569", fontSize: 11 }} />
-                          <YAxis tick={{ fill: "#475569", fontSize: 11 }} />
-                          <Tooltip />
+                          <CartesianGrid strokeDasharray="3 3" stroke={CHART_GRID_STROKE} />
+                          <XAxis dataKey={cfg.xField || "name"} tick={{ ...CHART_AXIS_TICK, fontSize: 11 }} />
+                          <YAxis tick={{ ...CHART_AXIS_TICK, fontSize: 11 }} />
+                          <Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
                           {isMulti ? (
                             seriesKeys.map((key: string, idx: number) => (
-                              <Area key={key} type="monotone" dataKey={key} name={key} stroke={CHART_COLORS[idx % CHART_COLORS.length]} fill={CHART_COLORS[idx % CHART_COLORS.length]} fillOpacity={0.15} />
+                              <Area
+                                key={key}
+                                type="monotone"
+                                dataKey={key}
+                                name={key}
+                                stroke={GAUNG_CHART_COLORS[idx % GAUNG_CHART_COLORS.length]}
+                                fill={GAUNG_CHART_COLORS[idx % GAUNG_CHART_COLORS.length]}
+                                fillOpacity={0.15}
+                              />
                             ))
                           ) : (
-                            <Area type="monotone" dataKey={cfg.yField || seriesKeys[0] || "value"} stroke={cfg.color || CHART_COLORS[0]} fill={cfg.color || CHART_COLORS[0]} fillOpacity={0.15} />
+                            <Area
+                              type="monotone"
+                              dataKey={cfg.yField || seriesKeys[0] || "value"}
+                              stroke={cfg.color || GAUNG_CHART_COLORS[0]}
+                              fill={cfg.color || GAUNG_CHART_COLORS[0]}
+                              fillOpacity={0.15}
+                            />
                           )}
-                          {isMulti && <Legend wrapperStyle={{ fontSize: 11 }} />}
+                          {isMulti && <Legend wrapperStyle={{ fontSize: 11, color: "#57534A" }} />}
                         </AreaChart>
                       </ResponsiveContainer>
                     );
                   })() : (
-                    <div className="flex items-center justify-center h-48 text-slate-300 text-3xl">📉</div>
+                    <div className="flex items-center justify-center h-48 text-[#6E685C] text-xs font-mono">
+                      Tidak ada data grafik area
+                    </div>
                   )}
                 </div>
               )}
