@@ -51,6 +51,9 @@ export interface WidgetRenderConfig {
   decimals?: number;
   prefix?: string;
   suffix?: string;
+  dateGranularity?: string;
+  targetValue?: number;
+  previousValue?: number;
 }
 
 export interface WidgetRendererProps {
@@ -62,6 +65,9 @@ export interface WidgetRendererProps {
   error?: string | null;
   compact?: boolean;
   showExportCsv?: boolean;
+  onDataPointClick?: (field: string, value: string) => void;
+  activeFilterValue?: string | null;
+  onDrillDown?: (field: string, value: string) => void;
 }
 
 const VALID_HEX_REGEX = /^#[0-9a-fA-F]{3,8}$/;
@@ -408,6 +414,9 @@ function WidgetRendererInner({
   error = null,
   compact = false,
   showExportCsv,
+  onDataPointClick,
+  activeFilterValue,
+  onDrillDown,
 }: WidgetRendererProps) {
   const rawGradientId = useId();
   const gradientPrefix = `gaung-area-${rawGradientId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
@@ -574,32 +583,78 @@ function WidgetRendererInner({
         prefix: config.prefix,
         suffix: config.suffix,
       });
+      const numVal = typeof rawValue === "number" ? rawValue : Number(rawValue);
+      const hasTarget =
+        typeof config.targetValue === "number" &&
+        Number.isFinite(config.targetValue) &&
+        config.targetValue > 0 &&
+        Number.isFinite(numVal);
+      const targetPct = hasTarget
+        ? Math.min(100, Math.max(0, Math.round((numVal / config.targetValue!) * 100)))
+        : 0;
+      const hasPrev =
+        typeof config.previousValue === "number" &&
+        Number.isFinite(config.previousValue) &&
+        config.previousValue !== 0 &&
+        Number.isFinite(numVal);
+      const deltaPct = hasPrev
+        ? ((numVal - config.previousValue!) / Math.abs(config.previousValue!)) * 100
+        : null;
+
       return (
         <div
           className={`w-full h-full flex flex-col justify-center ${
             compact ? "px-4 py-3" : "px-6 py-5"
           }`}
         >
-          <p
-            className="m-0 leading-tight font-medium tracking-tight truncate"
-            style={{
-              fontFamily: "var(--font-display)",
-              fontSize: compact ? 34 : 44,
-              color: primaryColor,
-            }}
-            title={formatted}
-          >
-            {formatted}
-          </p>
-          <div
-            className="mt-3 rounded-full"
-            style={{
-              width: 44,
-              height: 3,
-              backgroundColor: primaryColor === "#0D5C46" ? "#E6F2EE" : primaryColor,
-              opacity: primaryColor === "#0D5C46" ? 1 : 0.25,
-            }}
-          />
+          <div className="flex items-baseline gap-2.5 flex-wrap">
+            <p
+              className="m-0 leading-tight font-medium tracking-tight truncate"
+              style={{
+                fontFamily: "var(--font-display)",
+                fontSize: compact ? 34 : 44,
+                color: primaryColor,
+              }}
+              title={formatted}
+            >
+              {formatted}
+            </p>
+            {deltaPct !== null && (
+              <span
+                className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
+                  deltaPct >= 0
+                    ? "bg-[#E6F2EE] text-[#0D5C46]"
+                    : "bg-[#FEF3F2] text-[#B42318]"
+                }`}
+              >
+                {deltaPct >= 0 ? "▲" : "▼"} {Math.abs(deltaPct).toFixed(1)}%
+              </span>
+            )}
+          </div>
+          {hasTarget ? (
+            <div className="mt-3 w-full">
+              <div className="flex items-center justify-between text-[11px] text-[#57534A] mb-1">
+                <span>Target: {formatVal(config.targetValue)}</span>
+                <span className="font-semibold text-[#0D5C46]">{targetPct}%</span>
+              </div>
+              <div className="w-full h-2 rounded-full bg-[#F4F0E8] overflow-hidden">
+                <div
+                  className="h-full rounded-full transition-all"
+                  style={{ width: `${targetPct}%`, backgroundColor: primaryColor }}
+                />
+              </div>
+            </div>
+          ) : (
+            <div
+              className="mt-3 rounded-full"
+              style={{
+                width: 44,
+                height: 3,
+                backgroundColor: primaryColor === "#0D5C46" ? "#E6F2EE" : primaryColor,
+                opacity: primaryColor === "#0D5C46" ? 1 : 0.25,
+              }}
+            />
+          )}
           {config.aggregation && config.kpiField && (
             <p className="mt-2 mb-0 text-[11px] text-[#6E685C] truncate">
               {config.aggregation.toUpperCase()}({config.kpiField})
@@ -638,6 +693,7 @@ function WidgetRendererInner({
       }`;
 
       if (normalizedType === "PIE") {
+        const clickField = config.groupBy || config.xField || "";
         return (
           <div className={chartWrapperClass}>
             <ResponsiveContainer width="100%" height="100%" minHeight={chartMinHeight}>
@@ -651,15 +707,27 @@ function WidgetRendererInner({
                   paddingAngle={2}
                   dataKey="value"
                   nameKey="name"
+                  onClick={(entry: any) => {
+                    if (onDataPointClick && clickField && entry?.name != null) {
+                      onDataPointClick(clickField, String(entry.name));
+                    }
+                  }}
+                  style={onDataPointClick && clickField ? { cursor: "pointer" } : undefined}
                 >
-                  {pieData.map((_, idx) => (
-                    <Cell
-                      key={idx}
-                      fill={seriesColors[idx % seriesColors.length]}
-                      stroke="#FFFFFF"
-                      strokeWidth={2}
-                    />
-                  ))}
+                  {pieData.map((entry, idx) => {
+                    const isDimmed =
+                      Boolean(activeFilterValue) &&
+                      String(entry.name) !== String(activeFilterValue);
+                    return (
+                      <Cell
+                        key={idx}
+                        fill={seriesColors[idx % seriesColors.length]}
+                        fillOpacity={isDimmed ? 0.35 : 1}
+                        stroke="#FFFFFF"
+                        strokeWidth={2}
+                      />
+                    );
+                  })}
                 </Pie>
                 <Tooltip
                   contentStyle={{ ...CHART_TOOLTIP_STYLE, fontSize: 12 }}
@@ -676,6 +744,13 @@ function WidgetRendererInner({
       }
 
       if (normalizedType === "BAR") {
+        const clickField = config.groupBy || config.xField || "";
+        const handleBarClick = (entry: any) => {
+          const val = entry?.payload?.[xKey] ?? entry?.[xKey];
+          if (onDataPointClick && clickField && val != null) {
+            onDataPointClick(clickField, String(val));
+          }
+        };
         return (
           <div className={chartWrapperClass}>
             <ResponsiveContainer width="100%" height="100%" minHeight={chartMinHeight}>
@@ -717,6 +792,8 @@ function WidgetRendererInner({
                       fill={seriesColors[idx % seriesColors.length]}
                       radius={[4, 4, 0, 0]}
                       maxBarSize={42}
+                      onClick={handleBarClick}
+                      style={onDataPointClick && clickField ? { cursor: "pointer" } : undefined}
                     />
                   ))
                 ) : (
@@ -725,7 +802,21 @@ function WidgetRendererInner({
                     fill={primaryColor}
                     radius={[4, 4, 0, 0]}
                     maxBarSize={56}
-                  />
+                    onClick={handleBarClick}
+                    style={onDataPointClick && clickField ? { cursor: "pointer" } : undefined}
+                  >
+                    {activeFilterValue
+                      ? chartData.map((entry, idx) => (
+                          <Cell
+                            key={idx}
+                            fill={primaryColor}
+                            fillOpacity={
+                              String(entry[xKey]) === String(activeFilterValue) ? 1 : 0.35
+                            }
+                          />
+                        ))
+                      : null}
+                  </Bar>
                 )}
                 {isMultiSeries && (
                   <Legend
@@ -950,6 +1041,18 @@ function WidgetRendererInner({
             <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#E6F2EE] text-[#0D5C46]">
               {seriesKeys.length} Series
             </span>
+          )}
+          {onDrillDown && activeFilterValue && (config.groupBy || config.xField) && (
+            <button
+              type="button"
+              onClick={() =>
+                onDrillDown(String(config.groupBy || config.xField), String(activeFilterValue))
+              }
+              title="Lihat baris data mentah (Drill-Down)"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[#BCE3D6] bg-[#E6F2EE] text-[11px] font-medium text-[#0D5C46] hover:bg-[#d5ebe3] cursor-pointer transition-colors"
+            >
+              <span>Detail</span>
+            </button>
           )}
           {canExportCsv && (
             <button
