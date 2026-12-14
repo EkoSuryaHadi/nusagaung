@@ -11,6 +11,13 @@ import {
   AreaChart, Area
 } from "recharts";
 import { authFetch, clearAuth } from "@/lib/auth-client";
+import {
+  GAUNG_CHART_COLORS,
+  CHART_TOOLTIP_STYLE,
+  CHART_AXIS_TICK,
+  CHART_GRID_STROKE,
+} from "@/components/charts";
+import { StudioHeaderBar } from "@/components/pipeline/StudioHeaderBar";
 
 // ── Types ──
 interface Widget {
@@ -121,47 +128,36 @@ function ErrorState({ message }: { message: string }) {
 
 function KpiWidget({ title, value }: { title: string; value: string }) {
   return (
-    <div className="card-glow echo-ring" style={{ padding: "24px 28px" }}>
-      <p style={{ color: "var(--text-muted)", fontSize: 12, fontWeight: 500, letterSpacing: "0.04em", textTransform: "uppercase", marginBottom: 12 }}>
+    <div className="bg-white rounded-xl border border-[#EAE5DA] shadow-xs" style={{ padding: "24px 28px" }}>
+      <p style={{ color: "#6E685C", fontSize: 12, fontWeight: 500, letterSpacing: "0.04em", textTransform: "uppercase", marginBottom: 12 }}>
         {title}
       </p>
       <p
         style={{
           fontFamily: "var(--font-display)",
-          fontSize: 48,
-          fontWeight: 400,
-          fontStyle: "italic",
-          color: "var(--gold-400)",
+          fontSize: 44,
+          fontWeight: 500,
+          color: "#0D5C46",
           lineHeight: 1.1,
           margin: 0,
         }}
       >
         {value}
       </p>
-      {/* subtle echo accent line */}
       <div
         style={{
           width: 40,
-          height: 1,
-          background: "var(--gold-dim)",
-          marginTop: 12,
+          height: 2,
+          background: "#E6F2EE",
+          marginTop: 14,
+          borderRadius: 2,
         }}
       />
     </div>
   );
 }
 
-// Batik Gold color palette for charts
-const CHART_COLORS = [
-  "#d4a853", // gold-400
-  "#8b7355", // earth
-  "#5e4b3c", // dark earth  
-  "#c49b3f", // warm gold
-  "#6b8e6b", // sage
-  "#a0522d", // sienna
-  "#7b916e", // olive
-  "#b87333", // copper
-];
+const CHART_COLORS = GAUNG_CHART_COLORS;
 
 function PieChartWidget({ title, data }: { title: string; data: { name: string; value: number }[] }) {
   if (!data || data.length === 0) {
@@ -210,13 +206,7 @@ function PieChartWidget({ title, data }: { title: string; data: { name: string; 
               ))}
             </Pie>
             <Tooltip
-              contentStyle={{
-                background: "var(--bg-surface)",
-                border: "1px solid var(--border-subtle)",
-                borderRadius: "8px",
-                fontSize: 12,
-                color: "var(--text-primary)",
-              }}
+              contentStyle={{ ...CHART_TOOLTIP_STYLE, fontSize: 12 }}
               formatter={(value: any) => [typeof value === 'number' ? value.toLocaleString() : String(value ?? ''), ""]}
             />
             <Legend
@@ -261,11 +251,11 @@ function BarChartWidget({ title, data }: { title: string; data: Record<string, a
       <div style={{ padding: "16px 8px", minHeight: 280 }}>
         <ResponsiveContainer width="100%" height={280}>
           <BarChart data={data} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" vertical={false} />
-            <XAxis dataKey="name" tick={{ fontSize: 11, fill: "var(--text-secondary)" }} angle={-25} textAnchor="end" height={60} interval={0} />
-            <YAxis tick={{ fontSize: 11, fill: "var(--text-secondary)" }} domain={[0, 'auto']} />
+            <CartesianGrid strokeDasharray="3 3" stroke={CHART_GRID_STROKE} vertical={false} />
+            <XAxis dataKey="name" tick={{ ...CHART_AXIS_TICK, fontSize: 11 }} angle={-25} textAnchor="end" height={60} interval={0} />
+            <YAxis tick={{ ...CHART_AXIS_TICK, fontSize: 11 }} domain={[0, 'auto']} />
             <Tooltip
-              contentStyle={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)", borderRadius: "8px", fontSize: 12, color: "var(--text-primary)" }}
+              contentStyle={{ ...CHART_TOOLTIP_STYLE, fontSize: 12 }}
               formatter={(value: any, name: any) => [
                 typeof value === 'number' ? value.toLocaleString() : String(value ?? ''),
                 name && name !== 'value' ? name : ''
@@ -329,11 +319,11 @@ function LineChartWidget({ title, data }: { title: string; data: Record<string, 
       <div style={{ padding: "16px 8px", minHeight: 280 }}>
         <ResponsiveContainer width="100%" height={280}>
           <LineChart data={data} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" vertical={false} />
-            <XAxis dataKey="name" tick={{ fontSize: 11, fill: "var(--text-secondary)" }} angle={-25} textAnchor="end" height={60} interval={0} />
-            <YAxis tick={{ fontSize: 11, fill: "var(--text-secondary)" }} domain={[0, 'auto']} />
+            <CartesianGrid strokeDasharray="3 3" stroke={CHART_GRID_STROKE} vertical={false} />
+            <XAxis dataKey="name" tick={{ ...CHART_AXIS_TICK, fontSize: 11 }} angle={-25} textAnchor="end" height={60} interval={0} />
+            <YAxis tick={{ ...CHART_AXIS_TICK, fontSize: 11 }} domain={[0, 'auto']} />
             <Tooltip
-              contentStyle={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)", borderRadius: "8px", fontSize: 12, color: "var(--text-primary)" }}
+              contentStyle={{ ...CHART_TOOLTIP_STYLE, fontSize: 12 }}
               formatter={(value: any, name: any) => [
                 typeof value === 'number' ? value.toLocaleString() : String(value ?? ''),
                 name && name !== 'value' ? name : ''
@@ -420,11 +410,11 @@ function AreaChartWidget({ title, data }: { title: string; data: Record<string, 
                 </linearGradient>
               )}
             </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" vertical={false} />
-            <XAxis dataKey="name" tick={{ fontSize: 11, fill: "var(--text-secondary)" }} angle={-25} textAnchor="end" height={60} interval={0} />
-            <YAxis tick={{ fontSize: 11, fill: "var(--text-secondary)" }} domain={[0, 'auto']} />
+            <CartesianGrid strokeDasharray="3 3" stroke={CHART_GRID_STROKE} vertical={false} />
+            <XAxis dataKey="name" tick={{ ...CHART_AXIS_TICK, fontSize: 11 }} angle={-25} textAnchor="end" height={60} interval={0} />
+            <YAxis tick={{ ...CHART_AXIS_TICK, fontSize: 11 }} domain={[0, 'auto']} />
             <Tooltip
-              contentStyle={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)", borderRadius: "8px", fontSize: 12, color: "var(--text-primary)" }}
+              contentStyle={{ ...CHART_TOOLTIP_STYLE, fontSize: 12 }}
               formatter={(value: any, name: any) => [
                 typeof value === 'number' ? value.toLocaleString() : String(value ?? ''),
                 name && name !== 'value' ? name : ''
@@ -981,110 +971,51 @@ export default function DashboardViewPage() {
 
   // ── Render ──
   return (
-    <div
-      className="page-enter"
-      style={{ maxWidth: 1400, margin: "0 auto", padding: "32px 24px 64px" }}
-    >
-      {/* ── Header ── */}
-      <header style={{ marginBottom: 40 }}>
-        {/* Back link */}
-        <Link
-          href="/dashboards"
-          className="btn btn-ghost"
-          style={{ marginBottom: 16, padding: "6px 14px", fontSize: 13 }}
-        >
-          <ArrowLeft size={14} />
-          Dashboards
-        </Link>
-
-        {/* Title row */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "flex-start",
-            justifyContent: "space-between",
-            gap: 24,
-            flexWrap: "wrap",
-          }}
-        >
-          <div>
-            <h1
-              style={{
-                fontFamily: "var(--font-display)",
-                fontSize: 32,
-                fontWeight: 400,
-                fontStyle: "italic",
-                color: "var(--gold-400)",
-                lineHeight: 1.2,
-                margin: "0 0 6px 0",
-              }}
-            >
-              {dashboard.name}
-            </h1>
-            {dashboard.description && (
-              <p
-                style={{
-                  color: "var(--text-muted)",
-                  fontSize: 15,
-                  fontWeight: 300,
-                  lineHeight: 1.5,
-                  margin: 0,
-                  maxWidth: 600,
-                }}
-              >
-                {dashboard.description}
-              </p>
-            )}
-          </div>
-
-          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+    <div className="min-h-screen bg-[#FAF8F5] flex flex-col page-enter">
+      {/* ── Studio Top Toolbar ── */}
+      <StudioHeaderBar
+        backHref="/dashboards"
+        backLabel="Dashboards"
+        title={dashboard.name}
+        subtitle={dashboard.description || undefined}
+        actions={
+          <>
             <Link
               href={`/dashboards/${dashboard.id}/print`}
-              className="btn btn-secondary"
-              style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 16px", fontSize: 13, textDecoration: "none" }}
+              className="btn btn-secondary text-xs"
               title="Tampilan Cetak / Ekspor PDF"
               target="_blank"
             >
-              <Printer size={14} style={{ color: "var(--gold-400)" }} />
+              <Printer size={14} className="text-[#8F5B14]" />
               Print / PDF
             </Link>
 
             <button
               type="button"
               onClick={() => setShareModalOpen(true)}
-              className="btn btn-secondary"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                padding: "8px 16px",
-                fontSize: 13,
-                color: isShared ? "var(--gold-400)" : "var(--text-primary)",
-                borderColor: isShared ? "var(--gold-glow)" : "var(--border-default)",
-              }}
+              className={`btn btn-secondary text-xs ${
+                isShared ? "border-[#BCE3D6] bg-[#E6F2EE] text-[#0D5C46]" : ""
+              }`}
             >
-              <Share2 size={14} style={{ color: isShared ? "var(--gold-400)" : "inherit" }} />
+              <Share2 size={14} />
               {isShared ? "Bagikan (Aktif)" : "Bagikan"}
             </button>
 
             <Link
               href={`/dashboards/new?edit=${dashboard.id}`}
-              className="btn btn-primary"
-              style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 18px", fontSize: 13, textDecoration: "none" }}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0D5C46] hover:bg-[#127358] text-white text-xs font-medium shadow-xs transition-colors"
             >
               <Pencil size={14} />
               Edit
             </Link>
-          </div>
-        </div>
+          </>
+        }
+      />
 
-        {/* Divider */}
-        <hr className="divider" style={{ marginTop: 24 }} />
-      </header>
-
-      {/* ── Widget Grid ── */}
+      {/* ── Dotted Light Studio Canvas Widget Grid ── */}
+      <div className="flex-1 studio-canvas">
       <div
-        className="stagger"
+        className="stagger max-w-[1400px] mx-auto px-6 py-7"
         style={{
           display: "grid",
           gap: 16,
@@ -1171,6 +1102,7 @@ export default function DashboardViewPage() {
           return <ChartPlaceholder key={w.id} title={w.title} type={w.type} />;
         })}
       </div>
+      </div>
 
       {/* ── Share Modal ── */}
       {shareModalOpen && (
@@ -1179,7 +1111,7 @@ export default function DashboardViewPage() {
             position: "fixed",
             inset: 0,
             zIndex: 50,
-            background: "rgba(13, 13, 12, 0.75)",
+            background: "var(--bg-overlay)",
             backdropFilter: "blur(4px)",
             display: "flex",
             alignItems: "center",

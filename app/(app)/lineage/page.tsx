@@ -22,6 +22,8 @@ import {
   Search,
 } from "lucide-react";
 import { authFetch } from "@/lib/auth-client";
+import { MEDALLION_BADGE_STYLES } from "@/lib/antd-theme";
+import { StudioHeaderBar } from "@/components/pipeline/StudioHeaderBar";
 
 interface LineageNode {
   id: string;
@@ -53,26 +55,26 @@ const LAYER_CONFIG: Record<
 > = {
   BRONZE: {
     name: "Bronze Layer",
-    badgeBg: "var(--clay-dim)",
-    badgeColor: "var(--clay-400)",
-    border: "rgba(184, 92, 58, 0.25)",
-    activeBorder: "var(--clay-400)",
+    badgeBg: MEDALLION_BADGE_STYLES.BRONZE.bg,
+    badgeColor: MEDALLION_BADGE_STYLES.BRONZE.text,
+    border: MEDALLION_BADGE_STYLES.BRONZE.border,
+    activeBorder: "#0D5C46",
     desc: "Data mentah ingestion",
   },
   SILVER: {
     name: "Silver Layer",
-    badgeBg: "rgba(168, 154, 132, 0.10)",
-    badgeColor: "var(--text-secondary)",
-    border: "var(--border-default)",
-    activeBorder: "var(--text-primary)",
+    badgeBg: MEDALLION_BADGE_STYLES.SILVER.bg,
+    badgeColor: MEDALLION_BADGE_STYLES.SILVER.text,
+    border: MEDALLION_BADGE_STYLES.SILVER.border,
+    activeBorder: "#0D5C46",
     desc: "Data bersih & tervalidasi",
   },
   GOLD: {
     name: "Gold Layer",
-    badgeBg: "var(--gold-dim)",
-    badgeColor: "var(--gold-400)",
-    border: "var(--gold-glow)",
-    activeBorder: "var(--gold-400)",
+    badgeBg: MEDALLION_BADGE_STYLES.GOLD.bg,
+    badgeColor: MEDALLION_BADGE_STYLES.GOLD.text,
+    border: MEDALLION_BADGE_STYLES.GOLD.border,
+    activeBorder: "#0D5C46",
     desc: "Agregat siap analitik",
   },
 };
@@ -184,133 +186,73 @@ export default function LineagePage() {
   );
 
   return (
-    <div className="max-w-7xl mx-auto px-6 py-10 page-enter" style={{ display: "flex", flexDirection: "column", gap: 32 }}>
-      {/* ── Page Header ── */}
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap", gap: 16 }}>
-        <div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
-            <Network size={22} style={{ color: "var(--gold-400)" }} />
-            <h1
-              style={{
-                fontFamily: "var(--font-display)",
-                fontSize: "clamp(28px, 4vw, 40px)",
-                fontWeight: 400,
-                fontStyle: "italic",
-                color: "var(--gold-400)",
-                lineHeight: 1.15,
-                margin: 0,
-              }}
+    <div className="min-h-screen bg-[#FAF8F5] flex flex-col page-enter">
+      {/* ── Studio Header Bar ── */}
+      <StudioHeaderBar
+        title="Data Lineage & Hubungan"
+        subtitle="Visualisasi ketergantungan data end-to-end, alur transformasi Medallion, dan simulasi dampak perubahan tabel."
+        centerSlot={
+          <div className="inline-flex p-1 bg-[#F4F0E8] rounded-lg border border-[#EAE5DA] gap-1">
+            <button
+              type="button"
+              onClick={() => setViewMode("table")}
+              className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-md text-xs font-medium transition-all cursor-pointer ${
+                viewMode === "table"
+                  ? "bg-[#0D5C46] text-white shadow-xs"
+                  : "text-[#57534A] hover:text-[#1C1B18]"
+              }`}
             >
-              Data Lineage & Hubungan
-            </h1>
+              <Layers size={14} />
+              Aliran Tabel (Table Flow)
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setViewMode("column");
+                if (!selectedColumnTable && nodes.length > 0) {
+                  const preferred = nodes.find((n) => n.layer === "GOLD") || nodes.find((n) => n.layer === "SILVER") || nodes[0];
+                  if (preferred) fetchColumnLineage(preferred.id);
+                }
+              }}
+              className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-md text-xs font-medium transition-all cursor-pointer ${
+                viewMode === "column"
+                  ? "bg-[#0D5C46] text-white shadow-xs"
+                  : "text-[#57534A] hover:text-[#1C1B18]"
+              }`}
+            >
+              <GitFork size={14} />
+              Silsilah Kolom (Column Lineage)
+            </button>
           </div>
-          <p style={{ color: "var(--text-secondary)", fontSize: 15, margin: 0, fontWeight: 300, maxWidth: 680 }}>
-            Visualisasi ketergantungan data end-to-end, alur transformasi Medallion, dan simulasi dampak perubahan tabel terhadap downstream.
-          </p>
-        </div>
+        }
+        actions={
+          <div className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-[#FAF8F5] border border-[#EAE5DA]">
+            {(["BRONZE", "SILVER", "GOLD"] as const).map((l) => (
+              <div key={l} className="flex items-center gap-1.5">
+                <span
+                  className="w-2 h-2 rounded-full"
+                  style={{ background: LAYER_CONFIG[l]?.badgeColor }}
+                />
+                <span className="text-xs text-[#57534A] font-medium">
+                  {LAYER_CONFIG[l]?.name.split(" ")[0]}
+                </span>
+              </div>
+            ))}
+          </div>
+        }
+      />
 
-        {/* Legend */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 12,
-            padding: "8px 16px",
-            borderRadius: "var(--radius-md)",
-            background: "var(--bg-surface)",
-            border: "1px solid var(--border-subtle)",
-          }}
-        >
-          {["BRONZE", "SILVER", "GOLD"].map((l) => (
-            <div key={l} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <div
-                style={{
-                  width: 8,
-                  height: 8,
-                  borderRadius: "50%",
-                  background: LAYER_CONFIG[l]?.badgeColor,
-                }}
-              />
-              <span style={{ fontSize: 12, color: "var(--text-secondary)", fontWeight: 500 }}>
-                {LAYER_CONFIG[l]?.name.split(" ")[0]}
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* ── View Mode Switcher ── */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 16 }}>
-        <div
-          style={{
-            display: "inline-flex",
-            padding: "4px",
-            background: "var(--bg-surface)",
-            borderRadius: "var(--radius-md)",
-            border: "1px solid var(--border-subtle)",
-            gap: "4px",
-          }}
-        >
-          <button
-            type="button"
-            onClick={() => setViewMode("table")}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-              padding: "8px 16px",
-              borderRadius: "var(--radius-sm)",
-              fontSize: "13px",
-              fontWeight: 500,
-              cursor: "pointer",
-              border: "none",
-              transition: "all 0.2s ease",
-              background: viewMode === "table" ? "var(--gold-400)" : "transparent",
-              color: viewMode === "table" ? "#12110f" : "var(--text-secondary)",
-            }}
-          >
-            <Layers size={15} />
-            Aliran Tabel (Table Flow)
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setViewMode("column");
-              if (!selectedColumnTable && nodes.length > 0) {
-                const preferred = nodes.find((n) => n.layer === "GOLD") || nodes.find((n) => n.layer === "SILVER") || nodes[0];
-                if (preferred) fetchColumnLineage(preferred.id);
-              }
-            }}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-              padding: "8px 16px",
-              borderRadius: "var(--radius-sm)",
-              fontSize: "13px",
-              fontWeight: 500,
-              cursor: "pointer",
-              border: "none",
-              transition: "all 0.2s ease",
-              background: viewMode === "column" ? "var(--gold-400)" : "transparent",
-              color: viewMode === "column" ? "#12110f" : "var(--text-secondary)",
-            }}
-          >
-            <GitFork size={15} />
-            Silsilah Kolom (Column Lineage)
-          </button>
-        </div>
-
+      <div className="max-w-7xl w-full mx-auto px-6 py-6 flex-1 flex flex-col gap-6">
         {viewMode === "column" && (
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <label style={{ fontSize: 13, color: "var(--text-secondary)", fontWeight: 500 }}>
+          <div className="flex items-center justify-end gap-3 flex-wrap">
+            <label className="text-xs text-[#57534A] font-medium">
               Pilih Tabel Target:
             </label>
             <select
               value={selectedColumnTable}
               onChange={(e) => fetchColumnLineage(e.target.value)}
-              className="input select text-xs"
-              style={{ minWidth: 220, padding: "7px 12px" }}
+              className="input select text-xs bg-white border-[#DDD6C7] text-[#1C1B18]"
+              style={{ minWidth: 240, padding: "7px 12px" }}
             >
               {nodes.map((n) => (
                 <option key={n.id} value={n.id}>
@@ -330,49 +272,44 @@ export default function LineagePage() {
             </button>
           </div>
         )}
-      </div>
 
       {/* ═══════════════════════════════════════════════════════════════ */}
       {/* MODE 1: TABLE-LEVEL LINEAGE CANVAS                             */}
       {/* ═══════════════════════════════════════════════════════════════ */}
       {viewMode === "table" && (
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-          {/* Left Column: Lineage Flow Canvas */}
-          <div className="lg:col-span-2 card-raised" style={{ padding: "28px", display: "flex", flexDirection: "column", gap: 28 }}>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-0 items-stretch rounded-xl border border-[#EAE5DA] overflow-hidden bg-white shadow-xs">
+          {/* Left Column: Dotted Light Studio Canvas */}
+          <div className="lg:col-span-2 studio-canvas p-7 flex flex-col gap-7">
           {["BRONZE", "SILVER", "GOLD"].map((layer, layerIdx) => {
             const cfg = LAYER_CONFIG[layer];
             const layerNodes = nodesByLayer[layer] || [];
 
             return (
-              <div key={layer} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+              <div key={layer} className="flex flex-col gap-3.5">
                 {/* Layer Title */}
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
                     <span
+                      className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold tracking-wider border"
                       style={{
-                        padding: "3px 10px",
-                        borderRadius: "20px",
-                        fontSize: 11,
-                        fontWeight: 600,
-                        letterSpacing: "0.04em",
                         background: cfg.badgeBg,
                         color: cfg.badgeColor,
-                        border: `1px solid ${cfg.border}`,
+                        borderColor: cfg.border,
                       }}
                     >
                       {layer} LAYER
                     </span>
-                    <span style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 300 }}>
+                    <span className="text-xs text-[#6E685C]">
                       {cfg.desc}
                     </span>
                   </div>
-                  <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
+                  <span className="text-xs text-[#6E685C] font-mono">
                     {layerNodes.length} tabel
                   </span>
                 </div>
 
                 {/* Nodes list */}
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 12 }}>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {layerNodes.map((node) => {
                     const isSelected = selectedNode?.id === node.id;
 
@@ -381,76 +318,49 @@ export default function LineagePage() {
                         key={node.id}
                         type="button"
                         onClick={() => analyzeImpact(node)}
-                        className={`card text-left transition-all ${isSelected ? "echo-ring" : ""}`}
+                        className={`bg-white rounded-xl p-4 text-left transition-all cursor-pointer relative ${
+                          isSelected
+                            ? "border-2 border-[#0D5C46] ring-2 ring-[#E6F2EE] shadow-md"
+                            : "border border-[#DDD6C7] hover:border-[#0D5C46] shadow-xs"
+                        }`}
                         style={{
-                          padding: "16px",
-                          cursor: "pointer",
-                          background: isSelected ? "var(--bg-elevated)" : "var(--bg-surface)",
-                          borderColor: isSelected ? cfg.activeBorder : cfg.border,
-                          borderLeftWidth: 3,
-                          borderLeftColor: cfg.badgeColor,
-                          position: "relative",
+                          borderLeftWidth: 4,
+                          borderLeftColor: isSelected ? "#0D5C46" : cfg.badgeColor,
                         }}
                       >
-                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
+                        <div className="flex items-center justify-between gap-2 mb-1.5">
                           <span
-                            style={{
-                              fontSize: 14,
-                              fontWeight: 500,
-                              color: isSelected ? "var(--gold-400)" : "var(--text-primary)",
-                              overflow: "hidden",
-                              textOverflow: "ellipsis",
-                              whiteSpace: "nowrap",
-                              maxWidth: 160,
-                            }}
+                            className={`text-sm font-medium truncate max-w-[170px] ${
+                              isSelected ? "text-[#0D5C46]" : "text-[#1C1B18]"
+                            }`}
                             title={node.displayName || node.tableName}
                           >
                             {node.displayName || node.tableName}
                           </span>
                           {node.qualityScore != null && (
-                            <span
-                              style={{
-                                fontSize: 10,
-                                padding: "1px 6px",
-                                borderRadius: "4px",
-                                background: "var(--sage-dim)",
-                                color: "var(--sage-400)",
-                                border: "1px solid rgba(77, 124, 90, 0.3)",
-                              }}
-                            >
+                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#E6F2EE] text-[#0D5C46] border border-[#BCE3D6]">
                               {node.qualityScore.toFixed(0)}%
                             </span>
                           )}
                         </div>
-                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 12, color: "var(--text-muted)" }}>
+                        <div className="flex items-center justify-between text-xs text-[#6E685C]">
                           <span>{node.rowsCount.toLocaleString("id-ID")} baris</span>
-                          <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>Analisis →</span>
+                          <span className="text-[11px] font-medium text-[#0D5C46]">Analisis →</span>
                         </div>
                       </button>
                     );
                   })}
 
                   {layerNodes.length === 0 && (
-                    <div
-                      style={{
-                        gridColumn: "1 / -1",
-                        padding: "18px 20px",
-                        borderRadius: "var(--radius-md)",
-                        background: "var(--bg-surface)",
-                        border: "1px dashed var(--border-subtle)",
-                        color: "var(--text-muted)",
-                        fontSize: 13,
-                        textAlign: "center",
-                      }}
-                    >
+                    <div className="col-span-full py-5 px-5 rounded-xl bg-white/80 border border-dashed border-[#DDD6C7] text-[#6E685C] text-xs text-center">
                       Belum ada tabel pada {cfg.name.toLowerCase()}
                     </div>
                   )}
                 </div>
 
                 {layerIdx < 2 && (
-                  <div style={{ display: "flex", justifyContent: "center", padding: "4px 0" }}>
-                    <div style={{ width: 1, height: 16, background: "var(--border-subtle)" }} />
+                  <div className="flex justify-center py-1">
+                    <div className="w-0.5 h-5 bg-[#C7BFA9]" />
                   </div>
                 )}
               </div>
@@ -459,58 +369,54 @@ export default function LineagePage() {
 
           {/* Connected Edges (Data Flows) */}
           {edges.length > 0 && (
-            <div style={{ borderTop: "1px solid var(--border-subtle)", paddingTop: 20, marginTop: 10 }}>
-              <h3 style={{ fontSize: 13, fontWeight: 500, color: "var(--text-secondary)", marginBottom: 12, textTransform: "uppercase", letterSpacing: "0.04em" }}>
+            <div className="border-t border-[#EAE5DA] pt-5 mt-2">
+              <h3 className="text-xs font-semibold text-[#57534A] mb-3 uppercase tracking-wider">
                 Aliran Data Aktif ({edges.length})
               </h3>
-              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                {edges.slice(0, 8).map((edge) => (
-                  <div
-                    key={edge.id}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      padding: "8px 14px",
-                      borderRadius: "var(--radius-sm)",
-                      background: "var(--bg-surface)",
-                      border: "1px solid var(--border-subtle)",
-                      fontSize: 13,
-                    }}
-                  >
-                    <div style={{ display: "flex", alignItems: "center", gap: 8, overflow: "hidden" }}>
-                      <span className="font-mono" style={{ fontSize: 12, color: "var(--text-secondary)" }}>
-                        {edge.source}
-                      </span>
-                      <ArrowRight size={13} style={{ color: "var(--gold-400)", flexShrink: 0 }} />
-                      <span className="font-mono" style={{ fontSize: 12, color: "var(--gold-400)" }}>
-                        {edge.target}
-                      </span>
+              <div className="flex flex-col gap-2">
+                {edges.slice(0, 8).map((edge) => {
+                  const isEdgeActive =
+                    selectedNode != null &&
+                    (edge.source === selectedNode.id || edge.target === selectedNode.id);
+                  return (
+                    <div
+                      key={edge.id}
+                      className={`flex items-center justify-between px-3.5 py-2 rounded-lg text-xs border transition-colors ${
+                        isEdgeActive
+                          ? "bg-[#E6F2EE] border-[#0D5C46]"
+                          : "bg-white border-[#EAE5DA]"
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 overflow-hidden">
+                        <span className="font-mono text-xs text-[#57534A] truncate">
+                          {edge.source}
+                        </span>
+                        <ArrowRight
+                          size={13}
+                          style={{ color: isEdgeActive ? "#0D5C46" : "#C7BFA9", flexShrink: 0 }}
+                        />
+                        <span
+                          className={`font-mono text-xs font-medium truncate ${
+                            isEdgeActive ? "text-[#0D5C46]" : "text-[#1C1B18]"
+                          }`}
+                        >
+                          {edge.target}
+                        </span>
+                      </div>
+                      {edge.pipelineId && (
+                        <Link
+                          href={`/pipelines/${edge.pipelineId}`}
+                          className="text-[11px] px-2 py-0.5 rounded bg-[#E6F2EE] text-[#0D5C46] border border-[#BCE3D6] hover:bg-[#D5EBE3] inline-flex items-center gap-1 shrink-0 font-medium"
+                        >
+                          Pipeline #{edge.pipelineId}
+                          <ExternalLink size={10} />
+                        </Link>
+                      )}
                     </div>
-                    {edge.pipelineId && (
-                      <Link
-                        href={`/pipelines/${edge.pipelineId}`}
-                        style={{
-                          fontSize: 11,
-                          padding: "2px 8px",
-                          borderRadius: "4px",
-                          background: "var(--gold-dim)",
-                          color: "var(--gold-400)",
-                          textDecoration: "none",
-                          border: "1px solid var(--gold-glow)",
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 4,
-                        }}
-                      >
-                        Pipeline #{edge.pipelineId}
-                        <ExternalLink size={10} />
-                      </Link>
-                    )}
-                  </div>
-                ))}
+                  );
+                })}
                 {edges.length > 8 && (
-                  <p style={{ fontSize: 12, color: "var(--text-muted)", margin: "4px 0 0 0" }}>
+                  <p className="text-xs text-[#6E685C] mt-1">
                     +{edges.length - 8} koneksi aliran lainnya
                   </p>
                 )}
@@ -519,18 +425,13 @@ export default function LineagePage() {
           )}
         </div>
 
-        {/* Right Column: Impact Analysis Panel */}
-        <div className="card-glow" style={{ padding: "28px", position: "sticky", top: 24 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 20 }}>
-            <GitFork size={18} style={{ color: "var(--gold-400)" }} />
+        {/* Right Column: Impact Analysis Inspector Panel (#FAF8F5) */}
+        <div className="bg-[#FAF8F5] border-t lg:border-t-0 lg:border-l border-[#EAE5DA] p-6">
+          <div className="flex items-center gap-2.5 mb-5">
+            <GitFork size={18} className="text-[#0D5C46]" />
             <h2
-              style={{
-                fontFamily: "var(--font-display)",
-                fontSize: 20,
-                fontWeight: 400,
-                color: "var(--text-primary)",
-                margin: 0,
-              }}
+              className="text-xl font-normal text-[#1C1B18] m-0"
+              style={{ fontFamily: "var(--font-display)" }}
             >
               Analisis Dampak (Impact)
             </h2>
@@ -538,48 +439,29 @@ export default function LineagePage() {
 
           {selectedNode ? (
             loadingImpact ? (
-              <div style={{ padding: "32px 0", textAlign: "center", color: "var(--text-muted)", fontSize: 14 }}>
-                <RefreshCw size={20} className="animate-spin" style={{ margin: "0 auto 12px", color: "var(--gold-400)" }} />
+              <div className="py-8 text-center text-[#6E685C] text-sm">
+                <RefreshCw size={20} className="animate-spin mx-auto mb-3 text-[#0D5C46]" />
                 Menganalisis ketergantungan tabel...
               </div>
             ) : impactAnalysis ? (
-              <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+              <div className="flex flex-col gap-5">
                 {/* Selected Table Card */}
-                <div
-                  style={{
-                    padding: "14px 18px",
-                    borderRadius: "var(--radius-md)",
-                    background: "var(--bg-elevated)",
-                    border: "1px solid var(--border-default)",
-                  }}
-                >
-                  <p style={{ fontSize: 11, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.04em", margin: "0 0 4px 0" }}>
+                <div className="p-4 rounded-xl bg-white border border-[#DDD6C7]">
+                  <p className="text-[11px] text-[#6E685C] uppercase tracking-wider m-0 mb-1">
                     Tabel Terpilih
                   </p>
-                  <p style={{ fontSize: 16, fontWeight: 500, color: "var(--gold-400)", margin: 0 }}>
+                  <p className="text-base font-semibold text-[#0D5C46] m-0">
                     {selectedNode.displayName || selectedNode.tableName}
                   </p>
-                  <p style={{ fontSize: 12, color: "var(--text-secondary)", margin: "4px 0 0 0" }}>
+                  <p className="text-xs text-[#57534A] mt-1 m-0">
                     Layer: {selectedNode.layer} · {selectedNode.rowsCount.toLocaleString("id-ID")} baris
                   </p>
                 </div>
 
                 {/* Downstream Impact Alert if count > 0 */}
                 {impactAnalysis.impactCount > 0 && (
-                  <div
-                    style={{
-                      padding: "14px 16px",
-                      borderRadius: "var(--radius-md)",
-                      background: "var(--clay-dim)",
-                      border: "1px solid rgba(184, 92, 58, 0.35)",
-                      display: "flex",
-                      alignItems: "flex-start",
-                      gap: 10,
-                      color: "var(--clay-400)",
-                      fontSize: 13,
-                    }}
-                  >
-                    <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: 2 }} />
+                  <div className="p-3.5 rounded-xl bg-[#FDF0EB] border border-[#F3CEBF] flex items-start gap-2.5 text-[#9E472A] text-xs leading-relaxed">
+                    <AlertTriangle size={16} className="shrink-0 mt-0.5" />
                     <div>
                       <strong>Perhatian:</strong> Perubahan atau penghapusan tabel ini akan berdampak langsung pada{" "}
                       <strong>{impactAnalysis.impactCount} tabel downstream</strong>.
@@ -589,33 +471,27 @@ export default function LineagePage() {
 
                 {/* Downstream Tables */}
                 <div>
-                  <h3 style={{ fontSize: 12, fontWeight: 500, textTransform: "uppercase", letterSpacing: "0.04em", color: "var(--text-muted)", marginBottom: 10 }}>
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[#6E685C] mb-2.5">
                     Downstream Dependencies ({impactAnalysis.downstream?.length || 0})
                   </h3>
                   {impactAnalysis.downstream?.length > 0 ? (
-                    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    <div className="flex flex-col gap-2">
                       {impactAnalysis.downstream.map((d: any, i: number) => (
                         <div
                           key={i}
-                          style={{
-                            padding: "10px 14px",
-                            borderRadius: "var(--radius-sm)",
-                            background: "var(--bg-surface)",
-                            border: "1px solid var(--border-subtle)",
-                            fontSize: 13,
-                          }}
+                          className="px-3.5 py-2.5 rounded-lg bg-white border border-[#EAE5DA] text-xs"
                         >
-                          <div style={{ fontWeight: 500, color: "var(--text-primary)" }}>
+                          <div className="font-medium text-[#1C1B18]">
                             {d.tableName}
                           </div>
-                          <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 2 }}>
+                          <div className="text-[11px] text-[#6E685C] mt-0.5">
                             {d.layer} · Alur: {d.path?.join(" → ")}
                           </div>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <p style={{ fontSize: 13, color: "var(--text-muted)", margin: 0 }}>
+                    <p className="text-xs text-[#6E685C] m-0">
                       Tidak ada dependensi downstream terikat.
                     </p>
                   )}
@@ -623,48 +499,42 @@ export default function LineagePage() {
 
                 {/* Upstream Sources */}
                 <div>
-                  <h3 style={{ fontSize: 12, fontWeight: 500, textTransform: "uppercase", letterSpacing: "0.04em", color: "var(--text-muted)", marginBottom: 10 }}>
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[#6E685C] mb-2.5">
                     Upstream Sources ({impactAnalysis.upstream?.length || 0})
                   </h3>
                   {impactAnalysis.upstream?.length > 0 ? (
-                    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                    <div className="flex flex-col gap-2">
                       {impactAnalysis.upstream.map((u: any, i: number) => (
                         <div
                           key={i}
-                          style={{
-                            padding: "10px 14px",
-                            borderRadius: "var(--radius-sm)",
-                            background: "var(--bg-surface)",
-                            border: "1px solid var(--border-subtle)",
-                            fontSize: 13,
-                          }}
+                          className="px-3.5 py-2.5 rounded-lg bg-white border border-[#EAE5DA] text-xs"
                         >
-                          <div style={{ fontWeight: 500, color: "var(--text-primary)" }}>
+                          <div className="font-medium text-[#1C1B18]">
                             {u.tableName}
                           </div>
-                          <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 2 }}>
+                          <div className="text-[11px] text-[#6E685C] mt-0.5">
                             Layer: {u.layer}
                           </div>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <p style={{ fontSize: 13, color: "var(--text-muted)", margin: 0 }}>
+                    <p className="text-xs text-[#6E685C] m-0">
                       Tabel sumber awal (tidak ada upstream).
                     </p>
                   )}
                 </div>
               </div>
             ) : (
-              <p style={{ color: "var(--text-muted)", fontSize: 13 }}>Gagal memuat analisis dampak.</p>
+              <p className="text-[#6E685C] text-xs">Gagal memuat analisis dampak.</p>
             )
           ) : (
-            <div style={{ padding: "40px 16px", textAlign: "center", color: "var(--text-muted)" }}>
-              <Layers size={32} style={{ margin: "0 auto 12px", color: "var(--border-default)", opacity: 0.6 }} />
-              <p style={{ fontSize: 14, margin: "0 0 6px 0", color: "var(--text-secondary)" }}>
+            <div className="py-10 px-4 text-center text-[#6E685C]">
+              <Layers size={32} className="mx-auto mb-3 text-[#C7BFA9]" />
+              <p className="text-sm font-medium mb-1.5 text-[#57534A]">
                 Pilih Tabel di Canvas
               </p>
-              <p style={{ fontSize: 12, margin: 0, color: "var(--text-muted)" }}>
+              <p className="text-xs text-[#6E685C]">
                 Klik salah satu tabel Medallion di sisi kiri untuk meninjau relasi upstream dan downstream.
               </p>
             </div>
@@ -677,65 +547,55 @@ export default function LineagePage() {
       {/* MODE 2: COLUMN-LEVEL LINEAGE EXPLORER                         */}
       {/* ═══════════════════════════════════════════════════════════════ */}
       {viewMode === "column" && (
-        <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+        <div className="flex flex-col gap-6">
           {loadingColumnLineage ? (
-            <div className="card" style={{ padding: "48px", textAlign: "center" }}>
-              <RefreshCw size={24} className="animate-spin" style={{ margin: "0 auto 12px", color: "var(--gold-400)" }} />
-              <p style={{ color: "var(--text-secondary)", fontSize: "14px", margin: 0 }}>
+            <div className="card p-12 text-center">
+              <RefreshCw size={24} className="animate-spin mx-auto mb-3 text-[#0D5C46]" />
+              <p className="text-[#57534A] text-sm m-0">
                 Menelusuri ketergantungan dan silsilah kolom...
               </p>
             </div>
           ) : !columnLineageData ? (
-            <div className="card" style={{ padding: "48px", textAlign: "center" }}>
-              <GitFork size={32} style={{ margin: "0 auto 12px", color: "var(--text-muted)" }} />
-              <p style={{ color: "var(--text-secondary)", fontSize: "15px", fontWeight: 500, margin: "0 0 6px" }}>
+            <div className="card p-12 text-center">
+              <GitFork size={32} className="mx-auto mb-3 text-[#6E685C]" />
+              <p className="text-[#57534A] text-base font-medium mb-1.5">
                 Pilih Tabel untuk Melihat Silsilah Kolom
               </p>
-              <p style={{ color: "var(--text-muted)", fontSize: "13px", margin: 0 }}>
+              <p className="text-[#6E685C] text-xs m-0">
                 Pilih tabel pada dropdown di atas untuk menganalisis asal-usul rumus, casting, dan transformasi per kolom.
               </p>
             </div>
           ) : (
             <>
               {/* Summary Stats Banner */}
-              <div
-                className="card"
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-                  gap: "16px",
-                  padding: "18px 24px",
-                  background: "var(--bg-elevated)",
-                  borderColor: "rgba(212, 168, 83, 0.2)",
-                }}
-              >
+              <div className="card grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 px-6 py-4 bg-white border-[#EAE5DA]">
                 <div>
-                  <span style={{ fontSize: "11px", color: "var(--text-muted)", textTransform: "uppercase" }}>Tabel Target</span>
-                  <div style={{ fontSize: "15px", fontWeight: 600, color: "var(--gold-400)", marginTop: "2px" }}>
+                  <span className="text-[11px] text-[#6E685C] uppercase">Tabel Target</span>
+                  <div className="text-sm font-semibold text-[#0D5C46] mt-0.5 truncate">
                     {columnLineageData.targetTable.layer}.{columnLineageData.targetTable.tableName}
                   </div>
                 </div>
                 <div>
-                  <span style={{ fontSize: "11px", color: "var(--text-muted)", textTransform: "uppercase" }}>Sumber Asal (Upstream)</span>
-                  <div style={{ fontSize: "14px", fontWeight: 500, color: "var(--text-primary)", marginTop: "2px" }}>
+                  <span className="text-[11px] text-[#6E685C] uppercase">Sumber Asal (Upstream)</span>
+                  <div className="text-sm font-medium text-[#1C1B18] mt-0.5 truncate">
                     {columnLineageData.upstreamSource.layer}.{columnLineageData.upstreamSource.table}
                   </div>
                 </div>
                 <div>
-                  <span style={{ fontSize: "11px", color: "var(--text-muted)", textTransform: "uppercase" }}>Pipeline Pembangkit</span>
-                  <div style={{ fontSize: "14px", fontWeight: 500, color: "var(--sage-400)", marginTop: "2px" }}>
+                  <span className="text-[11px] text-[#6E685C] uppercase">Pipeline Pembangkit</span>
+                  <div className="text-sm font-medium text-[#0D5C46] mt-0.5 truncate">
                     {columnLineageData.pipeline?.name || "Direct / External"}
                   </div>
                 </div>
                 <div>
-                  <span style={{ fontSize: "11px", color: "var(--text-muted)", textTransform: "uppercase" }}>Total Kolom</span>
-                  <div style={{ fontSize: "15px", fontWeight: 600, color: "var(--text-primary)", marginTop: "2px" }}>
+                  <span className="text-[11px] text-[#6E685C] uppercase">Total Kolom</span>
+                  <div className="text-sm font-semibold text-[#1C1B18] mt-0.5">
                     {columnLineageData.summary.totalColumns} kolom
                   </div>
                 </div>
                 <div>
-                  <span style={{ fontSize: "11px", color: "var(--text-muted)", textTransform: "uppercase" }}>Rumus &amp; Transform</span>
-                  <div style={{ fontSize: "14px", fontWeight: 500, color: "var(--amber-400)", marginTop: "2px" }}>
+                  <span className="text-[11px] text-[#6E685C] uppercase">Rumus &amp; Transform</span>
+                  <div className="text-sm font-medium text-[#8F5B14] mt-0.5">
                     {columnLineageData.summary.formulasCount} formula, {columnLineageData.summary.safeCastsCount} casts
                   </div>
                 </div>
@@ -744,41 +604,30 @@ export default function LineagePage() {
               {/* 2-Pane Column Explorer */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                 {/* Left Pane: Columns List (4 cols) */}
-                <div
-                  className="lg:col-span-4 card"
-                  style={{
-                    padding: "20px",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "14px",
-                    maxHeight: "680px",
-                    overflowY: "auto",
-                  }}
-                >
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                    <h3 style={{ margin: 0, fontSize: "14px", color: "var(--gold-400)", fontWeight: 600 }}>
+                <div className="lg:col-span-4 card p-5 flex flex-col gap-3.5 max-h-[680px] overflow-y-auto bg-[#FAF8F5]">
+                  <div className="flex items-center justify-between">
+                    <h3 className="m-0 text-sm text-[#1C1B18] font-semibold">
                       Daftar Kolom ({columnLineageData.traces.length})
                     </h3>
                   </div>
 
                   {/* Search filter */}
-                  <div style={{ position: "relative" }}>
+                  <div className="relative">
                     <Search
                       size={14}
-                      style={{ position: "absolute", left: "10px", top: "50%", transform: "translateY(-50%)", color: "var(--text-muted)" }}
+                      className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#6E685C]"
                     />
                     <input
                       type="text"
                       value={columnSearchQuery}
                       onChange={(e) => setColumnSearchQuery(e.target.value)}
                       placeholder="Cari kolom..."
-                      className="input text-xs"
-                      style={{ paddingLeft: "32px", width: "100%" }}
+                      className="input text-xs bg-white pl-8 w-full"
                     />
                   </div>
 
                   {/* Columns */}
-                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                  <div className="flex flex-col gap-1.5">
                     {columnLineageData.traces
                       .filter((t: any) => t.targetColumn.toLowerCase().includes(columnSearchQuery.toLowerCase()))
                       .map((trace: any) => {
@@ -788,56 +637,45 @@ export default function LineagePage() {
                             key={trace.targetColumn}
                             type="button"
                             onClick={() => setSelectedColumnName(trace.targetColumn)}
-                            style={{
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "space-between",
-                              padding: "10px 12px",
-                              borderRadius: "var(--radius-sm)",
-                              border: isSelected ? "1px solid var(--gold-400)" : "1px solid var(--border-subtle)",
-                              background: isSelected ? "rgba(212, 168, 83, 0.12)" : "var(--bg-surface)",
-                              cursor: "pointer",
-                              textAlign: "left",
-                              transition: "all 0.15s ease",
-                            }}
+                            className={`flex items-center justify-between px-3 py-2.5 rounded-lg border text-left transition-all cursor-pointer ${
+                              isSelected
+                                ? "border-[#0D5C46] bg-[#E6F2EE]"
+                                : "border-[#EAE5DA] bg-white hover:border-[#DDD6C7]"
+                            }`}
                           >
-                            <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                              <span style={{ fontSize: "13px", fontWeight: isSelected ? 600 : 500, color: isSelected ? "var(--gold-400)" : "var(--text-primary)" }}>
+                            <div className="flex flex-col gap-0.5 min-w-0">
+                              <span className={`text-xs truncate ${isSelected ? "font-semibold text-[#0D5C46]" : "font-medium text-[#1C1B18]"}`}>
                                 {trace.targetColumn}
                               </span>
-                              <span style={{ fontSize: "11px", color: "var(--text-muted)", fontFamily: "monospace" }}>
+                              <span className="text-[11px] text-[#6E685C] font-mono">
                                 {trace.dataType}
                               </span>
                             </div>
 
                             {/* Badge */}
                             <span
+                              className="text-[10px] px-1.5 py-0.5 rounded font-semibold uppercase shrink-0"
                               style={{
-                                fontSize: "10px",
-                                padding: "2px 7px",
-                                borderRadius: "4px",
-                                fontWeight: 600,
-                                textTransform: "uppercase",
                                 background:
                                   trace.transformationType === "FORMULA"
-                                    ? "rgba(212, 168, 83, 0.15)"
+                                    ? "#FCF5E3"
                                     : trace.transformationType === "SAFE_CAST"
-                                    ? "rgba(94, 178, 127, 0.15)"
+                                    ? "#E6F2EE"
                                     : trace.transformationType === "STRING_OP"
-                                    ? "rgba(80, 160, 240, 0.15)"
+                                    ? "#EEF2F6"
                                     : trace.transformationType === "COALESCE"
-                                    ? "rgba(240, 160, 80, 0.15)"
-                                    : "rgba(255, 255, 255, 0.05)",
+                                    ? "#FDF0EB"
+                                    : "#F4F0E8",
                                 color:
                                   trace.transformationType === "FORMULA"
-                                    ? "var(--gold-400)"
+                                    ? "#8F5B14"
                                     : trace.transformationType === "SAFE_CAST"
-                                    ? "var(--sage-400)"
+                                    ? "#0D5C46"
                                     : trace.transformationType === "STRING_OP"
-                                    ? "#60a5fa"
+                                    ? "#3F4E63"
                                     : trace.transformationType === "COALESCE"
-                                    ? "#f59e0b"
-                                    : "var(--text-muted)",
+                                    ? "#9E472A"
+                                    : "#6E685C",
                               }}
                             >
                               {trace.transformationType}
@@ -849,7 +687,7 @@ export default function LineagePage() {
                 </div>
 
                 {/* Right Pane: Detailed Visual Trace DAG (8 cols) */}
-                <div className="lg:col-span-8" style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+                <div className="lg:col-span-8 flex flex-col gap-5">
                   {(() => {
                     const activeTrace =
                       columnLineageData.traces.find((t: any) => t.targetColumn === (selectedColumnName || columnLineageData.traces[0]?.targetColumn)) ||
@@ -858,74 +696,38 @@ export default function LineagePage() {
                     if (!activeTrace) return null;
 
                     return (
-                      <div
-                        className="card-raised"
-                        style={{
-                          padding: "28px",
-                          display: "flex",
-                          flexDirection: "column",
-                          gap: "24px",
-                          background: "var(--bg-elevated)",
-                        }}
-                      >
+                      <div className="rounded-xl border border-[#EAE5DA] bg-white overflow-hidden shadow-xs">
                         {/* Header */}
-                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid var(--border-subtle)", paddingBottom: "16px" }}>
+                        <div className="flex items-center justify-between border-b border-[#EAE5DA] px-6 py-4 bg-[#FAF8F5]">
                           <div>
-                            <span style={{ fontSize: "11px", color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+                            <span className="text-[11px] text-[#6E685C] uppercase tracking-wider">
                               Analisis Silsilah Kolom
                             </span>
-                            <h2 style={{ margin: "4px 0 0", fontSize: "20px", color: "var(--gold-400)", fontFamily: "monospace" }}>
+                            <h2 className="mt-1 mb-0 text-lg font-semibold text-[#1C1B18] font-mono">
                               {activeTrace.targetColumn}
                             </h2>
                           </div>
-                          <span
-                            style={{
-                              padding: "4px 12px",
-                              borderRadius: "20px",
-                              fontSize: "12px",
-                              fontWeight: 600,
-                              background: "rgba(212, 168, 83, 0.1)",
-                              color: "var(--gold-400)",
-                              border: "1px solid rgba(212, 168, 83, 0.25)",
-                            }}
-                          >
+                          <span className="px-3 py-1 rounded-full text-xs font-semibold bg-[#FCF5E3] text-[#8F5B14] border border-[#EAD096]">
                             {activeTrace.transformationType}
                           </span>
                         </div>
 
                         {/* 3-Tier Visual Flow Canvas */}
-                        <div style={{ display: "grid", gridTemplateColumns: "1fr auto 1fr auto 1fr", alignItems: "center", gap: "12px" }}>
+                        <div className="studio-canvas p-6 flex flex-col gap-6">
+                        <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr_auto_1fr] items-center gap-3">
                           {/* 1. Source Columns Node */}
-                          <div
-                            className="card"
-                            style={{
-                              padding: "16px",
-                              background: "rgba(184, 92, 58, 0.05)",
-                              borderColor: "rgba(184, 92, 58, 0.25)",
-                              display: "flex",
-                              flexDirection: "column",
-                              gap: "8px",
-                            }}
-                          >
-                            <span style={{ fontSize: "11px", fontWeight: 600, color: "var(--clay-400)", textTransform: "uppercase" }}>
+                          <div className="bg-white rounded-xl p-4 border border-[#F3CEBF] shadow-xs flex flex-col gap-2">
+                            <span className="text-[11px] font-semibold text-[#9E472A] uppercase">
                               1. Kolom Sumber ({activeTrace.sourceLayer})
                             </span>
-                            <span style={{ fontSize: "12px", color: "var(--text-secondary)", fontWeight: 500 }}>
+                            <span className="text-xs text-[#57534A] font-medium">
                               {activeTrace.sourceTable}
                             </span>
-                            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginTop: "4px" }}>
+                            <div className="flex flex-wrap gap-1.5 mt-1">
                               {activeTrace.sourceColumns.map((sc: string) => (
                                 <span
                                   key={sc}
-                                  style={{
-                                    fontSize: "11px",
-                                    fontFamily: "monospace",
-                                    padding: "2px 8px",
-                                    borderRadius: "4px",
-                                    background: "rgba(184, 92, 58, 0.15)",
-                                    color: "var(--clay-400)",
-                                    border: "1px solid rgba(184, 92, 58, 0.3)",
-                                  }}
+                                  className="text-[11px] font-mono px-2 py-0.5 rounded bg-[#FDF0EB] text-[#9E472A] border border-[#F3CEBF]"
                                 >
                                   {sc}
                                 </span>
@@ -934,84 +736,46 @@ export default function LineagePage() {
                           </div>
 
                           {/* Arrow 1 */}
-                          <div style={{ display: "flex", justifyContent: "center" }}>
-                            <ArrowRight size={20} style={{ color: "var(--gold-400)" }} />
+                          <div className="flex justify-center">
+                            <ArrowRight size={20} className="text-[#0D5C46]" />
                           </div>
 
                           {/* 2. Transformation Engine Node */}
-                          <div
-                            className="card"
-                            style={{
-                              padding: "16px",
-                              background: "rgba(212, 168, 83, 0.06)",
-                              borderColor: "rgba(212, 168, 83, 0.3)",
-                              display: "flex",
-                              flexDirection: "column",
-                              gap: "8px",
-                            }}
-                          >
-                            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                              <Code2 size={15} style={{ color: "var(--gold-400)" }} />
-                              <span style={{ fontSize: "11px", fontWeight: 600, color: "var(--gold-400)", textTransform: "uppercase" }}>
+                          <div className="bg-white rounded-xl p-4 border border-[#EAD096] shadow-xs flex flex-col gap-2">
+                            <div className="flex items-center gap-1.5">
+                              <Code2 size={15} className="text-[#8F5B14]" />
+                              <span className="text-[11px] font-semibold text-[#8F5B14] uppercase">
                                 2. Transformasi / Rumus
                               </span>
                             </div>
-                            <div
-                              style={{
-                                padding: "8px 10px",
-                                borderRadius: "4px",
-                                background: "#0d0d0c",
-                                border: "1px solid rgba(212, 168, 83, 0.2)",
-                                fontFamily: "monospace",
-                                fontSize: "12px",
-                                color: "#f3eedf",
-                                wordBreak: "break-all",
-                              }}
-                            >
+                            <div className="px-2.5 py-2 rounded bg-[#F4F0E8] border border-[#DDD6C7] font-mono text-xs text-[#1C1B18] break-all">
                               {activeTrace.expression}
                             </div>
                             {activeTrace.pipelineName && (
-                              <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>
+                              <span className="text-[11px] text-[#6E685C]">
                                 Pipeline: {activeTrace.pipelineName}
                               </span>
                             )}
                           </div>
 
                           {/* Arrow 2 */}
-                          <div style={{ display: "flex", justifyContent: "center" }}>
-                            <ArrowRight size={20} style={{ color: "var(--gold-400)" }} />
+                          <div className="flex justify-center">
+                            <ArrowRight size={20} className="text-[#0D5C46]" />
                           </div>
 
                           {/* 3. Target Output Column Node */}
-                          <div
-                            className="card"
-                            style={{
-                              padding: "16px",
-                              background: "rgba(94, 178, 127, 0.05)",
-                              borderColor: "rgba(94, 178, 127, 0.25)",
-                              display: "flex",
-                              flexDirection: "column",
-                              gap: "8px",
-                            }}
-                          >
-                            <span style={{ fontSize: "11px", fontWeight: 600, color: "var(--sage-400)", textTransform: "uppercase" }}>
+                          <div className="bg-white rounded-xl p-4 border border-[#BCE3D6] shadow-xs flex flex-col gap-2">
+                            <span className="text-[11px] font-semibold text-[#0D5C46] uppercase">
                               3. Kolom Akhir ({columnLineageData.targetTable.layer})
                             </span>
-                            <span style={{ fontSize: "12px", color: "var(--text-secondary)", fontWeight: 500 }}>
+                            <span className="text-xs text-[#57534A] font-medium">
                               {columnLineageData.targetTable.tableName}
                             </span>
-                            <div style={{ display: "flex", alignItems: "center", gap: "8px", marginTop: "4px" }}>
-                              <span
-                                style={{
-                                  fontSize: "12px",
-                                  fontFamily: "monospace",
-                                  fontWeight: 600,
-                                  color: "var(--sage-400)",
-                                }}
-                              >
+                            <div className="flex items-center gap-2 mt-1">
+                              <span className="text-xs font-mono font-semibold text-[#0D5C46]">
                                 {activeTrace.targetColumn}
                               </span>
-                              <span style={{ fontSize: "10px", color: "var(--text-muted)" }}>
+                              <span className="text-[10px] text-[#6E685C]">
                                 ({activeTrace.dataType})
                               </span>
                             </div>
@@ -1019,49 +783,40 @@ export default function LineagePage() {
                         </div>
 
                         {/* Plain Language Narrative Explanation */}
-                        <div
-                          style={{
-                            padding: "16px 20px",
-                            borderRadius: "var(--radius-md)",
-                            background: "rgba(255, 255, 255, 0.02)",
-                            border: "1px solid var(--border-subtle)",
-                            fontSize: "13px",
-                            lineHeight: "1.6",
-                            color: "var(--text-secondary)",
-                          }}
-                        >
-                          <span style={{ fontWeight: 600, color: "var(--gold-400)" }}>Penjelasan Alur: </span>
+                        <div className="px-5 py-4 rounded-xl bg-white border border-[#EAE5DA] text-xs leading-relaxed text-[#57534A]">
+                          <span className="font-semibold text-[#0D5C46]">Penjelasan Alur: </span>
                           {activeTrace.transformationType === "FORMULA" ? (
                             <span>
-                              Kolom <strong>{activeTrace.targetColumn}</strong> pada tabel{" "}
-                              <strong>{columnLineageData.targetTable.layer}.{columnLineageData.targetTable.tableName}</strong> dihitung secara dinamis melalui formula matematis{" "}
-                              <code style={{ color: "var(--gold-400)", background: "#000", padding: "2px 6px", borderRadius: "3px" }}>
+                              Kolom <strong className="text-[#1C1B18]">{activeTrace.targetColumn}</strong> pada tabel{" "}
+                              <strong className="text-[#1C1B18]">{columnLineageData.targetTable.layer}.{columnLineageData.targetTable.tableName}</strong> dihitung secara dinamis melalui formula matematis{" "}
+                              <code className="text-[#8F5B14] bg-[#F4F0E8] border border-[#EAE5DA] px-1.5 py-0.5 rounded font-mono">
                                 {activeTrace.expression}
                               </code>{" "}
                               dari kolom input:{" "}
-                              <strong>{activeTrace.sourceColumns.join(", ")}</strong> pada sumber{" "}
+                              <strong className="text-[#1C1B18]">{activeTrace.sourceColumns.join(", ")}</strong> pada sumber{" "}
                               <em>{activeTrace.sourceLayer}.{activeTrace.sourceTable}</em>.
                             </span>
                           ) : activeTrace.transformationType === "SAFE_CAST" ? (
                             <span>
-                              Kolom <strong>{activeTrace.targetColumn}</strong> dikonversi tipe datanya secara aman menggunakan aturan{" "}
-                              <code style={{ color: "var(--sage-400)", background: "#000", padding: "2px 6px", borderRadius: "3px" }}>
+                              Kolom <strong className="text-[#1C1B18]">{activeTrace.targetColumn}</strong> dikonversi tipe datanya secara aman menggunakan aturan{" "}
+                              <code className="text-[#0D5C46] bg-[#F4F0E8] border border-[#EAE5DA] px-1.5 py-0.5 rounded font-mono">
                                 {activeTrace.expression}
                               </code>{" "}
                               untuk menjamin integritas data numerik / tanggal di level Lakehouse.
                             </span>
                           ) : activeTrace.transformationType === "STRING_OP" ? (
                             <span>
-                              Kolom <strong>{activeTrace.targetColumn}</strong> distandarisasi menggunakan operasi teks{" "}
-                              <code style={{ color: "#60a5fa", background: "#000", padding: "2px 6px", borderRadius: "3px" }}>
+                              Kolom <strong className="text-[#1C1B18]">{activeTrace.targetColumn}</strong> distandarisasi menggunakan operasi teks{" "}
+                              <code className="text-[#3F4E63] bg-[#F4F0E8] border border-[#EAE5DA] px-1.5 py-0.5 rounded font-mono">
                                 {activeTrace.expression}
                               </code>.
                             </span>
                           ) : (
                             <span>
-                              Kolom <strong>{activeTrace.targetColumn}</strong> diteruskan langsung (Direct Pass-Through) dari kolom input tanpa perubahan logika bisnis.
+                              Kolom <strong className="text-[#1C1B18]">{activeTrace.targetColumn}</strong> diteruskan langsung (Direct Pass-Through) dari kolom input tanpa perubahan logika bisnis.
                             </span>
                           )}
+                        </div>
                         </div>
                       </div>
                     );
@@ -1072,6 +827,7 @@ export default function LineagePage() {
           )}
         </div>
       )}
+      </div>
     </div>
   );
 }

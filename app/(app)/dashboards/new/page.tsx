@@ -11,6 +11,8 @@ import { Responsive, useContainerWidth } from "react-grid-layout";
 import "react-grid-layout/css/styles.css";
 import "react-resizable/css/styles.css";
 import { authFetch, clearAuth } from "@/lib/auth-client";
+import { StudioHeaderBar } from "@/components/pipeline/StudioHeaderBar";
+import { GAUNG_CHART_COLORS } from "@/components/charts";
 
 /* ──────────────────────────────────────────────
    Types & Constants
@@ -106,7 +108,7 @@ const DEFAULT_CONFIG: WidgetConfig = {
   yField: "",
   yFields: [],
   content: "",
-  color: "#d4a853",
+  color: GAUNG_CHART_COLORS[0],
   aggregation: "SUM",
   kpiField: "",
   groupBy: "",
@@ -414,7 +416,7 @@ export default function NewDashboardPage() {
             type: "KPI",
             title: `Total ${col.name.replace(/_/g, " ")}`,
             gridX: i * 4, gridY: 0, gridW: 4, gridH: 2,
-            config: { ...DEFAULT_CONFIG, dataSource, xField: col.name, yField: "SUM", kpiField: col.name, aggregation: "SUM", color: ["#10b981", "#3b82f6", "#f59e0b"][i] },
+            config: { ...DEFAULT_CONFIG, dataSource, xField: col.name, yField: "SUM", kpiField: col.name, aggregation: "SUM", color: GAUNG_CHART_COLORS[i % GAUNG_CHART_COLORS.length] },
           });
         });
         // Row 2: Bar chart (categorical vs first numeric)
@@ -424,7 +426,7 @@ export default function NewDashboardPage() {
             type: "BAR",
             title: `${numCols[0].name.replace(/_/g, " ")} by ${catCols[0].name.replace(/_/g, " ")}`,
             gridX: 0, gridY: 2, gridW: 6, gridH: 4,
-            config: { ...DEFAULT_CONFIG, dataSource, xField: catCols[0].name, yField: numCols[0].name, color: "#d4a853" },
+            config: { ...DEFAULT_CONFIG, dataSource, xField: catCols[0].name, yField: numCols[0].name, color: GAUNG_CHART_COLORS[0] },
           });
         }
         // Row 2 right: Table
@@ -433,7 +435,7 @@ export default function NewDashboardPage() {
           type: "TABLE",
           title: "Data Preview",
           gridX: 6, gridY: 2, gridW: 6, gridH: 4,
-          config: { ...DEFAULT_CONFIG, dataSource, xField: "", yField: "", color: "#d4a853" },
+          config: { ...DEFAULT_CONFIG, dataSource, xField: "", yField: "", color: GAUNG_CHART_COLORS[0] },
         });
       } else if (template.layout === "deep") {
         // KPI header row
@@ -444,7 +446,7 @@ export default function NewDashboardPage() {
             type: "KPI",
             title: `Total ${col.name.replace(/_/g, " ")}`,
             gridX: i * 3, gridY: 0, gridW: 3, gridH: 2,
-            config: { ...DEFAULT_CONFIG, dataSource, xField: col.name, yField: "SUM", kpiField: col.name, aggregation: "SUM", color: ["#10b981", "#f59e0b", "#3b82f6", "#ef4444"][i] },
+            config: { ...DEFAULT_CONFIG, dataSource, xField: col.name, yField: "SUM", kpiField: col.name, aggregation: "SUM", color: GAUNG_CHART_COLORS[i % GAUNG_CHART_COLORS.length] },
           });
         });
         // Bar chart
@@ -454,7 +456,7 @@ export default function NewDashboardPage() {
             type: "BAR",
             title: `${numCols[0].name.replace(/_/g, " ")} by ${catCols[0].name.replace(/_/g, " ")}`,
             gridX: 0, gridY: 2, gridW: 6, gridH: 4,
-            config: { ...DEFAULT_CONFIG, dataSource, xField: catCols[0].name, yField: numCols[0].name, color: "#d4a853" },
+            config: { ...DEFAULT_CONFIG, dataSource, xField: catCols[0].name, yField: numCols[0].name, color: GAUNG_CHART_COLORS[0] },
           });
         }
         // Pie chart
@@ -464,7 +466,7 @@ export default function NewDashboardPage() {
             type: "PIE",
             title: `${catCols[0].name.replace(/_/g, " ")} Distribution`,
             gridX: 6, gridY: 2, gridW: 6, gridH: 4,
-            config: { ...DEFAULT_CONFIG, dataSource, xField: catCols[0].name, yField: numCols.length > 1 ? numCols[1].name : numCols[0].name, color: "#c4724f" },
+            config: { ...DEFAULT_CONFIG, dataSource, xField: catCols[0].name, yField: numCols.length > 1 ? numCols[1].name : numCols[0].name, color: GAUNG_CHART_COLORS[2] },
           });
         }
         // Trend line (date)
@@ -474,7 +476,7 @@ export default function NewDashboardPage() {
             type: "LINE",
             title: `${numCols[0].name.replace(/_/g, " ")} Trend`,
             gridX: 0, gridY: 6, gridW: 12, gridH: 4,
-            config: { ...DEFAULT_CONFIG, dataSource, xField: dateCols[0].name, yField: numCols[0].name, color: "#8a9b7a" },
+            config: { ...DEFAULT_CONFIG, dataSource, xField: dateCols[0].name, yField: numCols[0].name, color: GAUNG_CHART_COLORS[4] },
           });
         }
       } else if (template.layout === "table") {
@@ -484,7 +486,7 @@ export default function NewDashboardPage() {
           type: "KPI",
           title: "Total Rows",
           gridX: 0, gridY: 0, gridW: 3, gridH: 2,
-          config: { ...DEFAULT_CONFIG, dataSource, xField: "COUNT(*)", yField: "", kpiField: "*", aggregation: "COUNT", color: "#d4a853" },
+          config: { ...DEFAULT_CONFIG, dataSource, xField: "COUNT(*)", yField: "", kpiField: "*", aggregation: "COUNT", color: GAUNG_CHART_COLORS[0] },
         });
         // Column count
         widgets.push({
@@ -492,7 +494,7 @@ export default function NewDashboardPage() {
           type: "KPI",
           title: "Columns",
           gridX: 3, gridY: 0, gridW: 3, gridH: 2,
-          config: { ...DEFAULT_CONFIG, dataSource, xField: columns.length.toString(), yField: "", color: "#d4a853" },
+          config: { ...DEFAULT_CONFIG, dataSource, xField: columns.length.toString(), yField: "", color: GAUNG_CHART_COLORS[1] },
         });
         // Full table
         widgets.push({
@@ -500,7 +502,7 @@ export default function NewDashboardPage() {
           type: "TABLE",
           title: "Data Table",
           gridX: 0, gridY: 2, gridW: 12, gridH: 6,
-          config: { ...DEFAULT_CONFIG, dataSource, xField: "", yField: "", color: "#8a9b7a" },
+          config: { ...DEFAULT_CONFIG, dataSource, xField: "", yField: "", color: GAUNG_CHART_COLORS[4] },
         });
       }
 
@@ -725,84 +727,121 @@ export default function NewDashboardPage() {
   const cols = Math.max(1, Math.floor((width || 1200) / 95));
 
   return (
-    <div style={{ maxWidth: 1400, margin: "0 auto", padding: "32px 24px" }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20 }}>
-        <div>
-          <h1 style={{ 
-            fontFamily: "var(--font-display)", fontSize: 28, fontStyle: "italic",
-            color: "var(--gold-400)", margin: 0, display: "flex", alignItems: "center", gap: 10 
-          }}>
-            Dashboard Builder
-            {editingId && <span style={{ fontSize: 14, color: "var(--text-secondary)", fontStyle: "normal", fontFamily: "var(--font-body)", fontWeight: 400 }}>(Editing #{editingId})</span>}
-          </h1>
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Dashboard name…" 
-            className="input" style={{ width: 260 }} />
-          <button onClick={handleSave} disabled={saving} className="btn btn-primary">
-            <Save style={{ width: 15, height: 15 }} />
-            {saving ? "Saving…" : editingId ? "Update" : "Save"}
-          </button>
-          {savedId && <a href={"/dashboards/" + savedId} className="btn btn-secondary"><Eye style={{ width: 14, height: 14 }} />View</a>}
-        </div>
-      </div>
+    <div className="min-h-screen bg-[#FAF8F5] flex flex-col">
+      {/* ── Studio Top Toolbar ── */}
+      <StudioHeaderBar
+        backHref="/dashboards"
+        backLabel="Dashboards"
+        title="Dashboard Builder"
+        badges={
+          editingId ? (
+            <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-[#E6F2EE] text-[#0D5C46] border border-[#BCE3D6]">
+              Editing #{editingId}
+            </span>
+          ) : undefined
+        }
+        actions={
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Dashboard name…"
+              className="input bg-white border-[#DDD6C7] text-[#1C1B18] text-sm"
+              style={{ width: 240 }}
+            />
+            <button
+              onClick={handleSave}
+              disabled={saving}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0D5C46] hover:bg-[#127358] disabled:opacity-60 text-white text-sm font-medium shadow-xs transition-colors cursor-pointer"
+            >
+              <Save style={{ width: 15, height: 15 }} />
+              {saving ? "Saving…" : editingId ? "Update" : "Save"}
+            </button>
+            {savedId && (
+              <a href={"/dashboards/" + savedId} className="btn btn-secondary">
+                <Eye style={{ width: 14, height: 14 }} />
+                View
+              </a>
+            )}
+          </div>
+        }
+      />
+
       {saveMessage && (
-        <div style={{
-          padding: "8px 16px", borderRadius: "var(--radius-md)", marginBottom: 16, fontSize: 13,
-          background: saveMessage.includes("✅") ? "var(--gold-dim)" : "var(--clay-dim)",
-          color: saveMessage.includes("✅") ? "var(--gold-400)" : "var(--clay-400)"
-        }}>{saveMessage.replace("✅ ", "").replace("❌ ", "")}</div>
+        <div
+          className={`mx-6 mt-4 px-4 py-2.5 rounded-lg text-xs font-medium border ${
+            saveMessage.includes("✅")
+              ? "bg-[#E6F2EE] border-[#BCE3D6] text-[#0D5C46]"
+              : "bg-[#FEF3F2] border-[#FECDCA] text-[#B42318]"
+          }`}
+        >
+          {saveMessage.replace("✅ ", "").replace("❌ ", "")}
+        </div>
       )}
-      <div style={{ display: "flex", gap: 24 }} ref={containerRef}>
-        <div style={{ width: 180, flexShrink: 0 }}>
-          <h2 style={{ 
-            fontSize: 10, textTransform: "uppercase", letterSpacing: "0.08em",
-            color: "var(--text-muted)", fontWeight: 600, marginBottom: 12 
-          }}>Widget Palette</h2>
-          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+
+      <div className="flex flex-1 min-h-0" ref={containerRef}>
+        {/* ── Left Sidebar: Widget Palette (#FAF8F5) ── */}
+        <aside className="w-48 shrink-0 bg-[#FAF8F5] border-r border-[#EAE5DA] p-4">
+          <h2 className="text-[10px] uppercase tracking-widest text-[#6E685C] font-semibold mb-3">
+            Widget Palette
+          </h2>
+          <div className="flex flex-col gap-1.5">
             {PALETTE_ITEMS.map((item) => (
-              <button key={item.type} onClick={() => addWidget(item.type)}
-                className="btn btn-ghost" style={{ 
-                  justifyContent: "flex-start", fontSize: 13, width: "100%",
-                  padding: "8px 12px", borderRadius: "var(--radius-md)"
-                }}>
-                <span style={{ fontSize: 16, opacity: 0.7 }}>
-                  {item.icon === "LineChart" ? <LineChart style={{ width: 16, height: 16 }} /> : 
-                   item.icon === "BarChart3" ? <BarChart3 style={{ width: 16, height: 16 }} /> :
-                   item.icon === "PieChart" ? <PieChart style={{ width: 16, height: 16 }} /> :
-                   item.icon === "AreaChart" ? <AreaChart style={{ width: 16, height: 16 }} /> :
-                   item.icon === "Gauge" ? <Gauge style={{ width: 16, height: 16 }} /> :
-                   item.icon === "Table2" ? <Table2 style={{ width: 16, height: 16 }} /> :
-                   <Type style={{ width: 16, height: 16 }} />}
+              <button
+                key={item.type}
+                onClick={() => addWidget(item.type)}
+                className="flex items-center gap-2.5 w-full px-3 py-2 rounded-lg text-xs font-medium text-[#57534A] bg-white border border-[#EAE5DA] hover:border-[#0D5C46] hover:text-[#0D5C46] transition-all cursor-pointer"
+              >
+                <span className="text-[#0D5C46]">
+                  {item.icon === "LineChart" ? <LineChart style={{ width: 15, height: 15 }} /> : 
+                   item.icon === "BarChart3" ? <BarChart3 style={{ width: 15, height: 15 }} /> :
+                   item.icon === "PieChart" ? <PieChart style={{ width: 15, height: 15 }} /> :
+                   item.icon === "AreaChart" ? <AreaChart style={{ width: 15, height: 15 }} /> :
+                   item.icon === "Gauge" ? <Gauge style={{ width: 15, height: 15 }} /> :
+                   item.icon === "Table2" ? <Table2 style={{ width: 15, height: 15 }} /> :
+                   <Type style={{ width: 15, height: 15 }} />}
                 </span>
                 <span>{item.label}</span>
               </button>
             ))}
           </div>
           {widgets.length > 1 && (
-            <div style={{ marginTop: 20, paddingTop: 16, borderTop: "1px solid var(--border-subtle)" }}>
-              <h2 style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.08em", color: "var(--text-muted)", fontWeight: 600, marginBottom: 8 }}>Arrange</h2>
-              <div style={{ display: "flex", gap: 4 }}>
-                <button onClick={autoArrange} className="btn btn-ghost" style={{ flex: 1, fontSize: 11, padding: "6px 8px", justifyContent: "center" }}>
+            <div className="mt-5 pt-4 border-t border-[#EAE5DA]">
+              <h2 className="text-[10px] uppercase tracking-widest text-[#6E685C] font-semibold mb-2">
+                Arrange
+              </h2>
+              <div className="flex gap-1.5">
+                <button
+                  onClick={autoArrange}
+                  className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-md text-[11px] font-medium bg-white border border-[#EAE5DA] text-[#57534A] hover:border-[#0D5C46] hover:text-[#0D5C46] cursor-pointer"
+                >
                   <Grid3X3 style={{ width: 12, height: 12 }} /> Grid
                 </button>
-                <button onClick={stackVertical} className="btn btn-ghost" style={{ flex: 1, fontSize: 11, padding: "6px 8px", justifyContent: "center" }}>
+                <button
+                  onClick={stackVertical}
+                  className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-md text-[11px] font-medium bg-white border border-[#EAE5DA] text-[#57534A] hover:border-[#0D5C46] hover:text-[#0D5C46] cursor-pointer"
+                >
                   <AlignJustify style={{ width: 12, height: 12 }} /> Stack
                 </button>
               </div>
-              <p style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 6, textAlign: "center" }}>{widgets.length} widgets</p>
+              <p className="text-[10px] text-[#6E685C] mt-2 text-center">{widgets.length} widgets</p>
             </div>
           )}
-        </div>
-        <div style={{ flex: 1, minWidth: 0 }}>
+        </aside>
+
+        {/* ── Center Workspace: Dotted Light Studio Canvas ── */}
+        <div className="flex-1 min-w-0 studio-canvas p-6 overflow-auto">
           {showTemplates && (
-            <div className="card-raised" style={{ padding: 24, marginBottom: 16 }}>
-              <div style={{ marginBottom: 20 }}>
-                <h2 style={{ 
-                  fontFamily: "var(--font-display)", fontSize: 20, fontStyle: "italic",
-                  color: "var(--gold-400)", margin: "0 0 6px 0"
-                }}>Mulai dari Data</h2>
-                <p style={{ color: "var(--text-secondary)", fontSize: 13, margin: 0 }}>
+            <div className="bg-white rounded-xl border border-[#EAE5DA] shadow-xs p-6 mb-4">
+              <div className="mb-5">
+                <h2
+                  className="text-xl text-[#1C1B18] m-0 mb-1.5"
+                  style={{ fontFamily: "var(--font-display)" }}
+                >
+                  Mulai dari Data
+                </h2>
+                <p className="text-[#57534A] text-xs m-0">
                   Pilih tabel lakehouse, lalu pilih template — widget auto-generated berdasarkan struktur data
                 </p>
               </div>
@@ -815,23 +854,23 @@ export default function NewDashboardPage() {
               {loadingColumns && <div className="skeleton" style={{ width: 200, height: 16, borderRadius: "var(--radius-sm)" }} />}
               {!loadingColumns && tableColumns.length > 0 && (
                 <div>
-                  <p style={{ fontSize: 11, color: "var(--text-muted)", marginBottom: 12 }}>
+                  <p className="text-[11px] text-[#6E685C] mb-3">
                     {tableColumns.length} columns · {tableColumns.filter(c => c.type === "numeric").length} numeric · {tableColumns.filter(c => c.type === "date").length} date
                   </p>
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))", gap: 8 }}>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                     {TEMPLATES.map((tmpl) => (
-                      <button key={tmpl.id} onClick={() => generateWidgets(selectedTableKey, tableColumns, tmpl)}
-                        className="card" style={{
-                          padding: 14, textAlign: "left", cursor: "pointer",
-                          background: "var(--bg-surface)", border: "1px solid var(--border-subtle)"
-                        }}>
-                        <div style={{ fontSize: 20, color: "var(--gold-400)", marginBottom: 6, opacity: 0.7 }}>
-                          {tmpl.icon === "LayoutDashboard" ? <LayoutDashboard /> : 
-                           tmpl.icon === "TrendingUp" ? <TrendingUp /> : 
-                           tmpl.icon === "Table2" ? <Table2 /> : <PenTool />}
+                      <button
+                        key={tmpl.id}
+                        onClick={() => generateWidgets(selectedTableKey, tableColumns, tmpl)}
+                        className="p-4 text-left cursor-pointer rounded-xl bg-[#FAF8F5] border border-[#EAE5DA] hover:border-[#0D5C46] hover:bg-white transition-all"
+                      >
+                        <div className="text-[#0D5C46] mb-2">
+                          {tmpl.icon === "LayoutDashboard" ? <LayoutDashboard size={20} /> : 
+                           tmpl.icon === "TrendingUp" ? <TrendingUp size={20} /> : 
+                           tmpl.icon === "Table2" ? <Table2 size={20} /> : <PenTool size={20} />}
                         </div>
-                        <div style={{ fontSize: 13, fontWeight: 500, color: "var(--text-primary)", fontFamily: "var(--font-display)" }}>{tmpl.label}</div>
-                        <div style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 2, lineHeight: 1.4 }}>{tmpl.desc}</div>
+                        <div className="text-sm font-medium text-[#1C1B18]" style={{ fontFamily: "var(--font-display)" }}>{tmpl.label}</div>
+                        <div className="text-[11px] text-[#6E685C] mt-1 leading-relaxed">{tmpl.desc}</div>
                       </button>
                     ))}
                   </div>
@@ -840,39 +879,45 @@ export default function NewDashboardPage() {
             </div>
           )}
           {!showTemplates && (
-            <div style={{ minHeight: 400 }}>
+            <div style={{ minHeight: 460 }}>
               {widgets.length === 0 ? (
-                <div className="empty-state">
-                  <h3>Tambahkan widget</h3>
-                  <p style={{ color: "var(--text-muted)", fontSize: 13 }}>Pilih widget dari palette atau kembali ke template</p>
-                  <button onClick={() => setShowTemplates(true)} className="btn btn-ghost">← Kembali ke template</button>
+                <div className="empty-state bg-white/80 rounded-xl border border-dashed border-[#DDD6C7] p-12">
+                  <h3 className="text-[#1C1B18]">Tambahkan widget</h3>
+                  <p className="text-[#6E685C] text-xs">Pilih widget dari palette atau kembali ke template</p>
+                  <button onClick={() => setShowTemplates(true)} className="btn btn-secondary text-xs">← Kembali ke template</button>
                 </div>
               ) : (
                 // @ts-expect-error react-grid-layout types
-                <Responsive className="layout" layouts={{ lg: widgets.map(w => ({ i: w.id, x: w.gridX, y: w.gridY, w: w.gridW, h: w.gridH, minW: 2, minH: 1 })) }} breakpoints={{ lg: 1200, md: 996, sm: 768, xs: 480, xxs: 0 }} cols={{ lg: cols, md: 10, sm: 6, xs: 4, xxs: 2 }} rowHeight={90} onLayoutChange={(layout) => onLayoutChange(layout)} draggableHandle=".drag-handle" isResizable={true} compactType="vertical" margin={[8, 8]}>
+                <Responsive className="layout" layouts={{ lg: widgets.map(w => ({ i: w.id, x: w.gridX, y: w.gridY, w: w.gridW, h: w.gridH, minW: 2, minH: 1 })) }} breakpoints={{ lg: 1200, md: 996, sm: 768, xs: 480, xxs: 0 }} cols={{ lg: cols, md: 10, sm: 6, xs: 4, xxs: 2 }} rowHeight={90} onLayoutChange={(layout) => onLayoutChange(layout)} draggableHandle=".drag-handle" isResizable={true} compactType="vertical" margin={[10, 10]}>
                   {widgets.map((w) => (
-                    <div key={w.id} onClick={() => setSelectedWidgetId(w.id)}
-                     style={{
-                       cursor: "default",
-                       borderRadius: "var(--radius-lg)",
-                       border: selectedWidgetId === w.id ? "1px solid var(--gold-500)" : "1px solid var(--border-subtle)",
-                       boxShadow: selectedWidgetId === w.id ? "var(--shadow-glow)" : "var(--shadow-card)",
-                       background: "var(--bg-surface)",
-                       overflow: "hidden",
-                       transition: "all 200ms"
-                     }}>
-                      <div className="drag-handle" style={{
-                        display: "flex", alignItems: "center", justifyContent: "space-between",
-                        padding: "6px 10px", borderBottom: "1px solid var(--border-subtle)",
-                        background: "var(--bg-elevated)", cursor: "grab"
-                      }}>
-                        <span style={{ fontSize: 12, fontWeight: 500, color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{w.title}</span>
-                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                          <span className="badge badge-draft">{WIDGET_TYPE_LABELS[w.type]}</span>
-                          <button onClick={(e) => { e.stopPropagation(); removeWidget(w.id); }} style={{ color: "var(--text-muted)", background: "none", border: "none", cursor: "pointer", fontSize: 13, padding: 0 }}><Trash2 style={{ width: 12, height: 12 }} /></button>
+                    <div
+                      key={w.id}
+                      onClick={() => setSelectedWidgetId(w.id)}
+                      className={`bg-white rounded-xl overflow-hidden transition-all ${
+                        selectedWidgetId === w.id
+                          ? "border-2 border-[#0D5C46] ring-2 ring-[#E6F2EE] shadow-md"
+                          : "border border-[#EAE5DA] hover:border-[#DDD6C7] shadow-xs"
+                      }`}
+                    >
+                      <div
+                        className="drag-handle flex items-center justify-between px-3 py-2 border-b border-[#EAE5DA] bg-[#FAF8F5] cursor-grab"
+                      >
+                        <span className="text-xs font-medium text-[#1C1B18] truncate">{w.title}</span>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-[#F4F0E8] text-[#57534A] border border-[#EAE5DA]">
+                            {WIDGET_TYPE_LABELS[w.type]}
+                          </span>
+                          <button
+                            onClick={(e) => { e.stopPropagation(); removeWidget(w.id); }}
+                            className="text-[#6E685C] hover:text-[#B42318] bg-transparent border-0 cursor-pointer p-0"
+                          >
+                            <Trash2 style={{ width: 12, height: 12 }} />
+                          </button>
                         </div>
                       </div>
-                      <div style={{ padding: 8, height: "calc(100% - 37px)" }}><PlaceholderChart type={w.type} color={w.config.color} content={w.config.content} /></div>
+                      <div style={{ padding: 8, height: "calc(100% - 37px)" }}>
+                        <PlaceholderChart type={w.type} color={w.config.color} content={w.config.content} />
+                      </div>
                     </div>
                   ))}
                 </Responsive>
@@ -880,10 +925,14 @@ export default function NewDashboardPage() {
             </div>
           )}
         </div>
+
+        {/* ── Right Sidebar: Widget Config (#FAF8F5) ── */}
         {selectedWidget && (
-          <div style={{ width: 280, flexShrink: 0 }}>
-            <h2 style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.08em", color: "var(--text-muted)", fontWeight: 600, marginBottom: 10 }}>Widget Config</h2>
-            <div className="card" style={{ padding: 14, maxHeight: "calc(100vh - 220px)", overflowY: "auto" }}>
+          <aside className="w-76 shrink-0 bg-[#FAF8F5] border-l border-[#EAE5DA] p-4 overflow-y-auto">
+            <h2 className="text-[10px] uppercase tracking-widest text-[#6E685C] font-semibold mb-3">
+              Widget Config
+            </h2>
+            <div className="bg-white rounded-xl border border-[#EAE5DA] p-3.5 max-h-[calc(100vh-160px)] overflow-y-auto">
               <label style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 10 }}>
                 <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>Title</span>
                 <input type="text" value={selectedWidget.title} onChange={(e) => updateWidget(selectedWidget.id, { title: e.target.value })} className="input" style={{ fontSize: 12, padding: "7px 10px" }} />
@@ -1128,7 +1177,7 @@ export default function NewDashboardPage() {
                 <Trash2 style={{ width: 13, height: 13 }} /> Remove Widget
               </button>
             </div>
-          </div>
+          </aside>
         )}
       </div>
     </div>

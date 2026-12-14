@@ -5,6 +5,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { v4 as randomId } from "uuid";
 import { authFetch } from "@/lib/auth-client";
 import { StepIcon, GoalIcon, TemplateIcon } from "@/components/StepIcon";
+import { MEDALLION_BADGE_STYLES } from "@/lib/antd-theme";
+import { StudioHeaderBar } from "@/components/pipeline/StudioHeaderBar";
+import { StudioStepCard, type MedallionTier } from "@/components/pipeline/StudioStepCard";
 import {
   Compass,
   Save,
@@ -324,20 +327,20 @@ function TransformConfigPanel({
   return (
     <div className="space-y-4">
       {/* Sub-tab navigation */}
-      <div className="grid grid-cols-4 gap-1 p-1 rounded-lg bg-[#141412] border border-[rgba(212,168,83,0.15)] text-[11px] font-medium">
+      <div className="grid grid-cols-4 gap-1 p-1 rounded-lg bg-[#F4F0E8] border border-[#EAE5DA] text-[11px] font-medium">
         <button
           type="button"
           onClick={() => setTab("mapping")}
-          className={`py-1.5 px-1 rounded flex flex-col items-center gap-0.5 transition-all ${
+          className={`py-1.5 px-1 rounded flex flex-col items-center gap-0.5 transition-all cursor-pointer ${
             tab === "mapping"
-              ? "bg-[#D4A853] text-[#0d0d0c] font-bold shadow-sm"
-              : "text-[#8a8578] hover:text-[#e8e4db]"
+              ? "bg-[#0D5C46] text-white font-semibold shadow-xs"
+              : "text-[#57534A] hover:text-[#1C1B18]"
           }`}
           title="Field Mapping & Safe Cast"
         >
           <span>🔄 Cast</span>
           {fieldMappings.length > 0 && (
-            <span className={`text-[9px] px-1 rounded-full ${tab === "mapping" ? "bg-black/20 text-black" : "bg-[#D4A853]/20 text-[#D4A853]"}`}>
+            <span className={`text-[9px] px-1 rounded-full ${tab === "mapping" ? "bg-white/20 text-white" : "bg-[#E6F2EE] text-[#0D5C46]"}`}>
               {fieldMappings.length}
             </span>
           )}
@@ -346,16 +349,16 @@ function TransformConfigPanel({
         <button
           type="button"
           onClick={() => setTab("string")}
-          className={`py-1.5 px-1 rounded flex flex-col items-center gap-0.5 transition-all ${
+          className={`py-1.5 px-1 rounded flex flex-col items-center gap-0.5 transition-all cursor-pointer ${
             tab === "string"
-              ? "bg-[#D4A853] text-[#0d0d0c] font-bold shadow-sm"
-              : "text-[#8a8578] hover:text-[#e8e4db]"
+              ? "bg-[#0D5C46] text-white font-semibold shadow-xs"
+              : "text-[#57534A] hover:text-[#1C1B18]"
           }`}
           title="String Operations"
         >
           <span>🧹 Teks</span>
           {stringTransforms.length > 0 && (
-            <span className={`text-[9px] px-1 rounded-full ${tab === "string" ? "bg-black/20 text-black" : "bg-[#D4A853]/20 text-[#D4A853]"}`}>
+            <span className={`text-[9px] px-1 rounded-full ${tab === "string" ? "bg-white/20 text-white" : "bg-[#E6F2EE] text-[#0D5C46]"}`}>
               {stringTransforms.length}
             </span>
           )}
@@ -364,16 +367,16 @@ function TransformConfigPanel({
         <button
           type="button"
           onClick={() => setTab("coalesce")}
-          className={`py-1.5 px-1 rounded flex flex-col items-center gap-0.5 transition-all ${
+          className={`py-1.5 px-1 rounded flex flex-col items-center gap-0.5 transition-all cursor-pointer ${
             tab === "coalesce"
-              ? "bg-[#D4A853] text-[#0d0d0c] font-bold shadow-sm"
-              : "text-[#8a8578] hover:text-[#e8e4db]"
+              ? "bg-[#0D5C46] text-white font-semibold shadow-xs"
+              : "text-[#57534A] hover:text-[#1C1B18]"
           }`}
           title="Null Handling / Coalesce"
         >
           <span>🛡️ Null</span>
           {coalesceRules.length > 0 && (
-            <span className={`text-[9px] px-1 rounded-full ${tab === "coalesce" ? "bg-black/20 text-black" : "bg-[#D4A853]/20 text-[#D4A853]"}`}>
+            <span className={`text-[9px] px-1 rounded-full ${tab === "coalesce" ? "bg-white/20 text-white" : "bg-[#E6F2EE] text-[#0D5C46]"}`}>
               {coalesceRules.length}
             </span>
           )}
@@ -382,16 +385,16 @@ function TransformConfigPanel({
         <button
           type="button"
           onClick={() => setTab("formula")}
-          className={`py-1.5 px-1 rounded flex flex-col items-center gap-0.5 transition-all ${
+          className={`py-1.5 px-1 rounded flex flex-col items-center gap-0.5 transition-all cursor-pointer ${
             tab === "formula"
-              ? "bg-[#D4A853] text-[#0d0d0c] font-bold shadow-sm"
-              : "text-[#8a8578] hover:text-[#e8e4db]"
+              ? "bg-[#0D5C46] text-white font-semibold shadow-xs"
+              : "text-[#57534A] hover:text-[#1C1B18]"
           }`}
           title="Calculated Formulas"
         >
           <span>📐 Rumus</span>
           {config.calculatedColumns?.trim() && (
-            <span className="w-1.5 h-1.5 rounded-full bg-[#D4A853]" />
+            <span className={`w-1.5 h-1.5 rounded-full ${tab === "formula" ? "bg-white" : "bg-[#0D5C46]"}`} />
           )}
         </button>
       </div>
@@ -408,12 +411,12 @@ function TransformConfigPanel({
       {/* TAB 1: FIELD MAPPING & SAFE CAST */}
       {tab === "mapping" && (
         <div className="space-y-3">
-          <div className="text-[11px] text-[#8a8578] leading-relaxed">
-            Petakan kolom sumber ke nama baru dan tentukan tipe data aman (<span className="text-[#D4A853] font-semibold">SAFE_CAST</span>). Nilai cacat dikonversi otomatis tanpa menggagalkan proses.
+          <div className="text-[11px] text-[#6E685C] leading-relaxed">
+            Petakan kolom sumber ke nama baru dan tentukan tipe data aman (<span className="text-[#0D5C46] font-semibold">SAFE_CAST</span>). Nilai cacat dikonversi otomatis tanpa menggagalkan proses.
           </div>
 
           {fieldMappings.length === 0 ? (
-            <div className="p-3 text-center rounded-lg border border-dashed border-[rgba(212,168,83,0.15)] bg-[#141412]/50 text-xs text-[#8a8578]">
+            <div className="p-3 text-center rounded-lg border border-dashed border-[#DDD6C7] bg-white text-xs text-[#6E685C]">
               Belum ada pemetaan kolom. Klik tombol di bawah untuk menambah.
             </div>
           ) : (
@@ -421,14 +424,14 @@ function TransformConfigPanel({
               {fieldMappings.map((m, idx) => (
                 <div
                   key={idx}
-                  className="p-2.5 rounded-lg border border-[rgba(212,168,83,0.18)] bg-[#1a1917] space-y-2 text-xs"
+                  className="p-2.5 rounded-lg border border-[#EAE5DA] bg-white space-y-2 text-xs shadow-2xs"
                 >
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-[10px] text-[#D4A853] font-semibold">#{idx + 1} Mapping</span>
+                    <span className="text-[10px] text-[#0D5C46] font-semibold">#{idx + 1} Mapping</span>
                     <button
                       type="button"
                       onClick={() => removeMapping(idx)}
-                      className="text-red-400 hover:text-red-300 transition-colors p-1"
+                      className="text-[#B42318] hover:text-[#912018] transition-colors p-1 cursor-pointer"
                       title="Hapus pemetaan ini"
                     >
                       <Trash2 size={12} />
@@ -437,7 +440,7 @@ function TransformConfigPanel({
 
                   {/* Source Col */}
                   <div>
-                    <label className="text-[10px] text-[#8a8578] block mb-0.5">Kolom Asal</label>
+                    <label className="text-[10px] text-[#6E685C] block mb-0.5">Kolom Asal</label>
                     <input
                       list="transform-col-list"
                       value={m.sourceCol}
@@ -450,7 +453,7 @@ function TransformConfigPanel({
                   {/* Target Col & Type Cast */}
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="text-[10px] text-[#8a8578] block mb-0.5">Nama Baru (Opsional)</label>
+                      <label className="text-[10px] text-[#6E685C] block mb-0.5">Nama Baru (Opsional)</label>
                       <input
                         value={m.targetCol}
                         onChange={(e) => updateMapping(idx, { targetCol: e.target.value })}
@@ -459,7 +462,7 @@ function TransformConfigPanel({
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] text-[#8a8578] block mb-0.5">Tipe SAFE_CAST</label>
+                      <label className="text-[10px] text-[#6E685C] block mb-0.5">Tipe SAFE_CAST</label>
                       <select
                         value={m.castType}
                         onChange={(e) => updateMapping(idx, { castType: e.target.value as any })}
@@ -483,7 +486,7 @@ function TransformConfigPanel({
           <button
             type="button"
             onClick={addMapping}
-            className="w-full py-2 px-3 rounded-lg border border-[rgba(212,168,83,0.3)] bg-[rgba(212,168,83,0.06)] hover:bg-[rgba(212,168,83,0.12)] text-[#D4A853] text-xs font-semibold flex items-center justify-center gap-1.5 transition-all"
+            className="w-full py-2 px-3 rounded-lg border border-[#BCE3D6] bg-[#E6F2EE] hover:bg-[#D5EBE3] text-[#0D5C46] text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
           >
             <Plus size={13} />
             <span>Tambah Pemetaan Kolom</span>
@@ -494,12 +497,12 @@ function TransformConfigPanel({
       {/* TAB 2: STRING OPERATIONS */}
       {tab === "string" && (
         <div className="space-y-3">
-          <div className="text-[11px] text-[#8a8578] leading-relaxed">
+          <div className="text-[11px] text-[#6E685C] leading-relaxed">
             Bersihkan teks dari spasi liar, standarisasi kapitalisasi, atau bersihkan karakter tak diinginkan dengan pola Regex.
           </div>
 
           {stringTransforms.length === 0 ? (
-            <div className="p-3 text-center rounded-lg border border-dashed border-[rgba(212,168,83,0.15)] bg-[#141412]/50 text-xs text-[#8a8578]">
+            <div className="p-3 text-center rounded-lg border border-dashed border-[#DDD6C7] bg-white text-xs text-[#6E685C]">
               Belum ada aturan pembersihan string. Klik tombol di bawah untuk menambah.
             </div>
           ) : (
@@ -507,14 +510,14 @@ function TransformConfigPanel({
               {stringTransforms.map((st, idx) => (
                 <div
                   key={idx}
-                  className="p-2.5 rounded-lg border border-[rgba(212,168,83,0.18)] bg-[#1a1917] space-y-2 text-xs"
+                  className="p-2.5 rounded-lg border border-[#EAE5DA] bg-white space-y-2 text-xs shadow-2xs"
                 >
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-[10px] text-[#D4A853] font-semibold">#{idx + 1} Aturan String</span>
+                    <span className="text-[10px] text-[#0D5C46] font-semibold">#{idx + 1} Aturan String</span>
                     <button
                       type="button"
                       onClick={() => removeStringTransform(idx)}
-                      className="text-red-400 hover:text-red-300 transition-colors p-1"
+                      className="text-[#B42318] hover:text-[#912018] transition-colors p-1 cursor-pointer"
                       title="Hapus aturan ini"
                     >
                       <Trash2 size={12} />
@@ -523,7 +526,7 @@ function TransformConfigPanel({
 
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="text-[10px] text-[#8a8578] block mb-0.5">Kolom Teks</label>
+                      <label className="text-[10px] text-[#6E685C] block mb-0.5">Kolom Teks</label>
                       <input
                         list="transform-col-list"
                         value={st.col}
@@ -533,7 +536,7 @@ function TransformConfigPanel({
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] text-[#8a8578] block mb-0.5">Operasi</label>
+                      <label className="text-[10px] text-[#6E685C] block mb-0.5">Operasi</label>
                       <select
                         value={st.op}
                         onChange={(e) => updateStringTransform(idx, { op: e.target.value as any })}
@@ -548,9 +551,9 @@ function TransformConfigPanel({
                   </div>
 
                   {st.op === "REGEX_REPLACE" && (
-                    <div className="grid grid-cols-2 gap-2 pt-1 border-t border-[rgba(212,168,83,0.1)]">
+                    <div className="grid grid-cols-2 gap-2 pt-1 border-t border-[#EAE5DA]">
                       <div>
-                        <label className="text-[10px] text-[#8a8578] block mb-0.5">Pola Regex</label>
+                        <label className="text-[10px] text-[#6E685C] block mb-0.5">Pola Regex</label>
                         <input
                           value={st.pattern ?? ""}
                           onChange={(e) => updateStringTransform(idx, { pattern: e.target.value })}
@@ -559,7 +562,7 @@ function TransformConfigPanel({
                         />
                       </div>
                       <div>
-                        <label className="text-[10px] text-[#8a8578] block mb-0.5">Ganti Dengan</label>
+                        <label className="text-[10px] text-[#6E685C] block mb-0.5">Ganti Dengan</label>
                         <input
                           value={st.replaceWith ?? ""}
                           onChange={(e) => updateStringTransform(idx, { replaceWith: e.target.value })}
@@ -577,7 +580,7 @@ function TransformConfigPanel({
           <button
             type="button"
             onClick={addStringTransform}
-            className="w-full py-2 px-3 rounded-lg border border-[rgba(212,168,83,0.3)] bg-[rgba(212,168,83,0.06)] hover:bg-[rgba(212,168,83,0.12)] text-[#D4A853] text-xs font-semibold flex items-center justify-center gap-1.5 transition-all"
+            className="w-full py-2 px-3 rounded-lg border border-[#BCE3D6] bg-[#E6F2EE] hover:bg-[#D5EBE3] text-[#0D5C46] text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
           >
             <Plus size={13} />
             <span>Tambah Aturan Teks</span>
@@ -588,12 +591,12 @@ function TransformConfigPanel({
       {/* TAB 3: COALESCE / NULL HANDLING */}
       {tab === "coalesce" && (
         <div className="space-y-3">
-          <div className="text-[11px] text-[#8a8578] leading-relaxed">
-            Isi baris yang bernilai kosong (<span className="text-[#D4A853] font-semibold">NULL / NaN</span>) dengan nilai default agar chart dan metrik agregasi tidak bolong.
+          <div className="text-[11px] text-[#6E685C] leading-relaxed">
+            Isi baris yang bernilai kosong (<span className="text-[#0D5C46] font-semibold">NULL / NaN</span>) dengan nilai default agar chart dan metrik agregasi tidak bolong.
           </div>
 
           {coalesceRules.length === 0 ? (
-            <div className="p-3 text-center rounded-lg border border-dashed border-[rgba(212,168,83,0.15)] bg-[#141412]/50 text-xs text-[#8a8578]">
+            <div className="p-3 text-center rounded-lg border border-dashed border-[#DDD6C7] bg-white text-xs text-[#6E685C]">
               Belum ada aturan Coalesce. Klik tombol di bawah untuk menambah.
             </div>
           ) : (
@@ -601,14 +604,14 @@ function TransformConfigPanel({
               {coalesceRules.map((cr, idx) => (
                 <div
                   key={idx}
-                  className="p-2.5 rounded-lg border border-[rgba(212,168,83,0.18)] bg-[#1a1917] space-y-2 text-xs"
+                  className="p-2.5 rounded-lg border border-[#EAE5DA] bg-white space-y-2 text-xs shadow-2xs"
                 >
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-[10px] text-[#D4A853] font-semibold">#{idx + 1} Aturan Coalesce</span>
+                    <span className="text-[10px] text-[#0D5C46] font-semibold">#{idx + 1} Aturan Coalesce</span>
                     <button
                       type="button"
                       onClick={() => removeCoalesce(idx)}
-                      className="text-red-400 hover:text-red-300 transition-colors p-1"
+                      className="text-[#B42318] hover:text-[#912018] transition-colors p-1 cursor-pointer"
                       title="Hapus aturan ini"
                     >
                       <Trash2 size={12} />
@@ -617,7 +620,7 @@ function TransformConfigPanel({
 
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="text-[10px] text-[#8a8578] block mb-0.5">Kolom Target</label>
+                      <label className="text-[10px] text-[#6E685C] block mb-0.5">Kolom Target</label>
                       <input
                         list="transform-col-list"
                         value={cr.col}
@@ -627,7 +630,7 @@ function TransformConfigPanel({
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] text-[#8a8578] block mb-0.5">Nilai Default</label>
+                      <label className="text-[10px] text-[#6E685C] block mb-0.5">Nilai Default</label>
                       <input
                         value={cr.defaultValue}
                         onChange={(e) => updateCoalesce(idx, { defaultValue: e.target.value })}
@@ -644,7 +647,7 @@ function TransformConfigPanel({
           <button
             type="button"
             onClick={addCoalesce}
-            className="w-full py-2 px-3 rounded-lg border border-[rgba(212,168,83,0.3)] bg-[rgba(212,168,83,0.06)] hover:bg-[rgba(212,168,83,0.12)] text-[#D4A853] text-xs font-semibold flex items-center justify-center gap-1.5 transition-all"
+            className="w-full py-2 px-3 rounded-lg border border-[#BCE3D6] bg-[#E6F2EE] hover:bg-[#D5EBE3] text-[#0D5C46] text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
           >
             <Plus size={13} />
             <span>Tambah Aturan Coalesce</span>
@@ -655,13 +658,13 @@ function TransformConfigPanel({
       {/* TAB 4: CALCULATED COLUMNS / FORMULAS */}
       {tab === "formula" && (
         <div className="space-y-3">
-          <div className="text-[11px] text-[#8a8578] leading-relaxed">
-            Hitung kolom baru menggunakan ekspresi matematika atau relasi antar kolom (satu formula per baris: <span className="font-mono text-[#D4A853]">hasil = ekspresi</span>).
+          <div className="text-[11px] text-[#6E685C] leading-relaxed">
+            Hitung kolom baru menggunakan ekspresi matematika atau relasi antar kolom (satu formula per baris: <span className="font-mono text-[#0D5C46]">hasil = ekspresi</span>).
           </div>
 
           {/* Quick preset chips */}
           <div>
-            <label className="text-[10px] text-[#8a8578] block mb-1">Contoh Cepat (Klik untuk menyisipkan):</label>
+            <label className="text-[10px] text-[#6E685C] block mb-1">Contoh Cepat (Klik untuk menyisipkan):</label>
             <div className="flex flex-wrap gap-1.5">
               {[
                 "total = price * qty",
@@ -673,7 +676,7 @@ function TransformConfigPanel({
                   key={p}
                   type="button"
                   onClick={() => addFormulaPreset(p)}
-                  className="px-2 py-0.5 rounded text-[10px] font-mono bg-[#141412] hover:bg-[rgba(212,168,83,0.1)] border border-[rgba(212,168,83,0.15)] text-[#D4A853] transition-colors"
+                  className="px-2 py-0.5 rounded text-[10px] font-mono bg-[#F4F0E8] hover:bg-[#E6F2EE] border border-[#DDD6C7] text-[#0D5C46] transition-colors cursor-pointer"
                 >
                   + {p}
                 </button>
@@ -687,7 +690,7 @@ function TransformConfigPanel({
               onChange={(e) => set("calculatedColumns", e.target.value)}
               rows={5}
               placeholder={"total = price * qty\nnet_amount = total - discount"}
-              className="input resize-none font-mono text-xs leading-relaxed"
+              className="input resize-none font-mono text-xs leading-relaxed bg-[#F4F0E8]"
             />
           </Field>
         </div>
@@ -811,10 +814,10 @@ function JoinConfigPanel({
                 key={jt.value}
                 type="button"
                 onClick={() => set("joinType", jt.value)}
-                className={`p-2 rounded border text-left transition-all ${
+                className={`p-2 rounded-lg border text-left transition-all cursor-pointer ${
                   isSelected
-                    ? "border-[#D4A853] bg-[rgba(212,168,83,0.15)] text-[#D4A853]"
-                    : "border-[rgba(212,168,83,0.1)] bg-[#1a1917] text-[#a89a84] hover:border-[rgba(212,168,83,0.25)]"
+                    ? "border-[#0D5C46] bg-[#E6F2EE] text-[#0D5C46]"
+                    : "border-[#EAE5DA] bg-white text-[#57534A] hover:border-[#0D5C46]"
                 }`}
               >
                 <div className="text-xs font-bold">{jt.label}</div>
@@ -885,14 +888,14 @@ function JoinConfigPanel({
       {/* ── 3. Multi-Key Mapping ── */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <label className="text-xs font-medium text-[#e8e4db] flex items-center gap-1.5">
+          <label className="text-xs font-medium text-[#1C1B18] flex items-center gap-1.5">
             <span>Kunci Penggabungan (Join Keys)</span>
-            <span className="text-[10px] text-[#8a8578]">({mappings.length} kunci)</span>
+            <span className="text-[10px] text-[#6E685C]">({mappings.length} kunci)</span>
           </label>
           <button
             type="button"
             onClick={addMappingRow}
-            className="text-[11px] text-[#D4A853] hover:underline flex items-center gap-1"
+            className="text-[11px] text-[#0D5C46] font-medium hover:underline flex items-center gap-1 cursor-pointer"
           >
             <Plus size={12} /> Tambah Kunci
           </button>
@@ -902,7 +905,7 @@ function JoinConfigPanel({
           {mappings.map((m, idx) => (
             <div
               key={idx}
-              className="flex items-center gap-2 p-2 rounded bg-[rgba(255,255,255,0.02)] border border-[rgba(212,168,83,0.1)]"
+              className="flex items-center gap-2 p-2 rounded-lg bg-white border border-[#EAE5DA]"
             >
               <div className="flex-1">
                 <input
@@ -913,7 +916,7 @@ function JoinConfigPanel({
                   className="input text-xs w-full py-1 px-2 font-mono"
                 />
               </div>
-              <span className="text-xs font-bold text-[#D4A853]">=</span>
+              <span className="text-xs font-bold text-[#0D5C46]">=</span>
               <div className="flex-1">
                 <input
                   value={m.rightKey}
@@ -925,7 +928,7 @@ function JoinConfigPanel({
               <button
                 type="button"
                 onClick={() => removeMappingRow(idx)}
-                className="p-1 rounded text-[#8a8578] hover:text-[#b85c3a] transition-colors"
+                className="p-1 rounded text-[#6E685C] hover:text-[#B42318] transition-colors cursor-pointer"
                 title="Hapus baris kunci"
               >
                 <Trash2 size={13} />
@@ -942,7 +945,7 @@ function JoinConfigPanel({
       </div>
 
       {/* ── 4. Fuzzy Matching Card (Typo-Tolerant) ── */}
-      <div className="p-3 rounded-lg border border-[rgba(212,168,83,0.18)] bg-[rgba(212,168,83,0.03)] space-y-3">
+      <div className="p-3 rounded-lg border border-[#EAD096] bg-[#FCF5E3]/70 space-y-3">
         <div className="flex items-center justify-between">
           <label className="flex items-center gap-2 cursor-pointer">
             <input
@@ -951,24 +954,24 @@ function JoinConfigPanel({
               onChange={(e) => set("fuzzyMatch", e.target.checked)}
               className="checkbox"
             />
-            <span className="text-xs font-semibold text-[#D4A853]">
+            <span className="text-xs font-semibold text-[#8F5B14]">
               Fuzzy Matching (Pencocokan Cerdas Teks / Typo)
             </span>
           </label>
-          <span className="text-[10px] px-1.5 py-0.5 rounded bg-[rgba(212,168,83,0.15)] text-[#D4A853] font-mono">
+          <span className="text-[10px] px-1.5 py-0.5 rounded bg-white border border-[#EAD096] text-[#8F5B14] font-mono">
             difflib
           </span>
         </div>
 
         {config.fuzzyMatch && (
-          <div className="space-y-3 pt-2 border-t border-[rgba(212,168,83,0.1)]">
-            <p className="text-[11px] text-[#8a8578] leading-relaxed">
+          <div className="space-y-3 pt-2 border-t border-[#EAD096]">
+            <p className="text-[11px] text-[#57534A] leading-relaxed">
               Mencocokkan baris meskipun ada perbedaan penulisan, singkatan, atau typo (misal: <em>&ldquo;PT Indofood CBP Sukses&rdquo;</em> vs <em>&ldquo;PT. Indofood&rdquo;</em>).
             </p>
 
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="text-[10px] text-[#8a8578] block mb-0.5">Kolom Teks Kiri</label>
+                <label className="text-[10px] text-[#6E685C] block mb-0.5">Kolom Teks Kiri</label>
                 <input
                   list="join-left-cols"
                   value={config.fuzzyLeftKey ?? mappings[0]?.leftKey ?? ""}
@@ -978,7 +981,7 @@ function JoinConfigPanel({
                 />
               </div>
               <div>
-                <label className="text-[10px] text-[#8a8578] block mb-0.5">Kolom Teks Kanan</label>
+                <label className="text-[10px] text-[#6E685C] block mb-0.5">Kolom Teks Kanan</label>
                 <input
                   value={config.fuzzyRightKey ?? mappings[0]?.rightKey ?? ""}
                   onChange={(e) => set("fuzzyRightKey", e.target.value)}
@@ -990,8 +993,8 @@ function JoinConfigPanel({
 
             <div className="space-y-1">
               <div className="flex items-center justify-between text-[11px]">
-                <span className="text-[#8a8578]">Tingkat Kesamaan (Threshold):</span>
-                <span className="font-mono text-[#D4A853] font-bold">{fuzzyThresholdPct}%</span>
+                <span className="text-[#57534A]">Tingkat Kesamaan (Threshold):</span>
+                <span className="font-mono text-[#0D5C46] font-bold">{fuzzyThresholdPct}%</span>
               </div>
               <input
                 type="range"
@@ -1000,9 +1003,9 @@ function JoinConfigPanel({
                 step="1"
                 value={fuzzyThresholdPct}
                 onChange={(e) => set("fuzzyThreshold", parseInt(e.target.value) / 100)}
-                className="w-full accent-[#D4A853] cursor-pointer"
+                className="w-full accent-[#0D5C46] cursor-pointer"
               />
-              <div className="flex justify-between text-[9px] text-[#8a8578]">
+              <div className="flex justify-between text-[9px] text-[#6E685C]">
                 <span>60% (Lebih Longgar)</span>
                 <span>75% (Rekomendasi)</span>
                 <span>95% (Ketat)</span>
@@ -1039,21 +1042,21 @@ function ConfigPanel({
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
-        <h3 style={{color:"#e8e4db"}} className="font-bold text-sm flex items-center gap-2">
-          <span className="w-6 h-6 rounded flex items-center justify-center bg-[rgba(212,168,83,0.1)] text-[#D4A853]">
+        <h3 className="font-semibold text-sm text-[#1C1B18] flex items-center gap-2">
+          <span className="w-6 h-6 rounded flex items-center justify-center bg-[#E6F2EE] text-[#0D5C46]">
             <StepIcon type={node.type} size={14} />
           </span>
           {info.label} Config
         </h3>
         <button
           onClick={onDelete}
-          className="text-xs px-2 py-1 rounded-md bg-red-500/10 text-red-400 hover:bg-red-500/20 border border-red-500/20 transition-all"
+          className="text-xs px-2.5 py-1 rounded-md bg-[#FEF3F2] text-[#B42318] hover:bg-[#FEE4E2] border border-[#FECDCA] transition-all cursor-pointer"
         >
           Remove
         </button>
       </div>
 
-      <div style={{color:"#8a8578"}} className="text-[10px] uppercase tracking-wider font-medium">
+      <div className="text-[10px] uppercase tracking-wider font-medium text-[#6E685C]">
         Step #{node.order}
       </div>
 
@@ -1079,7 +1082,7 @@ function ConfigPanel({
               onChange={(e) => set("stripWhitespace", e.target.checked)}
               className="checkbox"
             />
-            <span className="text-xs text-[#a89a84]">Hapus Spasi Berlebih (Strip Whitespace)</span>
+            <span className="text-xs text-[#57534A]">Hapus Spasi Berlebih (Strip Whitespace)</span>
           </label>
           <label className="flex items-center gap-2 cursor-pointer">
             <input
@@ -1088,7 +1091,7 @@ function ConfigPanel({
               onChange={(e) => set("deduplicate", e.target.checked)}
               className="checkbox"
             />
-            <span className="text-xs text-[#a89a84]">Hapus Duplikat (Deduplicate)</span>
+            <span className="text-xs text-[#57534A]">Hapus Duplikat (Deduplicate)</span>
           </label>
           <label className="flex items-center gap-2 cursor-pointer">
             <input
@@ -1097,7 +1100,7 @@ function ConfigPanel({
               onChange={(e) => set("fillNulls", e.target.checked)}
               className="checkbox"
             />
-            <span className="text-xs text-[#a89a84]">Isi Nilai Kosong (Fill Nulls)</span>
+            <span className="text-xs text-[#57534A]">Isi Nilai Kosong (Fill Nulls)</span>
           </label>
           {config.fillNulls && (
             <Field label="Nilai Pengganti Null">
@@ -1290,8 +1293,8 @@ function ConfigPanel({
               className="input"
             />
           </Field>
-          <div className="p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-200/80">
-            ℹ️ Disematkan kolom <code>_anomaly_score</code> (0-1) dan <code>_anomaly_label</code> (NORMAL/ANOMALY) menggunakan algoritma <strong>IsolationForest</strong> ML.
+          <div className="p-2.5 rounded-lg bg-[#FCF5E3] border border-[#EAD096] text-[11px] text-[#8F5B14]">
+            ℹ️ Disematkan kolom <code className="font-mono">_anomaly_score</code> (0-1) dan <code className="font-mono">_anomaly_label</code> (NORMAL/ANOMALY) menggunakan algoritma <strong>IsolationForest</strong> ML.
           </div>
         </div>
       )}
@@ -1311,19 +1314,9 @@ function ConfigPanel({
             </select>
           </Field>
           {(config.outputLayer ?? "SILVER") === "GOLD" && (
-            <div
-              style={{
-                background: "rgba(212,168,83,0.08)",
-                border: "1px solid rgba(212,168,83,0.2)",
-                borderRadius: "8px",
-                padding: "8px 12px",
-                display: "flex",
-                alignItems: "flex-start",
-                gap: "8px",
-              }}
-            >
-              <span style={{ fontSize: "14px", flexShrink: 0, lineHeight: "18px" }}>⚠️</span>
-              <span style={{ fontSize: "11px", color: "#D4A853", lineHeight: "1.5" }}>
+            <div className="bg-[#FCF5E3] border border-[#EAD096] rounded-lg px-3 py-2 flex items-start gap-2">
+              <span className="text-sm shrink-0 leading-4">⚠️</span>
+              <span className="text-[11px] text-[#8F5B14] leading-relaxed">
                 Output ke GOLD memerlukan AGGREGATE, JOIN, atau PIVOT step sebelumnya. Pastikan sudah ditambahkan!
               </span>
             </div>
@@ -1349,9 +1342,9 @@ function ConfigPanel({
 function Field({ label, helper, children }: { label: string; helper?: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1.5">
-      <label style={{color:"#8a8578"}} className="block text-xs font-medium">{label}</label>
+      <label className="block text-xs font-medium text-[#57534A]">{label}</label>
       {children}
-      {helper && <p style={{color:"#6b6760"}} className="text-[10px]">{helper}</p>}
+      {helper && <p className="text-[10px] text-[#6E685C]">{helper}</p>}
     </div>
   );
 }
@@ -1371,9 +1364,9 @@ function Checkbox({
         type="checkbox"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="rounded border-slate-600 bg-[#1a1917] text-[#D4A853] focus:ring-[#D4A853]/50"
+        className="rounded border-[#DDD6C7] bg-white text-[#0D5C46] focus:ring-[#0D5C46]/30"
       />
-      <span className="text-xs text-[#8a8578] group-hover:text-white transition-colors">{label}</span>
+      <span className="text-xs text-[#57534A] group-hover:text-[#1C1B18] transition-colors">{label}</span>
     </label>
   );
 }
@@ -1383,7 +1376,7 @@ function Checkbox({
 // ──────────────────────────────────────────────
 
 const inputClass =
-  "w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-700 text-white text-xs placeholder:text-slate-500 focus:outline-none focus:border-emerald-500 transition-colors";
+  "w-full px-3 py-2 rounded-lg bg-white border border-[#DDD6C7] text-[#1C1B18] text-xs placeholder:text-[#6E685C] focus:outline-none focus:border-[#0D5C46] transition-colors";
 
 /* inject a scoped style block for the input class used throughout */
 function Styles() {
@@ -1397,13 +1390,13 @@ function Styles() {
         width: 100%;
         padding: 8px 12px;
         border-radius: 8px;
-        background: #1a1917;
-        border: 1px solid rgba(212,168,83,0.12);
-        color: #e8e4db;
+        background: #FFFFFF;
+        border: 1px solid #DDD6C7;
+        color: #1C1B18;
         font-size: 12px;
       }
-      .input::placeholder { color: #6b6760; }
-      .input:focus { outline: none; border-color: #D4A853; }
+      .input::placeholder { color: #6E685C; }
+      .input:focus { outline: none; border-color: #0D5C46; }
       select.input { appearance: none; }
     `}</style>
   );
@@ -1883,85 +1876,81 @@ function NewPipelineContent() {
   const selectedNode = nodes.find((n) => n.id === selectedId) ?? null;
 
   return (
-    <div className="h-screen flex flex-col bg-[#0d0d0c] text-[#e8e4db]">
+    <div className="h-screen flex flex-col bg-[#FAF8F5] text-[#1C1B18]">
       <Styles />
 
-      {/* === TOP BAR === */}
-      <header className="shrink-0 h-14 border-b border-[rgba(212,168,83,0.12)] flex items-center justify-between px-6 bg-[#1a1917]">
-        <div className="flex items-center gap-4">
-          <button
-            onClick={() => router.push("/pipelines")}
-            style={{color:"#8a8578"}}
-            className="hover:text-white text-sm transition-colors"
-          >
-            ← Back
-          </button>
-          <div className="h-5 w-px bg-[#6b6760]/40" />
-          {/* Mode Toggle */}
-          <div style={{background:"rgba(26,25,23,0.8)", border:"1px solid rgba(212,168,83,0.12)"}} className="flex rounded-lg overflow-hidden">
+      {/* === STUDIO TOP BAR === */}
+      <StudioHeaderBar
+        onBack={() => router.push("/pipelines")}
+        backLabel="Back"
+        title="Pipeline Designer"
+        centerSlot={
+          <div className="inline-flex p-0.5 rounded-lg bg-[#F4F0E8] border border-[#EAE5DA]">
             <button
+              type="button"
               onClick={() => { setMode("simple"); setSimpleStep(1); }}
-              style={{
-                background: mode === "simple" ? "#D4A853" : "transparent",
-                color: mode === "simple" ? "#0d0d0c" : "#8a8578",
-              }}
-              className="px-3 py-1.5 text-xs font-bold transition-all flex items-center gap-1.5"
+              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
+                mode === "simple"
+                  ? "bg-[#0D5C46] text-white shadow-xs"
+                  : "text-[#57534A] hover:text-[#1C1B18]"
+              }`}
             >
               <Compass size={13} />
               <span>Simple</span>
             </button>
             <button
+              type="button"
               onClick={() => setMode("advanced")}
-              style={{
-                background: mode === "advanced" ? "#D4A853" : "transparent",
-                color: mode === "advanced" ? "#0d0d0c" : "#8a8578",
-              }}
-              className="px-3 py-1.5 text-xs font-bold transition-all flex items-center gap-1.5"
+              className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
+                mode === "advanced"
+                  ? "bg-[#0D5C46] text-white shadow-xs"
+                  : "text-[#57534A] hover:text-[#1C1B18]"
+              }`}
             >
               <Settings size={13} />
               <span>Advanced</span>
             </button>
           </div>
-          <div className="h-5 w-px bg-[#6b6760]/40" />
-          <h1 style={{color:"#D4A853", fontFamily:"'Newsreader', serif", fontStyle:"italic", fontWeight:700}} className="text-sm">Pipeline Designer</h1>
-        </div>
-        <div className="flex items-center gap-3">
-          {error && (
-            <span className="text-red-400 text-xs">{error}</span>
-          )}
-          {mode === "advanced" && (
-            <>
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Pipeline name..."
-                style={{background:"#1a1917", border:"1px solid rgba(212,168,83,0.12)", color:"#e8e4db"}}
-                className="w-48 px-3 py-1.5 rounded-lg text-sm placeholder:text-[#6b6760] focus:outline-none focus:border-[#D4A853] transition-colors"
-              />
-              <input
-                value={sourceId}
-                onChange={(e) => setSourceId(e.target.value)}
-                placeholder="Source ID"
-                style={{background:"#1a1917", border:"1px solid rgba(212,168,83,0.12)", color:"#e8e4db"}}
-                className="w-28 px-3 py-1.5 rounded-lg text-sm placeholder:text-[#6b6760] focus:outline-none focus:border-[#D4A853] transition-colors"
-              />
-              <button
-                onClick={handleSave}
-                disabled={saving}
-                className="px-4 py-1.5 rounded-lg bg-[#D4A853] text-[#0d0d0c] text-sm font-bold hover:bg-[#c49b3f] disabled:opacity-50 transition-all flex items-center gap-1.5"
-              >
-                <Save size={14} />
-                <span>{saving ? "Saving..." : "Save Pipeline"}</span>
-              </button>
-            </>
-          )}
-        </div>
-      </header>
+        }
+        actions={
+          <div className="flex items-center gap-2.5 flex-wrap">
+            {error && (
+              <span className="text-[#B42318] bg-[#FEF3F2] border border-[#FECDCA] px-2.5 py-1 rounded-md text-xs font-medium">
+                {error}
+              </span>
+            )}
+            {mode === "advanced" && (
+              <>
+                <input
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Pipeline name..."
+                  className="w-48 px-3 py-1.5 rounded-lg bg-white border border-[#DDD6C7] text-[#1C1B18] text-sm placeholder:text-[#6E685C] focus:outline-none focus:border-[#0D5C46] transition-colors"
+                />
+                <input
+                  value={sourceId}
+                  onChange={(e) => setSourceId(e.target.value)}
+                  placeholder="Source ID"
+                  className="w-28 px-3 py-1.5 rounded-lg bg-white border border-[#DDD6C7] text-[#1C1B18] text-sm placeholder:text-[#6E685C] focus:outline-none focus:border-[#0D5C46] transition-colors"
+                />
+                <button
+                  onClick={handleSave}
+                  disabled={saving}
+                  className="px-4 py-1.5 rounded-lg bg-[#0D5C46] text-white text-sm font-semibold hover:bg-[#127358] disabled:opacity-50 transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
+                >
+                  <Save size={14} />
+                  <span>{saving ? "Saving..." : "Save Pipeline"}</span>
+                </button>
+              </>
+            )}
+          </div>
+        }
+      />
 
       {/* === BODY === */}
       {mode === "simple" ? (
         /* ── SIMPLE MODE: Goal-Based Wizard ── */
-        <div className="flex-1 overflow-y-auto flex flex-col items-center py-8 px-6">
+        <div className="flex-1 overflow-y-auto flex flex-col items-center py-8 px-6 studio-canvas">
           {/* Step indicator */}
           <div className="flex items-center gap-0 mb-10">
             {[
@@ -1976,59 +1965,33 @@ function NewPipelineContent() {
                   style={{ cursor: s.num < simpleStep ? "pointer" : "default" }}
                 >
                   <div
-                    style={{
-                      width: 36,
-                      height: 36,
-                      borderRadius: "50%",
-                      background: simpleStep === s.num
-                        ? "#D4A853"
+                    className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
+                      simpleStep === s.num
+                        ? "bg-[#0D5C46] text-white shadow-xs"
                         : simpleStep > s.num
-                          ? "rgba(212,168,83,0.2)"
-                          : "rgba(212,168,83,0.08)",
-                      border: simpleStep === s.num
-                        ? "none"
-                        : simpleStep > s.num
-                          ? "1px solid rgba(212,168,83,0.4)"
-                          : "1px solid rgba(212,168,83,0.15)",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      color: simpleStep === s.num
-                        ? "#0d0d0c"
-                        : simpleStep > s.num
-                          ? "#D4A853"
-                          : "#6b6760",
-                      fontSize: 14,
-                      fontWeight: 700,
-                      transition: "all 0.3s ease",
-                    }}
+                        ? "bg-[#E6F2EE] text-[#0D5C46] border border-[#BCE3D6]"
+                        : "bg-white text-[#6E685C] border border-[#DDD6C7]"
+                    }`}
                   >
                     {simpleStep > s.num ? "✓" : s.num}
                   </div>
                   <span
-                    style={{
-                      color: simpleStep === s.num ? "#D4A853" : simpleStep > s.num ? "#8a8578" : "#6b6760",
-                      fontSize: 13,
-                      fontWeight: simpleStep === s.num ? 700 : 400,
-                      transition: "color 0.3s ease",
-                    }}
+                    className={`text-xs transition-colors ${
+                      simpleStep === s.num
+                        ? "text-[#0D5C46] font-bold"
+                        : simpleStep > s.num
+                        ? "text-[#57534A] font-medium"
+                        : "text-[#6E685C]"
+                    }`}
                   >
                     {s.label}
                   </span>
                 </button>
                 {idx < 2 && (
                   <div
-                    style={{
-                      width: 48,
-                      height: 1,
-                      background: simpleStep > idx + 1
-                        ? "rgba(212,168,83,0.5)"
-                        : simpleStep === idx + 1
-                          ? "rgba(212,168,83,0.2)"
-                          : "rgba(212,168,83,0.06)",
-                      margin: "0 8px",
-                      transition: "background 0.3s ease",
-                    }}
+                    className={`w-12 h-0.5 mx-2 transition-colors ${
+                      simpleStep > idx + 1 ? "bg-[#0D5C46]" : "bg-[#DDD6C7]"
+                    }`}
                   />
                 )}
               </div>
@@ -2040,17 +2003,12 @@ function NewPipelineContent() {
             <div className="w-full max-w-2xl space-y-6" style={{ animation: "fadeIn 0.3s ease" }}>
               <div className="text-center space-y-2 mb-6">
                 <h2
-                  style={{
-                    color: "#D4A853",
-                    fontFamily: "'Newsreader', serif",
-                    fontStyle: "italic",
-                    fontWeight: 700,
-                    fontSize: 22,
-                  }}
+                  className="text-2xl font-medium text-[#1C1B18]"
+                  style={{ fontFamily: "var(--font-display)" }}
                 >
                   Pilih Sumber Data
                 </h2>
-                <p style={{ color: "#8a8578", fontSize: 14 }}>
+                <p className="text-[#57534A] text-sm">
                   Pilih data yang ingin Anda olah. Bisa dari file upload atau tabel lakehouse.
                 </p>
               </div>
@@ -2058,11 +2016,11 @@ function NewPipelineContent() {
               {/* Data Sources */}
               {sources.length > 0 && (
                 <div className="space-y-3">
-                  <h3 style={{ color: "#e8e4db", fontSize: 13, fontWeight: 600 }} className="flex items-center gap-2">
-                    <Database size={15} className="text-[#D4A853]" />
+                  <h3 className="text-xs font-semibold text-[#57534A] uppercase tracking-wider flex items-center gap-2">
+                    <Database size={15} className="text-[#0D5C46]" />
                     Data Sources
                   </h3>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {sources.map((src) => (
                       <button
                         key={`src-${src.id}`}
@@ -2076,33 +2034,20 @@ function NewPipelineContent() {
                           });
                           setSimpleStep(2);
                         }}
-                        style={{
-                          background: "rgba(26,25,23,0.8)",
-                          border: "1px solid rgba(212,168,83,0.12)",
-                        }}
-                        className="text-left p-4 rounded-xl hover:border-[rgba(212,168,83,0.3)] hover:bg-[rgba(212,168,83,0.06)] transition-all group"
+                        className="text-left p-4 rounded-xl bg-white border border-[#EAE5DA] hover:border-[#0D5C46] hover:shadow-md transition-all group cursor-pointer shadow-xs"
                       >
                         <div className="flex items-start justify-between mb-2">
-                          <span className="w-8 h-8 rounded-lg flex items-center justify-center bg-[rgba(212,168,83,0.1)] text-[#D4A853]">
+                          <span className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#E6F2EE] text-[#0D5C46]">
                             <FileText size={16} />
                           </span>
-                          <span
-                            style={{
-                              background: "rgba(212,168,83,0.1)",
-                              color: "#D4A853",
-                              fontSize: 9,
-                              fontWeight: 700,
-                              padding: "2px 8px",
-                              borderRadius: 999,
-                            }}
-                          >
+                          <span className="bg-[#F4F0E8] text-[#57534A] border border-[#EAE5DA] text-[10px] font-semibold px-2 py-0.5 rounded-full">
                             CSV
                           </span>
                         </div>
-                        <p style={{ color: "#e8e4db", fontSize: 13, fontWeight: 600 }} className="group-hover:text-[#D4A853] transition-colors">
+                        <p className="text-sm font-semibold text-[#1C1B18] group-hover:text-[#0D5C46] transition-colors">
                           {src.name}
                         </p>
-                        <p style={{ color: "#6b6760", fontSize: 11, marginTop: 4 }}>
+                        <p className="text-xs text-[#6E685C] mt-1">
                           {src.rowsCount != null ? `${src.rowsCount} baris` : ""}
                           {src.columnsCount != null ? ` • ${src.columnsCount} kolom` : ""}
                         </p>
@@ -2115,21 +2060,14 @@ function NewPipelineContent() {
               {/* Lakehouse Tables */}
               {lakehouseTables.length > 0 && (
                 <div className="space-y-3">
-                  <h3 style={{ color: "#e8e4db", fontSize: 13, fontWeight: 600, marginTop: 24 }} className="flex items-center gap-2">
-                    <Layers size={15} className="text-[#D4A853]" />
+                  <h3 className="text-xs font-semibold text-[#57534A] uppercase tracking-wider mt-6 flex items-center gap-2">
+                    <Layers size={15} className="text-[#0D5C46]" />
                     Lakehouse Tables
                   </h3>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {lakehouseTables.map((tbl) => {
-                      const layer = tbl.layer || "SILVER";
-                      const lc =
-                        layer === "GOLD" ? "#D4A853" : layer === "SILVER" ? "#8a8578" : "#b85c3a";
-                      const lbg =
-                        layer === "GOLD"
-                          ? "rgba(212,168,83,0.12)"
-                          : layer === "SILVER"
-                            ? "rgba(138,133,120,0.12)"
-                            : "rgba(184,92,58,0.12)";
+                      const layer = (tbl.layer || "SILVER").toUpperCase() as MedallionTier;
+                      const badge = MEDALLION_BADGE_STYLES[layer] || MEDALLION_BADGE_STYLES.SILVER;
 
                       return (
                         <button
@@ -2145,33 +2083,27 @@ function NewPipelineContent() {
                             });
                             setSimpleStep(2);
                           }}
-                          style={{
-                            background: "rgba(26,25,23,0.8)",
-                            border: "1px solid rgba(212,168,83,0.12)",
-                          }}
-                          className="text-left p-4 rounded-xl hover:border-[rgba(212,168,83,0.3)] hover:bg-[rgba(212,168,83,0.06)] transition-all group"
+                          className="text-left p-4 rounded-xl bg-white border border-[#EAE5DA] hover:border-[#0D5C46] hover:shadow-md transition-all group cursor-pointer shadow-xs"
                         >
                           <div className="flex items-start justify-between mb-2">
-                            <span className="w-8 h-8 rounded-lg flex items-center justify-center bg-[rgba(212,168,83,0.1)] text-[#D4A853]">
+                            <span className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#E6F2EE] text-[#0D5C46]">
                               <Database size={16} />
                             </span>
                             <span
+                              className="text-[10px] font-semibold px-2 py-0.5 rounded-full border"
                               style={{
-                                background: lbg,
-                                color: lc,
-                                fontSize: 9,
-                                fontWeight: 700,
-                                padding: "2px 8px",
-                                borderRadius: 999,
+                                background: badge.bg,
+                                color: badge.text,
+                                borderColor: badge.border,
                               }}
                             >
                               {layer}
                             </span>
                           </div>
-                          <p style={{ color: "#e8e4db", fontSize: 13, fontWeight: 600 }} className="group-hover:text-[#D4A853] transition-colors">
+                          <p className="text-sm font-semibold text-[#1C1B18] group-hover:text-[#0D5C46] transition-colors">
                             {tbl.displayName || tbl.tableName}
                           </p>
-                          <p style={{ color: "#6b6760", fontSize: 11, marginTop: 4 }}>
+                          <p className="text-xs text-[#6E685C] mt-1">
                             {tbl.rowsCount != null ? `${tbl.rowsCount} baris` : ""}
                           </p>
                         </button>
@@ -2183,14 +2115,14 @@ function NewPipelineContent() {
 
               {/* Empty state */}
               {sources.length === 0 && lakehouseTables.length === 0 && (
-                <div className="text-center py-12 space-y-3">
-                  <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-[rgba(212,168,83,0.1)] text-[#D4A853] mx-auto mb-2">
+                <div className="text-center py-12 space-y-3 bg-white rounded-xl border border-[#EAE5DA] p-8">
+                  <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-[#E6F2EE] text-[#0D5C46] mx-auto mb-2">
                     <Database size={24} />
                   </div>
-                  <p style={{ color: "#8a8578", fontSize: 14 }}>Belum ada data tersedia.</p>
-                  <p style={{ color: "#6b6760", fontSize: 12 }}>
+                  <p className="text-[#57534A] text-sm font-medium">Belum ada data tersedia.</p>
+                  <p className="text-[#6E685C] text-xs">
                     Upload CSV terlebih dahulu di halaman{" "}
-                    <span style={{ color: "#D4A853" }}>Data Sources</span>.
+                    <span className="text-[#0D5C46] font-semibold">Data Sources</span>.
                   </p>
                 </div>
               )}
@@ -2202,30 +2134,25 @@ function NewPipelineContent() {
             <div className="w-full max-w-2xl space-y-6" style={{ animation: "fadeIn 0.3s ease" }}>
               <div className="text-center space-y-2 mb-6">
                 <h2
-                  style={{
-                    color: "#D4A853",
-                    fontFamily: "'Newsreader', serif",
-                    fontStyle: "italic",
-                    fontWeight: 700,
-                    fontSize: 22,
-                  }}
+                  className="text-2xl font-medium text-[#1C1B18]"
+                  style={{ fontFamily: "var(--font-display)" }}
                 >
                   Apa yang Ingin Dilakukan?
                 </h2>
-                <p style={{ color: "#8a8578", fontSize: 14 }}>
+                <p className="text-[#57534A] text-sm">
                   Pilih tujuan pengolahan data. Pipeline akan otomatis dibuat sesuai pilihan Anda.
                 </p>
                 {selectedSource && (
-                  <p style={{ color: "#6b6760", fontSize: 12, marginTop: 4 }}>
-                    📥 Data: <span style={{ fontWeight: 600, color: "#8a8578" }}>{selectedSource.name}</span>
+                  <p className="text-[#6E685C] text-xs mt-1">
+                    📥 Data: <span className="font-semibold text-[#1C1B18]">{selectedSource.name}</span>
                     {selectedSource.rows > 0 && (
-                      <span style={{ marginLeft: 4 }}>({selectedSource.rows} baris)</span>
+                      <span className="ml-1">({selectedSource.rows} baris)</span>
                     )}
                   </p>
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {SIMPLE_GOALS.map((goal) => (
                   <button
                     key={goal.id}
@@ -2233,31 +2160,19 @@ function NewPipelineContent() {
                       setSelectedGoal(goal.id);
                       setSimpleStep(3);
                     }}
-                    style={{
-                      background: "rgba(26,25,23,0.8)",
-                      border: "1px solid rgba(212,168,83,0.12)",
-                    }}
-                    className="text-left p-5 rounded-xl hover:border-[rgba(212,168,83,0.35)] hover:bg-[rgba(212,168,83,0.06)] transition-all group"
+                    className="text-left p-5 rounded-xl bg-white border border-[#EAE5DA] hover:border-[#0D5C46] hover:shadow-md transition-all group cursor-pointer shadow-xs"
                   >
-                    <div className="w-11 h-11 rounded-lg flex items-center justify-center bg-[rgba(212,168,83,0.1)] border border-[rgba(212,168,83,0.2)] text-[#D4A853] mb-3">
+                    <div className="w-11 h-11 rounded-lg flex items-center justify-center bg-[#E6F2EE] border border-[#BCE3D6] text-[#0D5C46] mb-3">
                       <GoalIcon goalId={goal.id} size={22} />
                     </div>
-                    <p style={{ color: "#e8e4db", fontSize: 15, fontWeight: 700 }} className="group-hover:text-[#D4A853] transition-colors">
+                    <p className="text-sm font-bold text-[#1C1B18] group-hover:text-[#0D5C46] transition-colors">
                       {goal.title}
                     </p>
-                    <p style={{ color: "#8a8578", fontSize: 12, marginTop: 4, lineHeight: 1.5 }}>
+                    <p className="text-xs text-[#57534A] mt-1 leading-relaxed">
                       &ldquo;{goal.question}&rdquo;
                     </p>
-                    <div
-                      style={{
-                        marginTop: 12,
-                        padding: "8px 10px",
-                        background: "rgba(13,13,12,0.6)",
-                        border: "1px solid rgba(212,168,83,0.08)",
-                        borderRadius: 8,
-                      }}
-                    >
-                      <p style={{ color: "#6b6760", fontSize: 10, fontWeight: 500 }}>
+                    <div className="mt-3 p-2.5 bg-[#FAF8F5] border border-[#EAE5DA] rounded-lg">
+                      <p className="text-[10px] font-medium text-[#6E685C]">
                         {goal.previewLabel}
                       </p>
                       <div className="flex items-center gap-1 mt-1.5 flex-wrap">
@@ -2265,18 +2180,9 @@ function NewPipelineContent() {
                           const si = STEP_TYPES.find((s) => s.type === st);
                           return (
                             <span key={i} className="flex items-center gap-0.5">
-                              {i > 0 && <span style={{ color: "#6b6760", fontSize: 8 }}>→</span>}
-                              <span
-                                style={{
-                                  background: "#0d0d0c",
-                                  color: "#8a8578",
-                                  fontSize: 9,
-                                  padding: "2px 6px",
-                                  borderRadius: 4,
-                                }}
-                                className="inline-flex items-center gap-1 border border-[rgba(212,168,83,0.08)]"
-                              >
-                                <StepIcon type={st} size={10} className="text-[#D4A853]" />
+                              {i > 0 && <span className="text-[#6E685C] text-[9px]">→</span>}
+                              <span className="inline-flex items-center gap-1 bg-white text-[#57534A] text-[10px] px-1.5 py-0.5 rounded border border-[#EAE5DA]">
+                                <StepIcon type={st} size={10} className="text-[#0D5C46]" />
                                 <span>{si?.label}</span>
                               </span>
                             </span>
@@ -2291,8 +2197,7 @@ function NewPipelineContent() {
               <div className="text-center pt-4">
                 <button
                   onClick={() => setSimpleStep(1)}
-                  style={{ color: "#8a8578" }}
-                  className="text-sm hover:text-white transition-colors"
+                  className="text-sm text-[#57534A] hover:text-[#1C1B18] transition-colors cursor-pointer"
                 >
                   ← Kembali pilih data
                 </button>
@@ -2310,32 +2215,19 @@ function NewPipelineContent() {
               <div className="w-full max-w-2xl space-y-6" style={{ animation: "fadeIn 0.3s ease" }}>
                 <div className="text-center space-y-2 mb-4">
                   <h2
-                    style={{
-                      color: "#D4A853",
-                      fontFamily: "'Newsreader', serif",
-                      fontStyle: "italic",
-                      fontWeight: 700,
-                      fontSize: 22,
-                    }}
+                    className="text-2xl font-medium text-[#1C1B18]"
+                    style={{ fontFamily: "var(--font-display)" }}
                   >
                     Review & Jalan
                   </h2>
-                  <p style={{ color: "#8a8578", fontSize: 14 }}>
-                    Tinjau pipeline yang akan otomatis dibuat. Klik <strong style={{ color: "#D4A853" }}>Jalankan</strong> untuk langsung memproses data.
+                  <p className="text-[#57534A] text-sm">
+                    Tinjau pipeline yang akan otomatis dibuat. Klik <strong className="text-[#0D5C46]">Jalankan</strong> untuk langsung memproses data.
                   </p>
                 </div>
 
                 {/* Pipeline flow preview */}
-                <div
-                  style={{
-                    background: "rgba(26,25,23,0.6)",
-                    border: "1px solid rgba(212,168,83,0.15)",
-                    borderRadius: 16,
-                    padding: "24px",
-                  }}
-                  className="space-y-0"
-                >
-                  <h3 style={{ color: "#e8e4db", fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
+                <div className="bg-white border border-[#EAE5DA] rounded-2xl p-6 shadow-xs space-y-0">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[#6E685C] mb-4">
                     Ringkasan Pipeline
                   </h3>
 
@@ -2343,9 +2235,8 @@ function NewPipelineContent() {
                     {goal.steps.map((st, i) => {
                       const si = STEP_TYPES.find(s => s.type === st)!;
                       const isOutput = st === "OUTPUT";
-                      const layer = goal.outputLayer;
-                      const lc = layer === "GOLD" ? "#D4A853" : "#8a8578";
-                      const lbg = layer === "GOLD" ? "rgba(212,168,83,0.12)" : "rgba(138,133,120,0.12)";
+                      const layer = goal.outputLayer as MedallionTier;
+                      const badge = MEDALLION_BADGE_STYLES[layer] || MEDALLION_BADGE_STYLES.SILVER;
 
                       // Build step description
                       let desc = "";
@@ -2371,60 +2262,27 @@ function NewPipelineContent() {
                         <div key={i} className="flex flex-col items-center w-full max-w-xs">
                           {i > 0 && (
                             <div className="flex flex-col items-center">
-                              <div style={{ background: "rgba(212,168,83,0.25)", width: 2 }} className="h-4" />
-                              <div
-                                style={{
-                                  background: "#1a1917",
-                                  border: "1px solid rgba(212,168,83,0.3)",
-                                  borderRadius: "50%",
-                                  width: 10,
-                                  height: 10,
-                                  display: "flex",
-                                  alignItems: "center",
-                                  justifyContent: "center",
-                                }}
-                              >
-                                <span style={{ color: "#D4A853", fontSize: 6 }}>▼</span>
+                              <div className="w-0.5 h-4 bg-[#DDD6C7]" />
+                              <div className="w-3 h-3 rounded-full bg-white border border-[#0D5C46] flex items-center justify-center">
+                                <span className="text-[#0D5C46] text-[6px]">▼</span>
                               </div>
-                              <div style={{ background: "rgba(212,168,83,0.25)", width: 2 }} className="h-2" />
+                              <div className="w-0.5 h-2 bg-[#DDD6C7]" />
                             </div>
                           )}
 
-                          <div
-                            style={{
-                              background: "rgba(26,25,23,0.9)",
-                              border: isOutput
-                                ? `1px solid ${lc}`
-                                : "1px solid rgba(212,168,83,0.1)",
-                              padding: "10px 16px",
-                              borderRadius: 12,
-                              width: "100%",
-                            }}
-                          >
-                            <div className="flex items-center gap-2.5">
-                              <span style={{ fontSize: 18 }}>{si.icon}</span>
-                              <div className="flex-1 min-w-0">
-                                <p style={{ color: "#e8e4db", fontSize: 12, fontWeight: 600 }}>{si.label}</p>
-                                <p style={{ color: "#6b6760", fontSize: 10, marginTop: 2 }} className="truncate">
-                                  {desc}
-                                </p>
+                          <StudioStepCard
+                            className="w-full"
+                            tier={isOutput ? layer : undefined}
+                            header={
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <span className="text-base">{si.icon}</span>
+                                <div className="flex-1 min-w-0">
+                                  <p className="text-xs font-semibold text-[#1C1B18]">{si.label}</p>
+                                  <p className="text-[11px] text-[#6E685C] truncate">{desc}</p>
+                                </div>
                               </div>
-                              {isOutput && (
-                                <span
-                                  style={{
-                                    background: lbg,
-                                    color: lc,
-                                    fontSize: 8,
-                                    fontWeight: 700,
-                                    padding: "2px 6px",
-                                    borderRadius: 4,
-                                  }}
-                                >
-                                  {layer}
-                                </span>
-                              )}
-                            </div>
-                          </div>
+                            }
+                          />
                         </div>
                       );
                     })}
@@ -2432,24 +2290,16 @@ function NewPipelineContent() {
                 </div>
 
                 {/* Pipeline name */}
-                <div className="space-y-2">
-                  <label style={{ color: "#8a8578", fontSize: 12, fontWeight: 500 }}>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-[#57534A]">
                     Nama Pipeline
                   </label>
                   <input
                     value={simplePipelineName}
                     readOnly
-                    style={{
-                      background: "#1a1917",
-                      border: "1px solid rgba(212,168,83,0.15)",
-                      color: "#e8e4db",
-                      width: "100%",
-                      padding: "10px 14px",
-                      borderRadius: 10,
-                      fontSize: 14,
-                    }}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#DDD6C7] text-[#1C1B18] text-sm"
                   />
-                  <p style={{ color: "#6b6760", fontSize: 10 }}>
+                  <p className="text-[11px] text-[#6E685C]">
                     Nama otomatis dari sumber data & tujuan. Bisa diedit di Advanced Mode.
                   </p>
                 </div>
@@ -2459,12 +2309,7 @@ function NewPipelineContent() {
                   <button
                     onClick={handleSimpleRun}
                     disabled={simpleRunning}
-                    style={{
-                      background: "#D4A853",
-                      color: "#0d0d0c",
-                      border: "none",
-                    }}
-                    className="px-8 py-3 rounded-xl text-base font-bold hover:bg-[#c49b3f] disabled:opacity-50 transition-all flex items-center gap-2"
+                    className="px-8 py-3 rounded-xl bg-[#0D5C46] hover:bg-[#127358] text-white text-sm font-semibold disabled:opacity-50 transition-all flex items-center gap-2 shadow-sm cursor-pointer"
                   >
                     {simpleRunning ? (
                       <>
@@ -2482,16 +2327,14 @@ function NewPipelineContent() {
                   <div className="flex items-center gap-4">
                     <button
                       onClick={() => setSimpleStep(2)}
-                      style={{ color: "#8a8578" }}
-                      className="text-sm hover:text-white transition-colors"
+                      className="text-sm text-[#57534A] hover:text-[#1C1B18] transition-colors cursor-pointer"
                     >
                       ← Kembali
                     </button>
-                    <span style={{ color: "#6b6760" }}>•</span>
+                    <span className="text-[#C7BFA9]">•</span>
                     <button
                       onClick={() => setMode("advanced")}
-                      style={{ color: "#D4A853" }}
-                      className="text-sm hover:underline transition-all flex items-center gap-1.5"
+                      className="text-sm text-[#0D5C46] font-medium hover:underline transition-all flex items-center gap-1.5 cursor-pointer"
                     >
                       <Settings size={14} />
                       <span>Buka di Advanced Mode</span>
@@ -2503,32 +2346,31 @@ function NewPipelineContent() {
           })()}
         </div>
       ) : (
-        /* ── ADVANCED MODE: 3-column ── */
+        /* ── ADVANCED MODE: 3-column Studio Canvas ── */
         <div className="flex-1 flex overflow-hidden">
         {/* ── LEFT SIDEBAR: Toolbox (only when editing, not during template picker) ── */}
         {!showTemplates && (
-        <aside className="w-56 shrink-0 border-r border-[rgba(212,168,83,0.12)] bg-[#1a1917]/40 backdrop-blur overflow-y-auto p-4 space-y-2">
-          <h3 style={{color:"#D4A853"}} className="text-xs font-bold uppercase tracking-widest mb-3 flex items-center gap-1.5">
-            <Wrench size={13} />
+        <aside className="w-56 shrink-0 border-r border-[#EAE5DA] bg-[#FAF8F5] overflow-y-auto p-4 space-y-2">
+          <h3 className="text-xs font-bold uppercase tracking-widest text-[#1C1B18] mb-3 flex items-center gap-1.5">
+            <Wrench size={13} className="text-[#0D5C46]" />
             <span>Step Toolbox</span>
           </h3>
-          <p style={{color:"#8a8578"}} className="text-[10px] -mt-2 mb-3">
+          <p className="text-[11px] text-[#6E685C] -mt-2 mb-3">
             Click a step type to add it to your pipeline
           </p>
           {STEP_TYPES.map((step, i) => (
             <div key={step.type}>
               {step.type === "OUTPUT" && i > 0 && (
-                <div className="my-2 border-t border-[rgba(212,168,83,0.08)]" />
+                <div className="my-2 border-t border-[#EAE5DA]" />
               )}
               <button
                 onClick={() => addNode(step.type)}
-                style={{background:"rgba(26,25,23,0.6)", border:"1px solid rgba(212,168,83,0.12)"}}
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-[rgba(212,168,83,0.08)] hover:border-[rgba(212,168,83,0.25)] transition-all text-left group"
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl bg-white border border-[#EAE5DA] hover:bg-[#E6F2EE] hover:border-[#0D5C46] transition-all text-left group cursor-pointer shadow-2xs"
               >
-                <span className="w-6 h-6 rounded flex items-center justify-center bg-[rgba(13,13,12,0.8)] border border-[rgba(212,168,83,0.15)] text-[#D4A853] shrink-0 group-hover:border-[rgba(212,168,83,0.4)] transition-colors">
+                <span className="w-6 h-6 rounded flex items-center justify-center bg-[#F4F0E8] border border-[#EAE5DA] text-[#0D5C46] shrink-0 group-hover:bg-white group-hover:border-[#BCE3D6] transition-colors">
                   <StepIcon type={step.type} size={13} />
                 </span>
-                <span style={{color:"#8a8578"}} className="text-xs font-medium group-hover:text-white transition-colors">
+                <span className="text-xs font-medium text-[#57534A] group-hover:text-[#0D5C46] transition-colors">
                   {step.label}
                 </span>
               </button>
@@ -2537,67 +2379,87 @@ function NewPipelineContent() {
         </aside>
         )}
 
-        {/* ── CENTER: Canvas ── */}
-        <main className="flex-1 overflow-y-auto p-6" ref={canvasRef}>
+        {/* ── CENTER: Dotted Light Studio Canvas ── */}
+        <main className="flex-1 overflow-y-auto p-6 studio-canvas" ref={canvasRef}>
           {/* Template picker */}
           {showTemplates && (
             <div className="h-full flex flex-col items-center justify-center text-center space-y-5 py-4">
               <div className="space-y-2">
-                <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-[rgba(212,168,83,0.1)] border border-[rgba(212,168,83,0.2)] text-[#D4A853] mx-auto mb-2">
+                <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-[#E6F2EE] border border-[#BCE3D6] text-[#0D5C46] mx-auto mb-2">
                   <LayoutGrid size={22} />
                 </div>
-                <h2 style={{color:"#D4A853", fontFamily:"'Newsreader', serif", fontStyle:"italic"}} className="text-xl font-bold">Pilih Template Pipeline</h2>
-                <p style={{color:"#8a8578"}} className="text-sm max-w-sm mx-auto">
-                  Pilih template di bawah atau klik <span style={{color:"#D4A853", fontWeight:600}}>Custom</span> untuk bikin dari nol
+                <h2
+                  className="text-2xl font-medium text-[#1C1B18]"
+                  style={{ fontFamily: "var(--font-display)" }}
+                >
+                  Pilih Template Pipeline
+                </h2>
+                <p className="text-sm text-[#57534A] max-w-sm mx-auto">
+                  Pilih template di bawah atau klik <span className="text-[#0D5C46] font-semibold">Custom</span> untuk bikin dari nol
                 </p>
                 {prefilledSourceId && (
-                  <p style={{color:"#8a8578"}} className="text-xs">
-                    Source: <span className="font-mono">{prefilledSourceName}</span>
+                  <p className="text-xs text-[#6E685C]">
+                    Source: <span className="font-mono text-[#1C1B18]">{prefilledSourceName}</span>
                   </p>
                 )}
                 {hasLakehouseSource && (
-                  <p style={{color:"#8a8578"}} className="text-xs">
-                    Lakehouse: <span className="font-mono">{prefilledSourceTable}</span>
-                    <span className={`ml-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                      prefilledSourceLayer === "BRONZE" ? "bg-amber-500/10 text-amber-400" :
-                      prefilledSourceLayer === "SILVER" ? "bg-slate-500/10 text-slate-400" :
-                      "bg-emerald-500/10 text-emerald-400"
-                    }`}>{prefilledSourceLayer}</span>
+                  <p className="text-xs text-[#6E685C]">
+                    Lakehouse: <span className="font-mono text-[#1C1B18]">{prefilledSourceTable}</span>
+                    <span
+                      className="ml-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded border"
+                      style={
+                        prefilledSourceLayer === "BRONZE"
+                          ? { background: MEDALLION_BADGE_STYLES.BRONZE.bg, color: MEDALLION_BADGE_STYLES.BRONZE.text, borderColor: MEDALLION_BADGE_STYLES.BRONZE.border }
+                          : prefilledSourceLayer === "SILVER"
+                          ? { background: MEDALLION_BADGE_STYLES.SILVER.bg, color: MEDALLION_BADGE_STYLES.SILVER.text, borderColor: MEDALLION_BADGE_STYLES.SILVER.border }
+                          : { background: MEDALLION_BADGE_STYLES.GOLD.bg, color: MEDALLION_BADGE_STYLES.GOLD.text, borderColor: MEDALLION_BADGE_STYLES.GOLD.border }
+                      }
+                    >
+                      {prefilledSourceLayer}
+                    </span>
                     {prefilledTargetLayer && (
-                      <span className="ml-1">→ <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                        prefilledTargetLayer === "GOLD" ? "bg-emerald-500/10 text-emerald-400" :
-                        "bg-slate-500/10 text-slate-400"
-                      }`}>{prefilledTargetLayer}</span></span>
+                      <span className="ml-1">
+                        →{" "}
+                        <span
+                          className="text-[10px] font-bold px-1.5 py-0.5 rounded border"
+                          style={
+                            prefilledTargetLayer === "GOLD"
+                              ? { background: MEDALLION_BADGE_STYLES.GOLD.bg, color: MEDALLION_BADGE_STYLES.GOLD.text, borderColor: MEDALLION_BADGE_STYLES.GOLD.border }
+                              : { background: MEDALLION_BADGE_STYLES.SILVER.bg, color: MEDALLION_BADGE_STYLES.SILVER.text, borderColor: MEDALLION_BADGE_STYLES.SILVER.border }
+                          }
+                        >
+                          {prefilledTargetLayer}
+                        </span>
+                      </span>
                     )}
                   </p>
                 )}
               </div>
 
-              <div className="grid grid-cols-3 gap-3 max-w-3xl w-full">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 max-w-3xl w-full">
                 {TEMPLATES.map((tpl) => (
                   <button
                     key={tpl.id}
                     onClick={() => handleTemplateClick(tpl)}
-                    style={{background:"rgba(26,25,23,0.8)", border:"1px solid rgba(212,168,83,0.12)"}}
-                    className="text-left p-4 rounded-xl hover:bg-[rgba(212,168,83,0.08)] hover:border-[rgba(212,168,83,0.25)] transition-all group"
+                    className="text-left p-4 rounded-xl bg-white border border-[#EAE5DA] hover:border-[#0D5C46] hover:shadow-md transition-all group cursor-pointer shadow-xs"
                   >
                     <div className="flex items-center gap-2.5 mb-2">
-                      <span className="w-8 h-8 rounded-lg flex items-center justify-center bg-[rgba(212,168,83,0.1)] border border-[rgba(212,168,83,0.2)] text-[#D4A853] shrink-0">
+                      <span className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#E6F2EE] border border-[#BCE3D6] text-[#0D5C46] shrink-0">
                         <TemplateIcon templateId={tpl.id} size={16} />
                       </span>
                       <div>
-                        <p style={{color:"#e8e4db"}} className="font-bold text-xs group-hover:text-[#D4A853] transition-colors">
+                        <p className="font-bold text-xs text-[#1C1B18] group-hover:text-[#0D5C46] transition-colors">
                           {tpl.label}
                         </p>
-                        <p style={{color:"#6b6760"}} className="text-[9px] uppercase tracking-wider">
+                        <p className="text-[10px] uppercase tracking-wider text-[#6E685C]">
                           {tpl.steps.length} steps
                         </p>
                       </div>
                     </div>
-                    <p style={{color:"#8a8578"}} className="text-[10px] leading-relaxed line-clamp-2">{tpl.desc}</p>
-                    <div className="mt-2 flex items-center gap-1 flex-wrap">
+                    <p className="text-[11px] text-[#57534A] leading-relaxed line-clamp-2">{tpl.desc}</p>
+                    <div className="mt-2.5 flex items-center gap-1 flex-wrap">
                       {tpl.steps.map((s, i) => (
-                        <span key={i} style={{background:"#0d0d0c", border:"1px solid rgba(212,168,83,0.08)", color:"#6b6760"}} className="text-[9px] px-1 py-0.5 rounded">
+                        <span key={i} className="bg-[#F4F0E8] border border-[#EAE5DA] text-[#57534A] text-[9px] font-mono px-1.5 py-0.5 rounded">
                           {s.type}
                         </span>
                       ))}
@@ -2608,18 +2470,17 @@ function NewPipelineContent() {
                 {/* Custom / from scratch */}
                 <button
                   onClick={() => handleTemplateClick(null)}
-                  style={{background:"rgba(26,25,23,0.4)", border:"1px dashed rgba(212,168,83,0.2)"}}
-                  className="text-left p-4 rounded-xl hover:bg-[rgba(212,168,83,0.05)] hover:border-[rgba(212,168,83,0.4)] transition-all group col-span-3"
+                  className="text-left p-4 rounded-xl bg-white/90 border border-dashed border-[#C7BFA9] hover:bg-[#E6F2EE]/40 hover:border-[#0D5C46] transition-all group md:col-span-3 cursor-pointer"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-[rgba(212,168,83,0.1)] border border-[rgba(212,168,83,0.2)] text-[#D4A853] shrink-0">
+                    <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-[#E6F2EE] border border-[#BCE3D6] text-[#0D5C46] shrink-0">
                       <PenTool size={18} />
                     </div>
                     <div>
-                      <p style={{color:"#e8e4db"}} className="font-bold text-xs group-hover:text-[#D4A853] transition-colors">
+                      <p className="font-bold text-xs text-[#1C1B18] group-hover:text-[#0D5C46] transition-colors">
                         Custom Pipeline
                       </p>
-                      <p style={{color:"#8a8578"}} className="text-[10px]">
+                      <p className="text-[11px] text-[#6E685C]">
                         Mulai dari canvas kosong, tambah step manual dari toolbox
                       </p>
                     </div>
@@ -2632,17 +2493,16 @@ function NewPipelineContent() {
           {/* Nodes canvas (when template hidden) */}
           {!showTemplates && nodes.length === 0 && (
             <div className="h-full flex flex-col items-center justify-center text-center space-y-3">
-              <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-[rgba(212,168,83,0.1)] border border-[rgba(212,168,83,0.2)] text-[#D4A853] mx-auto">
+              <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-[#E6F2EE] border border-[#BCE3D6] text-[#0D5C46] mx-auto">
                 <LayoutGrid size={28} />
               </div>
-              <h3 style={{color:"#e8e4db"}} className="text-lg font-bold">Empty Canvas</h3>
-              <p style={{color:"#8a8578"}} className="text-sm max-w-xs">
-                Click a step type from the toolbox <span style={{color:"#D4A853"}}>on the left</span> to start building your pipeline.
+              <h3 className="text-lg font-semibold text-[#1C1B18]">Empty Canvas</h3>
+              <p className="text-sm text-[#57534A] max-w-xs">
+                Click a step type from the toolbox <span className="text-[#0D5C46] font-medium">on the left</span> to start building your pipeline.
               </p>
               <button
                 onClick={() => setShowTemplates(true)}
-                style={{background:"#1a1917", border:"1px solid rgba(212,168,83,0.12)", color:"#8a8578"}}
-                className="px-4 py-2 rounded-xl text-sm hover:bg-[rgba(212,168,83,0.08)] transition-all"
+                className="px-4 py-2 rounded-xl text-sm bg-white border border-[#DDD6C7] text-[#57534A] hover:border-[#0D5C46] hover:text-[#0D5C46] transition-all cursor-pointer"
               >
                 ← Back to Templates
               </button>
@@ -2650,12 +2510,11 @@ function NewPipelineContent() {
           )}
 
           {!showTemplates && nodes.length > 0 && (
-            <div className="flex flex-col items-center gap-4 py-2">
+            <div className="flex flex-col items-center gap-3 py-2">
               {/* Reset to templates link */}
               <button
                 onClick={() => setShowTemplates(true)}
-                style={{color:"#6b6760"}}
-                className="text-xs hover:text-[#8a8578] transition-colors flex items-center gap-1"
+                className="text-xs text-[#6E685C] hover:text-[#0D5C46] transition-colors flex items-center gap-1 cursor-pointer"
               >
                 ← Pilih template lain
               </button>
@@ -2663,63 +2522,57 @@ function NewPipelineContent() {
                 const info = STEP_TYPES.find((s) => s.type === node.type)!;
                 const isSelected = node.id === selectedId;
                 const isOutput = node.type === "OUTPUT";
-                const layer = (node.config as ConfigState).outputLayer;
-                const layerColor = layer === "GOLD" ? "#D4A853" : layer === "SILVER" ? "#8a8578" : "#b85c3a";
-                const layerBg = layer === "GOLD" ? "rgba(212,168,83,0.12)" : layer === "SILVER" ? "rgba(138,133,120,0.12)" : "rgba(184,92,58,0.12)";
+                const rawLayer = (node.config as ConfigState).outputLayer;
+                const tier: MedallionTier | undefined =
+                  isOutput && (rawLayer === "BRONZE" || rawLayer === "SILVER" || rawLayer === "GOLD")
+                    ? rawLayer
+                    : undefined;
+
+                const activeConfigEntries = Object.entries(node.config).filter(
+                  ([, v]) => v !== undefined && v !== null && v !== "" && v !== false
+                );
 
                 return (
                   <div key={node.id} className="flex flex-col items-center w-full max-w-md">
                     {/* Connecting line above (except first) */}
                     {idx > 0 && (
-                      <div className="flex flex-col items-center gap-0.5">
-                        <div style={{background: "rgba(212,168,83,0.3)", width: 2}} className="h-5" />
-                        <div style={{borderColor: "rgba(212,168,83,0.3)", background: "#1a1917"}} className="w-3 h-3 rounded-full border flex items-center justify-center">
-                          <span style={{color: "#D4A853", fontSize: 6}}>▼</span>
+                      <div className="flex flex-col items-center gap-0.5 mb-2">
+                        <div className="w-0.5 h-4 bg-[#C7BFA9]" />
+                        <div className="w-3.5 h-3.5 rounded-full bg-white border border-[#0D5C46] flex items-center justify-center">
+                          <span className="text-[#0D5C46] text-[6px]">▼</span>
                         </div>
-                        <div style={{background: "rgba(212,168,83,0.3)", width: 2}} className="h-2" />
+                        <div className="w-0.5 h-2 bg-[#C7BFA9]" />
                       </div>
                     )}
 
-                    {/* Node card */}
-                    <div
+                    {/* Node card using StudioStepCard */}
+                    <StudioStepCard
+                      selected={isSelected}
+                      tier={tier}
                       onClick={() => setSelectedId(isSelected ? null : node.id)}
-                      style={{
-                        background: isSelected ? "rgba(26,25,23,0.9)" : "rgba(26,25,23,0.6)",
-                        border: isSelected ? "1px solid rgba(212,168,83,0.5)" : "1px solid rgba(212,168,83,0.1)",
-                        boxShadow: isSelected ? "0 0 12px rgba(212,168,83,0.15)" : "none",
-                      }}
-                      className="w-full rounded-xl p-3 cursor-pointer transition-all group hover:border-[rgba(212,168,83,0.25)]"
-                    >
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2.5">
-                          <span className="w-8 h-8 rounded-lg flex items-center justify-center bg-[rgba(13,13,12,0.8)] border border-[rgba(212,168,83,0.2)] text-[#D4A853] shrink-0">
+                      className="w-full group"
+                      header={
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#E6F2EE] border border-[#BCE3D6] text-[#0D5C46] shrink-0">
                             <StepIcon type={node.type} size={15} />
                           </span>
-                          <div>
-                            <p style={{color:"#e8e4db"}} className="text-xs font-bold">{info.label}</p>
-                            <div className="flex items-center gap-1.5">
-                              <p style={{color:"#6b6760"}} className="text-[9px]">
-                                Step #{node.order}
-                              </p>
-                              {isOutput && layer && (
-                                <span style={{background: layerBg, color: layerColor, fontSize: 8, fontWeight: 700}}
-                                  className="px-1.5 py-0.5 rounded uppercase"
-                                >
-                                  {layer}
-                                </span>
-                              )}
-                            </div>
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-[#1C1B18] truncate">{info.label}</p>
+                            <p className="text-[10px] text-[#6E685C] font-mono">
+                              Step #{node.order}
+                            </p>
                           </div>
                         </div>
-                        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      }
+                      actions={
+                        <div className="flex items-center gap-1 opacity-70 group-hover:opacity-100 transition-opacity">
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
                               moveNode(node.id, "up");
                             }}
                             disabled={idx === 0}
-                            style={{color:"#8a8578"}}
-                            className="p-1 rounded-md hover:text-white hover:bg-[#1a1917] disabled:opacity-30 disabled:cursor-not-allowed text-xs"
+                            className="p-1 rounded-md text-[#57534A] hover:text-[#1C1B18] hover:bg-[#F4F0E8] disabled:opacity-30 disabled:cursor-not-allowed text-xs cursor-pointer"
                             title="Move up"
                           >
                             ▲
@@ -2730,32 +2583,32 @@ function NewPipelineContent() {
                               moveNode(node.id, "down");
                             }}
                             disabled={idx === nodes.length - 1}
-                            style={{color:"#8a8578"}}
-                            className="p-1 rounded-md hover:text-white hover:bg-[#1a1917] disabled:opacity-30 disabled:cursor-not-allowed text-xs"
+                            className="p-1 rounded-md text-[#57534A] hover:text-[#1C1B18] hover:bg-[#F4F0E8] disabled:opacity-30 disabled:cursor-not-allowed text-xs cursor-pointer"
                             title="Move down"
                           >
                             ▼
                           </button>
                         </div>
-                      </div>
-
-                      {/* Mini config preview */}
-                      <div className="mt-2 flex flex-wrap gap-1">
-                        {Object.entries(node.config).map(([k, v]) => {
-                          if (v === undefined || v === null || v === "" || v === false) return null;
-                          const display = typeof v === "boolean" ? k : `${k}: ${String(v).slice(0, 30)}`;
-                          return (
-                            <span
-                              key={k}
-                              style={{background:"#0d0d0c", border:"1px solid rgba(212,168,83,0.08)", color:"#6b6760"}}
-                              className="text-[8px] px-1.5 py-0.5 rounded truncate max-w-40"
-                            >
-                              {display}
-                            </span>
-                          );
-                        })}
-                      </div>
-                    </div>
+                      }
+                    >
+                      {activeConfigEntries.length > 0 ? (
+                        <div className="flex flex-wrap gap-1">
+                          {activeConfigEntries.map(([k, v]) => {
+                            const display = typeof v === "boolean" ? k : `${k}: ${String(v).slice(0, 30)}`;
+                            return (
+                              <span
+                                key={k}
+                                className="bg-[#F4F0E8] border border-[#EAE5DA] text-[#57534A] text-[10px] font-mono px-1.5 py-0.5 rounded truncate max-w-44"
+                              >
+                                {display}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <span className="text-[11px] text-[#6E685C]">Klik untuk konfigurasi langkah ini</span>
+                      )}
+                    </StudioStepCard>
                   </div>
                 );
               })}
@@ -2763,8 +2616,8 @@ function NewPipelineContent() {
           )}
         </main>
 
-        {/* ── RIGHT PANEL: Config ── */}
-        <aside className="w-80 lg:w-96 shrink-0 border-l border-[rgba(212,168,83,0.12)] bg-[#1a1917]/40 backdrop-blur overflow-y-auto p-4">
+        {/* ── RIGHT PANEL: Inspector / Step Config (#FAF8F5) ── */}
+        <aside className="w-80 lg:w-96 shrink-0 border-l border-[#EAE5DA] bg-[#FAF8F5] overflow-y-auto p-4">
           {selectedNode ? (
             <ConfigPanel
               node={selectedNode}
@@ -2777,34 +2630,39 @@ function NewPipelineContent() {
             <div className="h-full flex flex-col items-center justify-center text-center space-y-4">
               <div className="text-3xl">⚙️</div>
               <div>
-                <h3 style={{color:"#D4A853"}} className="text-sm font-bold">Pipeline Builder</h3>
-                <p style={{color:"#8a8578"}} className="text-xs mt-1">
+                <h3 className="text-sm font-bold text-[#1C1B18]">Pipeline Builder</h3>
+                <p className="text-xs text-[#6E685C] mt-1">
                   Click any step to edit its configuration here.
                 </p>
               </div>
 
               {/* Pipeline summary */}
               {nodes.length > 0 && (
-                <div style={{background:"rgba(26,25,23,0.6)", border:"1px solid rgba(212,168,83,0.1)"}} className="w-full rounded-xl p-4 space-y-3">
+                <div className="w-full rounded-xl p-4 space-y-3 bg-white border border-[#EAE5DA] shadow-xs text-left">
                   <div className="flex items-center justify-between">
-                    <span style={{color:"#8a8578"}} className="text-[11px] font-medium">Pipeline Steps</span>
-                    <span style={{color:"#D4A853", fontWeight:700}} className="text-lg">{nodes.length}</span>
+                    <span className="text-[11px] font-medium text-[#6E685C]">Pipeline Steps</span>
+                    <span className="text-lg font-bold text-[#0D5C46]">{nodes.length}</span>
                   </div>
 
                   {/* Layer summary — show all OUTPUT layers */}
                   {nodes.filter(n => n.type === "OUTPUT").length > 0 && (
                     <div className="space-y-1.5">
-                      <span style={{color:"#6b6760"}} className="text-[9px] uppercase tracking-wider">Output Layers</span>
+                      <span className="text-[10px] uppercase tracking-wider text-[#6E685C]">Output Layers</span>
                       <div className="flex flex-wrap gap-1.5">
                         {nodes.filter(n => n.type === "OUTPUT").map((n, i) => {
-                          const layer = (n.config as ConfigState).outputLayer || "SILVER";
-                          const lc = layer === "GOLD" ? "#D4A853" : layer === "SILVER" ? "#8a8578" : "#b85c3a";
-                          const lbg = layer === "GOLD" ? "rgba(212,168,83,0.12)" : layer === "SILVER" ? "rgba(138,133,120,0.12)" : "rgba(184,92,58,0.12)";
+                          const layer = ((n.config as ConfigState).outputLayer || "SILVER") as MedallionTier;
+                          const badge = MEDALLION_BADGE_STYLES[layer] || MEDALLION_BADGE_STYLES.SILVER;
                           const tbl = (n.config as ConfigState).outputTable;
                           return (
-                            <div key={i} style={{background: lbg, borderColor: lc}} className="border rounded-lg px-2.5 py-1.5 min-w-0">
-                              <span style={{color: lc, fontSize: 10, fontWeight: 700}} className="uppercase tracking-wider">{layer}</span>
-                              {tbl && <span style={{color:"#6b6760"}} className="text-[9px] ml-1 truncate block">{tbl}</span>}
+                            <div
+                              key={i}
+                              style={{ background: badge.bg, borderColor: badge.border }}
+                              className="border rounded-lg px-2.5 py-1.5 min-w-0"
+                            >
+                              <span style={{ color: badge.text }} className="text-[10px] font-bold uppercase tracking-wider">
+                                {layer}
+                              </span>
+                              {tbl && <span className="text-[10px] text-[#57534A] ml-1 truncate block font-mono">{tbl}</span>}
                             </div>
                           );
                         })}
@@ -2813,14 +2671,14 @@ function NewPipelineContent() {
                   )}
 
                   {/* Step mini-list */}
-                  <div className="space-y-1">
+                  <div className="space-y-1.5 pt-1 border-t border-[#EFECE4]">
                     {nodes.map((n, i) => {
                       const info = STEP_TYPES.find(s => s.type === n.type)!;
                       return (
-                        <div key={n.id} className="flex items-center gap-2 text-[10px]">
+                        <div key={n.id} className="flex items-center gap-2 text-xs">
                           <span>{info.icon}</span>
-                          <span style={{color:"#8a8578"}} className="truncate flex-1">{info.label}</span>
-                          <span style={{color:"#6b6760"}}>#{i + 1}</span>
+                          <span className="text-[#57534A] truncate flex-1">{info.label}</span>
+                          <span className="text-[#6E685C] font-mono text-[10px]">#{i + 1}</span>
                         </div>
                       );
                     })}
@@ -2838,7 +2696,7 @@ function NewPipelineContent() {
 
 export default function NewPipelinePage() {
   return (
-    <Suspense fallback={<div className="h-screen bg-[#0d0d0c] flex items-center justify-center"><div style={{color:"#8a8578"}}>Loading...</div></div>}>
+    <Suspense fallback={<div className="h-screen bg-[#FAF8F5] flex items-center justify-center"><div className="text-[#6E685C] text-sm">Loading...</div></div>}>
       <NewPipelineContent />
     </Suspense>
   );
