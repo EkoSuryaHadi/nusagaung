@@ -161,3 +161,193 @@ export function checkQueryGuard(sql: string): { valid: boolean; reason?: string 
   }
   return { valid: true };
 }
+
+// ── Strict Lakehouse AI SQL Guard (P0-2) ─────────────────────────────
+
+const FORBIDDEN_SYSTEM_SCHEMAS = new Set([
+  "public",
+  "pg_catalog",
+  "information_schema",
+  "pg_toast",
+  "pg_temp",
+]);
+
+const FORBIDDEN_PG_FUNCTIONS = new Set([
+  "pg_read_file",
+  "pg_read_binary_file",
+  "pg_ls_dir",
+  "pg_stat_file",
+  "pg_sleep",
+  "dblink",
+  "dblink_exec",
+  "dblink_connect",
+  "dblink_connect_u",
+  "lo_import",
+  "lo_export",
+  "lo_get",
+  "lo_put",
+  "current_setting",
+  "set_config",
+  "pg_terminate_backend",
+  "pg_cancel_backend",
+  "query_to_xml",
+  "pg_advisory_lock",
+  "pg_advisory_xact_lock",
+]);
+
+const EXTRA_DANGEROUS_KEYWORDS = new Set([
+  ...DANGEROUS_SQL_KEYWORDS,
+  "INTO",
+  "CALL",
+  "DO",
+  "SET",
+  "SHOW",
+  "RESET",
+  "VACUUM",
+  "CLUSTER",
+  "LOCK",
+  "LISTEN",
+  "NOTIFY",
+  "PREPARE",
+  "DEALLOCATE",
+  "SECURITY",
+]);
+
+function stripSingleQuotedLiterals(sql: string): string {
+  return sql.replace(/'(?:''|[^'])*'/g, "''");
+}
+
+function unquoteIdent(ident: string): string {
+  const trimmed = ident.trim();
+  if (trimmed.startsWith('"') && trimmed.endsWith('"') && trimmed.length >= 2) {
+    return trimmed.slice(1, -1).replace(/""/g, '"');
+  }
+  return trimmed;
+}
+
+export interface LakehouseSqlValidationResult {
+  safe: boolean;
+  reason?: string;
+  sanitizedSql?: string;
+}
+
+/**
+ * Strictly validates an AI-generated or user-supplied SQL query before execution
+ * against PostgreSQL via `$queryRawUnsafe`.
+ *
+ * Enforces:
+ * 1. Single SELECT / WITH statement (no comments, no stacked queries).
+ * 2. No DML/DDL keywords, no dangerous PostgreSQL functions, no system schemas.
+ * 3. Every referenced table in FROM / JOIN must be a declared CTE or an explicit
+ *    `<layer>.<table>` belonging to `allowedTables` for the current tenant.
+ */
+export function validateSafeLakehouseSelect(
+  sql: string,
+  allowedTables: Iterable<string>
+): LakehouseSqlValidationResult {
+  if (typeof sql !== "string" || !sql.trim()) {
+    return { safe: false, reason: "Query SQL tidak boleh kosong." };
+  }
+
+  // Strip optional trailing semicolon and whitespace
+  const rawTrimmed = sql.trim().replace(/;\s*$/, "").trim();
+  const withoutStrings = stripSingleQuotedLiterals(rawTrimmed);
+
+  // 1. Block SQL comments
+  if (withoutStrings.includes("--") || withoutStrings.includes("/*") || withoutStrings.includes("*/")) {
+    return { safe: false, reason: "Query ditolak: komentar SQL (-- atau /* */) tidak diizinkan." };
+  }
+
+  // 2. Block multi-statement / stacked queries
+  if (withoutStrings.includes(";")) {
+    return { safe: false, reason: "Query ditolak: multi-statement SQL (;) tidak diizinkan." };
+  }
+
+  // 3. Must begin with SELECT or WITH
+  if (!/^(SELECT|WITH)\b/i.test(withoutStrings)) {
+    return { safe: false, reason: "Query ditolak: hanya perintah SELECT atau WITH baca-saja yang diizinkan." };
+  }
+
+  // 4. Token-level check for dangerous keywords & functions
+  const tokens = withoutStrings.replace(/[^A-Za-z0-9_]/g, " ").split(/\s+/).filter(Boolean);
+  for (const tok of tokens) {
+    const upper = tok.toUpperCase();
+    const lower = tok.toLowerCase();
+    if (EXTRA_DANGEROUS_KEYWORDS.has(upper)) {
+      return { safe: false, reason: `Query ditolak: kata kunci "${upper}" tidak diizinkan.` };
+    }
+    if (FORBIDDEN_PG_FUNCTIONS.has(lower)) {
+      return { safe: false, reason: `Query ditolak: fungsi sistem "${lower}" tidak diizinkan.` };
+    }
+  }
+
+  // 5. Block explicit references to system schemas (e.g. public."User", pg_catalog.pg_tables)
+  const schemaPrefixRegex = /(?:"([A-Za-z_][\w-]*)"|([A-Za-z_][\w-]*))\s*\./g;
+  let schemaMatch: RegExpExecArray | null;
+  while ((schemaMatch = schemaPrefixRegex.exec(withoutStrings)) !== null) {
+    const schemaName = (schemaMatch[1] || schemaMatch[2] || "").toLowerCase();
+    if (FORBIDDEN_SYSTEM_SCHEMAS.has(schemaName) || schemaName.startsWith("pg_")) {
+      return {
+        safe: false,
+        reason: `Query ditolak: akses ke schema sistem "${schemaName}" tidak diizinkan.`,
+      };
+    }
+  }
+
+  // 6. Collect CTE names declared in WITH ... AS (
+  const cteNames = new Set<string>();
+  const cteRegex = /(?:^WITH\s+(?:RECURSIVE\s+)?|,\s*)(?:"([A-Za-z_][\w-]*)"|([A-Za-z_][\w-]*))\s*(?:\([^)]*\)\s*)?AS\s*\(/gi;
+  let cteMatch: RegExpExecArray | null;
+  while ((cteMatch = cteRegex.exec(withoutStrings)) !== null) {
+    const cteName = (cteMatch[1] || cteMatch[2] || "").toLowerCase();
+    if (cteName) cteNames.add(cteName);
+  }
+
+  // Normalize tenant's allowed tables set: "layer.tablename" (lowercase)
+  const normalizedAllowed = new Set<string>();
+  for (const entry of allowedTables) {
+    normalizedAllowed.add(entry.toLowerCase().trim());
+  }
+
+  // 7. Extract and verify every table reference in FROM / JOIN clauses
+  // Matches: FROM/JOIN [ONLY] ("schema"|"table" or schema.table)
+  const tableRefRegex =
+    /\b(?:FROM|JOIN)\s+(?:ONLY\s+)?(?!\()((?:"[^"]+"|[A-Za-z_][\w-]*)(?:\s*\.\s*(?:"[^"]+"|[A-Za-z_][\w-]*))?)/gi;
+
+  let refMatch: RegExpExecArray | null;
+  while ((refMatch = tableRefRegex.exec(withoutStrings)) !== null) {
+    const rawRef = refMatch[1].trim();
+    const parts = rawRef.split(/\s*\.\s*/).map(unquoteIdent);
+
+    if (parts.length === 1) {
+      const nameLower = parts[0].toLowerCase();
+      // Allow CTE references
+      if (cteNames.has(nameLower)) continue;
+      // Reject unqualified table names (could resolve to `public` schema!)
+      return {
+        safe: false,
+        reason: `Query ditolak: tabel "${parts[0]}" harus menyertakan schema layer (bronze/silver/gold) yang valid.`,
+      };
+    }
+
+    if (parts.length === 2) {
+      const layer = parts[0].toLowerCase();
+      const table = parts[1].toLowerCase();
+      if (!VALID_LAYERS.has(layer)) {
+        return {
+          safe: false,
+          reason: `Query ditolak: schema "${layer}" tidak diizinkan. Hanya bronze, silver, atau gold.`,
+        };
+      }
+      const qualified = `${layer}.${table}`;
+      if (!normalizedAllowed.has(qualified)) {
+        return {
+          safe: false,
+          reason: `Query ditolak: tabel "${qualified}" tidak terdaftar untuk tenant Anda.`,
+        };
+      }
+    }
+  }
+
+  return { safe: true, sanitizedSql: rawTrimmed };
+}

@@ -1,7 +1,33 @@
 import { NextRequest, NextResponse } from "next/server";
+import crypto from "crypto";
+import { getSession } from "@/lib/auth";
 import { ingestStreamEvent, getStreamBufferStatus } from "@/lib/streaming-buffer";
 
+function verifyIngestKey(providedKey: string | null): boolean {
+  const expectedKey = process.env.STREAM_INGEST_KEY;
+  if (!expectedKey || !providedKey) return false;
+  const bufA = Buffer.from(providedKey, "utf8");
+  const bufB = Buffer.from(expectedKey, "utf8");
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+async function isAuthorizedIngestRequest(req: NextRequest): Promise<boolean> {
+  if (verifyIngestKey(req.headers.get("x-ingest-key"))) {
+    return true;
+  }
+  const session = await getSession();
+  return Boolean(session);
+}
+
 export async function POST(req: NextRequest) {
+  if (!(await isAuthorizedIngestRequest(req))) {
+    return NextResponse.json(
+      { error: "Unauthorized: valid session or X-Ingest-Key header required." },
+      { status: 401 }
+    );
+  }
+
   try {
     const body = await req.json();
 
@@ -51,7 +77,10 @@ export async function POST(req: NextRequest) {
   }
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  if (!(await isAuthorizedIngestRequest(req))) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
   const status = getStreamBufferStatus();
   return NextResponse.json({
     success: true,

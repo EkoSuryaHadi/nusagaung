@@ -1,11 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDuckDBStats, queryDuckDB } from "@/lib/duckdb";
-import { PrismaClient } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
+import { getSession } from "@/lib/auth";
 import os from "os";
 import fs from "fs";
 import path from "path";
-
-const prisma = new PrismaClient();
 
 function getDirSizeBytes(dirPath: string): number {
   try {
@@ -27,6 +26,11 @@ function getDirSizeBytes(dirPath: string): number {
 }
 
 export async function GET() {
+  const session = await getSession();
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const startTime = Date.now();
 
   // 1. DuckDB Engine Stats
@@ -104,6 +108,14 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const session = await getSession();
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (session.role !== "ADMIN") {
+    return NextResponse.json({ error: "Forbidden: ADMIN role required." }, { status: 403 });
+  }
+
   try {
     const body = await req.json();
     if (body.action === "clear-spill") {

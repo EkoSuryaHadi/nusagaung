@@ -8,14 +8,16 @@ export async function GET(request: NextRequest) {
     const bearerToken = authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : null;
     const cookieToken = request.cookies.get(COOKIE_NAME)?.value;
     const token = bearerToken || cookieToken;
-
-    let tenantId: number | undefined;
-    if (token) {
-      const session = await verifySessionToken(token);
-      if (session?.tenantId) {
-        tenantId = session.tenantId;
-      }
+    if (!token) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+
+    const session = await verifySessionToken(token);
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const tenantId = session.tenantId;
 
     const { searchParams } = new URL(request.url);
     const metricId = searchParams.get("id");

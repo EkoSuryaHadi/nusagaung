@@ -2,18 +2,26 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifySessionToken, COOKIE_NAME } from "@/lib/auth";
 import { checkRateLimit, getClientIdentifier, createRateLimitHeaders } from "@/lib/rate-limit";
 
-// Only protect API routes — page auth is handled by client-side AuthGuard
-const PROTECTED_API_PREFIXES = ["/api/sources", "/api/pipelines", "/api/dashboards", "/api/dashboard", "/api/lakehouse", "/api/tenants", "/api/lineage", "/api/users"];
+// Deny-by-default for all /api/* routes except explicit public allowlist
+const PUBLIC_API_EXACT = new Set(["/api/health"]);
+const PUBLIC_API_PREFIXES = ["/api/auth/", "/api/public/"];
+
+function isPublicApiRoute(pathname: string, method: string): boolean {
+  if (PUBLIC_API_EXACT.has(pathname)) return true;
+  if (PUBLIC_API_PREFIXES.some((prefix) => pathname.startsWith(prefix))) return true;
+  // Stream ingest supports X-Ingest-Key OR session (validated inside the route handler)
+  if (pathname === "/api/sources/stream-ingest" && method === "POST") return true;
+  return false;
+}
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Only run for protected API routes
-  const isProtectedApi = PROTECTED_API_PREFIXES.some(p => pathname.startsWith(p));
-  if (!isProtectedApi) return NextResponse.next();
+  // Only protect API routes — page auth is handled by client-side AuthGuard
+  if (!pathname.startsWith("/api/")) return NextResponse.next();
 
-  // Allow POST to /api/tenants (tenant registration) and /api/sources/stream-ingest without auth
-  if ((pathname === "/api/tenants" || pathname === "/api/sources/stream-ingest") && request.method === "POST") {
+  // Allow explicitly public API routes
+  if (isPublicApiRoute(pathname, request.method)) {
     return NextResponse.next();
   }
 

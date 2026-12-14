@@ -1,10 +1,35 @@
 import { NextRequest, NextResponse } from "next/server";
-import { 
-  broadcastStreamEvent, 
-  getStreamTelemetry, 
-  registerStreamSubscriber 
+import {
+  broadcastStreamEvent,
+  getStreamTelemetry,
+  registerStreamSubscriber,
 } from "@/lib/stream-bus";
+import { getSession, verifySessionToken, COOKIE_NAME } from "@/lib/auth";
 import { WebSocketServer, WebSocket } from "ws";
+import type { IncomingMessage } from "http";
+
+function extractWsToken(req: IncomingMessage): string | null {
+  const cookieHeader = req.headers.cookie;
+  if (cookieHeader) {
+    for (const part of cookieHeader.split(";")) {
+      const idx = part.indexOf("=");
+      if (idx === -1) continue;
+      if (part.slice(0, idx).trim() === COOKIE_NAME) {
+        return decodeURIComponent(part.slice(idx + 1).trim());
+      }
+    }
+  }
+  const authHeader = req.headers.authorization;
+  if (authHeader?.startsWith("Bearer ")) {
+    return authHeader.slice(7);
+  }
+  try {
+    const parsedUrl = new URL(req.url || "/", "http://localhost");
+    return parsedUrl.searchParams.get("token");
+  } catch {
+    return null;
+  }
+}
 
 // Singleton WebSocket server reference
 const globalForWS = globalThis as unknown as {
@@ -13,18 +38,30 @@ const globalForWS = globalThis as unknown as {
 };
 
 function ensureWebSocketServer() {
-  if (globalForWS.isWssInitialized || process.env.NODE_ENV === "test") return;
+  if (globalForWS.isWssInitialized || process.env.NODE_ENV === "test" || process.env.NEXT_PHASE === "phase-production-build") return;
 
   const port = parseInt(process.env.WS_PORT || "3008", 10);
   try {
     const wss = new WebSocketServer({ port });
+    wss.on("error", (err: any) => {
+      console.warn(`[StreamWS] Server notice on port ${port}: ${err?.message || err}`);
+    });
     globalForWS.wss = wss;
     globalForWS.isWssInitialized = true;
     console.log(`[StreamWS] WebSocket Server listening on port ${port}`);
 
-    wss.on("connection", (ws: WebSocket) => {
-      let isAlive = true;
-      ws.on("pong", () => { isAlive = true; });
+    wss.on("connection", async (ws: WebSocket, req: IncomingMessage) => {
+      const token = extractWsToken(req);
+      const session = token ? await verifySessionToken(token) : null;
+      if (!session) {
+        ws.close(1008, "Unauthorized");
+        return;
+      }
+
+      (ws as any).isAlive = true;
+      ws.on("pong", () => {
+        (ws as any).isAlive = true;
+      });
 
       // Default subscribe to telemetry & alerts
       const unsubs: (() => void)[] = [];
@@ -109,6 +146,11 @@ ensureWebSocketServer();
  * Returns real-time telemetry metrics, or streams SSE if requested
  */
 export async function GET(req: NextRequest) {
+  const session = await getSession();
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   const url = new URL(req.url);
   const isSSE = req.headers.get("accept")?.includes("text/event-stream") || url.searchParams.get("sse") === "true";
 
@@ -163,6 +205,11 @@ export async function GET(req: NextRequest) {
  * Broadcast an event payload to a channel
  */
 export async function POST(req: NextRequest) {
+  const session = await getSession();
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   try {
     const body = await req.json();
     const { channel, data } = body;
