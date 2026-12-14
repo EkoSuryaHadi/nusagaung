@@ -26,6 +26,11 @@ export const BarChart = dynamic(
   { ssr: false }
 ) as ComponentType<any>;
 
+export const ComposedChart = dynamic(
+  () => import("recharts").then((m) => m.ComposedChart),
+  { ssr: false }
+) as ComponentType<any>;
+
 export const Bar = dynamic(
   () => import("recharts").then((m) => m.Bar),
   { ssr: false }

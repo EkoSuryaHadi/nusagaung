@@ -9,6 +9,7 @@ import {
 } from "@/lib/formatters";
 import {
   BarChart,
+  ComposedChart,
   Bar,
   LineChart,
   Line,
@@ -28,8 +29,18 @@ import {
   CHART_AXIS_TICK,
   CHART_GRID_STROKE,
 } from "@/components/charts";
+import { SafeMarkdown } from "@/components/dashboard/SafeMarkdown";
 
-export type WidgetType = "LINE" | "BAR" | "PIE" | "AREA" | "KPI" | "TABLE" | "TEXT";
+export type WidgetType =
+  | "LINE"
+  | "BAR"
+  | "PIE"
+  | "AREA"
+  | "KPI"
+  | "TABLE"
+  | "TEXT"
+  | "COMBO"
+  | "GAUGE";
 
 export interface WidgetRenderConfig {
   dataSource?: string;
@@ -54,6 +65,9 @@ export interface WidgetRenderConfig {
   dateGranularity?: string;
   targetValue?: number;
   previousValue?: number;
+  orientation?: "vertical" | "horizontal";
+  stacked?: boolean;
+  donut?: boolean;
 }
 
 export interface WidgetRendererProps {
@@ -560,14 +574,71 @@ function WidgetRendererInner({
       return (
         <div className={`w-full h-full overflow-auto ${compact ? "p-3" : "p-5"}`}>
           {config.content && config.content.trim().length > 0 ? (
-            <div className="text-sm leading-relaxed text-[#57534A] whitespace-pre-wrap break-words">
-              {config.content}
-            </div>
+            <SafeMarkdown content={config.content} />
           ) : (
             <p className="text-xs italic text-[#6E685C] m-0">
-              Belum ada teks narasi. Tulis ringkasan atau catatan di panel properti.
+              Belum ada teks narasi. Tulis ringkasan atau catatan Markdown di panel properti.
             </p>
           )}
+        </div>
+      );
+    }
+
+    if (normalizedType === "GAUGE") {
+      if (!hasSource && rows.length === 0) {
+        return <EmptyHint message="Pilih sumber data, kolom metrik & target" compact={compact} />;
+      }
+      const rawValue = extractKpiRawValue(rows, config);
+      const numVal = typeof rawValue === "number" ? rawValue : Number(rawValue);
+      const safeNum = Number.isFinite(numVal) ? numVal : 0;
+      const target =
+        typeof config.targetValue === "number" && config.targetValue > 0
+          ? config.targetValue
+          : Math.max(safeNum, 100);
+      const pct = Math.min(100, Math.max(0, Math.round((safeNum / target) * 100)));
+      const arcLength = Math.PI * 64;
+      const dashOffset = arcLength * (1 - pct / 100);
+
+      return (
+        <div className="w-full h-full flex flex-col items-center justify-center px-4 py-3">
+          <svg viewBox="0 0 160 95" className={compact ? "w-36 h-24" : "w-48 h-28"}>
+            <path
+              d="M 16 80 A 64 64 0 0 1 144 80"
+              fill="none"
+              stroke="#EAE5DA"
+              strokeWidth="14"
+              strokeLinecap="round"
+            />
+            <path
+              d="M 16 80 A 64 64 0 0 1 144 80"
+              fill="none"
+              stroke={primaryColor}
+              strokeWidth="14"
+              strokeLinecap="round"
+              strokeDasharray={arcLength}
+              strokeDashoffset={dashOffset}
+            />
+            <text
+              x="80"
+              y="72"
+              textAnchor="middle"
+              fill="#1C1B18"
+              style={{ fontSize: 22, fontWeight: 600, fontFamily: "var(--font-display)" }}
+            >
+              {pct}%
+            </text>
+          </svg>
+          <p className="text-sm font-semibold text-[#1C1B18] m-0">
+            {formatKpiValue(rawValue, {
+              numberFormat: config.numberFormat,
+              decimals: config.decimals,
+              prefix: config.prefix,
+              suffix: config.suffix,
+            })}
+          </p>
+          <p className="text-[11px] text-[#6E685C] m-0 mt-0.5">
+            Target: {formatVal(target)}
+          </p>
         </div>
       );
     }
@@ -678,7 +749,8 @@ function WidgetRendererInner({
       normalizedType === "BAR" ||
       normalizedType === "LINE" ||
       normalizedType === "AREA" ||
-      normalizedType === "PIE"
+      normalizedType === "PIE" ||
+      normalizedType === "COMBO"
     ) {
       if (!hasSource && rows.length === 0) {
         return <EmptyHint message="Pilih sumber data & kolom" compact={compact} />;
@@ -694,15 +766,17 @@ function WidgetRendererInner({
 
       if (normalizedType === "PIE") {
         const clickField = config.groupBy || config.xField || "";
+        const isDonut = config.donut !== false;
+        const pieTotal = pieData.reduce((acc, item) => acc + item.value, 0);
         return (
-          <div className={chartWrapperClass}>
+          <div className={`${chartWrapperClass} relative`}>
             <ResponsiveContainer width="100%" height="100%" minHeight={chartMinHeight}>
               <PieChart>
                 <Pie
                   data={pieData}
                   cx="50%"
                   cy="50%"
-                  innerRadius="52%"
+                  innerRadius={isDonut ? "56%" : "0%"}
                   outerRadius="80%"
                   paddingAngle={2}
                   dataKey="value"
@@ -739,12 +813,91 @@ function WidgetRendererInner({
                 />
               </PieChart>
             </ResponsiveContainer>
+            {isDonut && !compact && pieData.length > 0 && (
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center pb-5">
+                <span className="text-[10px] uppercase tracking-wider text-[#6E685C]">Total</span>
+                <span className="text-sm font-semibold text-[#1C1B18]">{formatVal(pieTotal)}</span>
+              </div>
+            )}
+          </div>
+        );
+      }
+
+      if (normalizedType === "COMBO") {
+        const barKey = seriesKeys[0] || "value";
+        const lineKeys = seriesKeys.slice(1);
+        return (
+          <div className={chartWrapperClass}>
+            <ResponsiveContainer width="100%" height="100%" minHeight={chartMinHeight}>
+              <ComposedChart
+                data={chartData}
+                margin={{ top: 8, right: 16, left: 4, bottom: compact ? 4 : 16 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke={CHART_GRID_STROKE} vertical={false} />
+                <XAxis
+                  dataKey={xKey}
+                  tick={{ ...CHART_AXIS_TICK, fontSize: 11 }}
+                  axisLine={{ stroke: CHART_GRID_STROKE }}
+                  tickLine={false}
+                />
+                <YAxis
+                  yAxisId="left"
+                  tick={{ ...CHART_AXIS_TICK, fontSize: 11 }}
+                  axisLine={false}
+                  tickLine={false}
+                  tickFormatter={formatAxisTick}
+                />
+                {lineKeys.length > 0 && (
+                  <YAxis
+                    yAxisId="right"
+                    orientation="right"
+                    tick={{ ...CHART_AXIS_TICK, fontSize: 11 }}
+                    axisLine={false}
+                    tickLine={false}
+                    tickFormatter={formatAxisTick}
+                  />
+                )}
+                <Tooltip
+                  contentStyle={{ ...CHART_TOOLTIP_STYLE, fontSize: 12 }}
+                  formatter={(value: unknown, name: unknown) => [
+                    formatVal(value),
+                    name && name !== "value" ? String(name) : "",
+                  ]}
+                />
+                <Bar
+                  yAxisId="left"
+                  dataKey={barKey}
+                  name={barKey}
+                  fill={seriesColors[0]}
+                  radius={[4, 4, 0, 0]}
+                  maxBarSize={42}
+                />
+                {lineKeys.map((lk, idx) => (
+                  <Line
+                    key={lk}
+                    yAxisId="right"
+                    type="monotone"
+                    dataKey={lk}
+                    name={lk}
+                    stroke={seriesColors[(idx + 1) % seriesColors.length]}
+                    strokeWidth={2.25}
+                    dot={{ r: 3.5, fill: seriesColors[(idx + 1) % seriesColors.length] }}
+                  />
+                ))}
+                <Legend
+                  wrapperStyle={{ fontSize: 11, color: "#57534A", paddingTop: 6 }}
+                  iconType="circle"
+                />
+              </ComposedChart>
+            </ResponsiveContainer>
           </div>
         );
       }
 
       if (normalizedType === "BAR") {
         const clickField = config.groupBy || config.xField || "";
+        const isHorizontal = config.orientation === "horizontal";
+        const stackId = config.stacked && isMultiSeries ? "stack" : undefined;
         const handleBarClick = (entry: any) => {
           const val = entry?.payload?.[xKey] ?? entry?.[xKey];
           if (onDataPointClick && clickField && val != null) {
@@ -756,26 +909,50 @@ function WidgetRendererInner({
             <ResponsiveContainer width="100%" height="100%" minHeight={chartMinHeight}>
               <BarChart
                 data={chartData}
-                margin={{ top: 8, right: 16, left: 4, bottom: compact ? 4 : 16 }}
+                layout={isHorizontal ? "vertical" : "horizontal"}
+                margin={{ top: 8, right: 16, left: isHorizontal ? 16 : 4, bottom: compact ? 4 : 16 }}
               >
                 <CartesianGrid
                   strokeDasharray="3 3"
                   stroke={CHART_GRID_STROKE}
-                  vertical={false}
+                  vertical={isHorizontal}
+                  horizontal={!isHorizontal}
                 />
-                <XAxis
-                  dataKey={xKey}
-                  tick={{ ...CHART_AXIS_TICK, fontSize: 11 }}
-                  axisLine={{ stroke: CHART_GRID_STROKE }}
-                  tickLine={false}
-                />
-                <YAxis
-                  tick={{ ...CHART_AXIS_TICK, fontSize: 11 }}
-                  axisLine={false}
-                  tickLine={false}
-                  domain={["auto", "auto"]}
-                  tickFormatter={formatAxisTick}
-                />
+                {isHorizontal ? (
+                  <>
+                    <XAxis
+                      type="number"
+                      tick={{ ...CHART_AXIS_TICK, fontSize: 11 }}
+                      axisLine={false}
+                      tickLine={false}
+                      tickFormatter={formatAxisTick}
+                    />
+                    <YAxis
+                      type="category"
+                      dataKey={xKey}
+                      width={90}
+                      tick={{ ...CHART_AXIS_TICK, fontSize: 11 }}
+                      axisLine={{ stroke: CHART_GRID_STROKE }}
+                      tickLine={false}
+                    />
+                  </>
+                ) : (
+                  <>
+                    <XAxis
+                      dataKey={xKey}
+                      tick={{ ...CHART_AXIS_TICK, fontSize: 11 }}
+                      axisLine={{ stroke: CHART_GRID_STROKE }}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      tick={{ ...CHART_AXIS_TICK, fontSize: 11 }}
+                      axisLine={false}
+                      tickLine={false}
+                      domain={["auto", "auto"]}
+                      tickFormatter={formatAxisTick}
+                    />
+                  </>
+                )}
                 <Tooltip
                   contentStyle={{ ...CHART_TOOLTIP_STYLE, fontSize: 12 }}
                   formatter={(value: unknown, name: unknown) => [
@@ -789,8 +966,9 @@ function WidgetRendererInner({
                       key={key}
                       dataKey={key}
                       name={key}
+                      stackId={stackId}
                       fill={seriesColors[idx % seriesColors.length]}
-                      radius={[4, 4, 0, 0]}
+                      radius={isHorizontal ? [0, 4, 4, 0] : [4, 4, 0, 0]}
                       maxBarSize={42}
                       onClick={handleBarClick}
                       style={onDataPointClick && clickField ? { cursor: "pointer" } : undefined}
@@ -800,7 +978,7 @@ function WidgetRendererInner({
                   <Bar
                     dataKey={seriesKeys[0] || "value"}
                     fill={primaryColor}
-                    radius={[4, 4, 0, 0]}
+                    radius={isHorizontal ? [0, 4, 4, 0] : [4, 4, 0, 0]}
                     maxBarSize={56}
                     onClick={handleBarClick}
                     style={onDataPointClick && clickField ? { cursor: "pointer" } : undefined}
@@ -973,6 +1151,7 @@ function WidgetRendererInner({
                       type="monotone"
                       dataKey={key}
                       name={key}
+                      stackId={config.stacked ? "stack" : undefined}
                       stroke={color}
                       strokeWidth={2}
                       fill={`url(#${gradientPrefix}-${idx})`}
