@@ -1,23 +1,13 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Pencil, BarChart3, Printer, Share2, Copy, Check, X, ExternalLink, Globe } from "lucide-react";
-import {
-  PieChart as RePie, Pie, Cell, Tooltip, ResponsiveContainer, Legend,
-  BarChart, Bar, XAxis, YAxis, CartesianGrid,
-  LineChart, Line,
-  AreaChart, Area
-} from "recharts";
+import { ArrowLeft, Pencil, Printer, Share2, Copy, Check, X, ExternalLink, Globe } from "lucide-react";
 import { authFetch, clearAuth } from "@/lib/auth-client";
-import {
-  GAUNG_CHART_COLORS,
-  CHART_TOOLTIP_STYLE,
-  CHART_AXIS_TICK,
-  CHART_GRID_STROKE,
-} from "@/components/charts";
 import { StudioHeaderBar } from "@/components/pipeline/StudioHeaderBar";
+import { WidgetRenderer, type WidgetRenderConfig } from "@/components/dashboard/WidgetRenderer";
 
 // ── Types ──
 interface Widget {
@@ -40,10 +30,15 @@ interface Dashboard {
   shareToken?: string | null;
 }
 
+interface WidgetBatchResult {
+  rows: Record<string, unknown>[];
+  error?: string;
+}
+
 // ── Helpers ──
-function parseConfig(c: string) {
+function parseConfig(c: string): WidgetRenderConfig {
   try {
-    const raw = JSON.parse(c);
+    const raw = JSON.parse(c) as WidgetRenderConfig;
     if (raw.dataSource && !raw.layer) {
       const [layer, ...rest] = raw.dataSource.split("/");
       raw.layer = (layer || "").toLowerCase();
@@ -53,12 +48,6 @@ function parseConfig(c: string) {
   } catch {
     return {};
   }
-}
-
-function formatKpiValue(val: unknown): string {
-  if (typeof val === "number") return val.toLocaleString("en-US");
-  if (val === null || val === undefined) return "—";
-  return String(val);
 }
 
 // ── Sub-components ──
@@ -126,672 +115,6 @@ function ErrorState({ message }: { message: string }) {
   );
 }
 
-function KpiWidget({ title, value }: { title: string; value: string }) {
-  return (
-    <div className="bg-white rounded-xl border border-[#EAE5DA] shadow-xs" style={{ padding: "24px 28px" }}>
-      <p style={{ color: "#6E685C", fontSize: 12, fontWeight: 500, letterSpacing: "0.04em", textTransform: "uppercase", marginBottom: 12 }}>
-        {title}
-      </p>
-      <p
-        style={{
-          fontFamily: "var(--font-display)",
-          fontSize: 44,
-          fontWeight: 500,
-          color: "#0D5C46",
-          lineHeight: 1.1,
-          margin: 0,
-        }}
-      >
-        {value}
-      </p>
-      <div
-        style={{
-          width: 40,
-          height: 2,
-          background: "#E6F2EE",
-          marginTop: 14,
-          borderRadius: 2,
-        }}
-      />
-    </div>
-  );
-}
-
-const CHART_COLORS = GAUNG_CHART_COLORS;
-
-function PieChartWidget({ title, data }: { title: string; data: { name: string; value: number }[] }) {
-  if (!data || data.length === 0) {
-    return (
-      <div className="card" style={{ padding: 0, overflow: "hidden" }}>
-        <div style={{ padding: "16px 24px", borderBottom: "1px solid var(--border-subtle)" }}>
-          <span style={{ fontSize: 14, fontWeight: 500, color: "var(--text-primary)" }}>{title}</span>
-        </div>
-        <div style={{ padding: "40px 24px", textAlign: "center", minHeight: 200, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <p style={{ color: "var(--text-muted)", fontSize: 13 }}>No data to display</p>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="card" style={{ padding: 0, overflow: "hidden" }}>
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-          padding: "16px 24px",
-          borderBottom: "1px solid var(--border-subtle)",
-        }}
-      >
-        <span style={{ fontSize: 14, fontWeight: 500, color: "var(--text-primary)" }}>{title}</span>
-      </div>
-      <div style={{ padding: "16px 8px", minHeight: 280 }}>
-        <ResponsiveContainer width="100%" height={280}>
-          <RePie>
-            <Pie
-              data={data}
-              cx="50%"
-              cy="50%"
-              innerRadius={60}
-              outerRadius={100}
-              paddingAngle={2}
-              dataKey="value"
-              nameKey="name"
-              label={({ name, percent }) => `${name} (${((percent ?? 0) * 100).toFixed(0)}%)`}
-              labelLine={{ stroke: "var(--text-muted)", strokeWidth: 1 }}
-            >
-              {data.map((_, i) => (
-                <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} stroke="var(--bg-surface)" strokeWidth={2} />
-              ))}
-            </Pie>
-            <Tooltip
-              contentStyle={{ ...CHART_TOOLTIP_STYLE, fontSize: 12 }}
-              formatter={(value: any) => [typeof value === 'number' ? value.toLocaleString() : String(value ?? ''), ""]}
-            />
-            <Legend
-              wrapperStyle={{ fontSize: 11, color: "var(--text-secondary)" }}
-              iconType="circle"
-            />
-          </RePie>
-        </ResponsiveContainer>
-      </div>
-    </div>
-  );
-}
-
-function BarChartWidget({ title, data }: { title: string; data: Record<string, any>[] }) {
-  if (!data || data.length === 0) {
-    return (
-      <div className="card" style={{ padding: 0, overflow: "hidden" }}>
-        <div style={{ padding: "16px 24px", borderBottom: "1px solid var(--border-subtle)" }}>
-          <span style={{ fontSize: 14, fontWeight: 500, color: "var(--text-primary)" }}>{title}</span>
-        </div>
-        <div style={{ padding: "40px 24px", textAlign: "center", minHeight: 200, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <p style={{ color: "var(--text-muted)", fontSize: 13 }}>No data to display</p>
-        </div>
-      </div>
-    );
-  }
-
-  const seriesKeys = Object.keys(data[0] || {}).filter((k) => k !== "name");
-  const isMultiSeries = seriesKeys.length > 1;
-
-  return (
-    <div className="card" style={{ padding: 0, overflow: "hidden" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "16px 24px", borderBottom: "1px solid var(--border-subtle)" }}>
-        <BarChart3 size={16} style={{ color: "var(--gold-400)", flexShrink: 0 }} />
-        <span style={{ fontSize: 14, fontWeight: 500, color: "var(--text-primary)" }}>{title}</span>
-        {isMultiSeries && (
-          <span style={{ fontSize: 10, color: "var(--gold-400)", background: "var(--gold-dim)", padding: "2px 7px", borderRadius: 4, marginLeft: "auto" }}>
-            {seriesKeys.length} Series
-          </span>
-        )}
-      </div>
-      <div style={{ padding: "16px 8px", minHeight: 280 }}>
-        <ResponsiveContainer width="100%" height={280}>
-          <BarChart data={data} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke={CHART_GRID_STROKE} vertical={false} />
-            <XAxis dataKey="name" tick={{ ...CHART_AXIS_TICK, fontSize: 11 }} angle={-25} textAnchor="end" height={60} interval={0} />
-            <YAxis tick={{ ...CHART_AXIS_TICK, fontSize: 11 }} domain={[0, 'auto']} />
-            <Tooltip
-              contentStyle={{ ...CHART_TOOLTIP_STYLE, fontSize: 12 }}
-              formatter={(value: any, name: any) => [
-                typeof value === 'number' ? value.toLocaleString() : String(value ?? ''),
-                name && name !== 'value' ? name : ''
-              ]}
-            />
-            {isMultiSeries ? (
-              seriesKeys.map((key, idx) => (
-                <Bar
-                  key={key}
-                  dataKey={key}
-                  name={key}
-                  fill={CHART_COLORS[idx % CHART_COLORS.length]}
-                  radius={[4, 4, 0, 0]}
-                  maxBarSize={45}
-                />
-              ))
-            ) : (
-              <Bar dataKey={seriesKeys[0] || "value"} radius={[4, 4, 0, 0]} maxBarSize={60}>
-                {data.map((_, i) => (
-                  <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
-                ))}
-              </Bar>
-            )}
-            {isMultiSeries && (
-              <Legend wrapperStyle={{ fontSize: 11, color: "var(--text-secondary)", paddingTop: 8 }} iconType="circle" />
-            )}
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
-    </div>
-  );
-}
-
-function LineChartWidget({ title, data }: { title: string; data: Record<string, any>[] }) {
-  if (!data || data.length === 0) {
-    return (
-      <div className="card" style={{ padding: 0, overflow: "hidden" }}>
-        <div style={{ padding: "16px 24px", borderBottom: "1px solid var(--border-subtle)" }}>
-          <span style={{ fontSize: 14, fontWeight: 500, color: "var(--text-primary)" }}>{title}</span>
-        </div>
-        <div style={{ padding: "40px 24px", textAlign: "center", minHeight: 200, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <p style={{ color: "var(--text-muted)", fontSize: 13 }}>No data to display</p>
-        </div>
-      </div>
-    );
-  }
-
-  const seriesKeys = Object.keys(data[0] || {}).filter((k) => k !== "name");
-  const isMultiSeries = seriesKeys.length > 1;
-
-  return (
-    <div className="card" style={{ padding: 0, overflow: "hidden" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "16px 24px", borderBottom: "1px solid var(--border-subtle)" }}>
-        <span style={{ fontSize: 14, fontWeight: 500, color: "var(--text-primary)" }}>{title}</span>
-        {isMultiSeries && (
-          <span style={{ fontSize: 10, color: "var(--gold-400)", background: "var(--gold-dim)", padding: "2px 7px", borderRadius: 4, marginLeft: "auto" }}>
-            {seriesKeys.length} Series
-          </span>
-        )}
-      </div>
-      <div style={{ padding: "16px 8px", minHeight: 280 }}>
-        <ResponsiveContainer width="100%" height={280}>
-          <LineChart data={data} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke={CHART_GRID_STROKE} vertical={false} />
-            <XAxis dataKey="name" tick={{ ...CHART_AXIS_TICK, fontSize: 11 }} angle={-25} textAnchor="end" height={60} interval={0} />
-            <YAxis tick={{ ...CHART_AXIS_TICK, fontSize: 11 }} domain={[0, 'auto']} />
-            <Tooltip
-              contentStyle={{ ...CHART_TOOLTIP_STYLE, fontSize: 12 }}
-              formatter={(value: any, name: any) => [
-                typeof value === 'number' ? value.toLocaleString() : String(value ?? ''),
-                name && name !== 'value' ? name : ''
-              ]}
-            />
-            {isMultiSeries ? (
-              seriesKeys.map((key, idx) => (
-                <Line
-                  key={key}
-                  type="monotone"
-                  dataKey={key}
-                  name={key}
-                  stroke={CHART_COLORS[idx % CHART_COLORS.length]}
-                  strokeWidth={2}
-                  dot={{ r: 3, fill: CHART_COLORS[idx % CHART_COLORS.length] }}
-                  activeDot={{ r: 5 }}
-                />
-              ))
-            ) : (
-              <Line
-                type="monotone"
-                dataKey={seriesKeys[0] || "value"}
-                stroke={CHART_COLORS[0]}
-                strokeWidth={2}
-                dot={{ r: 4, fill: CHART_COLORS[0] }}
-                activeDot={{ r: 6 }}
-              />
-            )}
-            {isMultiSeries && (
-              <Legend wrapperStyle={{ fontSize: 11, color: "var(--text-secondary)", paddingTop: 8 }} iconType="circle" />
-            )}
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
-    </div>
-  );
-}
-
-function AreaChartWidget({ title, data }: { title: string; data: Record<string, any>[] }) {
-  if (!data || data.length === 0) {
-    return (
-      <div className="card" style={{ padding: 0, overflow: "hidden" }}>
-        <div style={{ padding: "16px 24px", borderBottom: "1px solid var(--border-subtle)" }}>
-          <span style={{ fontSize: 14, fontWeight: 500, color: "var(--text-primary)" }}>{title}</span>
-        </div>
-        <div style={{ padding: "40px 24px", textAlign: "center", minHeight: 200, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <p style={{ color: "var(--text-muted)", fontSize: 13 }}>No data to display</p>
-        </div>
-      </div>
-    );
-  }
-
-  const seriesKeys = Object.keys(data[0] || {}).filter((k) => k !== "name");
-  const isMultiSeries = seriesKeys.length > 1;
-
-  return (
-    <div className="card" style={{ padding: 0, overflow: "hidden" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "16px 24px", borderBottom: "1px solid var(--border-subtle)" }}>
-        <span style={{ fontSize: 14, fontWeight: 500, color: "var(--text-primary)" }}>{title}</span>
-        {isMultiSeries && (
-          <span style={{ fontSize: 10, color: "var(--gold-400)", background: "var(--gold-dim)", padding: "2px 7px", borderRadius: 4, marginLeft: "auto" }}>
-            {seriesKeys.length} Series
-          </span>
-        )}
-      </div>
-      <div style={{ padding: "16px 8px", minHeight: 280 }}>
-        <ResponsiveContainer width="100%" height={280}>
-          <AreaChart data={data} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
-            <defs>
-              {isMultiSeries ? (
-                seriesKeys.map((key, idx) => {
-                  const color = CHART_COLORS[idx % CHART_COLORS.length];
-                  return (
-                    <linearGradient key={key} id={`areaGrad-${idx}`} x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor={color} stopOpacity={0.5} />
-                      <stop offset="95%" stopColor={color} stopOpacity={0.03} />
-                    </linearGradient>
-                  );
-                })
-              ) : (
-                <linearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor={CHART_COLORS[0]} stopOpacity={0.6} />
-                  <stop offset="95%" stopColor={CHART_COLORS[0]} stopOpacity={0.05} />
-                </linearGradient>
-              )}
-            </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke={CHART_GRID_STROKE} vertical={false} />
-            <XAxis dataKey="name" tick={{ ...CHART_AXIS_TICK, fontSize: 11 }} angle={-25} textAnchor="end" height={60} interval={0} />
-            <YAxis tick={{ ...CHART_AXIS_TICK, fontSize: 11 }} domain={[0, 'auto']} />
-            <Tooltip
-              contentStyle={{ ...CHART_TOOLTIP_STYLE, fontSize: 12 }}
-              formatter={(value: any, name: any) => [
-                typeof value === 'number' ? value.toLocaleString() : String(value ?? ''),
-                name && name !== 'value' ? name : ''
-              ]}
-            />
-            {isMultiSeries ? (
-              seriesKeys.map((key, idx) => (
-                <Area
-                  key={key}
-                  type="monotone"
-                  dataKey={key}
-                  name={key}
-                  stroke={CHART_COLORS[idx % CHART_COLORS.length]}
-                  strokeWidth={2}
-                  fill={`url(#areaGrad-${idx})`}
-                  dot={{ r: 3, fill: CHART_COLORS[idx % CHART_COLORS.length] }}
-                  activeDot={{ r: 5 }}
-                />
-              ))
-            ) : (
-              <Area
-                type="monotone"
-                dataKey={seriesKeys[0] || "value"}
-                stroke={CHART_COLORS[0]}
-                strokeWidth={2}
-                fill="url(#areaGradient)"
-                dot={{ r: 4, fill: CHART_COLORS[0] }}
-                activeDot={{ r: 6 }}
-              />
-            )}
-            {isMultiSeries && (
-              <Legend wrapperStyle={{ fontSize: 11, color: "var(--text-secondary)", paddingTop: 8 }} iconType="circle" />
-            )}
-          </AreaChart>
-        </ResponsiveContainer>
-      </div>
-    </div>
-  );
-}
-
-function TextWidget({ title, content }: { title: string; content?: string }) {
-  return (
-    <div className="card" style={{ padding: 0, overflow: "hidden", display: "flex", flexDirection: "column" }}>
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-          padding: "14px 20px",
-          borderBottom: "1px solid var(--border-subtle)",
-          background: "var(--bg-elevated)",
-        }}
-      >
-        <span style={{ fontSize: 13, fontWeight: 500, color: "var(--text-primary)" }}>{title}</span>
-      </div>
-      <div style={{ padding: "20px", flex: 1 }}>
-        {content ? (
-          <div
-            style={{
-              fontSize: 13,
-              lineHeight: 1.65,
-              color: "var(--text-secondary)",
-              whiteSpace: "pre-wrap",
-              wordBreak: "break-word",
-            }}
-          >
-            {content}
-          </div>
-        ) : (
-          <p style={{ color: "var(--text-muted)", fontSize: 13, fontStyle: "italic", margin: 0 }}>
-            Tidak ada konten teks yang ditulis.
-          </p>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function TableWidget({ title, columns, rows }: { title: string; columns: string[]; rows: Record<string, unknown>[] }) {
-  const [sortKey, setSortKey] = useState<string | null>(null);
-  const [sortDir, setSortDir] = useState<"asc" | "desc" | null>(null);
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
-  const rowsPerPage = 20;
-
-  // Filter rows by search term (case-insensitive, all columns)
-  const filtered = !search
-    ? rows
-    : rows.filter((row) =>
-        columns.some((col) => {
-          const val = row[col];
-          return val != null && String(val).toLowerCase().includes(search.toLowerCase());
-        })
-      );
-
-  // Sort filtered rows
-  const sorted = (() => {
-    if (!sortKey || !sortDir) return filtered;
-    return [...filtered].sort((a, b) => {
-      const aVal = a[sortKey];
-      const bVal = b[sortKey];
-      if (aVal == null && bVal == null) return 0;
-      if (aVal == null) return sortDir === "asc" ? -1 : 1;
-      if (bVal == null) return sortDir === "asc" ? 1 : -1;
-      const aNum = Number(aVal);
-      const bNum = Number(bVal);
-      const aIsNum = !isNaN(aNum) && aVal !== "" && aVal !== null;
-      const bIsNum = !isNaN(bNum) && bVal !== "" && bVal !== null;
-      let cmp: number;
-      if (aIsNum && bIsNum) {
-        cmp = aNum - bNum;
-      } else {
-        cmp = String(aVal).localeCompare(String(bVal), undefined, { numeric: true });
-      }
-      return sortDir === "asc" ? cmp : -cmp;
-    });
-  })();
-
-  const totalPages = Math.max(1, Math.ceil(filtered.length / rowsPerPage));
-  const safePage = Math.min(page, totalPages);
-  const paged = sorted.slice((safePage - 1) * rowsPerPage, safePage * rowsPerPage);
-
-  const handleSort = (col: string) => {
-    if (sortKey === col) {
-      if (sortDir === "asc") { setSortDir("desc"); }
-      else if (sortDir === "desc") { setSortKey(null); setSortDir(null); }
-    } else {
-      setSortKey(col);
-      setSortDir("asc");
-    }
-    setPage(1);
-  };
-
-  const sortArrow = (col: string) => {
-    if (sortKey !== col) return <span style={{ opacity: 0.3, marginLeft: 4 }}>⇅</span>;
-    if (sortDir === "asc") return <span style={{ color: "var(--gold-400)", marginLeft: 4 }}>▲</span>;
-    if (sortDir === "desc") return <span style={{ color: "var(--gold-400)", marginLeft: 4 }}>▼</span>;
-    return null;
-  };
-
-  return (
-    <div className="card" style={{ padding: 0, overflow: "hidden" }}>
-      {/* Header */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "16px 24px", borderBottom: "1px solid var(--border-subtle)" }}>
-        <span style={{ fontSize: 14, fontWeight: 500, color: "var(--text-primary)" }}>{title}</span>
-        <span style={{ fontSize: 11, color: "var(--text-muted)" }}>{filtered.length.toLocaleString()} rows</span>
-      </div>
-
-      {/* Search */}
-      <div style={{ padding: "12px 24px", borderBottom: "1px solid var(--border-subtle)" }}>
-        <input
-          type="text"
-          placeholder="Search..."
-          value={search}
-          onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-          style={{
-            width: "100%",
-            padding: "8px 12px",
-            fontSize: 13,
-            borderRadius: "6px",
-            border: "1px solid var(--border-subtle)",
-            background: "var(--bg-elevated)",
-            color: "var(--text-primary)",
-            outline: "none",
-            boxSizing: "border-box",
-          }}
-        />
-      </div>
-
-      {/* Table */}
-      <div style={{ overflowX: "auto", maxHeight: 420, overflowY: "auto" }}>
-        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
-          <thead style={{ position: "sticky", top: 0, zIndex: 2 }}>
-            <tr>
-              {columns.map((col) => (
-                <th
-                  key={col}
-                  onClick={() => handleSort(col)}
-                  style={{
-                    padding: "10px 14px",
-                    textAlign: "left",
-                    fontWeight: 600,
-                    fontSize: 11,
-                    letterSpacing: "0.03em",
-                    textTransform: "uppercase",
-                    color: "var(--text-secondary)",
-                    background: "var(--bg-elevated)",
-                    borderBottom: "2px solid var(--border-subtle)",
-                    cursor: "pointer",
-                    userSelect: "none",
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  {col}{sortArrow(col)}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {paged.length === 0 ? (
-              <tr>
-                <td colSpan={columns.length} style={{ padding: "32px 14px", textAlign: "center", color: "var(--text-muted)", fontSize: 13 }}>
-                  No matching rows
-                </td>
-              </tr>
-            ) : (
-              paged.map((row, i) => (
-                <tr
-                  key={i}
-                  style={{
-                    background: i % 2 === 0 ? "var(--bg-surface)" : "var(--bg-elevated)",
-                    transition: "background 0.15s",
-                  }}
-                  onMouseEnter={(e) => {
-                    (e.currentTarget as HTMLElement).style.background = "rgba(212, 168, 83, 0.06)";
-                  }}
-                  onMouseLeave={(e) => {
-                    (e.currentTarget as HTMLElement).style.background = i % 2 === 0 ? "var(--bg-surface)" : "var(--bg-elevated)";
-                  }}
-                >
-                  {columns.map((col) => (
-                    <td
-                      key={col}
-                      style={{
-                        padding: "8px 14px",
-                        color: "var(--text-primary)",
-                        borderBottom: "1px solid var(--border-subtle)",
-                        whiteSpace: "nowrap",
-                        maxWidth: 240,
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                      }}
-                    >
-                      {row[col] == null ? <span style={{ color: "var(--text-muted)", fontStyle: "italic" }}>—</span> : String(row[col])}
-                    </td>
-                  ))}
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, padding: "14px 24px", borderTop: "1px solid var(--border-subtle)" }}>
-          <button
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={safePage <= 1}
-            style={{
-              padding: "5px 12px",
-              fontSize: 12,
-              borderRadius: "5px",
-              border: "1px solid var(--border-subtle)",
-              background: safePage <= 1 ? "var(--bg-surface)" : "var(--bg-elevated)",
-              color: safePage <= 1 ? "var(--text-muted)" : "var(--text-primary)",
-              cursor: safePage <= 1 ? "default" : "pointer",
-              opacity: safePage <= 1 ? 0.5 : 1,
-            }}
-          >
-            ◀ Prev
-          </button>
-          {Array.from({ length: totalPages }, (_, i) => i + 1)
-            .filter((p) => {
-              if (totalPages <= 7) return true;
-              if (p === 1 || p === totalPages) return true;
-              if (p >= safePage - 1 && p <= safePage + 1) return true;
-              return false;
-            })
-            .reduce<(number | "…")[]>((acc, p, idx, arr) => {
-              if (idx > 0) {
-                const prev = arr[idx - 1];
-                if (p - prev > 1) acc.push("…");
-              }
-              acc.push(p);
-              return acc;
-            }, [])
-            .map((p, idx) =>
-              p === "…" ? (
-                <span key={`ellipsis-${idx}`} style={{ padding: "5px 4px", color: "var(--text-muted)", fontSize: 12 }}>…</span>
-              ) : (
-                <button
-                  key={p}
-                  onClick={() => setPage(p)}
-                  style={{
-                    padding: "5px 10px",
-                    fontSize: 12,
-                    borderRadius: "5px",
-                    border: "1px solid var(--border-subtle)",
-                    background: p === safePage ? "var(--gold-dim)" : "var(--bg-elevated)",
-                    color: p === safePage ? "var(--gold-400)" : "var(--text-secondary)",
-                    cursor: "pointer",
-                    fontWeight: p === safePage ? 600 : 400,
-                  }}
-                >
-                  {p}
-                </button>
-              )
-            )}
-          <button
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            disabled={safePage >= totalPages}
-            style={{
-              padding: "5px 12px",
-              fontSize: 12,
-              borderRadius: "5px",
-              border: "1px solid var(--border-subtle)",
-              background: safePage >= totalPages ? "var(--bg-surface)" : "var(--bg-elevated)",
-              color: safePage >= totalPages ? "var(--text-muted)" : "var(--text-primary)",
-              cursor: safePage >= totalPages ? "default" : "pointer",
-              opacity: safePage >= totalPages ? 0.5 : 1,
-            }}
-          >
-            Next ▶
-          </button>
-          <span style={{ fontSize: 11, color: "var(--text-muted)", marginLeft: 8 }}>
-            {(filtered.length === 0 ? 0 : (safePage - 1) * rowsPerPage + 1)}–{Math.min(safePage * rowsPerPage, filtered.length)} of {filtered.length}
-          </span>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function ChartPlaceholder({ title, type }: { title: string; type: string }) {
-  return (
-    <div className="card" style={{ padding: 0, overflow: "hidden" }}>
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-          padding: "16px 24px",
-          borderBottom: "1px solid var(--border-subtle)",
-        }}
-      >
-        <BarChart3 size={16} style={{ color: "var(--text-muted)", flexShrink: 0 }} />
-        <span style={{ fontSize: 14, fontWeight: 500, color: "var(--text-primary)" }}>{title}</span>
-      </div>
-      <div
-        style={{
-          padding: "40px 24px",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: 12,
-          minHeight: 180,
-        }}
-      >
-        <BarChart3 size={28} style={{ color: "var(--text-muted)", opacity: 0.35 }} />
-        <p style={{ color: "var(--text-muted)", fontSize: 13, margin: 0 }}>
-          {type} visualization — coming soon
-        </p>
-      </div>
-    </div>
-  );
-}
-
-function KpiPending({ title }: { title: string }) {
-  return (
-    <div className="card-glow echo-ring" style={{ padding: "24px 28px" }}>
-      <p style={{ color: "var(--text-muted)", fontSize: 12, fontWeight: 500, letterSpacing: "0.04em", textTransform: "uppercase", marginBottom: 12 }}>
-        {title}
-      </p>
-      <div className="skeleton" style={{ width: "55%", height: 48, marginBottom: 12 }} />
-      <div
-        style={{
-          width: 40,
-          height: 1,
-          background: "var(--border-subtle)",
-        }}
-      />
-    </div>
-  );
-}
-
 // ── Page ──
 
 export default function DashboardViewPage() {
@@ -800,7 +123,8 @@ export default function DashboardViewPage() {
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [widgetData, setWidgetData] = useState<Record<number, { rows: unknown[] }>>({});
+  const [widgetData, setWidgetData] = useState<Record<string, WidgetBatchResult>>({});
+  const [loadingWidgets, setLoadingWidgets] = useState(false);
 
   // Share state
   const [shareModalOpen, setShareModalOpen] = useState(false);
@@ -820,8 +144,9 @@ export default function DashboardViewPage() {
       const data = await res.json();
       setIsShared(Boolean(data.shared));
       setShareUrl(data.shareUrl || null);
-    } catch (err: any) {
-      alert(err.message || "Gagal memperbarui status publik");
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Gagal memperbarui status publik";
+      alert(message);
     } finally {
       setSharing(false);
     }
@@ -836,102 +161,31 @@ export default function DashboardViewPage() {
   }
 
   async function loadWidgetData(d: Dashboard) {
-    const data: Record<number, { rows: unknown[] }> = {};
-    for (const w of d.widgets) {
-      const cfg = parseConfig(w.config);
-      if (cfg.layer && cfg.table) {
-        try {
-          let query: string | null = null;
-          if (w.type === "KPI" && (cfg.kpiField || cfg.xField || cfg.aggregation)) {
-            const field = cfg.kpiField || cfg.xField;
-            const agg = (cfg.aggregation || cfg.yField || "SUM").toUpperCase();
-            let whereClause = "";
-            if (cfg.filterField && cfg.filterValue) {
-              const isNumeric = /^-?\d+(\.\d+)?$/.test(cfg.filterValue);
-              const filterVal = isNumeric
-                ? cfg.filterValue
-                : `'${cfg.filterValue.replace(/'/g, "''")}'`;
-              whereClause = ` WHERE "${cfg.filterField}" = ${filterVal}`;
-            }
-            if (agg === "COUNT" && (!field || field === "COUNT(*)")) {
-              query = `SELECT COUNT(*) as "count" FROM "${cfg.layer}"."${cfg.table}"${whereClause}`;
-            } else if (field) {
-              query = `SELECT ${agg}("${field}") as "${field}" FROM "${cfg.layer}"."${cfg.table}"${whereClause}`;
-            }
-          }
-          // Pie chart query
-          if (w.type === "PIE" && cfg.xField && cfg.layer && cfg.table) {
-            const labelField = cfg.xField;
-            const valueField = cfg.yField || labelField;
-            const agg = (cfg.aggregation || "COUNT").toUpperCase();
-            let whereClause = "";
-            if (cfg.filterField && cfg.filterValue) {
-              const isNumeric2 = /^-?\d+(\.\d+)?$/.test(cfg.filterValue);
-              const filterVal2 = isNumeric2
-                ? cfg.filterValue
-                : `'${cfg.filterValue.replace(/'/g, "''")}'`;
-              whereClause = ` WHERE "${cfg.filterField}" = ${filterVal2}`;
-            }
-            if (agg === "COUNT") {
-              query = `SELECT "${labelField}" as name, COUNT(*) as value FROM "${cfg.layer}"."${cfg.table}"${whereClause} GROUP BY "${labelField}" ORDER BY value DESC`;
-            } else {
-              query = `SELECT "${labelField}" as name, ${agg}("${valueField}") as value FROM "${cfg.layer}"."${cfg.table}"${whereClause} GROUP BY "${labelField}" ORDER BY value DESC`;
-            }
-          }
-          // Bar chart query — support single and multi-series
-          const isChart = w.type === "BAR" || w.type === "LINE" || w.type === "AREA";
-          if (isChart && cfg.xField && cfg.layer && cfg.table) {
-            const labelField = cfg.xField;
-            const agg = (cfg.aggregation || "COUNT").toUpperCase();
-            let whereClause = "";
-            if (cfg.filterField && cfg.filterValue) {
-              const isNumeric3 = /^-?\d+(\.\d+)?$/.test(cfg.filterValue);
-              const filterVal3 = isNumeric3
-                ? cfg.filterValue
-                : `'${cfg.filterValue.replace(/'/g, "''")}'`;
-              whereClause = ` WHERE "${cfg.filterField}" = ${filterVal3}`;
-            }
+    const dataWidgets = d.widgets.filter((w) => w.type !== "TEXT");
+    if (dataWidgets.length === 0) return;
 
-            const yFields: string[] = Array.isArray(cfg.yFields) && cfg.yFields.length > 0
-              ? cfg.yFields
-              : cfg.yField ? [cfg.yField] : [];
-
-            const orderDir = w.type === "LINE" ? "ASC" : "DESC";
-
-            if (agg === "COUNT") {
-              const orderBy = w.type === "LINE" ? ` ORDER BY "${labelField}" ${orderDir}` : ` ORDER BY value ${orderDir}`;
-              query = `SELECT "${labelField}" as name, COUNT(*) as value FROM "${cfg.layer}"."${cfg.table}"${whereClause} GROUP BY "${labelField}"${orderBy}`;
-            } else if (yFields.length > 1) {
-              const metricSelects = yFields.map((f) => `${agg}("${f}") as "${f}"`).join(", ");
-              const orderBy = ` ORDER BY "${labelField}" ASC`;
-              query = `SELECT "${labelField}" as name, ${metricSelects} FROM "${cfg.layer}"."${cfg.table}"${whereClause} GROUP BY "${labelField}"${orderBy}`;
-            } else {
-              const valueField = yFields[0] || cfg.yField || labelField;
-              const orderBy = w.type === "LINE" ? ` ORDER BY "${labelField}" ${orderDir}` : ` ORDER BY value ${orderDir}`;
-              query = `SELECT "${labelField}" as name, ${agg}("${valueField}") as value FROM "${cfg.layer}"."${cfg.table}"${whereClause} GROUP BY "${labelField}"${orderBy}`;
-            }
-          }
-          // TABLE widget — SELECT * to get all columns for the interactive table
-          if (w.type === "TABLE" && cfg.layer && cfg.table) {
-            query = `SELECT * FROM "${cfg.layer}"."${cfg.table}" LIMIT 500`;
-          }
-          if (query) {
-            const res = await authFetch("/api/dashboards/" + d.id + "/data", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ layer: cfg.layer, table: cfg.table, query }),
-            });
-            if (res.ok) {
-              const result = await res.json();
-              if (result.rows) data[w.id] = { rows: result.rows };
-            }
-          }
-        } catch {
-          // silently skip data errors
-        }
+    setLoadingWidgets(true);
+    try {
+      const res = await authFetch(`/api/dashboards/${d.id}/data`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          widgets: dataWidgets.map((w) => ({
+            id: w.id,
+            type: w.type,
+            config: parseConfig(w.config),
+          })),
+        }),
+      });
+      if (res.ok) {
+        const payload = await res.json();
+        setWidgetData(payload.results || {});
       }
+    } catch {
+      // Keep empty widgetData on network error
+    } finally {
+      setLoadingWidgets(false);
     }
-    setWidgetData(data);
   }
 
   useEffect(() => {
@@ -950,13 +204,14 @@ export default function DashboardViewPage() {
           if (d.shareToken) {
             setShareUrl(`/share/${d.shareToken}`);
           }
+          setLoading(false);
           await loadWidgetData(d);
         } else {
           setError("Dashboard not found");
+          setLoading(false);
         }
-      } catch (e: any) {
-        setError(e.message);
-      } finally {
+      } catch (e: unknown) {
+        setError(e instanceof Error ? e.message : "Failed to load dashboard");
         setLoading(false);
       }
     }
@@ -1012,96 +267,57 @@ export default function DashboardViewPage() {
         }
       />
 
-      {/* ── Dotted Light Studio Canvas Widget Grid ── */}
+      {/* ── 12-Column Layout-Fidelity Studio Canvas Widget Grid ── */}
+      <style>{`
+        .dashboard-fidelity-grid {
+          display: grid;
+          grid-template-columns: 1fr;
+          gap: 16px;
+        }
+        @media (min-width: 1024px) {
+          .dashboard-fidelity-grid {
+            grid-template-columns: repeat(12, minmax(0, 1fr));
+            grid-auto-rows: minmax(96px, auto);
+          }
+          .dashboard-fidelity-item {
+            grid-column: var(--gx) / span var(--gw);
+            grid-row: var(--gy) / span var(--gh);
+          }
+        }
+      `}</style>
+
       <div className="flex-1 studio-canvas">
-      <div
-        className="stagger max-w-[1400px] mx-auto px-6 py-7"
-        style={{
-          display: "grid",
-          gap: 16,
-          gridTemplateColumns: "repeat(auto-fill, minmax(380px, 1fr))",
-        }}
-      >
-        {dashboard.widgets.map((w) => {
-          const cfg = parseConfig(w.config);
-          const liveData = widgetData[w.id];
-          const hasLive = liveData && liveData.rows && liveData.rows.length > 0;
+        <div className="stagger max-w-[1400px] mx-auto px-6 py-7 dashboard-fidelity-grid">
+          {dashboard.widgets.map((w) => {
+            const cfg = parseConfig(w.config);
+            const live = widgetData[String(w.id)];
+            const colStart = Math.max(1, Math.min(12, (w.gridX ?? 0) + 1));
+            const colSpan = Math.max(2, Math.min(13 - colStart, w.gridW || 4));
+            const rowStart = Math.max(1, (w.gridY ?? 0) + 1);
+            const rowSpan = Math.max(2, w.gridH || 3);
 
-          // KPI widget with data
-          if (w.type === "KPI" && hasLive) {
-            const keys = Object.keys(liveData.rows[0] as Record<string, unknown>);
-            const field =
-              keys.find((k) => k.toLowerCase().includes("count")) ||
-              keys.find((k) => typeof (liveData.rows[0] as Record<string, unknown>)[k] === "number") ||
-              keys[0];
-            const rawVal = (liveData.rows[0] as Record<string, unknown>)[field];
-            return <KpiWidget key={w.id} title={w.title} value={formatKpiValue(rawVal)} />;
-          }
+            const gridStyle = {
+              "--gx": String(colStart),
+              "--gw": String(colSpan),
+              "--gy": String(rowStart),
+              "--gh": String(rowSpan),
+            } as CSSProperties;
 
-          // KPI widget pending
-          if (w.type === "KPI" && !hasLive) {
-            return <KpiPending key={w.id} title={w.title} />;
-          }
-
-          // Pie chart with live data
-          if (w.type === "PIE" && hasLive) {
-            const pieData = (liveData.rows as Record<string, unknown>[]).map((row: any) => ({
-              name: String(row.name ?? Object.values(row)[0] ?? ""),
-              value: Number(row.value ?? Object.values(row)[1] ?? 0),
-            }));
-            return <PieChartWidget key={w.id} title={w.title} data={pieData} />;
-          }
-
-          // Text widget
-          if (w.type === "TEXT") {
-            return <TextWidget key={w.id} title={w.title} content={cfg.content} />;
-          }
-
-          // Helper to preserve multi-series metric columns
-          const formatChartData = (rows: Record<string, unknown>[]) => {
-            return rows.map((row: any) => {
-              const formatted: Record<string, any> = {
-                name: String(row.name ?? Object.values(row)[0] ?? ""),
-              };
-              for (const [k, v] of Object.entries(row)) {
-                if (k !== "name") {
-                  formatted[k] = typeof v === "number" ? v : Number(v) || 0;
-                }
-              }
-              return formatted;
-            });
-          };
-
-          // Bar chart with live data
-          if (w.type === "BAR" && hasLive) {
-            return <BarChartWidget key={w.id} title={w.title} data={formatChartData(liveData.rows as Record<string, unknown>[])} />;
-          }
-
-          // Line chart with live data
-          if (w.type === "LINE" && hasLive) {
-            return <LineChartWidget key={w.id} title={w.title} data={formatChartData(liveData.rows as Record<string, unknown>[])} />;
-          }
-
-          // Area chart with live data
-          if (w.type === "AREA" && hasLive) {
-            return <AreaChartWidget key={w.id} title={w.title} data={formatChartData(liveData.rows as Record<string, unknown>[])} />;
-          }
-
-          // Table widget with live data
-          if (w.type === "TABLE" && hasLive) {
-            const columns = Object.keys(liveData.rows[0] as Record<string, unknown>);
-            return <TableWidget key={w.id} title={w.title} columns={columns} rows={liveData.rows as Record<string, unknown>[]} />;
-          }
-
-          // Table widget pending
-          if (w.type === "TABLE" && !hasLive) {
-            return <ChartPlaceholder key={w.id} title={w.title} type="TABLE" />;
-          }
-
-          // Chart / other widget
-          return <ChartPlaceholder key={w.id} title={w.title} type={w.type} />;
-        })}
-      </div>
+            return (
+              <div key={w.id} className="dashboard-fidelity-item min-w-0" style={gridStyle}>
+                <WidgetRenderer
+                  type={w.type}
+                  title={w.title}
+                  config={cfg}
+                  rows={live?.rows}
+                  loading={w.type !== "TEXT" && loadingWidgets}
+                  error={live?.error}
+                  compact={false}
+                />
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       {/* ── Share Modal ── */}
@@ -1133,8 +349,8 @@ export default function DashboardViewPage() {
           >
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <div style={{ width: 34, height: 34, borderRadius: "var(--radius-sm)", background: "var(--gold-dim)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <Globe size={18} style={{ color: "var(--gold-400)" }} />
+                <div style={{ width: 34, height: 34, borderRadius: "var(--radius-sm)", background: "#E6F2EE", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <Globe size={18} style={{ color: "#0D5C46" }} />
                 </div>
                 <div>
                   <h3 style={{ fontFamily: "var(--font-display)", fontSize: 20, margin: 0, color: "var(--text-primary)", fontStyle: "italic" }}>
@@ -1192,7 +408,7 @@ export default function DashboardViewPage() {
                         borderRadius: "var(--radius-sm)",
                         background: "var(--bg-surface)",
                         border: "1px solid var(--border-default)",
-                        color: "var(--gold-400)",
+                        color: "#0D5C46",
                         fontFamily: "var(--font-mono, monospace)",
                       }}
                     />
