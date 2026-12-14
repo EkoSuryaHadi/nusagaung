@@ -1,0 +1,915 @@
+"use client";
+
+import { useId, useMemo, useState } from "react";
+import { Search, ArrowUpDown, ArrowUp, ArrowDown, AlertCircle, Database } from "lucide-react";
+import {
+  BarChart,
+  Bar,
+  LineChart,
+  Line,
+  AreaChart,
+  Area,
+  PieChart,
+  Pie,
+  Cell,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+  GAUNG_CHART_COLORS,
+  CHART_TOOLTIP_STYLE,
+  CHART_AXIS_TICK,
+  CHART_GRID_STROKE,
+} from "@/components/charts";
+
+export type WidgetType = "LINE" | "BAR" | "PIE" | "AREA" | "KPI" | "TABLE" | "TEXT";
+
+export interface WidgetRenderConfig {
+  dataSource?: string;
+  layer?: string;
+  table?: string;
+  xField?: string;
+  yField?: string;
+  yFields?: string[];
+  content?: string;
+  color?: string;
+  aggregation?: string;
+  kpiField?: string;
+  groupBy?: string;
+  filterField?: string;
+  filterValue?: string;
+  sortField?: string;
+  sortDir?: string;
+}
+
+export interface WidgetRendererProps {
+  type: WidgetType | string;
+  title: string;
+  config: WidgetRenderConfig;
+  rows?: Record<string, unknown>[];
+  loading?: boolean;
+  error?: string | null;
+  compact?: boolean;
+}
+
+const VALID_HEX_REGEX = /^#[0-9a-fA-F]{3,8}$/;
+const FULL_TABLE_ROWS_PER_PAGE = 15;
+const COMPACT_TABLE_MAX_ROWS = 8;
+
+export function buildWidgetSeriesColors(primaryColor?: string): string[] {
+  if (typeof primaryColor === "string" && VALID_HEX_REGEX.test(primaryColor)) {
+    const normalized = primaryColor.toLowerCase();
+    return [
+      primaryColor,
+      ...GAUNG_CHART_COLORS.filter((c) => c.toLowerCase() !== normalized),
+    ];
+  }
+  return [...GAUNG_CHART_COLORS];
+}
+
+export function formatKpiValue(val: unknown): string {
+  if (val === null || val === undefined) return "—";
+  if (typeof val === "number") {
+    return Number.isNaN(val) ? "—" : val.toLocaleString("en-US");
+  }
+  return String(val);
+}
+
+function toNumericIfPossible(val: unknown): unknown {
+  if (typeof val === "number") return val;
+  if (typeof val === "string" && val.trim() !== "") {
+    const parsed = Number(val);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return val;
+}
+
+function hasConfiguredDataSource(config: WidgetRenderConfig): boolean {
+  if (typeof config.dataSource === "string" && config.dataSource.trim() !== "") {
+    return true;
+  }
+  return Boolean(config.layer && config.table);
+}
+
+function extractKpiRawValue(
+  rows: Record<string, unknown>[] | undefined,
+  config: WidgetRenderConfig
+): unknown {
+  if (!rows || rows.length === 0) return null;
+  const firstRow = rows[0];
+  if (!firstRow) return null;
+
+  const candidateKeys = [
+    config.kpiField,
+    config.xField,
+    "count",
+    "value",
+  ].filter((k): k is string => Boolean(k));
+
+  for (const key of candidateKeys) {
+    if (key in firstRow) {
+      return toNumericIfPossible(firstRow[key]);
+    }
+  }
+
+  const keys = Object.keys(firstRow);
+  if (keys.length === 0) return null;
+  return toNumericIfPossible(firstRow[keys[0]]);
+}
+
+function formatTooltipValue(value: unknown): string {
+  if (typeof value === "number") return value.toLocaleString("en-US");
+  if (value === null || value === undefined) return "—";
+  return String(value);
+}
+
+function EmptyHint({
+  message,
+  compact,
+}: {
+  message: string;
+  compact: boolean;
+}) {
+  return (
+    <div
+      className={`flex flex-col items-center justify-center text-center w-full h-full ${
+        compact ? "px-3 py-4" : "px-6 py-8"
+      }`}
+      style={{ minHeight: compact ? 120 : 180 }}
+    >
+      <Database size={compact ? 18 : 22} className="text-[#6E685C] opacity-60 mb-2" />
+      <p className="text-xs text-[#6E685C] m-0">{message}</p>
+    </div>
+  );
+}
+
+function WidgetTableBody({
+  rows,
+  compact,
+}: {
+  rows: Record<string, unknown>[];
+  compact: boolean;
+}) {
+  const [search, setSearch] = useState("");
+  const [sortKey, setSortKey] = useState<string | null>(null);
+  const [sortDir, setSortDir] = useState<"asc" | "desc" | null>(null);
+  const [page, setPage] = useState(1);
+
+  const columns = useMemo(
+    () => (rows.length > 0 ? Object.keys(rows[0]) : []),
+    [rows]
+  );
+
+  const filtered = useMemo(() => {
+    if (compact || !search.trim()) return rows;
+    const term = search.trim().toLowerCase();
+    return rows.filter((row) =>
+      columns.some((col) => {
+        const val = row[col];
+        return val != null && String(val).toLowerCase().includes(term);
+      })
+    );
+  }, [rows, columns, search, compact]);
+
+  const sorted = useMemo(() => {
+    if (compact || !sortKey || !sortDir) return filtered;
+    return [...filtered].sort((a, b) => {
+      const aVal = a[sortKey];
+      const bVal = b[sortKey];
+      if (aVal == null && bVal == null) return 0;
+      if (aVal == null) return sortDir === "asc" ? -1 : 1;
+      if (bVal == null) return sortDir === "asc" ? 1 : -1;
+
+      const aNum = Number(aVal);
+      const bNum = Number(bVal);
+      const aIsNum = Number.isFinite(aNum) && aVal !== "";
+      const bIsNum = Number.isFinite(bNum) && bVal !== "";
+
+      const cmp =
+        aIsNum && bIsNum
+          ? aNum - bNum
+          : String(aVal).localeCompare(String(bVal), undefined, { numeric: true });
+      return sortDir === "asc" ? cmp : -cmp;
+    });
+  }, [filtered, sortKey, sortDir, compact]);
+
+  const handleSort = (col: string) => {
+    if (sortKey === col) {
+      if (sortDir === "asc") {
+        setSortDir("desc");
+      } else {
+        setSortKey(null);
+        setSortDir(null);
+      }
+    } else {
+      setSortKey(col);
+      setSortDir("asc");
+    }
+    setPage(1);
+  };
+
+  if (compact) {
+    const previewRows = rows.slice(0, COMPACT_TABLE_MAX_ROWS);
+    return (
+      <div className="h-full w-full overflow-auto">
+        <table className="w-full border-collapse text-xs">
+          <thead>
+            <tr className="bg-[#F4F0E8] sticky top-0 z-10">
+              {columns.map((col) => (
+                <th
+                  key={col}
+                  className="text-left font-semibold text-[#57534A] px-2.5 py-2 border-b border-[#EAE5DA] whitespace-nowrap"
+                >
+                  {col}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {previewRows.map((row, rowIdx) => (
+              <tr
+                key={rowIdx}
+                className="border-b border-[#EAE5DA] hover:bg-[#FAF8F5] transition-colors"
+              >
+                {columns.map((col) => {
+                  const val = row[col];
+                  return (
+                    <td
+                      key={col}
+                      className="px-2.5 py-1.5 text-[#1C1B18] whitespace-nowrap max-w-[180px] truncate"
+                      title={val == null ? "" : String(val)}
+                    >
+                      {val == null ? "—" : formatTooltipValue(val)}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  }
+
+  const totalPages = Math.max(1, Math.ceil(sorted.length / FULL_TABLE_ROWS_PER_PAGE));
+  const safePage = Math.min(page, totalPages);
+  const pagedRows = sorted.slice(
+    (safePage - 1) * FULL_TABLE_ROWS_PER_PAGE,
+    safePage * FULL_TABLE_ROWS_PER_PAGE
+  );
+
+  return (
+    <div className="flex flex-col h-full w-full">
+      <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-[#EAE5DA] bg-[#FAF8F5]">
+        <div className="relative flex-1 max-w-xs">
+          <Search
+            size={14}
+            className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#6E685C] pointer-events-none"
+          />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Cari data..."
+            className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg bg-white border border-[#EAE5DA] text-[#1C1B18] placeholder:text-[#6E685C] focus:outline-none focus:border-[#0D5C46]"
+          />
+        </div>
+        <span className="text-[11px] text-[#6E685C] whitespace-nowrap">
+          {sorted.length.toLocaleString("en-US")} baris
+        </span>
+      </div>
+
+      <div className="flex-1 min-h-0 overflow-auto">
+        <table className="w-full border-collapse text-xs">
+          <thead>
+            <tr className="bg-[#F4F0E8] sticky top-0 z-10">
+              {columns.map((col) => {
+                const isActive = sortKey === col;
+                return (
+                  <th
+                    key={col}
+                    className="text-left font-semibold text-[#57534A] px-3 py-2.5 border-b border-[#EAE5DA] whitespace-nowrap"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleSort(col)}
+                      className="inline-flex items-center gap-1 text-left font-semibold text-[#57534A] hover:text-[#1C1B18] cursor-pointer bg-transparent border-0 p-0"
+                    >
+                      <span>{col}</span>
+                      {isActive && sortDir === "asc" ? (
+                        <ArrowUp size={12} className="text-[#0D5C46]" />
+                      ) : isActive && sortDir === "desc" ? (
+                        <ArrowDown size={12} className="text-[#0D5C46]" />
+                      ) : (
+                        <ArrowUpDown size={11} className="text-[#6E685C] opacity-60" />
+                      )}
+                    </button>
+                  </th>
+                );
+              })}
+            </tr>
+          </thead>
+          <tbody>
+            {pagedRows.length === 0 ? (
+              <tr>
+                <td
+                  colSpan={Math.max(columns.length, 1)}
+                  className="px-4 py-8 text-center text-xs text-[#6E685C]"
+                >
+                  Tidak ada baris yang cocok dengan pencarian.
+                </td>
+              </tr>
+            ) : (
+              pagedRows.map((row, rowIdx) => (
+                <tr
+                  key={rowIdx}
+                  className="border-b border-[#EAE5DA] hover:bg-[#FAF8F5] transition-colors"
+                >
+                  {columns.map((col) => {
+                    const val = row[col];
+                    return (
+                      <td
+                        key={col}
+                        className="px-3 py-2 text-[#1C1B18] whitespace-nowrap max-w-[260px] truncate"
+                        title={val == null ? "" : String(val)}
+                      >
+                        {val == null ? "—" : formatTooltipValue(val)}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between px-4 py-2 border-t border-[#EAE5DA] bg-[#FAF8F5] text-xs text-[#57534A]">
+          <span>
+            {(safePage - 1) * FULL_TABLE_ROWS_PER_PAGE + 1}–
+            {Math.min(safePage * FULL_TABLE_ROWS_PER_PAGE, sorted.length)} dari{" "}
+            {sorted.length}
+          </span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={safePage <= 1}
+              className="px-2.5 py-1 rounded-md border border-[#EAE5DA] bg-white text-[#1C1B18] disabled:opacity-45 disabled:cursor-not-allowed hover:bg-[#F4F0E8] cursor-pointer text-xs"
+            >
+              Prev
+            </button>
+            <span className="px-2 text-[11px] font-medium text-[#57534A]">
+              {safePage} / {totalPages}
+            </span>
+            <button
+              type="button"
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              disabled={safePage >= totalPages}
+              className="px-2.5 py-1 rounded-md border border-[#EAE5DA] bg-white text-[#1C1B18] disabled:opacity-45 disabled:cursor-not-allowed hover:bg-[#F4F0E8] cursor-pointer text-xs"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function WidgetRenderer({
+  type,
+  title,
+  config,
+  rows = [],
+  loading = false,
+  error = null,
+  compact = false,
+}: WidgetRendererProps) {
+  const rawGradientId = useId();
+  const gradientPrefix = `gaung-area-${rawGradientId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const normalizedType = (type || "").toUpperCase();
+  const seriesColors = useMemo(
+    () => buildWidgetSeriesColors(config.color),
+    [config.color]
+  );
+  const primaryColor = seriesColors[0];
+  const hasSource = hasConfiguredDataSource(config);
+
+  const { chartData, xKey, seriesKeys, isMultiSeries } = useMemo(() => {
+    if (!rows || rows.length === 0) {
+      return {
+        chartData: [] as Record<string, unknown>[],
+        xKey: "name",
+        seriesKeys: [] as string[],
+        isMultiSeries: false,
+      };
+    }
+
+    const firstRow = rows[0];
+    const allKeys = Object.keys(firstRow);
+    const resolvedXKey =
+      "name" in firstRow
+        ? "name"
+        : config.groupBy && config.groupBy in firstRow
+        ? config.groupBy
+        : config.xField && config.xField in firstRow
+        ? config.xField
+        : allKeys[0] || "name";
+
+    const resolvedSeriesKeys = allKeys.filter((k) => k !== resolvedXKey);
+    const effectiveSeriesKeys =
+      resolvedSeriesKeys.length > 0 ? resolvedSeriesKeys : ["value"];
+
+    const normalizedRows = rows.map((row) => {
+      const next: Record<string, unknown> = { ...row };
+      for (const k of effectiveSeriesKeys) {
+        if (k in next) {
+          next[k] = toNumericIfPossible(next[k]);
+        }
+      }
+      return next;
+    });
+
+    return {
+      chartData: normalizedRows,
+      xKey: resolvedXKey,
+      seriesKeys: effectiveSeriesKeys,
+      isMultiSeries: effectiveSeriesKeys.length > 1,
+    };
+  }, [rows, config.groupBy, config.xField]);
+
+  const pieData = useMemo(() => {
+    if (!rows || rows.length === 0) return [];
+    const firstRow = rows[0];
+    const keys = Object.keys(firstRow);
+    const nameKey =
+      "name" in firstRow
+        ? "name"
+        : config.groupBy && config.groupBy in firstRow
+        ? config.groupBy
+        : config.xField && config.xField in firstRow
+        ? config.xField
+        : keys[0] || "name";
+    const valueKey =
+      "value" in firstRow
+        ? "value"
+        : config.yField && config.yField in firstRow
+        ? config.yField
+        : keys.find((k) => k !== nameKey) || "value";
+
+    return rows.map((row) => {
+      const rawVal = row[valueKey];
+      const numericVal = Number(rawVal);
+      return {
+        name: row[nameKey] == null ? "—" : String(row[nameKey]),
+        value: Number.isFinite(numericVal) ? numericVal : 0,
+      };
+    });
+  }, [rows, config.groupBy, config.xField, config.yField]);
+
+  const renderBody = () => {
+    if (loading) {
+      return (
+        <div
+          className={`flex flex-col justify-center gap-3 w-full h-full ${
+            compact ? "p-3" : "p-5"
+          }`}
+          style={{ minHeight: compact ? 120 : 180 }}
+        >
+          <div className="skeleton" style={{ width: "42%", height: 14 }} />
+          <div className="skeleton" style={{ width: "100%", height: compact ? 84 : 140 }} />
+          <div className="skeleton" style={{ width: "65%", height: 12 }} />
+        </div>
+      );
+    }
+
+    if (error) {
+      return (
+        <div className={`w-full h-full flex items-center justify-center ${compact ? "p-3" : "p-5"}`}>
+          <div className="w-full bg-[#FEF3F2] text-[#B42318] border border-[#FECDCA] rounded-lg p-3 text-xs flex items-start gap-2">
+            <AlertCircle size={15} className="shrink-0 mt-0.5 text-[#B42318]" />
+            <span className="break-words">{error}</span>
+          </div>
+        </div>
+      );
+    }
+
+    if (normalizedType === "TEXT") {
+      return (
+        <div className={`w-full h-full overflow-auto ${compact ? "p-3" : "p-5"}`}>
+          {config.content && config.content.trim().length > 0 ? (
+            <div className="text-sm leading-relaxed text-[#57534A] whitespace-pre-wrap break-words">
+              {config.content}
+            </div>
+          ) : (
+            <p className="text-xs italic text-[#6E685C] m-0">
+              Belum ada teks narasi. Tulis ringkasan atau catatan di panel properti.
+            </p>
+          )}
+        </div>
+      );
+    }
+
+    if (normalizedType === "KPI") {
+      if (!hasSource && rows.length === 0) {
+        return <EmptyHint message="Pilih sumber data & kolom" compact={compact} />;
+      }
+      const rawValue = extractKpiRawValue(rows, config);
+      const formatted = formatKpiValue(rawValue);
+      return (
+        <div
+          className={`w-full h-full flex flex-col justify-center ${
+            compact ? "px-4 py-3" : "px-6 py-5"
+          }`}
+        >
+          {compact && title && (
+            <p className="text-[11px] font-medium uppercase tracking-wider text-[#6E685C] mb-1.5 truncate">
+              {title}
+            </p>
+          )}
+          <p
+            className="m-0 leading-tight font-medium tracking-tight truncate"
+            style={{
+              fontFamily: "var(--font-display)",
+              fontSize: compact ? 34 : 44,
+              color: primaryColor,
+            }}
+            title={formatted}
+          >
+            {formatted}
+          </p>
+          <div
+            className="mt-3 rounded-full"
+            style={{
+              width: 44,
+              height: 3,
+              backgroundColor: primaryColor === "#0D5C46" ? "#E6F2EE" : primaryColor,
+              opacity: primaryColor === "#0D5C46" ? 1 : 0.25,
+            }}
+          />
+          {config.aggregation && config.kpiField && (
+            <p className="mt-2 mb-0 text-[11px] text-[#6E685C] truncate">
+              {config.aggregation.toUpperCase()}({config.kpiField})
+            </p>
+          )}
+        </div>
+      );
+    }
+
+    if (normalizedType === "TABLE") {
+      if (!hasSource && rows.length === 0) {
+        return <EmptyHint message="Pilih sumber data & kolom" compact={compact} />;
+      }
+      if (rows.length === 0) {
+        return <EmptyHint message="Belum ada data untuk ditampilkan" compact={compact} />;
+      }
+      return <WidgetTableBody rows={rows} compact={compact} />;
+    }
+
+    if (
+      normalizedType === "BAR" ||
+      normalizedType === "LINE" ||
+      normalizedType === "AREA" ||
+      normalizedType === "PIE"
+    ) {
+      if (!hasSource && rows.length === 0) {
+        return <EmptyHint message="Pilih sumber data & kolom" compact={compact} />;
+      }
+      if (rows.length === 0) {
+        return <EmptyHint message="Belum ada data untuk ditampilkan" compact={compact} />;
+      }
+
+      const chartWrapperStyle = {
+        minHeight: compact ? 140 : 240,
+      };
+      const containerHeight = compact ? "100%" : 260;
+
+      if (normalizedType === "PIE") {
+        return (
+          <div
+            className={`w-full h-full ${compact ? "p-2" : "px-3 py-4"}`}
+            style={chartWrapperStyle}
+          >
+            <ResponsiveContainer width="100%" height={containerHeight}>
+              <PieChart>
+                <Pie
+                  data={pieData}
+                  cx="50%"
+                  cy="50%"
+                  innerRadius="52%"
+                  outerRadius="80%"
+                  paddingAngle={2}
+                  dataKey="value"
+                  nameKey="name"
+                >
+                  {pieData.map((_, idx) => (
+                    <Cell
+                      key={idx}
+                      fill={seriesColors[idx % seriesColors.length]}
+                      stroke="#FFFFFF"
+                      strokeWidth={2}
+                    />
+                  ))}
+                </Pie>
+                <Tooltip
+                  contentStyle={{ ...CHART_TOOLTIP_STYLE, fontSize: 12 }}
+                  formatter={(value: unknown) => [formatTooltipValue(value), ""]}
+                />
+                <Legend
+                  wrapperStyle={{ fontSize: 11, color: "#57534A" }}
+                  iconType="circle"
+                />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
+        );
+      }
+
+      if (normalizedType === "BAR") {
+        return (
+          <div
+            className={`w-full h-full ${compact ? "p-2" : "px-3 py-4"}`}
+            style={chartWrapperStyle}
+          >
+            <ResponsiveContainer width="100%" height={containerHeight}>
+              <BarChart
+                data={chartData}
+                margin={{ top: 8, right: 16, left: 4, bottom: compact ? 4 : 16 }}
+              >
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke={CHART_GRID_STROKE}
+                  vertical={false}
+                />
+                <XAxis
+                  dataKey={xKey}
+                  tick={{ ...CHART_AXIS_TICK, fontSize: 11 }}
+                  axisLine={{ stroke: CHART_GRID_STROKE }}
+                  tickLine={false}
+                />
+                <YAxis
+                  tick={{ ...CHART_AXIS_TICK, fontSize: 11 }}
+                  axisLine={false}
+                  tickLine={false}
+                  domain={[0, "auto"]}
+                />
+                <Tooltip
+                  contentStyle={{ ...CHART_TOOLTIP_STYLE, fontSize: 12 }}
+                  formatter={(value: unknown, name: unknown) => [
+                    formatTooltipValue(value),
+                    name && name !== "value" ? String(name) : "",
+                  ]}
+                />
+                {isMultiSeries ? (
+                  seriesKeys.map((key, idx) => (
+                    <Bar
+                      key={key}
+                      dataKey={key}
+                      name={key}
+                      fill={seriesColors[idx % seriesColors.length]}
+                      radius={[4, 4, 0, 0]}
+                      maxBarSize={42}
+                    />
+                  ))
+                ) : (
+                  <Bar
+                    dataKey={seriesKeys[0] || "value"}
+                    fill={primaryColor}
+                    radius={[4, 4, 0, 0]}
+                    maxBarSize={56}
+                  />
+                )}
+                {isMultiSeries && (
+                  <Legend
+                    wrapperStyle={{ fontSize: 11, color: "#57534A", paddingTop: 6 }}
+                    iconType="circle"
+                  />
+                )}
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        );
+      }
+
+      if (normalizedType === "LINE") {
+        return (
+          <div
+            className={`w-full h-full ${compact ? "p-2" : "px-3 py-4"}`}
+            style={chartWrapperStyle}
+          >
+            <ResponsiveContainer width="100%" height={containerHeight}>
+              <LineChart
+                data={chartData}
+                margin={{ top: 8, right: 16, left: 4, bottom: compact ? 4 : 16 }}
+              >
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke={CHART_GRID_STROKE}
+                  vertical={false}
+                />
+                <XAxis
+                  dataKey={xKey}
+                  tick={{ ...CHART_AXIS_TICK, fontSize: 11 }}
+                  axisLine={{ stroke: CHART_GRID_STROKE }}
+                  tickLine={false}
+                />
+                <YAxis
+                  tick={{ ...CHART_AXIS_TICK, fontSize: 11 }}
+                  axisLine={false}
+                  tickLine={false}
+                  domain={[0, "auto"]}
+                />
+                <Tooltip
+                  contentStyle={{ ...CHART_TOOLTIP_STYLE, fontSize: 12 }}
+                  formatter={(value: unknown, name: unknown) => [
+                    formatTooltipValue(value),
+                    name && name !== "value" ? String(name) : "",
+                  ]}
+                />
+                {isMultiSeries ? (
+                  seriesKeys.map((key, idx) => {
+                    const strokeColor = seriesColors[idx % seriesColors.length];
+                    return (
+                      <Line
+                        key={key}
+                        type="monotone"
+                        dataKey={key}
+                        name={key}
+                        stroke={strokeColor}
+                        strokeWidth={2}
+                        dot={{ r: compact ? 2.5 : 3.5, fill: strokeColor }}
+                        activeDot={{ r: 5 }}
+                      />
+                    );
+                  })
+                ) : (
+                  <Line
+                    type="monotone"
+                    dataKey={seriesKeys[0] || "value"}
+                    stroke={primaryColor}
+                    strokeWidth={2.25}
+                    dot={{ r: compact ? 3 : 4, fill: primaryColor }}
+                    activeDot={{ r: 5 }}
+                  />
+                )}
+                {isMultiSeries && (
+                  <Legend
+                    wrapperStyle={{ fontSize: 11, color: "#57534A", paddingTop: 6 }}
+                    iconType="circle"
+                  />
+                )}
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        );
+      }
+
+      // AREA
+      return (
+        <div
+          className={`w-full h-full ${compact ? "p-2" : "px-3 py-4"}`}
+          style={chartWrapperStyle}
+        >
+          <ResponsiveContainer width="100%" height={containerHeight}>
+            <AreaChart
+              data={chartData}
+              margin={{ top: 8, right: 16, left: 4, bottom: compact ? 4 : 16 }}
+            >
+              <defs>
+                {isMultiSeries ? (
+                  seriesKeys.map((key, idx) => {
+                    const color = seriesColors[idx % seriesColors.length];
+                    return (
+                      <linearGradient
+                        key={key}
+                        id={`${gradientPrefix}-${idx}`}
+                        x1="0"
+                        y1="0"
+                        x2="0"
+                        y2="1"
+                      >
+                        <stop offset="5%" stopColor={color} stopOpacity={0.35} />
+                        <stop offset="95%" stopColor={color} stopOpacity={0.02} />
+                      </linearGradient>
+                    );
+                  })
+                ) : (
+                  <linearGradient
+                    id={`${gradientPrefix}-single`}
+                    x1="0"
+                    y1="0"
+                    x2="0"
+                    y2="1"
+                  >
+                    <stop offset="5%" stopColor={primaryColor} stopOpacity={0.38} />
+                    <stop offset="95%" stopColor={primaryColor} stopOpacity={0.03} />
+                  </linearGradient>
+                )}
+              </defs>
+              <CartesianGrid
+                strokeDasharray="3 3"
+                stroke={CHART_GRID_STROKE}
+                vertical={false}
+              />
+              <XAxis
+                dataKey={xKey}
+                tick={{ ...CHART_AXIS_TICK, fontSize: 11 }}
+                axisLine={{ stroke: CHART_GRID_STROKE }}
+                tickLine={false}
+              />
+              <YAxis
+                tick={{ ...CHART_AXIS_TICK, fontSize: 11 }}
+                axisLine={false}
+                tickLine={false}
+                domain={[0, "auto"]}
+              />
+              <Tooltip
+                contentStyle={{ ...CHART_TOOLTIP_STYLE, fontSize: 12 }}
+                formatter={(value: unknown, name: unknown) => [
+                  formatTooltipValue(value),
+                  name && name !== "value" ? String(name) : "",
+                ]}
+              />
+              {isMultiSeries ? (
+                seriesKeys.map((key, idx) => {
+                  const color = seriesColors[idx % seriesColors.length];
+                  return (
+                    <Area
+                      key={key}
+                      type="monotone"
+                      dataKey={key}
+                      name={key}
+                      stroke={color}
+                      strokeWidth={2}
+                      fill={`url(#${gradientPrefix}-${idx})`}
+                      dot={{ r: compact ? 2.5 : 3, fill: color }}
+                      activeDot={{ r: 5 }}
+                    />
+                  );
+                })
+              ) : (
+                <Area
+                  type="monotone"
+                  dataKey={seriesKeys[0] || "value"}
+                  stroke={primaryColor}
+                  strokeWidth={2.25}
+                  fill={`url(#${gradientPrefix}-single)`}
+                  dot={{ r: compact ? 3 : 3.5, fill: primaryColor }}
+                  activeDot={{ r: 5 }}
+                />
+              )}
+              {isMultiSeries && (
+                <Legend
+                  wrapperStyle={{ fontSize: 11, color: "#57534A", paddingTop: 6 }}
+                  iconType="circle"
+                />
+              )}
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+      );
+    }
+
+    return (
+      <EmptyHint
+        message={`Tipe widget "${type}" tidak dikenali`}
+        compact={compact}
+      />
+    );
+  };
+
+  if (compact) {
+    return <div className="h-full w-full min-h-0 overflow-hidden">{renderBody()}</div>;
+  }
+
+  const showMultiSeriesBadge =
+    (normalizedType === "BAR" ||
+      normalizedType === "LINE" ||
+      normalizedType === "AREA") &&
+    isMultiSeries &&
+    !loading &&
+    !error;
+
+  return (
+    <div className="bg-white rounded-xl border border-[#EAE5DA] shadow-xs h-full flex flex-col overflow-hidden">
+      <div className="flex items-center justify-between gap-2 px-5 py-3.5 border-b border-[#EAE5DA] bg-[#FAF8F5] shrink-0">
+        <h3 className="text-sm font-semibold text-[#1C1B18] m-0 truncate">{title}</h3>
+        {showMultiSeriesBadge && (
+          <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#E6F2EE] text-[#0D5C46] shrink-0">
+            {seriesKeys.length} Series
+          </span>
+        )}
+      </div>
+      <div className="flex-1 min-h-0 overflow-hidden">{renderBody()}</div>
+    </div>
+  );
+}
+
+export default WidgetRenderer;
