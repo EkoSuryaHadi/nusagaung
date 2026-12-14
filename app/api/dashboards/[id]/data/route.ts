@@ -1,45 +1,113 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { executeSafeWidgetQuery, type WidgetQueryConfig } from "@/lib/dashboard-query";
 
-function serializeRows(rows: any): any {
-  return JSON.parse(
-    JSON.stringify(rows, (_key: string, value: any): any => {
-      if (typeof value === "bigint") return Number(value);
-      return value;
-    }),
-    (_key: string, value: any): any => {
-      // Prisma returns PostgreSQL numeric/decimal as strings — convert back
-      if (typeof value === "string" && /^-?\d+(\.\d+)?$/.test(value) && value.length <= 20) {
-        const n = Number(value);
-        if (!isNaN(n)) return Number.isInteger(n) ? n : parseFloat(n.toFixed(6));
-      }
-      return value;
-    }
-  );
+interface BatchWidgetInput {
+  id: number | string;
+  type: string;
+  config?: WidgetQueryConfig | string;
 }
 
-export async function POST(req: NextRequest) {
+export async function POST(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  try {
-    const body = await req.json();
-    const { layer, table, query } = body;
+  const { id } = await params;
 
-    let sql: string;
-    if (query) {
-      sql = query;
-    } else if (layer && table) {
-      sql = `SELECT * FROM "${layer.toLowerCase()}"."${table.toLowerCase()}" LIMIT 1000`;
-    } else {
-      return NextResponse.json({ error: "layer+table or query required" }, { status: 400 });
+  if (id !== "preview") {
+    const parsedId = parseInt(id, 10);
+    if (isNaN(parsedId)) {
+      return NextResponse.json({ error: "Invalid dashboard ID" }, { status: 400 });
     }
 
-    const rows = await prisma.$queryRawUnsafe(sql);
-    const safe = serializeRows(rows);
-    return NextResponse.json({ rows: safe, sql });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    const dashboard = await prisma.dashboard.findFirst({
+      where: {
+        id: parsedId,
+        userId: session.userId,
+        ...(session.tenantId ? { OR: [{ tenantId: session.tenantId }, { tenantId: null }] } : {}),
+      },
+      select: { id: true },
+    });
+
+    if (!dashboard) {
+      return NextResponse.json({ error: "Not found" }, { status: 404 });
+    }
+  }
+
+  try {
+    const body = await req.json();
+    const { widgetType, config, widgets, query, layer, table } = body ?? {};
+
+    // Reject raw client SQL
+    if (query && !widgetType && !config && !Array.isArray(widgets)) {
+      return NextResponse.json(
+        { error: "Raw SQL queries are not permitted. Send structured widget configuration." },
+        { status: 400 }
+      );
+    }
+
+    const queryOptions = {
+      tenantId: session.tenantId ?? undefined,
+      verifyTenantTable: true,
+    };
+
+    // Batch parallel fetch mode
+    if (Array.isArray(widgets)) {
+      const entries = await Promise.all(
+        (widgets as BatchWidgetInput[]).map(async (w) => {
+          const key = String(w.id);
+          try {
+            const cfg: WidgetQueryConfig =
+              typeof w.config === "string" ? JSON.parse(w.config || "{}") : w.config || {};
+            const { rows } = await executeSafeWidgetQuery(w.type || "TABLE", cfg, queryOptions);
+            return [key, { rows }] as const;
+          } catch (err: unknown) {
+            const message = err instanceof Error ? err.message : "Query execution failed";
+            return [key, { rows: [], error: message }] as const;
+          }
+        })
+      );
+
+      const results: Record<string, { rows: Record<string, unknown>[]; error?: string }> =
+        Object.fromEntries(entries);
+      return NextResponse.json({ results });
+    }
+
+    // Single widget preview / fetch mode
+    let resolvedType: string | undefined = widgetType;
+    let resolvedConfig: WidgetQueryConfig | undefined =
+      typeof config === "string" ? JSON.parse(config || "{}") : config;
+
+    if (!resolvedType && !resolvedConfig && layer && table) {
+      resolvedType = "TABLE";
+      resolvedConfig = { layer, table };
+    }
+
+    if (!resolvedType || !resolvedConfig) {
+      return NextResponse.json(
+        { error: "widgetType and config (or widgets array) are required" },
+        { status: 400 }
+      );
+    }
+
+    const { rows, sql } = await executeSafeWidgetQuery(
+      resolvedType,
+      resolvedConfig,
+      queryOptions
+    );
+    return NextResponse.json({ rows, sql });
+  } catch (error: unknown) {
+    if (error instanceof TypeError) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
+    const message = error instanceof Error ? error.message : "Query execution failed";
+    if (message === "Table not accessible for this tenant") {
+      return NextResponse.json({ error: message }, { status: 403 });
+    }
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }

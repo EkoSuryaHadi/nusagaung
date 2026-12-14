@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { executeSafeWidgetQuery, type WidgetQueryConfig } from "@/lib/dashboard-query";
 
 export async function GET(
   _req: NextRequest,
@@ -10,8 +11,17 @@ export async function GET(
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { id } = await params;
+  const parsedId = parseInt(id, 10);
+  if (isNaN(parsedId)) {
+    return NextResponse.json({ error: "Invalid dashboard ID" }, { status: 400 });
+  }
+
   const dashboard = await prisma.dashboard.findFirst({
-    where: { id: parseInt(id), userId: session.userId },
+    where: {
+      id: parsedId,
+      userId: session.userId,
+      ...(session.tenantId ? { OR: [{ tenantId: session.tenantId }, { tenantId: null }] } : {}),
+    },
     include: { widgets: true },
   });
 
@@ -24,44 +34,41 @@ export async function GET(
   rows.push("");
 
   for (const widget of dashboard.widgets) {
-    const cfg = JSON.parse(widget.config || "{}");
-    const layer = cfg.layer || (cfg.dataSource ? cfg.dataSource.split("/")[0].toLowerCase() : null);
-    const table = cfg.table || (cfg.dataSource ? cfg.dataSource.split("/").slice(1).join("/") : null);
+    const cfg: WidgetQueryConfig = JSON.parse(widget.config || "{}");
 
     rows.push(`--- ${widget.type}: ${widget.title} ---`);
 
-    if (layer && table) {
-      try {
-        let query: string;
-        if (widget.type === "KPI" && cfg.xField && cfg.yField) {
-          const agg = cfg.yField.toUpperCase();
-          query = `SELECT ${agg}("${cfg.xField}") as "${cfg.xField}" FROM "${layer}"."${table}"`;
-        } else {
-          query = `SELECT * FROM "${layer}"."${table}" LIMIT 1000`;
-        }
+    try {
+      const { rows: data, sql } = await executeSafeWidgetQuery(widget.type, cfg, {
+        tenantId: session.tenantId ?? undefined,
+        verifyTenantTable: true,
+      });
 
-        const data = await prisma.$queryRawUnsafe<Record<string, unknown>[]>(query);
-        if (data.length > 0) {
-          const cols = Object.keys(data[0]);
-          rows.push(cols.join(","));
-          for (const row of data) {
-            rows.push(cols.map((c) => {
-              const v = row[c];
-              if (v === null || v === undefined) return "";
-              const s = String(v);
-              return s.includes(",") || s.includes('"') || s.includes("\n")
-                ? `"${s.replace(/"/g, '""')}"`
-                : s;
-            }).join(","));
-          }
-        } else {
-          rows.push("(no data)");
+      if (!sql) {
+        rows.push(`Type: ${widget.type}, Config: ${widget.config}`);
+      } else if (data.length > 0) {
+        const cols = Object.keys(data[0]);
+        rows.push(cols.join(","));
+        for (const row of data) {
+          rows.push(
+            cols
+              .map((c) => {
+                const v = row[c];
+                if (v === null || v === undefined) return "";
+                const s = String(v);
+                return s.includes(",") || s.includes('"') || s.includes("\n")
+                  ? `"${s.replace(/"/g, '""')}"`
+                  : s;
+              })
+              .join(",")
+          );
         }
-      } catch (e: any) {
-        rows.push(`(error: ${e.message})`);
+      } else {
+        rows.push("(no data)");
       }
-    } else {
-      rows.push(`Type: ${widget.type}, Config: ${widget.config}`);
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : "Query error";
+      rows.push(`(error: ${message})`);
     }
     rows.push("");
   }
