@@ -22,9 +22,6 @@ export function storeAuth(token: string, session: any) {
     STORAGE_KEY,
     JSON.stringify({ token, session, ts: Date.now() })
   );
-  try {
-    document.cookie = `gaung_session=${token}; path=/; max-age=604800; SameSite=Lax;`;
-  } catch {}
 }
 
 export function getStoredAuth(): StoredAuth | null {
@@ -56,8 +53,11 @@ export function clearAuth() {
 export function logoutClient() {
   clearAuth();
   if (typeof window !== "undefined") {
-    document.cookie = "gaung_session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT;";
-    window.location.href = "/login";
+    fetch("/api/auth/logout", { method: "POST" })
+      .catch(() => {})
+      .finally(() => {
+        window.location.href = "/login";
+      });
   }
 }
 

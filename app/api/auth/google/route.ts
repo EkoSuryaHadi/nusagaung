@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import crypto from "crypto";
+import { isHttpsRequest } from "@/lib/auth";
 
 export async function GET(request: Request) {
   try {
@@ -11,8 +12,17 @@ export async function GET(request: Request) {
     const redirectUri = `${origin}/api/auth/callback/google`;
 
     const clientId = process.env.GOOGLE_CLIENT_ID;
+    const isDemoAllowed =
+      process.env.NODE_ENV !== "production" || process.env.ALLOW_DEMO_OAUTH === "true";
 
-    // If demo mode is requested, or if Google Client ID is not configured
+    if (mode === "demo" && !isDemoAllowed) {
+      return NextResponse.json(
+        { error: "Demo OAuth login is disabled in production." },
+        { status: 403 }
+      );
+    }
+
+    // If demo mode is requested (non-production only), or if Google Client ID is not configured
     if (mode === "demo" || !clientId) {
       if (!clientId && mode !== "demo") {
         // Return redirect with modal setup trigger
@@ -24,7 +34,7 @@ export async function GET(request: Request) {
       const res = NextResponse.redirect(demoUrl);
       res.cookies.set("google_oauth_state", demoState, {
         httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
+        secure: isHttpsRequest(request),
         sameSite: "lax",
         path: "/",
         maxAge: 600,
@@ -46,7 +56,7 @@ export async function GET(request: Request) {
     const response = NextResponse.redirect(googleAuthUrl.toString());
     response.cookies.set("google_oauth_state", state, {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure: isHttpsRequest(request),
       sameSite: "lax",
       path: "/",
       maxAge: 600, // 10 minutes

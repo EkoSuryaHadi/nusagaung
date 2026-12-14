@@ -17,9 +17,51 @@ export interface SessionData {
 export const COOKIE_NAME = "gaung_session";
 const SESSION_TTL = 60 * 60 * 24 * 7; // 7 days
 
+export function isHttpsRequest(request?: Request): boolean {
+  if (process.env.COOKIE_SECURE === "true") return true;
+  if (process.env.COOKIE_SECURE === "false") return false;
+  if (!request) return process.env.NODE_ENV === "production";
+  const forwardedProto = request.headers.get("x-forwarded-proto");
+  if (forwardedProto) {
+    return forwardedProto.split(",")[0].trim().toLowerCase() === "https";
+  }
+  try {
+    return new URL(request.url).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+export function getSessionCookieOptions(request?: Request) {
+  return {
+    httpOnly: true,
+    secure: isHttpsRequest(request),
+    sameSite: "lax" as const,
+    path: "/",
+    maxAge: SESSION_TTL,
+  };
+}
+
 function getSecret(): Uint8Array {
-  const envSecret = process.env.SESSION_SECRET || "gaungnusa-enterprise-secret-key-32-chars-minimum";
-  const validSecret = envSecret.length >= 32 ? envSecret : (envSecret + "-gaungnusa-padding-key-minimum-32-characters");
+  const isProdRuntime =
+    process.env.NODE_ENV === "production" &&
+    process.env.NEXT_PHASE !== "phase-production-build";
+
+  const rawSecret = process.env.SESSION_SECRET;
+  if (isProdRuntime) {
+    if (!rawSecret || rawSecret.length < 32) {
+      throw new Error(
+        "[SECURITY] SESSION_SECRET must be configured with at least 32 characters in production."
+      );
+    }
+    return new TextEncoder().encode(rawSecret);
+  }
+
+  const envSecret = rawSecret || "gaungnusa-enterprise-secret-key-32-chars-minimum";
+  const validSecret =
+    envSecret.length >= 32
+      ? envSecret
+      : envSecret + "-gaungnusa-padding-key-minimum-32-characters";
   return new TextEncoder().encode(validSecret);
 }
 
@@ -53,13 +95,7 @@ export async function verifySessionToken(token: string): Promise<SessionData | n
 export async function setSession(data: SessionData): Promise<void> {
   const token = await signSession(data);
   const c = await cookies();
-  c.set(COOKIE_NAME, token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/",
-    maxAge: SESSION_TTL,
-  });
+  c.set(COOKIE_NAME, token, getSessionCookieOptions());
 }
 
 /**
@@ -78,9 +114,13 @@ async function getToken(): Promise<string | null> {
   }
 
   // 2. Fallback to cookie
-  const c = await cookies();
-  const cookie = c.get(COOKIE_NAME);
-  if (cookie?.value) return cookie.value;
+  try {
+    const c = await cookies();
+    const cookie = c.get(COOKIE_NAME);
+    if (cookie?.value) return cookie.value;
+  } catch {
+    // cookies() might throw outside Next.js request store (e.g. unit tests)
+  }
 
   return null;
 }

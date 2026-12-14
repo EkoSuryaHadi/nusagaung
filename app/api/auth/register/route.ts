@@ -1,7 +1,7 @@
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { signSession, type SessionData } from "@/lib/auth";
+import { signSession, getSessionCookieOptions, COOKIE_NAME, type SessionData } from "@/lib/auth";
 
 export async function POST(request: Request) {
   try {
@@ -32,6 +32,8 @@ export async function POST(request: Request) {
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
+    const totalUsers = await prisma.user.count();
+    const assignedRole = totalUsers === 0 ? "ADMIN" : "ANALYST";
 
     // Create new user record
     const user = await prisma.user.create({
@@ -39,7 +41,7 @@ export async function POST(request: Request) {
         name: name?.trim() || cleanEmail.split("@")[0],
         email: cleanEmail,
         password: hashedPassword,
-        role: "ADMIN",
+        role: assignedRole,
         tenantId: tenant.id,
       },
       include: { tenant: true },
@@ -64,13 +66,7 @@ export async function POST(request: Request) {
       redirectTo: "/dashboard",
     });
 
-    response.cookies.set("gaung_session", token, {
-      httpOnly: false,
-      secure: false,
-      sameSite: "lax",
-      path: "/",
-      maxAge: 604800,
-    });
+    response.cookies.set(COOKIE_NAME, token, getSessionCookieOptions(request));
 
     return response;
   } catch (e: any) {

@@ -2,7 +2,27 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import prisma from "@/lib/prisma";
-import { signSession, type SessionData } from "@/lib/auth";
+import { signSession, getSessionCookieOptions, COOKIE_NAME, type SessionData } from "@/lib/auth";
+
+function parseCookieValue(cookieHeader: string | null, name: string): string | null {
+  if (!cookieHeader) return null;
+  for (const part of cookieHeader.split(";")) {
+    const idx = part.indexOf("=");
+    if (idx === -1) continue;
+    const key = part.slice(0, idx).trim();
+    if (key === name) {
+      return decodeURIComponent(part.slice(idx + 1).trim());
+    }
+  }
+  return null;
+}
+
+function timingSafeStringEqual(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, "utf8");
+  const bufB = Buffer.from(b, "utf8");
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
 
 export async function GET(request: Request) {
   try {
@@ -21,8 +41,28 @@ export async function GET(request: Request) {
       return NextResponse.redirect(new URL(`/login?error=${encodeURIComponent("Login Google dibatalkan atau ditolak.")}`, origin));
     }
 
+    // Block demo bypass in production unless explicitly opted in
+    const isDemoAllowed =
+      process.env.NODE_ENV !== "production" || process.env.ALLOW_DEMO_OAUTH === "true";
+    if (isDemo && !isDemoAllowed) {
+      return NextResponse.json(
+        { error: "Demo OAuth login is disabled in production." },
+        { status: 403 }
+      );
+    }
+
     if (!code) {
       return NextResponse.redirect(new URL(`/login?error=${encodeURIComponent("Kode otorisasi Google tidak ditemukan.")}`, origin));
+    }
+
+    // Mandatory CSRF state validation against google_oauth_state cookie
+    const cookieState = parseCookieValue(request.headers.get("cookie"), "google_oauth_state");
+    if (!state || !cookieState || !timingSafeStringEqual(state, cookieState)) {
+      const failRes = NextResponse.redirect(
+        new URL(`/login?error=${encodeURIComponent("Validasi keamanan OAuth (state CSRF) gagal. Silakan coba login kembali.")}`, origin)
+      );
+      failRes.cookies.delete("google_oauth_state");
+      return failRes;
     }
 
     let userEmail = "";
@@ -187,7 +227,6 @@ export async function GET(request: Request) {
       const token = ${JSON.stringify(token)};
       const session = ${JSON.stringify(session)};
       localStorage.setItem("gaung_auth", JSON.stringify({ token: token, session: session, ts: Date.now() }));
-      document.cookie = "gaung_session=" + token + "; path=/; max-age=604800; SameSite=Lax;";
     } catch (e) {
       console.error("Storage error:", e);
     }
@@ -202,13 +241,8 @@ export async function GET(request: Request) {
       },
     });
 
-    response.cookies.set("gaung_session", token, {
-      httpOnly: false,
-      secure: false,
-      sameSite: "lax",
-      path: "/",
-      maxAge: 604800,
-    });
+    response.cookies.set(COOKIE_NAME, token, getSessionCookieOptions(request));
+    response.cookies.delete("google_oauth_state");
 
     return response;
   } catch (err: any) {

@@ -1,7 +1,7 @@
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { signSession, type SessionData } from "@/lib/auth";
+import { signSession, getSessionCookieOptions, COOKIE_NAME, type SessionData } from "@/lib/auth";
 
 export async function POST(request: Request) {
   try {
@@ -42,14 +42,7 @@ export async function POST(request: Request) {
       redirectTo: "/dashboard" 
     });
     
-    // Set cookie as well (best effort — may not work in all browser setups)
-    response.cookies.set("gaung_session", token, {
-      httpOnly: false,
-      secure: false,
-      sameSite: "lax",
-      path: "/",
-      maxAge: 604800,
-    });
+    response.cookies.set(COOKIE_NAME, token, getSessionCookieOptions(request));
     
     return response;
   } catch (e: any) {

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { isSelectOnly } from "@/lib/queryGuard";
+import { validateSafeLakehouseSelect } from "@/lib/queryGuard";
 
 interface ColumnInfo {
   name: string;
@@ -149,10 +149,14 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // 3. Security Guard check
-    if (!isSelectOnly(targetSql)) {
+    // 3. Strict Lakehouse SQL Security Guard check (P0-2)
+    const allowedTables = new Set(
+      tables.map((t) => `${t.layer.toLowerCase()}.${t.tableName.toLowerCase()}`)
+    );
+    const guardResult = validateSafeLakehouseSelect(targetSql, allowedTables);
+    if (!guardResult.safe || !guardResult.sanitizedSql) {
       return NextResponse.json(
-        { error: "Query ditolak: Hanya perintah SELECT baca-saja yang diizinkan untuk keamanan data." },
+        { error: guardResult.reason || "Query ditolak oleh security guard." },
         { status: 403 }
       );
     }
@@ -160,7 +164,7 @@ export async function POST(req: NextRequest) {
     // 4. Execute Query
     let rows: Record<string, unknown>[] = [];
     try {
-      rows = await prisma.$queryRawUnsafe<Record<string, unknown>[]>(targetSql);
+      rows = await prisma.$queryRawUnsafe<Record<string, unknown>[]>(guardResult.sanitizedSql);
     } catch (dbErr: any) {
       return NextResponse.json(
         {
