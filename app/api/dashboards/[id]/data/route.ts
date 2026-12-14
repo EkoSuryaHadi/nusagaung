@@ -30,12 +30,13 @@ function mergeGlobalFilters(
   cfg: WidgetQueryConfig,
   topLevelFilters: GlobalFilterItem[]
 ): WidgetQueryConfig {
-  if (topLevelFilters.length === 0) return cfg;
   const existing = Array.isArray(cfg.globalFilters) ? cfg.globalFilters : [];
-  return {
-    ...cfg,
-    globalFilters: [...existing, ...topLevelFilters],
-  };
+  const merged = sanitizeGlobalFilters([...existing, ...topLevelFilters]);
+  if (merged.length === 0) {
+    const { globalFilters: _unused, ...rest } = cfg;
+    return rest;
+  }
+  return { ...cfg, globalFilters: merged };
 }
 
 interface BatchWidgetInput {

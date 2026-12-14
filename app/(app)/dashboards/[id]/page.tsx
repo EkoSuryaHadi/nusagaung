@@ -151,6 +151,7 @@ export default function DashboardViewPage() {
   const [autoRefreshSec, setAutoRefreshSec] = useState<AutoRefreshInterval>(0);
   const [lastUpdatedAt, setLastUpdatedAt] = useState<string | null>(null);
   const isFetchingRef = useRef(false);
+  const requestSeqRef = useRef(0);
 
   // Global Dashboard Filter Bar state
   const [globalFilters, setGlobalFilters] = useState<GlobalFilterItem[]>([]);
@@ -205,6 +206,7 @@ export default function DashboardViewPage() {
       if (dataWidgets.length === 0) return;
       if (opts?.silent && isFetchingRef.current) return;
 
+      const reqId = ++requestSeqRef.current;
       isFetchingRef.current = true;
       setRefreshing(true);
       if (!opts?.silent) {
@@ -224,7 +226,7 @@ export default function DashboardViewPage() {
           }),
         });
         if (!res.ok) {
-          if (!opts?.silent) {
+          if (reqId === requestSeqRef.current && !opts?.silent) {
             let errMsg = `Gagal memuat data widget (HTTP ${res.status})`;
             try {
               const errBody = await res.json();
@@ -232,6 +234,7 @@ export default function DashboardViewPage() {
             } catch {
               // ignore JSON parse errors
             }
+            if (reqId !== requestSeqRef.current) return;
             const errorMap: Record<string, WidgetBatchResult> = {};
             for (const w of dataWidgets) {
               errorMap[String(w.id)] = { rows: [], error: errMsg };
@@ -241,10 +244,11 @@ export default function DashboardViewPage() {
           return;
         }
         const payload = await res.json();
+        if (reqId !== requestSeqRef.current) return;
         setWidgetData(payload.results || {});
         setLastUpdatedAt(formatTimeHHMMSS(new Date()));
       } catch (err: unknown) {
-        if (!opts?.silent) {
+        if (reqId === requestSeqRef.current && !opts?.silent) {
           const errMsg = err instanceof Error ? err.message : "Gagal memuat data widget";
           const errorMap: Record<string, WidgetBatchResult> = {};
           for (const w of dataWidgets) {
@@ -253,9 +257,9 @@ export default function DashboardViewPage() {
           setWidgetData(errorMap);
         }
       } finally {
-        isFetchingRef.current = false;
-        setRefreshing(false);
-        if (!opts?.silent) {
+        if (reqId === requestSeqRef.current) {
+          isFetchingRef.current = false;
+          setRefreshing(false);
           setLoadingWidgets(false);
         }
       }
@@ -309,6 +313,11 @@ export default function DashboardViewPage() {
   }, []);
 
   useEffect(() => {
+    globalFiltersRef.current = [];
+    setGlobalFilters([]);
+    setSelectedGlobalCol("");
+    setSelectedGlobalVal("");
+
     async function init() {
       try {
         const r = await authFetch("/api/dashboards/" + params.id);
@@ -388,6 +397,7 @@ export default function DashboardViewPage() {
     if (!dashboard || !selectedGlobalCol || !selectedGlobalVal.trim()) return;
     const trimmedVal = selectedGlobalVal.trim();
     const existingIdx = globalFilters.findIndex((f) => f.field === selectedGlobalCol);
+    if (existingIdx < 0 && globalFilters.length >= 10) return;
     const nextFilters =
       existingIdx >= 0
         ? globalFilters.map((f, i) => (i === existingIdx ? { field: selectedGlobalCol, value: trimmedVal } : f))
@@ -561,7 +571,11 @@ export default function DashboardViewPage() {
             <button
               type="button"
               onClick={handleApplyGlobalFilter}
-              disabled={!selectedGlobalCol || !selectedGlobalVal.trim()}
+              disabled={
+                !selectedGlobalCol ||
+                !selectedGlobalVal.trim() ||
+                (globalFilters.length >= 10 && !globalFilters.some((f) => f.field === selectedGlobalCol))
+              }
               className="inline-flex items-center gap-1 h-8 px-3 rounded-lg bg-[#0D5C46] hover:bg-[#127358] disabled:opacity-50 text-white text-xs font-medium transition-colors cursor-pointer"
             >
               + Terapkan

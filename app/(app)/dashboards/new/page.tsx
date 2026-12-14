@@ -486,9 +486,10 @@ export default function NewDashboardPage() {
       const next = widgetCounter + 1;
       setWidgetCounter(next);
 
-      const maxY = widgets.length > 0
-        ? Math.max(...widgets.map((w) => w.gridY + w.gridH))
-        : 0;
+      const maxY = Math.max(
+        0,
+        ...widgets.map((w) => (Number.isFinite(w.gridY) ? w.gridY + w.gridH : 0))
+      );
       const w = newWidget(type, next);
       w.gridY = maxY;
       w.gridX = 0;
@@ -561,9 +562,10 @@ export default function NewDashboardPage() {
       const target = widgets.find((w) => w.id === id);
       if (!target) return;
 
-      const maxY = widgets.length > 0
-        ? Math.max(...widgets.map((w) => w.gridY + w.gridH))
-        : 0;
+      const maxY = Math.max(
+        0,
+        ...widgets.map((w) => (Number.isFinite(w.gridY) ? w.gridY + w.gridH : 0))
+      );
 
       const clone: Widget = {
         ...target,

@@ -824,6 +824,56 @@ describe("dashboard API route hardening", () => {
     );
   });
 
+  it("POST /api/dashboards/[id]/data caps >10 globalFilters embedded in widget.config even without top-level globalFilters", async () => {
+    mockGetSession.mockResolvedValueOnce({ userId: 10, tenantId: 2 });
+    mockDashboardFindFirst.mockResolvedValueOnce({ id: 5 });
+
+    const embeddedFilters = Array.from({ length: 12 }, (_, idx) => ({
+      field: `col_${idx + 1}`,
+      value: `val_${idx + 1}`,
+    }));
+    const schemaCols = [
+      { name: "revenue", type: "numeric" },
+      ...embeddedFilters.map((f) => ({ name: f.field, type: "text" })),
+    ];
+
+    mockFindFirst.mockResolvedValueOnce({
+      id: 1,
+      schema: JSON.stringify(schemaCols),
+    });
+    mockQueryRawUnsafe.mockResolvedValueOnce([{ revenue: BigInt(42) }]);
+
+    const req = new Request("http://localhost/api/dashboards/5/data", {
+      method: "POST",
+      body: JSON.stringify({
+        widgets: [
+          {
+            id: 1,
+            type: "KPI",
+            config: {
+              layer: "gold",
+              table: "sales",
+              kpiField: "revenue",
+              aggregation: "SUM",
+              globalFilters: embeddedFilters,
+            },
+          },
+        ],
+      }),
+    });
+
+    const res = await postDashboardData(req as any, { params: Promise.resolve({ id: "5" }) });
+    expect(res.status).toBe(200);
+    expect(mockQueryRawUnsafe).toHaveBeenCalledTimes(1);
+
+    const [sql, ...params] = mockQueryRawUnsafe.mock.calls[0];
+    expect(params).toHaveLength(10);
+    expect(params).toEqual(Array.from({ length: 10 }, (_, idx) => `val_${idx + 1}`));
+    expect(sql).toContain(`CAST("col_10" AS TEXT) = $10`);
+    expect(sql).not.toContain(`col_11`);
+    expect(sql).not.toContain(`col_12`);
+  });
+
   it("POST /api/dashboards/[id]/data rejects batch requests exceeding 50 widgets with 400", async () => {
     mockGetSession.mockResolvedValueOnce({ userId: 10, tenantId: 2 });
     mockDashboardFindFirst.mockResolvedValueOnce({ id: 5 });
