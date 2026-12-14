@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { 
   LineChart, BarChart3, PieChart, AreaChart, Gauge, Table2, Type,
-  LayoutDashboard, TrendingUp, PenTool, Trash2, Save, Eye, 
+  LayoutDashboard, TrendingUp, PenTool, Trash2, Copy, Save, Eye, 
   Grid3X3, AlignJustify, Palette, Maximize2
 } from "lucide-react";
 import { Responsive, useContainerWidth } from "react-grid-layout";
@@ -555,6 +555,37 @@ export default function NewDashboardPage() {
     );
   }, []);
 
+  /* ── Duplicate widget ── */
+  const duplicateWidget = useCallback(
+    (id: string) => {
+      const target = widgets.find((w) => w.id === id);
+      if (!target) return;
+
+      const maxY = widgets.length > 0
+        ? Math.max(...widgets.map((w) => w.gridY + w.gridH))
+        : 0;
+
+      const clone: Widget = {
+        ...target,
+        id: generateWidgetId(),
+        title: `${target.title} (Copy)`,
+        gridX: 0,
+        gridY: maxY,
+        gridW: target.gridW,
+        gridH: target.gridH,
+        config: {
+          ...target.config,
+          yFields: Array.isArray(target.config.yFields) ? [...target.config.yFields] : [],
+        },
+      };
+
+      setWidgets((prev) => [...prev, clone]);
+      setWidgetCounter((prev) => prev + 1);
+      setSelectedWidgetId(clone.id);
+    },
+    [widgets]
+  );
+
   /* ── Remove widget ── */
   const removeWidget = useCallback((id: string) => {
     setWidgets((prev) => prev.filter((w) => w.id !== id));
@@ -1052,7 +1083,19 @@ export default function NewDashboardPage() {
                             {WIDGET_TYPE_LABELS[w.type]}
                           </span>
                           <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); duplicateWidget(w.id); }}
+                            title="Duplicate widget"
+                            aria-label="Duplicate widget"
+                            className="text-[#6E685C] hover:text-[#0D5C46] bg-transparent border-0 cursor-pointer p-0"
+                          >
+                            <Copy style={{ width: 12, height: 12 }} />
+                          </button>
+                          <button
+                            type="button"
                             onClick={(e) => { e.stopPropagation(); removeWidget(w.id); }}
+                            title="Remove widget"
+                            aria-label="Remove widget"
                             className="text-[#6E685C] hover:text-[#B42318] bg-transparent border-0 cursor-pointer p-0"
                           >
                             <Trash2 style={{ width: 12, height: 12 }} />
@@ -1302,6 +1345,61 @@ export default function NewDashboardPage() {
                 </div>
               )}
 
+              {/* Sort (ORDER BY) for Charts & Tables */}
+              {selectedWidget.type !== "KPI" && selectedWidget.type !== "TEXT" && widgetColumns.length > 0 && (
+                <div className="bg-[#FAF8F5] border border-[#EAE5DA] rounded-lg p-3 mb-2.5">
+                  <p className="text-[10px] uppercase tracking-[0.06em] text-[#0D5C46] font-semibold mb-2">
+                    Sort (ORDER BY)
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="flex flex-col gap-1">
+                      <span className="text-[10px] text-[#6E685C]">Sort By</span>
+                      <div className="select-wrap">
+                        <select
+                          value={selectedWidget.config.sortField || ""}
+                          onChange={(e) => updateWidgetConfig(selectedWidget.id, { sortField: e.target.value })}
+                          style={{ fontSize: 11, padding: "5px 8px" }}
+                        >
+                          <option value="">Default</option>
+                          {selectedWidget.type === "TABLE" ? (
+                            widgetColumns.map((c) => (
+                              <option key={c.name} value={c.name}>
+                                {c.name}
+                              </option>
+                            ))
+                          ) : (
+                            <>
+                              <option value="name">Label (X-axis)</option>
+                              <option value="value">Metric Value</option>
+                              {Array.isArray(selectedWidget.config.yFields) &&
+                                selectedWidget.config.yFields.length > 1 &&
+                                selectedWidget.config.yFields.map((yf) => (
+                                  <option key={yf} value={yf}>
+                                    {yf}
+                                  </option>
+                                ))}
+                            </>
+                          )}
+                        </select>
+                      </div>
+                    </label>
+                    <label className="flex flex-col gap-1">
+                      <span className="text-[10px] text-[#6E685C]">Direction</span>
+                      <div className="select-wrap">
+                        <select
+                          value={selectedWidget.config.sortDir || "ASC"}
+                          onChange={(e) => updateWidgetConfig(selectedWidget.id, { sortDir: e.target.value })}
+                          style={{ fontSize: 11, padding: "5px 8px" }}
+                        >
+                          <option value="ASC">ASC ↑ (Terkecil / A-Z)</option>
+                          <option value="DESC">DESC ↓ (Terbesar / Z-A)</option>
+                        </select>
+                      </div>
+                    </label>
+                  </div>
+                </div>
+              )}
+
               {/* Color picker */}
               <label style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 10 }}>
                 <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>
@@ -1329,8 +1427,20 @@ export default function NewDashboardPage() {
                     }}>{sz.label} {sz.w}×{sz.h}</button>
                   ))}</div>
               </div>
-              {/* Delete */}
-              <button onClick={() => { removeWidget(selectedWidget.id); }} className="btn btn-danger" style={{ width: "100%", justifyContent: "center", fontSize: 12 }}>
+              {/* Duplicate & Delete */}
+              <button
+                type="button"
+                onClick={() => duplicateWidget(selectedWidget.id)}
+                className="btn btn-secondary w-full justify-center text-xs mb-2"
+              >
+                <Copy style={{ width: 13, height: 13 }} /> Duplicate Widget
+              </button>
+              <button
+                type="button"
+                onClick={() => { removeWidget(selectedWidget.id); }}
+                className="btn btn-danger"
+                style={{ width: "100%", justifyContent: "center", fontSize: 12 }}
+              >
                 <Trash2 style={{ width: 13, height: 13 }} /> Remove Widget
               </button>
             </div>

@@ -1,10 +1,10 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Pencil, Printer, Share2, Copy, Check, X, ExternalLink, Globe } from "lucide-react";
+import { ArrowLeft, Pencil, Printer, Share2, Copy, Check, X, ExternalLink, Globe, RefreshCw, Filter } from "lucide-react";
 import { authFetch, clearAuth } from "@/lib/auth-client";
 import { StudioHeaderBar } from "@/components/pipeline/StudioHeaderBar";
 import { WidgetRenderer, type WidgetRenderConfig } from "@/components/dashboard/WidgetRenderer";
@@ -33,6 +33,26 @@ interface Dashboard {
 interface WidgetBatchResult {
   rows: Record<string, unknown>[];
   error?: string;
+}
+
+interface GlobalFilterItem {
+  field: string;
+  value: string;
+}
+
+interface AvailableColumn {
+  name: string;
+  layer: string;
+  table: string;
+}
+
+type AutoRefreshInterval = 0 | 15 | 30 | 60 | 300;
+
+function formatTimeHHMMSS(date: Date): string {
+  const hh = String(date.getHours()).padStart(2, "0");
+  const mm = String(date.getMinutes()).padStart(2, "0");
+  const ss = String(date.getSeconds()).padStart(2, "0");
+  return `${hh}:${mm}:${ss}`;
 }
 
 // ── Helpers ──
@@ -126,6 +146,21 @@ export default function DashboardViewPage() {
   const [widgetData, setWidgetData] = useState<Record<string, WidgetBatchResult>>({});
   const [loadingWidgets, setLoadingWidgets] = useState(false);
 
+  // Manual & Auto-Refresh state
+  const [refreshing, setRefreshing] = useState(false);
+  const [autoRefreshSec, setAutoRefreshSec] = useState<AutoRefreshInterval>(0);
+  const [lastUpdatedAt, setLastUpdatedAt] = useState<string | null>(null);
+  const isFetchingRef = useRef(false);
+
+  // Global Dashboard Filter Bar state
+  const [globalFilters, setGlobalFilters] = useState<GlobalFilterItem[]>([]);
+  const globalFiltersRef = useRef<GlobalFilterItem[]>([]);
+  const [availableColumns, setAvailableColumns] = useState<AvailableColumn[]>([]);
+  const [selectedGlobalCol, setSelectedGlobalCol] = useState("");
+  const [selectedGlobalVal, setSelectedGlobalVal] = useState("");
+  const [globalDistinctVals, setGlobalDistinctVals] = useState<string[]>([]);
+  const [loadingGlobalDistinct, setLoadingGlobalDistinct] = useState(false);
+
   // Share state
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [sharing, setSharing] = useState(false);
@@ -160,51 +195,118 @@ export default function DashboardViewPage() {
     setTimeout(() => setCopied(false), 2000);
   }
 
-  async function loadWidgetData(d: Dashboard) {
-    const dataWidgets = d.widgets.filter((w) => w.type !== "TEXT");
-    if (dataWidgets.length === 0) return;
+  const loadWidgetData = useCallback(
+    async (
+      d: Dashboard,
+      filters: GlobalFilterItem[] = [],
+      opts?: { silent?: boolean }
+    ) => {
+      const dataWidgets = d.widgets.filter((w) => w.type !== "TEXT");
+      if (dataWidgets.length === 0) return;
+      if (opts?.silent && isFetchingRef.current) return;
 
-    setLoadingWidgets(true);
-    try {
-      const res = await authFetch(`/api/dashboards/${d.id}/data`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          widgets: dataWidgets.map((w) => ({
-            id: w.id,
-            type: w.type,
-            config: parseConfig(w.config),
-          })),
-        }),
-      });
-      if (!res.ok) {
-        let errMsg = `Gagal memuat data widget (HTTP ${res.status})`;
-        try {
-          const errBody = await res.json();
-          if (errBody?.error) errMsg = String(errBody.error);
-        } catch {
-          // ignore JSON parse errors
-        }
-        const errorMap: Record<string, WidgetBatchResult> = {};
-        for (const w of dataWidgets) {
-          errorMap[String(w.id)] = { rows: [], error: errMsg };
-        }
-        setWidgetData(errorMap);
-        return;
+      isFetchingRef.current = true;
+      setRefreshing(true);
+      if (!opts?.silent) {
+        setLoadingWidgets(true);
       }
-      const payload = await res.json();
-      setWidgetData(payload.results || {});
-    } catch (err: unknown) {
-      const errMsg = err instanceof Error ? err.message : "Gagal memuat data widget";
-      const errorMap: Record<string, WidgetBatchResult> = {};
-      for (const w of dataWidgets) {
-        errorMap[String(w.id)] = { rows: [], error: errMsg };
+      try {
+        const res = await authFetch(`/api/dashboards/${d.id}/data`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            widgets: dataWidgets.map((w) => ({
+              id: w.id,
+              type: w.type,
+              config: parseConfig(w.config),
+            })),
+            globalFilters: filters,
+          }),
+        });
+        if (!res.ok) {
+          if (!opts?.silent) {
+            let errMsg = `Gagal memuat data widget (HTTP ${res.status})`;
+            try {
+              const errBody = await res.json();
+              if (errBody?.error) errMsg = String(errBody.error);
+            } catch {
+              // ignore JSON parse errors
+            }
+            const errorMap: Record<string, WidgetBatchResult> = {};
+            for (const w of dataWidgets) {
+              errorMap[String(w.id)] = { rows: [], error: errMsg };
+            }
+            setWidgetData(errorMap);
+          }
+          return;
+        }
+        const payload = await res.json();
+        setWidgetData(payload.results || {});
+        setLastUpdatedAt(formatTimeHHMMSS(new Date()));
+      } catch (err: unknown) {
+        if (!opts?.silent) {
+          const errMsg = err instanceof Error ? err.message : "Gagal memuat data widget";
+          const errorMap: Record<string, WidgetBatchResult> = {};
+          for (const w of dataWidgets) {
+            errorMap[String(w.id)] = { rows: [], error: errMsg };
+          }
+          setWidgetData(errorMap);
+        }
+      } finally {
+        isFetchingRef.current = false;
+        setRefreshing(false);
+        if (!opts?.silent) {
+          setLoadingWidgets(false);
+        }
       }
-      setWidgetData(errorMap);
-    } finally {
-      setLoadingWidgets(false);
+    },
+    []
+  );
+
+  const discoverColumns = useCallback(async (d: Dashboard) => {
+    const uniqueTables = new Map<string, { layer: string; table: string }>();
+    for (const w of d.widgets) {
+      if (w.type === "TEXT") continue;
+      const cfg = parseConfig(w.config);
+      if (cfg.layer && cfg.table) {
+        const key = `${cfg.layer}/${cfg.table}`;
+        if (!uniqueTables.has(key)) {
+          uniqueTables.set(key, { layer: cfg.layer, table: cfg.table });
+        }
+      }
     }
-  }
+
+    if (uniqueTables.size === 0) {
+      setAvailableColumns([]);
+      return;
+    }
+
+    const entries = Array.from(uniqueTables.values());
+    const settled = await Promise.allSettled(
+      entries.map(async ({ layer, table }) => {
+        const res = await authFetch(`/api/lakehouse/${layer}/${table}/schema`);
+        if (!res.ok) return [] as AvailableColumn[];
+        const data = await res.json();
+        const cols = Array.isArray(data?.columns) ? data.columns : [];
+        return cols
+          .filter((c: { name?: unknown }) => typeof c?.name === "string" && c.name.trim() !== "")
+          .map((c: { name: string }) => ({ name: c.name, layer, table }));
+      })
+    );
+
+    const seen = new Set<string>();
+    const discovered: AvailableColumn[] = [];
+    for (const item of settled) {
+      if (item.status !== "fulfilled") continue;
+      for (const col of item.value) {
+        if (!seen.has(col.name)) {
+          seen.add(col.name);
+          discovered.push(col);
+        }
+      }
+    }
+    setAvailableColumns(discovered);
+  }, []);
 
   useEffect(() => {
     async function init() {
@@ -223,7 +325,8 @@ export default function DashboardViewPage() {
             setShareUrl(`/share/${d.shareToken}`);
           }
           setLoading(false);
-          await loadWidgetData(d);
+          discoverColumns(d);
+          await loadWidgetData(d, globalFiltersRef.current);
         } else {
           setError("Dashboard not found");
           setLoading(false);
@@ -234,7 +337,83 @@ export default function DashboardViewPage() {
       }
     }
     init();
-  }, [params.id, router]);
+  }, [params.id, router, discoverColumns, loadWidgetData]);
+
+  // Fetch distinct values when selected global filter column changes
+  useEffect(() => {
+    setSelectedGlobalVal("");
+    if (!selectedGlobalCol) {
+      setGlobalDistinctVals([]);
+      return;
+    }
+    const col = availableColumns.find((c) => c.name === selectedGlobalCol);
+    if (!col) {
+      setGlobalDistinctVals([]);
+      return;
+    }
+
+    let cancelled = false;
+    setLoadingGlobalDistinct(true);
+    authFetch(
+      `/api/lakehouse/${col.layer}/${col.table}/distinct?column=${encodeURIComponent(col.name)}&limit=100`
+    )
+      .then((res) => (res.ok ? res.json() : { values: [] }))
+      .then((data) => {
+        if (cancelled) return;
+        const vals = Array.isArray(data?.values) ? data.values.map(String) : [];
+        setGlobalDistinctVals(vals);
+      })
+      .catch(() => {
+        if (!cancelled) setGlobalDistinctVals([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingGlobalDistinct(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedGlobalCol, availableColumns]);
+
+  // Auto-Refresh interval (silent background polling)
+  useEffect(() => {
+    if (autoRefreshSec <= 0 || !dashboard) return;
+    const timer = setInterval(() => {
+      loadWidgetData(dashboard, globalFiltersRef.current, { silent: true });
+    }, autoRefreshSec * 1000);
+    return () => clearInterval(timer);
+  }, [autoRefreshSec, dashboard, loadWidgetData]);
+
+  function handleApplyGlobalFilter() {
+    if (!dashboard || !selectedGlobalCol || !selectedGlobalVal.trim()) return;
+    const trimmedVal = selectedGlobalVal.trim();
+    const existingIdx = globalFilters.findIndex((f) => f.field === selectedGlobalCol);
+    const nextFilters =
+      existingIdx >= 0
+        ? globalFilters.map((f, i) => (i === existingIdx ? { field: selectedGlobalCol, value: trimmedVal } : f))
+        : [...globalFilters, { field: selectedGlobalCol, value: trimmedVal }];
+    globalFiltersRef.current = nextFilters;
+    setGlobalFilters(nextFilters);
+    setSelectedGlobalVal("");
+    loadWidgetData(dashboard, nextFilters);
+  }
+
+  function handleRemoveGlobalFilter(field: string) {
+    if (!dashboard) return;
+    const nextFilters = globalFilters.filter((f) => f.field !== field);
+    globalFiltersRef.current = nextFilters;
+    setGlobalFilters(nextFilters);
+    loadWidgetData(dashboard, nextFilters);
+  }
+
+  function handleResetGlobalFilters() {
+    if (!dashboard) return;
+    globalFiltersRef.current = [];
+    setGlobalFilters([]);
+    setSelectedGlobalCol("");
+    setSelectedGlobalVal("");
+    loadWidgetData(dashboard, []);
+  }
 
   // ── Loading ──
   if (loading) return <LoadingSkeleton />;
@@ -253,6 +432,37 @@ export default function DashboardViewPage() {
         subtitle={dashboard.description || undefined}
         actions={
           <>
+            {lastUpdatedAt && (
+              <span className="text-[11px] text-[#6E685C] tabular-nums hidden sm:inline">
+                Diperbarui {lastUpdatedAt}
+              </span>
+            )}
+
+            <select
+              aria-label="Auto-refresh interval"
+              value={autoRefreshSec}
+              onChange={(e) => setAutoRefreshSec(Number(e.target.value) as AutoRefreshInterval)}
+              className="h-8 rounded-lg border border-[#DDD6C7] bg-white px-2.5 text-xs text-[#1C1B18] focus:border-[#0D5C46] focus:outline-none cursor-pointer"
+              title="Auto-refresh interval"
+            >
+              <option value={0}>Auto: Off</option>
+              <option value={15}>Auto: 15s</option>
+              <option value={30}>Auto: 30s</option>
+              <option value={60}>Auto: 60s</option>
+              <option value={300}>Auto: 5m</option>
+            </select>
+
+            <button
+              type="button"
+              disabled={refreshing || loadingWidgets}
+              onClick={() => loadWidgetData(dashboard, globalFiltersRef.current, { silent: true })}
+              className="btn btn-secondary text-xs"
+              title="Muat ulang data widget"
+            >
+              <RefreshCw size={14} className={refreshing ? "animate-spin text-[#0D5C46]" : "text-[#0D5C46]"} />
+              Refresh
+            </button>
+
             <Link
               href={`/dashboards/${dashboard.id}/print`}
               className="btn btn-secondary text-xs"
@@ -284,6 +494,111 @@ export default function DashboardViewPage() {
           </>
         }
       />
+
+      {/* ── Global Dashboard Filter Bar ── */}
+      {availableColumns.length > 0 && (
+        <div className="bg-white border-b border-[#EAE5DA] px-6 py-2.5">
+          <div className="max-w-[1400px] mx-auto flex flex-wrap items-center gap-2.5">
+            <div className="inline-flex items-center gap-1.5 mr-1">
+              <Filter size={14} className="text-[#0D5C46]" />
+              <span className="text-xs font-semibold text-[#1C1B18]">Global Filter</span>
+            </div>
+
+            <select
+              aria-label="Global filter column"
+              value={selectedGlobalCol}
+              onChange={(e) => setSelectedGlobalCol(e.target.value)}
+              className="h-8 rounded-lg border border-[#DDD6C7] bg-[#FAF8F5] px-2.5 text-xs text-[#1C1B18] focus:border-[#0D5C46] focus:bg-white focus:outline-none cursor-pointer"
+            >
+              <option value="">Pilih kolom…</option>
+              {availableColumns.map((col) => (
+                <option key={col.name} value={col.name}>
+                  {col.name}
+                </option>
+              ))}
+            </select>
+
+            {selectedGlobalCol ? (
+              loadingGlobalDistinct ? (
+                <span className="text-xs text-[#6E685C] px-2">Memuat nilai…</span>
+              ) : globalDistinctVals.length > 0 ? (
+                <select
+                  aria-label="Global filter value"
+                  value={selectedGlobalVal}
+                  onChange={(e) => setSelectedGlobalVal(e.target.value)}
+                  className="h-8 rounded-lg border border-[#DDD6C7] bg-[#FAF8F5] px-2.5 text-xs text-[#1C1B18] focus:border-[#0D5C46] focus:bg-white focus:outline-none cursor-pointer max-w-[220px]"
+                >
+                  <option value="">Pilih nilai…</option>
+                  {globalDistinctVals.map((val) => (
+                    <option key={val} value={val}>
+                      {val}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  type="text"
+                  aria-label="Global filter value"
+                  value={selectedGlobalVal}
+                  onChange={(e) => setSelectedGlobalVal(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") handleApplyGlobalFilter();
+                  }}
+                  placeholder="Ketik nilai filter…"
+                  className="h-8 rounded-lg border border-[#DDD6C7] bg-white px-2.5 text-xs text-[#1C1B18] focus:border-[#0D5C46] focus:outline-none w-44"
+                />
+              )
+            ) : (
+              <input
+                type="text"
+                disabled
+                value=""
+                placeholder="Pilih kolom dulu"
+                className="h-8 rounded-lg border border-[#EAE5DA] bg-[#FAF8F5] px-2.5 text-xs text-[#6E685C] opacity-60 w-40"
+              />
+            )}
+
+            <button
+              type="button"
+              onClick={handleApplyGlobalFilter}
+              disabled={!selectedGlobalCol || !selectedGlobalVal.trim()}
+              className="inline-flex items-center gap-1 h-8 px-3 rounded-lg bg-[#0D5C46] hover:bg-[#127358] disabled:opacity-50 text-white text-xs font-medium transition-colors cursor-pointer"
+            >
+              + Terapkan
+            </button>
+
+            {globalFilters.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 ml-1">
+                {globalFilters.map((f) => (
+                  <span
+                    key={f.field}
+                    className="bg-[#E6F2EE] text-[#0D5C46] border border-[#BCE3D6] rounded-full px-2.5 py-1 text-xs font-medium inline-flex items-center gap-1.5"
+                  >
+                    <span>
+                      {f.field}: <strong>{f.value}</strong>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveGlobalFilter(f.field)}
+                      aria-label={`Hapus filter ${f.field}`}
+                      className="text-[#0D5C46] hover:text-[#B42318] bg-transparent border-0 p-0 cursor-pointer inline-flex items-center"
+                    >
+                      <X size={12} />
+                    </button>
+                  </span>
+                ))}
+                <button
+                  type="button"
+                  onClick={handleResetGlobalFilters}
+                  className="text-xs text-[#6E685C] hover:text-[#B42318] bg-transparent border-0 underline cursor-pointer ml-1"
+                >
+                  Reset
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* ── 12-Column Layout-Fidelity Studio Canvas Widget Grid ── */}
       <style>{`

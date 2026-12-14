@@ -41,6 +41,24 @@ describe("Visual Builder & Viewer Parity (Paket 2B)", () => {
       );
       expect(src).toContain("setWidgetCounter(widgets.length)");
     });
+
+    it("implements duplicateWidget with Copy buttons in canvas header and inspector (Paket 3B)", () => {
+      const src = fs.readFileSync(NEW_DASHBOARD_PATH, "utf-8");
+      expect(src).toMatch(/const\s+duplicateWidget\s*=/);
+      expect(src).toContain("(Copy)");
+      expect(src).toContain('aria-label="Duplicate widget"');
+      expect(src).toContain("Duplicate Widget");
+    });
+
+    it("provides Sort (ORDER BY) controls (sortField & sortDir) and includes them in buildPreviewSignature (Paket 3B)", () => {
+      const src = fs.readFileSync(NEW_DASHBOARD_PATH, "utf-8");
+      expect(src).toContain("Sort (ORDER BY)");
+      expect(src).toMatch(/selectedWidget\.config\.sortField/);
+      expect(src).toMatch(/selectedWidget\.config\.sortDir/);
+      expect(src).toMatch(
+        /function\s+buildPreviewSignature[\s\S]*?sortField:\s*w\.config\.sortField[\s\S]*?sortDir:\s*w\.config\.sortDir/
+      );
+    });
   });
 
   describe("app/(app)/dashboards/[id]/page.tsx (Viewer)", () => {
@@ -68,6 +86,23 @@ describe("Visual Builder & Viewer Parity (Paket 2B)", () => {
       expect(src).toContain("gridY");
       expect(src).toContain("gridW");
       expect(src).toContain("gridH");
+    });
+
+    it("implements Global Filter Bar forwarding globalFilters to /api/dashboards/${d.id}/data (Paket 3B)", () => {
+      const src = fs.readFileSync(VIEW_DASHBOARD_PATH, "utf-8");
+      expect(src).toContain("Global Filter");
+      expect(src).toMatch(/globalFilters:\s*\w+/);
+      expect(src).toMatch(/\/api\/lakehouse\/\$\{[^}]+\}\/\$\{[^}]+\}\/schema/);
+      expect(src).toMatch(/\/api\/lakehouse\/\$\{[^}]+\}\/\$\{[^}]+\}\/distinct/);
+    });
+
+    it("implements Manual Refresh (RefreshCw) and Auto-Refresh interval (autoRefreshSec) (Paket 3B)", () => {
+      const src = fs.readFileSync(VIEW_DASHBOARD_PATH, "utf-8");
+      expect(src).toContain("RefreshCw");
+      expect(src).toContain("autoRefreshSec");
+      expect(src).toContain("setInterval");
+      expect(src).toContain("clearInterval");
+      expect(src).toContain("Diperbarui");
     });
   });
 });
