@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { 
   LineChart, BarChart3, PieChart, AreaChart, Gauge, Table2, Type,
   LayoutDashboard, TrendingUp, PenTool, Trash2, Copy, Save, Eye, 
-  Grid3X3, AlignJustify, Palette, Maximize2, Undo2, Redo2
+  Grid3X3, AlignJustify, Palette, Maximize2, Undo2, Redo2, Sparkles, Layers
 } from "lucide-react";
 import { Responsive, useContainerWidth } from "react-grid-layout";
 import "react-grid-layout/css/styles.css";
@@ -14,6 +14,7 @@ import { StudioHeaderBar } from "@/components/pipeline/StudioHeaderBar";
 import { GAUNG_CHART_COLORS } from "@/components/charts";
 import { WidgetRenderer, type WidgetType } from "@/components/dashboard/WidgetRenderer";
 import { useUndoRedo } from "@/components/dashboard/builder/useUndoRedo";
+import { AiGenerateModal } from "@/components/dashboard/builder/AiGenerateModal";
 
 /* ──────────────────────────────────────────────
    Types & Constants
@@ -41,6 +42,12 @@ interface WidgetConfig {
   decimals?: number;
   prefix?: string;
   suffix?: string;
+  // Enterprise BI & Advanced Variants (Paket 5 & 6)
+  dateGranularity?: string;
+  targetValue?: number;
+  orientation?: "vertical" | "horizontal";
+  stacked?: boolean;
+  donut?: boolean;
 }
 
 interface Widget {
@@ -79,21 +86,25 @@ interface TemplateOption {
 const WIDGET_TYPE_LABELS: Record<WidgetType, string> = {
   LINE: "Line Chart",
   BAR: "Bar Chart",
-  PIE: "Pie Chart",
+  PIE: "Pie / Donut",
   AREA: "Area Chart",
+  COMBO: "Combo (Bar+Line)",
   KPI: "KPI Card",
+  GAUGE: "Gauge Target",
   TABLE: "Table",
-  TEXT: "Text",
+  TEXT: "Text (Markdown)",
 };
 
 const PALETTE_ITEMS: { type: WidgetType; icon: string; label: string }[] = [
   { type: "LINE", icon: "LineChart", label: "Line Chart" },
   { type: "BAR", icon: "BarChart3", label: "Bar Chart" },
-  { type: "PIE", icon: "PieChart", label: "Pie Chart" },
+  { type: "PIE", icon: "PieChart", label: "Pie / Donut" },
   { type: "AREA", icon: "AreaChart", label: "Area Chart" },
+  { type: "COMBO", icon: "Layers", label: "Combo Chart" },
   { type: "KPI", icon: "Gauge", label: "KPI Card" },
+  { type: "GAUGE", icon: "Gauge", label: "Gauge Target" },
   { type: "TABLE", icon: "Table2", label: "Table" },
-  { type: "TEXT", icon: "Type", label: "Text" },
+  { type: "TEXT", icon: "Type", label: "Markdown Text" },
 ];
 
 const DEFAULT_CONFIG: WidgetConfig = {
@@ -129,8 +140,10 @@ function generateWidgetId(): string {
 function newWidget(type: WidgetType, count: number): Widget {
   const sizes: Record<WidgetType, { w: number; h: number }> = {
     KPI: { w: 3, h: 2 },
+    GAUGE: { w: 3, h: 3 },
     BAR: { w: 4, h: 3 },
     LINE: { w: 6, h: 4 },
+    COMBO: { w: 6, h: 4 },
     PIE: { w: 4, h: 3 },
     AREA: { w: 6, h: 4 },
     TABLE: { w: 6, h: 4 },
@@ -163,7 +176,7 @@ function buildPreviewSignature(w: Widget): string | null {
   if (w.type === "TEXT") return null;
   if (!w.config.dataSource || !w.config.dataSource.trim()) return null;
   if (
-    (w.type === "BAR" || w.type === "LINE" || w.type === "AREA" || w.type === "PIE") &&
+    (w.type === "BAR" || w.type === "LINE" || w.type === "AREA" || w.type === "PIE" || w.type === "COMBO") &&
     !w.config.xField &&
     !w.config.groupBy
   ) {
@@ -180,6 +193,7 @@ function buildPreviewSignature(w: Widget): string | null {
     groupBy: w.config.groupBy || "",
     filterField: w.config.filterField || "",
     filterValue: w.config.filterValue || "",
+    dateGranularity: w.config.dateGranularity || "",
     sortField: w.config.sortField || "",
     sortDir: w.config.sortDir || "",
   });
@@ -200,6 +214,7 @@ export default function NewDashboardPage() {
     canRedo,
   } = useUndoRedo<Widget[]>([]);
   const [isDirty, setIsDirty] = useState(false);
+  const [aiModalOpen, setAiModalOpen] = useState(false);
   const [selectedWidgetId, setSelectedWidgetId] = useState<string | null>(null);
   const [tables, setTables] = useState<TableOption[]>([]);
   const [widgetCounter, setWidgetCounter] = useState(0);
@@ -1026,6 +1041,14 @@ export default function NewDashboardPage() {
       <div className="flex flex-1 min-h-0">
         {/* ── Left Sidebar: Widget Palette (#FAF8F5) ── */}
         <aside className="w-48 shrink-0 bg-[#FAF8F5] border-r border-[#EAE5DA] p-4">
+          <button
+            type="button"
+            onClick={() => setAiModalOpen(true)}
+            className="flex items-center justify-center gap-1.5 w-full px-3 py-2 mb-4 rounded-lg text-xs font-semibold text-[#0D5C46] bg-[#E6F2EE] border border-[#BCE3D6] hover:bg-[#d5ebe3] transition-all cursor-pointer"
+          >
+            <Sparkles size={14} />
+            <span>Buat dengan AI</span>
+          </button>
           <h2 className="text-[10px] uppercase tracking-widest text-[#6E685C] font-semibold mb-3">
             Widget Palette
           </h2>
@@ -1479,11 +1502,11 @@ export default function NewDashboardPage() {
                 </div>
               )}
 
-              {/* Number Formatting (Paket 4) for KPI & Charts */}
+              {/* Number Formatting (Paket 4) + Chart Variants & BI Controls (Paket 5 & 6) */}
               {selectedWidget.type !== "TEXT" && selectedWidget.type !== "TABLE" && (
                 <div className="bg-[#FAF8F5] border border-[#EAE5DA] rounded-lg p-3 mb-2.5">
                   <p className="text-[10px] uppercase tracking-[0.06em] text-[#0D5C46] font-semibold mb-2">
-                    Format Angka
+                    Format Angka & Varian
                   </p>
                   <div className="grid grid-cols-2 gap-2 mb-2">
                     <label className="flex flex-col gap-1">
@@ -1519,7 +1542,7 @@ export default function NewDashboardPage() {
                       />
                     </label>
                   </div>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 gap-2 mb-2">
                     <label className="flex flex-col gap-1">
                       <span className="text-[10px] text-[#6E685C]">Prefix</span>
                       <input
@@ -1543,6 +1566,86 @@ export default function NewDashboardPage() {
                       />
                     </label>
                   </div>
+
+                  {/* Time-Series Granularity (Paket 5) */}
+                  {(selectedWidget.type === "LINE" || selectedWidget.type === "AREA" || selectedWidget.type === "BAR" || selectedWidget.type === "COMBO") && (
+                    <label className="flex flex-col gap-1 mb-2">
+                      <span className="text-[10px] text-[#6E685C]">Time Granularity (DATE_TRUNC)</span>
+                      <div className="select-wrap">
+                        <select
+                          value={selectedWidget.config.dateGranularity || "raw"}
+                          onChange={(e) => updateWidgetConfig(selectedWidget.id, { dateGranularity: e.target.value })}
+                          style={{ fontSize: 11, padding: "5px 8px" }}
+                        >
+                          <option value="raw">Asli (Tanpa Bucketing)</option>
+                          <option value="day">Harian (YYYY-MM-DD)</option>
+                          <option value="week">Mingguan (ISO Week)</option>
+                          <option value="month">Bulanan (YYYY-MM)</option>
+                          <option value="quarter">Kuartalan (YYYY-Q)</option>
+                          <option value="year">Tahunan (YYYY)</option>
+                        </select>
+                      </div>
+                    </label>
+                  )}
+
+                  {/* KPI / Gauge Target Value */}
+                  {(selectedWidget.type === "KPI" || selectedWidget.type === "GAUGE") && (
+                    <label className="flex flex-col gap-1 mb-2">
+                      <span className="text-[10px] text-[#6E685C]">Target / Goal Value</span>
+                      <input
+                        type="number"
+                        value={selectedWidget.config.targetValue ?? ""}
+                        onChange={(e) =>
+                          updateWidgetConfig(selectedWidget.id, {
+                            targetValue: e.target.value === "" ? undefined : Number(e.target.value),
+                          })
+                        }
+                        placeholder="mis. 100000000"
+                        className="input"
+                        style={{ fontSize: 11, padding: "5px 8px" }}
+                      />
+                    </label>
+                  )}
+
+                  {/* Bar Orientation & Stacked toggles */}
+                  {selectedWidget.type === "BAR" && (
+                    <div className="flex items-center gap-3 pt-1">
+                      <label className="inline-flex items-center gap-1.5 text-[11px] text-[#57534A] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={selectedWidget.config.orientation === "horizontal"}
+                          onChange={(e) =>
+                            updateWidgetConfig(selectedWidget.id, {
+                              orientation: e.target.checked ? "horizontal" : "vertical",
+                            })
+                          }
+                          style={{ accentColor: "#0D5C46" }}
+                        />
+                        <span>Horizontal</span>
+                      </label>
+                      <label className="inline-flex items-center gap-1.5 text-[11px] text-[#57534A] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(selectedWidget.config.stacked)}
+                          onChange={(e) => updateWidgetConfig(selectedWidget.id, { stacked: e.target.checked })}
+                          style={{ accentColor: "#0D5C46" }}
+                        />
+                        <span>Stacked</span>
+                      </label>
+                    </div>
+                  )}
+
+                  {selectedWidget.type === "PIE" && (
+                    <label className="inline-flex items-center gap-1.5 text-[11px] text-[#57534A] cursor-pointer pt-1">
+                      <input
+                        type="checkbox"
+                        checked={selectedWidget.config.donut !== false}
+                        onChange={(e) => updateWidgetConfig(selectedWidget.id, { donut: e.target.checked })}
+                        style={{ accentColor: "#0D5C46" }}
+                      />
+                      <span>Donut dengan Total Tengah</span>
+                    </label>
+                  )}
                 </div>
               )}
 
@@ -1593,6 +1696,28 @@ export default function NewDashboardPage() {
           </aside>
         )}
       </div>
+
+      <AiGenerateModal
+        open={aiModalOpen}
+        tables={tables}
+        onClose={() => setAiModalOpen(false)}
+        onGenerated={({ name: genName, widgets: genWidgets }) => {
+          if (genName && !name.trim()) setName(genName);
+          const mapped: Widget[] = genWidgets.map((w: any, i: number) => ({
+            id: generateWidgetId(),
+            type: (w.type || "BAR") as WidgetType,
+            title: w.title || `Widget ${i + 1}`,
+            gridX: typeof w.gridX === "number" ? w.gridX : (i * 4) % 12,
+            gridY: typeof w.gridY === "number" ? w.gridY : Math.floor(i / 3) * 3,
+            gridW: typeof w.gridW === "number" ? w.gridW : 4,
+            gridH: typeof w.gridH === "number" ? w.gridH : 3,
+            config: { ...DEFAULT_CONFIG, ...(w.config || {}) },
+          }));
+          setWidgets(mapped);
+          setShowTemplates(false);
+          if (mapped[0]) setSelectedWidgetId(mapped[0].id);
+        }}
+      />
     </div>
   );
 }

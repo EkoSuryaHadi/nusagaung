@@ -8,7 +8,9 @@ export type DashboardWidgetType =
   | "AREA"
   | "KPI"
   | "TABLE"
-  | "TEXT";
+  | "TEXT"
+  | "COMBO"
+  | "GAUGE";
 
 export type FilterOperator =
   | "eq"
@@ -371,7 +373,7 @@ export function buildSafeWidgetSql(
   const fromClause = `FROM "${safeLayer}"."${safeTable}"`;
   const { whereClause, params } = buildWhereClause(cfg);
 
-  if (type === "KPI") {
+  if (type === "KPI" || type === "GAUGE") {
     const rawKpiCol = cfg.kpiField || cfg.xField;
     const safeAgg = cfg.aggregation
       ? validateAggFn(cfg.aggregation)
@@ -455,7 +457,7 @@ export function buildSafeWidgetSql(
     };
   }
 
-  if (type === "BAR" || type === "LINE" || type === "AREA") {
+  if (type === "BAR" || type === "LINE" || type === "AREA" || type === "COMBO") {
     const safeLimit = clampLimit(cfg.limit, 200, 200);
     const granularity = validateDateGranularity(cfg.dateGranularity);
     const labelExpr =
