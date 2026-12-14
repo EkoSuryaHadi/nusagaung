@@ -2,18 +2,17 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { 
-  ConfigProvider, 
-  Layout, 
-  Menu, 
-  Button, 
-  Badge, 
-  Avatar, 
-  Dropdown, 
+import { usePathname } from "next/navigation";
+import {
+  Layout,
+  Menu,
+  Button,
+  Badge,
+  Avatar,
+  Dropdown,
   Tooltip,
-  theme 
 } from "antd";
+import type { MenuProps } from "antd";
 import {
   DashboardOutlined,
   DatabaseOutlined,
@@ -32,7 +31,7 @@ import {
   MenuUnfoldOutlined,
   MenuFoldOutlined,
 } from "@ant-design/icons";
-import { enterpriseDarkTheme } from "@/lib/antd-theme";
+import { isStudioPathname, resolveBreadcrumbs } from "@/lib/antd-theme";
 import CommandPalette from "./CommandPalette";
 import NotificationCenter from "./NotificationCenter";
 import { getStoredAuth, logoutClient } from "@/lib/auth-client";
@@ -44,9 +43,14 @@ interface EnterpriseLayoutProps {
   children: React.ReactNode;
 }
 
+export function resolveSelectedNavKey(pathname: string, keys: string[]): string {
+  return (
+    keys.find((key) => pathname === key || pathname.startsWith(key + "/")) || pathname
+  );
+}
+
 export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -75,12 +79,15 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  const menuItems = [
+  const ringkasanItems: NonNullable<MenuProps["items"]> = [
     {
       key: "/dashboard",
       icon: <DashboardOutlined />,
       label: <Link href="/dashboard">Dashboard</Link>,
     },
+  ];
+
+  const rekayasaItems: NonNullable<MenuProps["items"]> = [
     {
       key: "/sources",
       icon: <DatabaseOutlined />,
@@ -92,24 +99,22 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
       label: <Link href="/pipelines">ETL Pipelines</Link>,
     },
     {
-      key: "/lakehouse",
-      icon: <DatabaseOutlined style={{ color: "#A78BFA" }} />,
-      label: <Link href="/lakehouse">Lakehouse</Link>,
-    },
-    {
       key: "/streaming",
-      icon: <ThunderboltOutlined style={{ color: "#34D399" }} />,
+      icon: <ThunderboltOutlined />,
       label: (
-        <Link href="/streaming">
-          Streaming Monitor
-          <Badge status="processing" color="#34D399" style={{ marginLeft: 8 }} />
+        <Link href="/streaming" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+          <span>Streaming Monitor</span>
+          <Badge status="processing" color="#0D5C46" />
         </Link>
       ),
     },
+  ];
+
+  const lakehouseItems: NonNullable<MenuProps["items"]> = [
     {
-      key: "/health-monitor",
-      icon: <HeartOutlined style={{ color: "#F87171" }} />,
-      label: <Link href="/health-monitor">Engine Health</Link>,
+      key: "/lakehouse",
+      icon: <DatabaseOutlined />,
+      label: <Link href="/lakehouse">Lakehouse Explorer</Link>,
     },
     {
       key: "/lineage",
@@ -117,21 +122,32 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
       label: <Link href="/lineage">Data Lineage</Link>,
     },
     {
-      key: "/reverse-etl",
-      icon: <SendOutlined />,
-      label: <Link href="/reverse-etl">Reverse ETL</Link>,
+      key: "/health-monitor",
+      icon: <HeartOutlined />,
+      label: <Link href="/health-monitor">Engine Health</Link>,
     },
-    {
-      key: "/tanya-data",
-      icon: <RobotOutlined style={{ color: "#D4A853" }} />,
-      label: <Link href="/tanya-data">Tanya Data AI</Link>,
-    },
+  ];
+
+  const analitikItems: NonNullable<MenuProps["items"]> = [
     {
       key: "/dashboards",
       icon: <BarChartOutlined />,
       label: <Link href="/dashboards">Visual Builder</Link>,
     },
-    ...(userRole === "ADMIN"
+    {
+      key: "/tanya-data",
+      icon: <RobotOutlined />,
+      label: <Link href="/tanya-data">Tanya Data AI</Link>,
+    },
+    {
+      key: "/reverse-etl",
+      icon: <SendOutlined />,
+      label: <Link href="/reverse-etl">Reverse ETL</Link>,
+    },
+  ];
+
+  const adminItems: NonNullable<MenuProps["items"]> =
+    userRole === "ADMIN"
       ? [
           {
             key: "/settings",
@@ -139,23 +155,84 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
             label: <Link href="/settings">Settings</Link>,
           },
         ]
-      : []),
+      : [];
+
+  const menuItems: MenuProps["items"] = collapsed
+    ? [
+        ...ringkasanItems,
+        ...rekayasaItems,
+        ...lakehouseItems,
+        ...analitikItems,
+        ...adminItems,
+      ]
+    : [
+        {
+          type: "group",
+          key: "grp-ringkasan",
+          label: "RINGKASAN",
+          children: ringkasanItems,
+        },
+        {
+          type: "group",
+          key: "grp-rekayasa",
+          label: "REKAYASA DATA",
+          children: rekayasaItems,
+        },
+        {
+          type: "group",
+          key: "grp-lakehouse",
+          label: "LAKEHOUSE & TATA KELOLA",
+          children: lakehouseItems,
+        },
+        {
+          type: "group",
+          key: "grp-analitik",
+          label: "ANALITIK & AI",
+          children: analitikItems,
+        },
+        ...(adminItems.length > 0
+          ? [
+              {
+                type: "divider" as const,
+                key: "div-admin",
+              },
+              ...adminItems,
+            ]
+          : []),
+      ];
+
+  const navKeys = [
+    "/dashboard",
+    "/sources",
+    "/pipelines",
+    "/streaming",
+    "/lakehouse",
+    "/lineage",
+    "/health-monitor",
+    "/dashboards",
+    "/tanya-data",
+    "/reverse-etl",
+    ...(userRole === "ADMIN" ? ["/settings"] : []),
   ];
 
-  const selectedKey = menuItems.find((item) =>
-    pathname === item.key || pathname.startsWith(item.key + "/")
-  )?.key || pathname;
+  const selectedKey = resolveSelectedNavKey(pathname, navKeys);
+  const isStudio = isStudioPathname(pathname);
+  const breadcrumbs = resolveBreadcrumbs(pathname);
 
-  const userMenuItems = {
+  const userMenuItems: MenuProps = {
     items: [
       {
         key: "profile",
         icon: <UserOutlined />,
-        label: <span>{userName} ({userRole})</span>,
+        label: (
+          <span>
+            {userName} ({userRole})
+          </span>
+        ),
         disabled: true,
       },
       {
-        type: "divider" as const,
+        type: "divider",
       },
       {
         key: "logout",
@@ -168,262 +245,348 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
   };
 
   return (
-    <ConfigProvider theme={enterpriseDarkTheme}>
-      <Layout style={{ minHeight: "100vh", background: "#0F1117" }}>
-        {/* Sidebar */}
-        <Sider
-          collapsible
-          collapsed={collapsed}
-          onCollapse={(val) => setCollapsed(val)}
-          trigger={null}
-          width={240}
-          collapsedWidth={70}
+    <Layout style={{ minHeight: "100vh", background: "#FAF8F5" }}>
+      {/* Warm Stone Sidebar */}
+      <Sider
+        collapsible
+        collapsed={collapsed}
+        onCollapse={(val) => setCollapsed(val)}
+        trigger={null}
+        width={248}
+        collapsedWidth={68}
+        style={{
+          background: "#F4F0E8",
+          borderRight: "1px solid #EAE5DA",
+          position: "fixed",
+          left: 0,
+          top: 0,
+          bottom: 0,
+          zIndex: 100,
+        }}
+      >
+        {/* Logo Brand Header */}
+        <Link
+          href="/dashboard"
           style={{
-            background: "#161922",
-            borderRight: "1px solid rgba(212, 168, 83, 0.15)",
-            position: "fixed",
-            left: 0,
-            top: 0,
-            bottom: 0,
-            zIndex: 100,
+            height: 56,
+            display: "flex",
+            alignItems: "center",
+            gap: 12,
+            padding: collapsed ? "0 18px" : "0 20px",
+            borderBottom: "1px solid #EAE5DA",
+            textDecoration: "none",
           }}
         >
-          {/* Logo Brand Header */}
-          <Link
-            href="/dashboard"
+          <img
+            src="/logo-emblem.png"
+            alt="GaungNusa"
             style={{
-              height: 64,
-              display: "flex",
-              alignItems: "center",
-              gap: 12,
-              padding: collapsed ? "0 18px" : "0 20px",
-              borderBottom: "1px solid rgba(212, 168, 83, 0.15)",
-              textDecoration: "none",
-            }}
-          >
-            <img
-              src="/logo-emblem.png"
-              alt="GaungNusa"
-              style={{
-                width: 32,
-                height: 32,
-                objectFit: "contain",
-                filter: "drop-shadow(0 2px 8px rgba(212, 168, 83, 0.3))",
-              }}
-            />
-            {!collapsed && (
-              <div style={{ display: "flex", flexDirection: "column" }}>
-                <span
-                  style={{
-                    color: "#D4A853",
-                    fontSize: 18,
-                    fontWeight: 600,
-                    letterSpacing: "-0.01em",
-                    lineHeight: 1.1,
-                  }}
-                >
-                  GaungNusa
-                </span>
-                <span
-                  style={{
-                    color: "#64748B",
-                    fontSize: 9,
-                    letterSpacing: "0.1em",
-                    textTransform: "uppercase",
-                  }}
-                >
-                  Enterprise Lakehouse
-                </span>
-              </div>
-            )}
-          </Link>
-
-          {!collapsed && <TenantSelector />}
-
-          {/* Sider Navigation Menu */}
-          <Menu
-            theme="dark"
-            mode="inline"
-            selectedKeys={[selectedKey]}
-            items={menuItems}
-            style={{
-              background: "transparent",
-              borderRight: "none",
-              marginTop: 10,
-              paddingBottom: 60,
-              overflowY: "auto",
-              maxHeight: "calc(100vh - 140px)",
+              width: 30,
+              height: 30,
+              objectFit: "contain",
             }}
           />
-
-          {/* Sider Bottom Toggle Button */}
-          <div
-            style={{
-              position: "absolute",
-              bottom: 0,
-              left: 0,
-              right: 0,
-              height: 48,
-              borderTop: "1px solid rgba(212, 168, 83, 0.15)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: collapsed ? "center" : "space-between",
-              padding: collapsed ? "0" : "0 16px",
-              background: "#161922",
-            }}
-          >
-            {!collapsed && (
-              <span style={{ fontSize: 11, color: "#64748B", textTransform: "uppercase" }}>
-                Engine: DuckDB Scale
+          {!collapsed && (
+            <div style={{ display: "flex", flexDirection: "column" }}>
+              <span
+                style={{
+                  color: "#1C1B18",
+                  fontFamily: "var(--font-display)",
+                  fontSize: 18,
+                  fontWeight: 600,
+                  letterSpacing: "-0.01em",
+                  lineHeight: 1.15,
+                }}
+              >
+                GaungNusa
               </span>
-            )}
-            <Button
-              type="text"
-              icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
-              onClick={() => setCollapsed(!collapsed)}
-              style={{ color: "#D4A853" }}
-            />
-          </div>
-        </Sider>
+              <span
+                style={{
+                  color: "#6E685C",
+                  fontSize: 9,
+                  letterSpacing: "0.1em",
+                  textTransform: "uppercase",
+                  fontWeight: 500,
+                }}
+              >
+                Enterprise Lakehouse
+              </span>
+            </div>
+          )}
+        </Link>
 
-        {/* Main Content Area */}
-        <Layout
+        {!collapsed && <TenantSelector />}
+
+        {/* Sider Navigation Menu */}
+        <Menu
+          theme="light"
+          mode="inline"
+          selectedKeys={[selectedKey]}
+          items={menuItems}
           style={{
-            marginLeft: collapsed ? 70 : 240,
-            transition: "margin-left 0.2s ease",
-            background: "#0F1117",
-            minHeight: "100vh",
+            background: "transparent",
+            borderRight: "none",
+            marginTop: 8,
+            paddingBottom: 60,
+            overflowY: "auto",
+            maxHeight: "calc(100vh - 152px)",
+          }}
+        />
+
+        {/* Sider Bottom Collapse Bar */}
+        <div
+          style={{
+            position: "absolute",
+            bottom: 0,
+            left: 0,
+            right: 0,
+            height: 48,
+            borderTop: "1px solid #EAE5DA",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: collapsed ? "center" : "space-between",
+            padding: collapsed ? "0" : "0 16px",
+            background: "#F4F0E8",
           }}
         >
-          {/* Header Bar */}
-          <Header
+          {!collapsed && (
+            <span
+              style={{
+                fontSize: 11,
+                color: "#6E685C",
+                textTransform: "uppercase",
+                letterSpacing: "0.06em",
+                fontWeight: 500,
+              }}
+            >
+              DuckDB Scale
+            </span>
+          )}
+          <Button
+            type="text"
+            icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+            onClick={() => setCollapsed(!collapsed)}
+            style={{ color: "#0D5C46" }}
+            aria-label={collapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
+          />
+        </div>
+      </Sider>
+
+      {/* Main Content Area */}
+      <Layout
+        style={{
+          marginLeft: collapsed ? 68 : 248,
+          transition: "margin-left 0.2s ease",
+          background: "#FAF8F5",
+          minHeight: "100vh",
+        }}
+      >
+        {/* Top Header Bar */}
+        <Header
+          style={{
+            padding: "0 24px",
+            background: "rgba(250, 248, 245, 0.92)",
+            backdropFilter: "blur(10px)",
+            borderBottom: "1px solid #EAE5DA",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            position: "sticky",
+            top: 0,
+            zIndex: 90,
+            height: 56,
+            lineHeight: "normal",
+          }}
+        >
+          {/* Left: Breadcrumb Trail */}
+          <nav
+            aria-label="Breadcrumb"
             style={{
-              padding: "0 24px",
-              background: "#161922",
-              borderBottom: "1px solid rgba(212, 168, 83, 0.15)",
               display: "flex",
               alignItems: "center",
-              justifyContent: "space-between",
-              position: "sticky",
-              top: 0,
-              zIndex: 90,
-              height: 64,
+              gap: 8,
+              fontSize: 13,
+              minWidth: 0,
             }}
           >
-            {/* Quick Action / Command Palette Launcher */}
-            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <Button
-                icon={<SearchOutlined style={{ color: "#D4A853" }} />}
-                onClick={() => setPaletteOpen(true)}
+            {breadcrumbs.trail.map((segment, idx) => {
+              const isLast = idx === breadcrumbs.trail.length - 1;
+              return (
+                <React.Fragment key={`${segment}-${idx}`}>
+                  {idx > 0 && (
+                    <span style={{ color: "#6E685C", userSelect: "none" }}>/</span>
+                  )}
+                  <span
+                    style={{
+                      color: isLast ? "#1C1B18" : "#6E685C",
+                      fontWeight: isLast ? 600 : 400,
+                      whiteSpace: "nowrap",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                    }}
+                  >
+                    {segment}
+                  </span>
+                </React.Fragment>
+              );
+            })}
+          </nav>
+
+          {/* Right Tools: Search Pill, Engine Pill, Copilot Trigger, Notifications, User Avatar */}
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            {/* Search Pill / Command Palette Launcher */}
+            <Button
+              icon={<SearchOutlined style={{ color: "#0D5C46" }} />}
+              onClick={() => setPaletteOpen(true)}
+              style={{
+                background: "#EFECE4",
+                border: "1px solid #DDD6C7",
+                color: "#57534A",
+                borderRadius: 8,
+                padding: "4px 12px",
+                height: 34,
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                fontSize: 13,
+                boxShadow: "none",
+              }}
+            >
+              <span>Cari tabel, pipeline, perintah...</span>
+              <kbd
                 style={{
-                  background: "rgba(212, 168, 83, 0.08)",
-                  border: "1px solid rgba(212, 168, 83, 0.25)",
-                  color: "#E2E8F0",
-                  borderRadius: 8,
-                  padding: "4px 14px",
+                  background: "#FFFFFF",
+                  color: "#1C1B18",
+                  border: "1px solid #DDD6C7",
+                  padding: "1px 6px",
+                  borderRadius: 4,
+                  fontSize: 11,
+                  fontFamily: "var(--font-mono)",
+                }}
+              >
+                Ctrl+K
+              </kbd>
+            </Button>
+
+            {/* Status Engine Pill */}
+            <Tooltip title="DuckDB Persistent Spill & Out-of-Core Engine Online">
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 6,
+                  padding: "4px 10px",
+                  borderRadius: 16,
+                  background: "#E6F2EE",
+                  border: "1px solid #BCE3D6",
+                  fontSize: 12,
+                  fontWeight: 500,
+                  color: "#0D5C46",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                <span
+                  style={{
+                    width: 6,
+                    height: 6,
+                    borderRadius: "50%",
+                    background: "#0D5C46",
+                  }}
+                />
+                <span>DuckDB 10GB+ Aktif</span>
+              </div>
+            </Tooltip>
+
+            {/* AI Copilot Trigger */}
+            <Tooltip title="Buka Gaung AI Copilot">
+              <Button
+                type="text"
+                icon={<RobotOutlined style={{ fontSize: 18, color: "#0D5C46" }} />}
+                onClick={() =>
+                  window.dispatchEvent(new CustomEvent("gaung:toggle-copilot"))
+                }
+                aria-label="Toggle Gaung AI Copilot"
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              />
+            </Tooltip>
+
+            {/* Notification Bell */}
+            <Badge count={unreadNotifs} size="small" offset={[-2, 4]}>
+              <Button
+                type="text"
+                icon={<BellOutlined style={{ fontSize: 18, color: "#57534A" }} />}
+                onClick={() => setNotifOpen(true)}
+                aria-label="Buka notifikasi"
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              />
+            </Badge>
+
+            {/* User Avatar */}
+            <Dropdown menu={userMenuItems} placement="bottomRight" arrow>
+              <div
+                style={{
+                  cursor: "pointer",
                   display: "flex",
                   alignItems: "center",
                   gap: 8,
                 }}
               >
-                <span>Command Palette</span>
-                <kbd
+                <Avatar
                   style={{
-                    background: "rgba(0,0,0,0.4)",
-                    color: "#D4A853",
-                    padding: "1px 5px",
-                    borderRadius: 4,
-                    fontSize: 11,
+                    backgroundColor: "#0D5C46",
+                    color: "#FFFFFF",
+                    fontWeight: 600,
                   }}
                 >
-                  Ctrl+K
-                </kbd>
-              </Button>
-            </div>
+                  {userName.charAt(0).toUpperCase()}
+                </Avatar>
+              </div>
+            </Dropdown>
+          </div>
+        </Header>
 
-            {/* Right Tools: Streaming status, Notification Bell, User Avatar */}
-            <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-              {/* Streaming Pulsing Badge */}
-              <Tooltip title="DuckDB Persistent Spill & Out-of-Core Engine Online">
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 6,
-                    padding: "4px 10px",
-                    borderRadius: 16,
-                    background: "rgba(52, 211, 153, 0.1)",
-                    border: "1px solid rgba(52, 211, 153, 0.3)",
-                    fontSize: 12,
-                    color: "#34D399",
-                  }}
-                >
-                  <span
-                    style={{
-                      width: 6,
-                      height: 6,
-                      borderRadius: "50%",
-                      background: "#34D399",
-                      boxShadow: "0 0 8px #34D399",
-                    }}
-                  />
-                  <span>Engine 10GB+ Active</span>
-                </div>
-              </Tooltip>
-
-              {/* Notification Bell */}
-              <Badge count={unreadNotifs} size="small" offset={[-2, 4]}>
-                <Button
-                  type="text"
-                  icon={<BellOutlined style={{ fontSize: 18, color: "#E2E8F0" }} />}
-                  onClick={() => setNotifOpen(true)}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                />
-              </Badge>
-
-              {/* User Avatar */}
-              <Dropdown menu={userMenuItems} placement="bottomRight" arrow>
-                <div style={{ cursor: "pointer", display: "flex", alignItems: "center", gap: 8 }}>
-                  <Avatar
-                    style={{
-                      backgroundColor: "#D4A853",
-                      color: "#0F1117",
-                      fontWeight: 600,
-                    }}
-                  >
-                    {userName.charAt(0).toUpperCase()}
-                  </Avatar>
-                </div>
-              </Dropdown>
-            </div>
-          </Header>
-
-          {/* Page Body */}
+        {/* Hybrid Page Body: Studio Canvas vs Editorial Canvas */}
+        {isStudio ? (
           <Content
+            className="studio-canvas"
             style={{
-              padding: "24px 28px",
-              background: "#0F1117",
-              minHeight: "calc(100vh - 64px)",
+              padding: 0,
+              height: "calc(100vh - 56px)",
+              overflow: "auto",
             }}
           >
             {children}
           </Content>
-        </Layout>
-
-        {/* Global Command Palette Modal */}
-        <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
-
-        {/* Notification Center Drawer */}
-        <NotificationCenter
-          open={notifOpen}
-          onClose={() => setNotifOpen(false)}
-          onCountChange={(count) => setUnreadNotifs(count)}
-        />
+        ) : (
+          <Content
+            style={{
+              padding: "28px 36px",
+              background: "#FAF8F5",
+              minHeight: "calc(100vh - 56px)",
+            }}
+          >
+            <div style={{ maxWidth: 1400, margin: "0 auto" }}>{children}</div>
+          </Content>
+        )}
       </Layout>
-    </ConfigProvider>
+
+      {/* Global Command Palette Modal */}
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+
+      {/* Notification Center Drawer */}
+      <NotificationCenter
+        open={notifOpen}
+        onClose={() => setNotifOpen(false)}
+        onCountChange={(count) => setUnreadNotifs(count)}
+      />
+    </Layout>
   );
 }

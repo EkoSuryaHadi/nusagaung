@@ -1,14 +1,14 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Drawer, Button, List, Tag, Empty, Badge } from "antd";
-import { 
-  BellOutlined, 
-  CheckCircleOutlined, 
-  ExclamationCircleOutlined, 
-  CloseCircleOutlined, 
+import { Drawer, Button, List, Tag, Empty } from "antd";
+import {
+  BellOutlined,
+  CheckCircleOutlined,
+  ExclamationCircleOutlined,
+  CloseCircleOutlined,
   InfoCircleOutlined,
-  DeleteOutlined
+  DeleteOutlined,
 } from "@ant-design/icons";
 
 export interface StreamNotification {
@@ -111,22 +111,26 @@ export default function NotificationCenter({
   const getSeverityIcon = (sev: string) => {
     switch (sev) {
       case "ERROR":
-        return <CloseCircleOutlined style={{ color: "#F87171" }} />;
+        return <CloseCircleOutlined style={{ color: "#B42318" }} />;
       case "WARN":
-        return <ExclamationCircleOutlined style={{ color: "#FBBF24" }} />;
+        return <ExclamationCircleOutlined style={{ color: "#B45309" }} />;
       case "SUCCESS":
-        return <CheckCircleOutlined style={{ color: "#34D399" }} />;
+        return <CheckCircleOutlined style={{ color: "#15803D" }} />;
       default:
-        return <InfoCircleOutlined style={{ color: "#60A5FA" }} />;
+        return <InfoCircleOutlined style={{ color: "#0D5C46" }} />;
     }
   };
 
   const getTagColor = (sev: string) => {
     switch (sev) {
-      case "ERROR": return "red";
-      case "WARN": return "gold";
-      case "SUCCESS": return "green";
-      default: return "blue";
+      case "ERROR":
+        return "red";
+      case "WARN":
+        return "gold";
+      case "SUCCESS":
+        return "green";
+      default:
+        return "cyan";
     }
   };
 
@@ -135,14 +139,26 @@ export default function NotificationCenter({
       title={
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <BellOutlined style={{ color: "#D4A853" }} />
-            <span style={{ color: "#E2E8F0" }}>Notification Center</span>
+            <BellOutlined style={{ color: "#0D5C46" }} />
+            <span style={{ color: "#1C1B18", fontWeight: 600 }}>Notification Center</span>
           </div>
           <div style={{ display: "flex", gap: 6 }}>
-            <Button size="small" type="text" onClick={markAllAsRead} style={{ color: "#D4A853", fontSize: 12 }}>
+            <Button
+              size="small"
+              type="text"
+              onClick={markAllAsRead}
+              style={{ color: "#0D5C46", fontSize: 12, fontWeight: 500 }}
+            >
               Mark Read
             </Button>
-            <Button size="small" type="text" danger icon={<DeleteOutlined />} onClick={clearHistory} style={{ fontSize: 12 }}>
+            <Button
+              size="small"
+              type="text"
+              danger
+              icon={<DeleteOutlined />}
+              onClick={clearHistory}
+              style={{ fontSize: 12 }}
+            >
               Clear
             </Button>
           </div>
@@ -153,8 +169,8 @@ export default function NotificationCenter({
       open={open}
       width={380}
       styles={{
-        header: { background: "#161922", borderBottom: "1px solid rgba(212, 168, 83, 0.15)" },
-        body: { background: "#0F1117", padding: "12px 16px" },
+        header: { background: "#FFFFFF", borderBottom: "1px solid #EAE5DA" },
+        body: { background: "#FAF8F5", padding: "14px 16px" },
       }}
     >
       {notifications.length === 0 ? (
@@ -167,27 +183,38 @@ export default function NotificationCenter({
             <div
               key={item.id}
               style={{
-                background: item.read ? "#161922" : "rgba(212, 168, 83, 0.08)",
-                border: "1px solid " + (item.read ? "rgba(255, 255, 255, 0.06)" : "rgba(212, 168, 83, 0.3)"),
+                background: "#FFFFFF",
+                border: item.read ? "1px solid #EAE5DA" : "1px solid #BCE3D6",
+                borderLeft: item.read ? "1px solid #EAE5DA" : "3px solid #0D5C46",
                 borderRadius: 8,
-                padding: "10px 12px",
+                padding: "12px 14px",
                 marginBottom: 10,
                 position: "relative",
+                boxShadow: "var(--shadow-card)",
               }}
             >
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  marginBottom: 4,
+                }}
+              >
                 <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                   {getSeverityIcon(item.severity)}
-                  <span style={{ fontWeight: 600, fontSize: 13, color: "#F1F5F9" }}>{item.title}</span>
+                  <span style={{ fontWeight: 600, fontSize: 13, color: "#1C1B18" }}>
+                    {item.title}
+                  </span>
                 </div>
                 <Tag color={getTagColor(item.severity)} style={{ margin: 0, fontSize: 10 }}>
                   {item.severity}
                 </Tag>
               </div>
-              <p style={{ margin: 0, fontSize: 12, color: "#94A3B8", lineHeight: 1.4 }}>
+              <p style={{ margin: 0, fontSize: 12, color: "#57534A", lineHeight: 1.45 }}>
                 {item.message}
               </p>
-              <span style={{ fontSize: 10, color: "#64748B", marginTop: 6, display: "block" }}>
+              <span style={{ fontSize: 11, color: "#6E685C", marginTop: 6, display: "block" }}>
                 {item.timestamp}
               </span>
             </div>

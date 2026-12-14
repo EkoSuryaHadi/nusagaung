@@ -45,7 +45,7 @@ export default function Sidebar() {
 
   function isActive(href: string) {
     if (href === "/dashboard") return pathname === "/dashboard";
-    return pathname.startsWith(href);
+    return pathname === href || pathname.startsWith(href + "/");
   }
 
   return (
@@ -55,25 +55,21 @@ export default function Sidebar() {
         onClick={() => setCollapsed(!collapsed)}
         className="fixed top-4 left-4 z-50 lg:hidden flex items-center justify-center w-9 h-9"
         style={{
-          background: "var(--bg-elevated)",
+          background: "var(--bg-surface)",
           border: "1px solid var(--border-default)",
           color: "var(--text-secondary)",
           borderRadius: "var(--radius-sm)",
         }}
         aria-label="Toggle sidebar"
       >
-        {collapsed ? (
-          <ChevronRight size={16} />
-        ) : (
-          <ChevronLeft size={16} />
-        )}
+        {collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
       </button>
 
       {/* Overlay (mobile) */}
       {!collapsed && (
         <div
           className="fixed inset-0 z-30 lg:hidden"
-          style={{ background: "rgba(13, 13, 12, 0.72)" }}
+          style={{ background: "var(--bg-overlay)" }}
           onClick={() => setCollapsed(true)}
         />
       )}
@@ -83,7 +79,7 @@ export default function Sidebar() {
         className={`fixed top-0 left-0 h-full z-40 flex flex-col transition-all duration-300
           ${collapsed ? "-translate-x-full lg:translate-x-0 lg:w-16" : "translate-x-0 w-60 lg:w-56"}`}
         style={{
-          background: "var(--bg-elevated)",
+          background: "var(--bg-sidebar)",
           borderRight: "1px solid var(--border-subtle)",
         }}
       >
@@ -101,11 +97,7 @@ export default function Sidebar() {
           }}
           title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         >
-          {collapsed ? (
-            <ChevronRight size={13} />
-          ) : (
-            <ChevronLeft size={13} />
-          )}
+          {collapsed ? <ChevronRight size={13} /> : <ChevronLeft size={13} />}
         </button>
 
         {/* Brand */}
@@ -126,7 +118,6 @@ export default function Sidebar() {
                 width: 28,
                 height: 28,
                 objectFit: "contain",
-                filter: "drop-shadow(0 2px 6px rgba(0,0,0,0.4))",
               }}
             />
           ) : (
@@ -138,7 +129,6 @@ export default function Sidebar() {
                   width: 34,
                   height: 34,
                   objectFit: "contain",
-                  filter: "drop-shadow(0 3px 8px rgba(0,0,0,0.5))",
                 }}
               />
               <div className="flex flex-col">
@@ -146,9 +136,8 @@ export default function Sidebar() {
                   style={{
                     fontFamily: "var(--font-display)",
                     fontSize: "20px",
-                    fontWeight: 500,
-                    fontStyle: "italic",
-                    color: "var(--gold-400)",
+                    fontWeight: 600,
+                    color: "var(--text-primary)",
                     letterSpacing: "-0.01em",
                     lineHeight: 1.1,
                   }}
@@ -159,7 +148,7 @@ export default function Sidebar() {
                   style={{
                     fontFamily: "var(--font-mono)",
                     fontSize: "9px",
-                    color: "var(--text-tertiary)",
+                    color: "var(--text-muted)",
                     letterSpacing: "0.1em",
                     textTransform: "uppercase",
                   }}
@@ -184,7 +173,6 @@ export default function Sidebar() {
           }}
         >
           {NAV_ITEMS.map((item) => {
-            // Skip admin-only items for non-admin users
             if ((item as any).adminOnly && !isAdmin) return null;
             const active = isActive(item.href);
             const Icon = item.icon;
@@ -195,12 +183,12 @@ export default function Sidebar() {
                 className="flex items-center no-underline transition-colors duration-200"
                 style={{
                   fontFamily: "var(--font-body)",
-                  fontWeight: active ? 500 : 400,
+                  fontWeight: active ? 600 : 400,
                   fontSize: "14px",
-                  color: active ? "var(--gold-400)" : "var(--text-muted)",
-                  background: active ? "var(--gold-dim)" : "transparent",
+                  color: active ? "var(--emerald-700)" : "var(--text-secondary)",
+                  background: active ? "var(--emerald-tint)" : "transparent",
                   borderLeft: active
-                    ? "2px solid var(--gold-500)"
+                    ? "2px solid var(--emerald-700)"
                     : "2px solid transparent",
                   paddingLeft: active ? "14px" : "16px",
                   paddingRight: collapsed ? "0" : "14px",
@@ -212,14 +200,13 @@ export default function Sidebar() {
                 }}
                 onMouseEnter={(e) => {
                   if (!active) {
-                    e.currentTarget.style.color = "var(--text-secondary)";
-                    e.currentTarget.style.background =
-                      "rgba(168, 154, 132, 0.04)";
+                    e.currentTarget.style.color = "var(--text-primary)";
+                    e.currentTarget.style.background = "var(--bg-subtle)";
                   }
                 }}
                 onMouseLeave={(e) => {
                   if (!active) {
-                    e.currentTarget.style.color = "var(--text-muted)";
+                    e.currentTarget.style.color = "var(--text-secondary)";
                     e.currentTarget.style.background = "transparent";
                   }
                 }}
@@ -228,13 +215,11 @@ export default function Sidebar() {
                   size={collapsed ? 19 : 17}
                   style={{
                     flexShrink: 0,
-                    opacity: active ? 1 : 0.5,
+                    opacity: active ? 1 : 0.75,
                     transition: "opacity 200ms",
                   }}
                 />
-                {!collapsed && (
-                  <span className="truncate">{item.label}</span>
-                )}
+                {!collapsed && <span className="truncate">{item.label}</span>}
               </Link>
             );
           })}
@@ -269,8 +254,8 @@ export default function Sidebar() {
                 width: "5px",
                 height: "5px",
                 borderRadius: "50%",
-                background: "var(--gold-400)",
-                opacity: 0.65,
+                background: "var(--emerald-700)",
+                opacity: 0.85,
               }}
             />
           </div>
@@ -278,19 +263,26 @@ export default function Sidebar() {
             <button
               onClick={logoutClient}
               className="btn btn-ghost"
-              style={{ padding: "4px 6px" }}
+              style={{ padding: "4px 6px", color: "var(--text-secondary)" }}
               title="Sign out"
             >
               <LogOut size={13} />
             </button>
           ) : (
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flex: 1 }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                flex: 1,
+              }}
+            >
               <span
                 style={{
                   fontSize: "11px",
                   color: "var(--text-muted)",
                   fontFamily: "var(--font-body)",
-                  fontWeight: 300,
+                  fontWeight: 500,
                   letterSpacing: "0.04em",
                   textTransform: "uppercase",
                 }}
@@ -300,7 +292,7 @@ export default function Sidebar() {
               <button
                 onClick={logoutClient}
                 className="btn btn-ghost"
-                style={{ padding: "4px 8px" }}
+                style={{ padding: "4px 8px", color: "var(--text-secondary)" }}
                 title="Sign out"
               >
                 <LogOut size={14} />

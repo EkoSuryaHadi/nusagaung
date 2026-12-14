@@ -1,19 +1,19 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Modal, Input, List, Tag, message } from "antd";
-import { 
-  SearchOutlined, 
-  DashboardOutlined, 
-  DatabaseOutlined, 
-  PartitionOutlined, 
-  ThunderboltOutlined, 
-  HeartOutlined, 
-  BranchesOutlined, 
-  SendOutlined, 
+import {
+  SearchOutlined,
+  DashboardOutlined,
+  DatabaseOutlined,
+  PartitionOutlined,
+  ThunderboltOutlined,
+  HeartOutlined,
+  BranchesOutlined,
+  SendOutlined,
   RobotOutlined,
   PlayCircleOutlined,
-  ClearOutlined
+  ClearOutlined,
 } from "@ant-design/icons";
 import { useRouter } from "next/navigation";
 
@@ -40,63 +40,63 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
       key: "nav-dashboard",
       title: "Go to Dashboard",
       category: "Navigation",
-      icon: <DashboardOutlined style={{ color: "#D4A853" }} />,
+      icon: <DashboardOutlined style={{ color: "#0D5C46" }} />,
       action: () => router.push("/dashboard"),
     },
     {
       key: "nav-streaming",
       title: "Real-Time Streaming Monitor",
       category: "Navigation",
-      icon: <ThunderboltOutlined style={{ color: "#34D399" }} />,
+      icon: <ThunderboltOutlined style={{ color: "#0D5C46" }} />,
       action: () => router.push("/streaming"),
     },
     {
       key: "nav-health",
       title: "System & DuckDB Health Monitor",
       category: "Navigation",
-      icon: <HeartOutlined style={{ color: "#F87171" }} />,
+      icon: <HeartOutlined style={{ color: "#9E472A" }} />,
       action: () => router.push("/health-monitor"),
     },
     {
       key: "nav-sources",
       title: "Data Sources & Ingestion",
       category: "Navigation",
-      icon: <DatabaseOutlined style={{ color: "#60A5FA" }} />,
+      icon: <DatabaseOutlined style={{ color: "#3F4E63" }} />,
       action: () => router.push("/sources"),
     },
     {
       key: "nav-pipelines",
       title: "ETL / ELT Pipelines",
       category: "Navigation",
-      icon: <PartitionOutlined style={{ color: "#FBBF24" }} />,
+      icon: <PartitionOutlined style={{ color: "#8F5B14" }} />,
       action: () => router.push("/pipelines"),
     },
     {
       key: "nav-lakehouse",
       title: "Lakehouse Storage (Bronze / Silver / Gold)",
       category: "Navigation",
-      icon: <DatabaseOutlined style={{ color: "#A78BFA" }} />,
+      icon: <DatabaseOutlined style={{ color: "#0D5C46" }} />,
       action: () => router.push("/lakehouse"),
     },
     {
       key: "nav-lineage",
       title: "Data Lineage Graph",
       category: "Navigation",
-      icon: <BranchesOutlined style={{ color: "#38BDF8" }} />,
+      icon: <BranchesOutlined style={{ color: "#3F4E63" }} />,
       action: () => router.push("/lineage"),
     },
     {
       key: "nav-reverse-etl",
       title: "Reverse ETL Syncs",
       category: "Navigation",
-      icon: <SendOutlined style={{ color: "#F472B6" }} />,
+      icon: <SendOutlined style={{ color: "#9E472A" }} />,
       action: () => router.push("/reverse-etl"),
     },
     {
       key: "nav-tanya-data",
       title: "Tanya Data AI Copilot",
       category: "Navigation",
-      icon: <RobotOutlined style={{ color: "#D4A853" }} />,
+      icon: <RobotOutlined style={{ color: "#8F5B14" }} />,
       action: () => router.push("/tanya-data"),
     },
     // Quick Actions
@@ -104,7 +104,7 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
       key: "action-send-event",
       title: "Send Test Stream Event to Gateway",
       category: "Action",
-      icon: <PlayCircleOutlined style={{ color: "#34D399" }} />,
+      icon: <PlayCircleOutlined style={{ color: "#0D5C46" }} />,
       action: async () => {
         try {
           const res = await fetch("/api/sources/stream-ingest", {
@@ -130,7 +130,7 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
       key: "action-clear-cache",
       title: "Purge DuckDB In-Memory Query Cache",
       category: "Action",
-      icon: <ClearOutlined style={{ color: "#FBBF24" }} />,
+      icon: <ClearOutlined style={{ color: "#8F5B14" }} />,
       action: async () => {
         try {
           message.info("DuckDB query cache purged successfully");
@@ -141,9 +141,10 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
     },
   ];
 
-  const filteredCommands = commands.filter((cmd) =>
-    cmd.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    cmd.category.toLowerCase().includes(searchTerm.toLowerCase())
+  const filteredCommands = commands.filter(
+    (cmd) =>
+      cmd.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      cmd.category.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   return (
@@ -156,16 +157,16 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
       centered
       styles={{
         content: {
-          background: "#161922",
-          border: "1px solid rgba(212, 168, 83, 0.25)",
+          background: "#FFFFFF",
+          border: "1px solid #DDD6C7",
           borderRadius: 12,
           padding: "16px 20px 20px 20px",
-          boxShadow: "0 20px 50px rgba(0, 0, 0, 0.6)",
+          boxShadow: "var(--shadow-elevated)",
         },
       }}
     >
       <Input
-        prefix={<SearchOutlined style={{ color: "#D4A853", fontSize: 18, marginRight: 8 }} />}
+        prefix={<SearchOutlined style={{ color: "#0D5C46", fontSize: 18, marginRight: 8 }} />}
         placeholder="Type a command or jump to page... (ESC to close)"
         value={searchTerm}
         onChange={(e) => setSearchTerm(e.target.value)}
@@ -173,8 +174,8 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
         autoFocus
         style={{
           fontSize: 16,
-          color: "#fff",
-          borderBottom: "1px solid rgba(212, 168, 83, 0.15)",
+          color: "#1C1B18",
+          borderBottom: "1px solid #EAE5DA",
           paddingBottom: 12,
           marginBottom: 12,
         }}
@@ -200,13 +201,13 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
               justifyContent: "space-between",
               transition: "all 0.15s ease",
             }}
-            className="hover:bg-[rgba(212,168,83,0.12)] hover:text-[#D4A853]"
+            className="hover:bg-[#E6F2EE]"
           >
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
               <span style={{ fontSize: 18, display: "flex", alignItems: "center" }}>
                 {cmd.icon}
               </span>
-              <span style={{ color: "#E2E8F0", fontSize: 14, fontWeight: 500 }}>
+              <span style={{ color: "#1C1B18", fontSize: 14, fontWeight: 500 }}>
                 {cmd.title}
               </span>
             </div>
@@ -221,15 +222,30 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
         style={{
           marginTop: 12,
           paddingTop: 10,
-          borderTop: "1px solid rgba(255, 255, 255, 0.08)",
+          borderTop: "1px solid #EAE5DA",
           display: "flex",
           justifyContent: "space-between",
-          color: "#94A3B8",
+          color: "#6E685C",
           fontSize: 12,
         }}
       >
-        <span>Press <kbd style={{ background: "#222736", padding: "2px 6px", borderRadius: 4 }}>Ctrl+K</kbd> to toggle</span>
-        <span>Navigation & Real-Time Actions</span>
+        <span>
+          Press{" "}
+          <kbd
+            style={{
+              background: "#EFECE4",
+              color: "#1C1B18",
+              border: "1px solid #DDD6C7",
+              padding: "2px 6px",
+              borderRadius: 4,
+              fontFamily: "var(--font-mono)",
+            }}
+          >
+            Ctrl+K
+          </kbd>{" "}
+          to toggle
+        </span>
+        <span>Navigation &amp; Real-Time Actions</span>
       </div>
     </Modal>
   );
