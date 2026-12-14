@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useId, useMemo, useState } from "react";
+import { memo, useEffect, useId, useMemo, useState } from "react";
 import { Search, ArrowUpDown, ArrowUp, ArrowDown, AlertCircle, Database, Download } from "lucide-react";
 import {
   formatMetricValue,
@@ -432,6 +432,11 @@ function WidgetRendererInner({
   activeFilterValue,
   onDrillDown,
 }: WidgetRendererProps) {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const rawGradientId = useId();
   const gradientPrefix = `gaung-area-${rawGradientId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const normalizedType = (type || "").toUpperCase();
@@ -533,15 +538,16 @@ function WidgetRendererInner({
         ? config.yField
         : keys.find((k) => k !== nameKey) || "value";
 
-    return rows.map((row) => {
+    return rows.map((row, idx) => {
       const rawVal = row[valueKey];
       const numericVal = Number(rawVal);
       return {
         name: row[nameKey] == null ? "—" : String(row[nameKey]),
         value: Number.isFinite(numericVal) ? numericVal : 0,
+        fill: seriesColors[idx % seriesColors.length],
       };
     });
-  }, [rows, config.groupBy, config.xField, config.yField]);
+  }, [rows, config.groupBy, config.xField, config.yField, seriesColors]);
 
   const renderBody = () => {
     if (loading) {
@@ -742,6 +748,9 @@ function WidgetRendererInner({
       if (rows.length === 0) {
         return <EmptyHint message="Belum ada data untuk ditampilkan" compact={compact} />;
       }
+      if (!mounted) {
+        return <div className="w-full h-full min-h-35" />;
+      }
       return <WidgetTableBody rows={rows} compact={compact} />;
     }
 
@@ -757,6 +766,9 @@ function WidgetRendererInner({
       }
       if (rows.length === 0) {
         return <EmptyHint message="Belum ada data untuk ditampilkan" compact={compact} />;
+      }
+      if (!mounted) {
+        return <div className="w-full h-full min-h-35" />;
       }
 
       const chartMinHeight = compact ? 140 : 240;
@@ -983,17 +995,19 @@ function WidgetRendererInner({
                     onClick={handleBarClick}
                     style={onDataPointClick && clickField ? { cursor: "pointer" } : undefined}
                   >
-                    {activeFilterValue
-                      ? chartData.map((entry, idx) => (
-                          <Cell
-                            key={idx}
-                            fill={primaryColor}
-                            fillOpacity={
-                              String(entry[xKey]) === String(activeFilterValue) ? 1 : 0.35
-                            }
-                          />
-                        ))
-                      : null}
+                    {chartData.map((entry, idx) => {
+                      const barColor = seriesColors[idx % seriesColors.length];
+                      const isDimmed =
+                        Boolean(activeFilterValue) &&
+                        String(entry[xKey]) !== String(activeFilterValue);
+                      return (
+                        <Cell
+                          key={idx}
+                          fill={barColor}
+                          fillOpacity={isDimmed ? 0.3 : 1}
+                        />
+                      );
+                    })}
                   </Bar>
                 )}
                 {isMultiSeries && (

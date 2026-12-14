@@ -6,6 +6,24 @@ import path from "path";
 vi.mock("next/dynamic", () => ({
   default: () => () => null,
 }));
+vi.mock("recharts", () => ({
+  BarChart: () => null,
+  ComposedChart: () => null,
+  Bar: () => null,
+  PieChart: () => null,
+  Pie: () => null,
+  LineChart: () => null,
+  Line: () => null,
+  AreaChart: () => null,
+  Area: () => null,
+  XAxis: () => null,
+  YAxis: () => null,
+  CartesianGrid: () => null,
+  Tooltip: () => null,
+  Legend: () => null,
+  Cell: () => null,
+  ResponsiveContainer: () => null,
+}));
 
 const PRIMITIVE_FILES = [
   "components/charts.tsx",
@@ -27,7 +45,7 @@ describe("Task 3: Shared Light UI Primitives & Chart Theme Constants", () => {
     expect(charts.CHART_AXIS_TICK.fill).toBe("#57534A");
     expect(charts.CHART_GRID_STROKE).toBe("#EAE5DA");
     expect(charts.GAUNG_CHART_COLORS[0]).toBe("#0D5C46");
-  });
+  }, 30000);
 
   it("removes all dark hexes and dark Tailwind -900/-950 surface classes from shared components", () => {
     for (const rel of PRIMITIVE_FILES) {

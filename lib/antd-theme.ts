@@ -1,12 +1,14 @@
 import { ThemeConfig, theme } from "antd";
 
 export const GAUNG_CHART_COLORS = [
-  "#0D5C46", // Deep Nusantara Emerald
-  "#C4841D", // Burnished Batik Gold
-  "#B85C3A", // Terracotta Bronze
-  "#3F4E63", // Mineral Silver Slate
-  "#2A7B6F", // Teal Sage
-  "#8C5E3C", // Warm Umber
+  "#0D5C46", // Nusantara Emerald
+  "#D97706", // Batik Amber Gold
+  "#1D4ED8", // Cobalt Sapphire
+  "#DC2626", // Coral Crimson
+  "#7C3AED", // Royal Violet
+  "#0891B2", // Archipelago Cyan
+  "#DB2777", // Magenta Rose
+  "#65A30D", // Leaf Olive
 ] as const;
 
 export const MEDALLION_BADGE_STYLES = {
