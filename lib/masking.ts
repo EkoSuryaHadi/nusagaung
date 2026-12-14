@@ -75,3 +75,28 @@ export function maskRowData(row: Record<string, any>): Record<string, any> {
 export function maskDataSet(rows: Record<string, any>[]): Record<string, any>[] {
   return rows.map(maskRowData);
 }
+
+/**
+ * Determines whether PII masking should be applied for a given user role.
+ * ADMIN sees unmasked data by default unless `forceMask` is explicitly true.
+ * ANALYST, VIEWER, and unauthenticated/public callers always receive masked PII.
+ */
+export function shouldMaskForRole(role?: string | null, forceMask = false): boolean {
+  if (forceMask) return true;
+  return (role || "").toUpperCase() !== "ADMIN";
+}
+
+export function applyRoleMasking<T extends Record<string, any>>(
+  rows: T[],
+  role?: string | null,
+  forceMask = false
+): { rows: T[]; piiMasked: boolean } {
+  const piiMasked = shouldMaskForRole(role, forceMask);
+  if (!piiMasked || rows.length === 0) {
+    return { rows, piiMasked };
+  }
+  return {
+    rows: rows.map((row) => maskRowData(row) as T),
+    piiMasked: true,
+  };
+}

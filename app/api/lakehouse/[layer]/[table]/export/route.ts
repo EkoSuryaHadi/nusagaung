@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { queryDuckDB } from "@/lib/duckdb";
 import { sanitizeIdentifier, sanitizeLayer, checkQueryGuard } from "@/lib/queryGuard";
 import { logAudit } from "@/lib/audit";
+import { applyRoleMasking } from "@/lib/masking";
 
 export async function GET(
   request: NextRequest,
@@ -53,7 +54,8 @@ export async function GET(
       return NextResponse.json({ error: guard.reason }, { status: 400 });
     }
 
-    const rows = await queryDuckDB(sql);
+    const rawRows = await queryDuckDB(sql);
+    const { rows } = applyRoleMasking(rawRows, session.role);
 
     if (format === "json") {
       return new NextResponse(JSON.stringify(rows, null, 2), {
