@@ -3,6 +3,23 @@
 import dynamic from "next/dynamic";
 import type { ComponentType } from "react";
 
+export { GAUNG_CHART_COLORS } from "@/lib/antd-theme";
+
+export const CHART_TOOLTIP_STYLE = {
+  backgroundColor: "#FFFFFF",
+  border: "1px solid #DDD6C7",
+  borderRadius: "10px",
+  color: "#1C1B18",
+  boxShadow: "0 4px 12px rgba(28, 27, 24, 0.08)",
+} as const;
+
+export const CHART_AXIS_TICK = {
+  fill: "#57534A",
+  fontSize: 12,
+} as const;
+
+export const CHART_GRID_STROKE = "#EAE5DA" as const;
+
 // Recharts v3 requires browser APIs — must disable SSR
 export const BarChart = dynamic(
   () => import("recharts").then((m) => m.BarChart),
