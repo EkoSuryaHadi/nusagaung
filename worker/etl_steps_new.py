@@ -100,40 +100,69 @@ def step_window(df: pd.DataFrame, config: dict) -> pd.DataFrame:
     try:
         # Sort by order_by if specified
         if order_by:
-            df = df.sort_values(by=order_by)
-        
+            df = df.sort_values(by=order_by).reset_index(drop=True)
+
+        has_partition = bool(partition_by)
+
         for op in operations:
             op_type = op.get("type")
             output_col = op.get("output", f"_{op_type}")
             source_col = op.get("column")
             offset = op.get("offset", 1)
-            
+
             if op_type == "row_number":
-                df[output_col] = df.groupby(partition_by).cumcount() + 1
-            
+                if has_partition:
+                    df[output_col] = df.groupby(partition_by).cumcount() + 1
+                else:
+                    df[output_col] = range(1, len(df) + 1)
+
             elif op_type == "rank":
-                df[output_col] = df.groupby(partition_by)[order_by[0]].rank(method="min")
-            
+                if has_partition:
+                    df[output_col] = df.groupby(partition_by)[order_by[0]].rank(method="min")
+                else:
+                    df[output_col] = df[order_by[0]].rank(method="min")
+
             elif op_type == "dense_rank":
-                df[output_col] = df.groupby(partition_by)[order_by[0]].rank(method="dense")
-            
+                if has_partition:
+                    df[output_col] = df.groupby(partition_by)[order_by[0]].rank(method="dense")
+                else:
+                    df[output_col] = df[order_by[0]].rank(method="dense")
+
             elif op_type == "lag" and source_col:
-                df[output_col] = df.groupby(partition_by)[source_col].shift(offset)
-            
+                if has_partition:
+                    df[output_col] = df.groupby(partition_by)[source_col].shift(offset)
+                else:
+                    df[output_col] = df[source_col].shift(offset)
+
             elif op_type == "lead" and source_col:
-                df[output_col] = df.groupby(partition_by)[source_col].shift(-offset)
-            
+                if has_partition:
+                    df[output_col] = df.groupby(partition_by)[source_col].shift(-offset)
+                else:
+                    df[output_col] = df[source_col].shift(-offset)
+
             elif op_type == "sum" and source_col:
-                df[output_col] = df.groupby(partition_by)[source_col].transform("sum")
-            
+                if has_partition:
+                    df[output_col] = df.groupby(partition_by)[source_col].transform("sum")
+                else:
+                    df[output_col] = df[source_col].sum()
+
             elif op_type == "avg" and source_col:
-                df[output_col] = df.groupby(partition_by)[source_col].transform("mean")
-            
+                if has_partition:
+                    df[output_col] = df.groupby(partition_by)[source_col].transform("mean")
+                else:
+                    df[output_col] = df[source_col].mean()
+
             elif op_type == "min" and source_col:
-                df[output_col] = df.groupby(partition_by)[source_col].transform("min")
-            
+                if has_partition:
+                    df[output_col] = df.groupby(partition_by)[source_col].transform("min")
+                else:
+                    df[output_col] = df[source_col].min()
+
             elif op_type == "max" and source_col:
-                df[output_col] = df.groupby(partition_by)[source_col].transform("max")
+                if has_partition:
+                    df[output_col] = df.groupby(partition_by)[source_col].transform("max")
+                else:
+                    df[output_col] = df[source_col].max()
         
         print(f"[WINDOW] Applied {len(operations)} window function(s)")
         return df

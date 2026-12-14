@@ -36,7 +36,16 @@ def _derive_key(raw: str) -> bytes:
 
 def _get_fernet() -> Fernet:
     key = os.environ.get("GAUNG_ENCRYPTION_KEY", "")
+    is_prod = (
+        os.environ.get("NODE_ENV", "").lower() == "production"
+        or os.environ.get("GAUNG_ENV", "").lower() == "production"
+    )
     if not key:
+        if is_prod:
+            raise RuntimeError(
+                "[SECURITY] GAUNG_ENCRYPTION_KEY must be set in production. "
+                "Generate one with: python3 -c \"from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())\""
+            )
         print(
             "[CRYPTO] WARNING: GAUNG_ENCRYPTION_KEY not set — "
             "using fallback key.  Sensitive data is NOT truly protected.  "

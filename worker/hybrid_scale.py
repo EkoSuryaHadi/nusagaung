@@ -15,7 +15,7 @@ import logging
 from typing import Dict, Any, List, Optional, Tuple
 import pandas as pd
 import numpy as np
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 
 logger = logging.getLogger("gaung.hybrid_scale")
 if not logger.handlers:
@@ -208,17 +208,20 @@ class HybridScaleEngine:
         chunk_size = math.ceil(len(df) / num_chunks)
         
         chunks = [df.iloc[i : i + chunk_size] for i in range(0, len(df), chunk_size)]
-        partial_dfs = []
-        
-        # In multi-threaded mode or direct map for safety
-        for chunk in chunks:
+
+        def _process_chunk(chunk: pd.DataFrame) -> pd.DataFrame:
             valid_groups = [c for c in group_cols if c in chunk.columns]
             valid_aggs = {c: fn for c, fn in agg_spec.items() if c in chunk.columns}
             if valid_groups:
-                partial = chunk.groupby(valid_groups, as_index=False).agg(valid_aggs)
-            else:
-                partial = chunk.agg(valid_aggs).to_frame().T
-            partial_dfs.append(partial)
+                return chunk.groupby(valid_groups, as_index=False).agg(valid_aggs)
+            return chunk.agg(valid_aggs).to_frame().T
+
+        # Parallel execution across worker threads (safe on Windows & Linux, releases GIL in Pandas C-ops)
+        if len(chunks) > 1 and cpu_count > 1:
+            with ThreadPoolExecutor(max_workers=min(cpu_count, len(chunks))) as executor:
+                partial_dfs = list(executor.map(_process_chunk, chunks))
+        else:
+            partial_dfs = [_process_chunk(chunk) for chunk in chunks]
             
         # Global reduce
         combined = pd.concat(partial_dfs, ignore_index=True)
