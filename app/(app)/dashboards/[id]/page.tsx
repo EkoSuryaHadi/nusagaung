@@ -4,10 +4,12 @@ import type { CSSProperties } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Pencil, Printer, Share2, Copy, Check, X, ExternalLink, Globe, RefreshCw, Filter } from "lucide-react";
+import { ArrowLeft, Pencil, Printer, Share2, Copy, Check, X, ExternalLink, Globe, RefreshCw, Filter, Calendar, MousePointerClick, Download } from "lucide-react";
 import { authFetch, clearAuth } from "@/lib/auth-client";
 import { StudioHeaderBar } from "@/components/pipeline/StudioHeaderBar";
 import { WidgetRenderer, type WidgetRenderConfig } from "@/components/dashboard/WidgetRenderer";
+import { downloadRowsAsCsv } from "@/lib/formatters";
+import type { DateRangeFilter, DateRangePreset, FilterOperator } from "@/lib/dashboard-query";
 
 // ── Types ──
 interface Widget {
@@ -38,12 +40,24 @@ interface WidgetBatchResult {
 interface GlobalFilterItem {
   field: string;
   value: string;
+  operator?: FilterOperator;
 }
 
 interface AvailableColumn {
   name: string;
   layer: string;
   table: string;
+  type?: string;
+}
+
+interface DrillDownState {
+  open: boolean;
+  title: string;
+  field: string;
+  value: string;
+  loading: boolean;
+  rows: Record<string, unknown>[];
+  error?: string | null;
 }
 
 type AutoRefreshInterval = 0 | 15 | 30 | 60 | 300;
@@ -158,9 +172,25 @@ export default function DashboardViewPage() {
   const globalFiltersRef = useRef<GlobalFilterItem[]>([]);
   const [availableColumns, setAvailableColumns] = useState<AvailableColumn[]>([]);
   const [selectedGlobalCol, setSelectedGlobalCol] = useState("");
+  const [selectedGlobalOp, setSelectedGlobalOp] = useState<FilterOperator>("eq");
   const [selectedGlobalVal, setSelectedGlobalVal] = useState("");
   const [globalDistinctVals, setGlobalDistinctVals] = useState<string[]>([]);
   const [loadingGlobalDistinct, setLoadingGlobalDistinct] = useState(false);
+
+  // Date Range & Cross-Filter & Drill-Down state (Paket 5)
+  const [dateRangePreset, setDateRangePreset] = useState<DateRangePreset | "">("");
+  const [dateRangeField, setDateRangeField] = useState("");
+  const dateRangeRef = useRef<DateRangeFilter | undefined>(undefined);
+  const [crossFilterEnabled, setCrossFilterEnabled] = useState(true);
+  const [drillDown, setDrillDown] = useState<DrillDownState>({
+    open: false,
+    title: "",
+    field: "",
+    value: "",
+    loading: false,
+    rows: [],
+    error: null,
+  });
 
   // Share state
   const [shareModalOpen, setShareModalOpen] = useState(false);
@@ -200,12 +230,13 @@ export default function DashboardViewPage() {
     async (
       d: Dashboard,
       filters: GlobalFilterItem[] = [],
-      opts?: { silent?: boolean }
+      opts?: { silent?: boolean; dateRange?: DateRangeFilter }
     ) => {
       const dataWidgets = d.widgets.filter((w) => w.type !== "TEXT");
       if (dataWidgets.length === 0) return;
       if (opts?.silent && isFetchingRef.current) return;
 
+      const effectiveDateRange = opts && "dateRange" in opts ? opts.dateRange : dateRangeRef.current;
       const reqId = ++requestSeqRef.current;
       isFetchingRef.current = true;
       setRefreshing(true);
@@ -223,6 +254,7 @@ export default function DashboardViewPage() {
               config: parseConfig(w.config),
             })),
             globalFilters: filters,
+            ...(effectiveDateRange ? { dateRange: effectiveDateRange } : {}),
           }),
         });
         if (!res.ok) {
@@ -294,7 +326,7 @@ export default function DashboardViewPage() {
         const cols = Array.isArray(data?.columns) ? data.columns : [];
         return cols
           .filter((c: { name?: unknown }) => typeof c?.name === "string" && c.name.trim() !== "")
-          .map((c: { name: string }) => ({ name: c.name, layer, table }));
+          .map((c: { name: string; type?: string }) => ({ name: c.name, layer, table, type: c.type }));
       })
     );
 
@@ -310,11 +342,63 @@ export default function DashboardViewPage() {
       }
     }
     setAvailableColumns(discovered);
+    const defaultDateCol = discovered.find(
+      (c) =>
+        /date|time|tgl|waktu|created|timestamp/i.test(c.name) ||
+        /date|time/i.test(c.type || "")
+    );
+    if (defaultDateCol) {
+      setDateRangeField((prev) => prev || defaultDateCol.name);
+    }
   }, []);
 
+  const syncUrlParams = useCallback(
+    (filters: GlobalFilterItem[], dr?: DateRangeFilter) => {
+      if (typeof window === "undefined") return;
+      const url = new URL(window.location.href);
+      if (filters.length > 0) {
+        url.searchParams.set("gf", JSON.stringify(filters));
+      } else {
+        url.searchParams.delete("gf");
+      }
+      if (dr && dr.field && dr.preset) {
+        url.searchParams.set("dr", JSON.stringify(dr));
+      } else {
+        url.searchParams.delete("dr");
+      }
+      window.history.replaceState({}, "", url.toString());
+    },
+    []
+  );
+
   useEffect(() => {
-    globalFiltersRef.current = [];
-    setGlobalFilters([]);
+    let initialFilters: GlobalFilterItem[] = [];
+    let initialDr: DateRangeFilter | undefined;
+    if (typeof window !== "undefined") {
+      const sp = new URLSearchParams(window.location.search);
+      try {
+        const rawGf = sp.get("gf");
+        if (rawGf) {
+          const parsed = JSON.parse(rawGf);
+          if (Array.isArray(parsed)) initialFilters = parsed;
+        }
+      } catch {}
+      try {
+        const rawDr = sp.get("dr");
+        if (rawDr) {
+          const parsedDr = JSON.parse(rawDr);
+          if (parsedDr?.field && parsedDr?.preset) {
+            initialDr = parsedDr;
+            setDateRangeField(parsedDr.field);
+            setDateRangePreset(parsedDr.preset);
+          }
+        }
+      } catch {}
+    }
+
+    globalFiltersRef.current = initialFilters;
+    dateRangeRef.current = initialDr;
+    setGlobalFilters(initialFilters);
     setSelectedGlobalCol("");
     setSelectedGlobalVal("");
 
@@ -398,13 +482,19 @@ export default function DashboardViewPage() {
     const trimmedVal = selectedGlobalVal.trim();
     const existingIdx = globalFilters.findIndex((f) => f.field === selectedGlobalCol);
     if (existingIdx < 0 && globalFilters.length >= 10) return;
+    const nextItem: GlobalFilterItem = {
+      field: selectedGlobalCol,
+      value: trimmedVal,
+      operator: selectedGlobalOp,
+    };
     const nextFilters =
       existingIdx >= 0
-        ? globalFilters.map((f, i) => (i === existingIdx ? { field: selectedGlobalCol, value: trimmedVal } : f))
-        : [...globalFilters, { field: selectedGlobalCol, value: trimmedVal }];
+        ? globalFilters.map((f, i) => (i === existingIdx ? nextItem : f))
+        : [...globalFilters, nextItem];
     globalFiltersRef.current = nextFilters;
     setGlobalFilters(nextFilters);
     setSelectedGlobalVal("");
+    syncUrlParams(nextFilters, dateRangeRef.current);
     loadWidgetData(dashboard, nextFilters);
   }
 
@@ -413,16 +503,91 @@ export default function DashboardViewPage() {
     const nextFilters = globalFilters.filter((f) => f.field !== field);
     globalFiltersRef.current = nextFilters;
     setGlobalFilters(nextFilters);
+    syncUrlParams(nextFilters, dateRangeRef.current);
     loadWidgetData(dashboard, nextFilters);
   }
 
   function handleResetGlobalFilters() {
     if (!dashboard) return;
     globalFiltersRef.current = [];
+    dateRangeRef.current = undefined;
     setGlobalFilters([]);
+    setDateRangePreset("");
     setSelectedGlobalCol("");
     setSelectedGlobalVal("");
-    loadWidgetData(dashboard, []);
+    syncUrlParams([], undefined);
+    loadWidgetData(dashboard, [], { dateRange: undefined });
+  }
+
+  function handleDateRangePresetChange(preset: DateRangePreset | "") {
+    setDateRangePreset(preset);
+    if (!dashboard) return;
+    if (!preset || !dateRangeField) {
+      dateRangeRef.current = undefined;
+      syncUrlParams(globalFiltersRef.current, undefined);
+      loadWidgetData(dashboard, globalFiltersRef.current, { dateRange: undefined });
+      return;
+    }
+    const nextDr: DateRangeFilter = { field: dateRangeField, preset };
+    dateRangeRef.current = nextDr;
+    syncUrlParams(globalFiltersRef.current, nextDr);
+    loadWidgetData(dashboard, globalFiltersRef.current, { dateRange: nextDr });
+  }
+
+  function handleCrossFilterClick(field: string, value: string) {
+    if (!dashboard || !crossFilterEnabled || !field) return;
+    const existing = globalFiltersRef.current.find(
+      (f) => f.field === field && f.value === value && (f.operator || "eq") === "eq"
+    );
+    const nextFilters = existing
+      ? globalFiltersRef.current.filter((f) => f.field !== field)
+      : [
+          ...globalFiltersRef.current.filter((f) => f.field !== field).slice(0, 9),
+          { field, value, operator: "eq" as FilterOperator },
+        ];
+    globalFiltersRef.current = nextFilters;
+    setGlobalFilters(nextFilters);
+    syncUrlParams(nextFilters, dateRangeRef.current);
+    loadWidgetData(dashboard, nextFilters);
+  }
+
+  async function handleDrillDown(widget: Widget, field: string, value: string) {
+    if (!dashboard) return;
+    setDrillDown({
+      open: true,
+      title: widget.title,
+      field,
+      value,
+      loading: true,
+      rows: [],
+      error: null,
+    });
+    try {
+      const res = await authFetch(`/api/dashboards/${dashboard.id}/drilldown`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          config: parseConfig(widget.config),
+          field,
+          value,
+          globalFilters: globalFiltersRef.current,
+          dateRange: dateRangeRef.current,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Gagal memuat detail baris");
+      setDrillDown((prev) => ({
+        ...prev,
+        loading: false,
+        rows: Array.isArray(data.rows) ? data.rows : [],
+      }));
+    } catch (err: unknown) {
+      setDrillDown((prev) => ({
+        ...prev,
+        loading: false,
+        error: err instanceof Error ? err.message : "Gagal memuat data mentah",
+      }));
+    }
   }
 
   // ── Loading ──
@@ -447,6 +612,18 @@ export default function DashboardViewPage() {
                 Diperbarui {lastUpdatedAt}
               </span>
             )}
+
+            <button
+              type="button"
+              onClick={() => setCrossFilterEnabled((v) => !v)}
+              className={`btn btn-secondary text-xs ${
+                crossFilterEnabled ? "border-[#BCE3D6] bg-[#E6F2EE] text-[#0D5C46]" : ""
+              }`}
+              title="Klik bar/slice untuk menyaring seluruh widget"
+            >
+              <MousePointerClick size={14} />
+              Cross-Filter: {crossFilterEnabled ? "ON" : "OFF"}
+            </button>
 
             <select
               aria-label="Auto-refresh interval"
@@ -518,6 +695,26 @@ export default function DashboardViewPage() {
               <span className="text-xs font-semibold text-[#1C1B18]">Global Filter</span>
             </div>
 
+            {dateRangeField && (
+              <div className="inline-flex items-center gap-1.5 mr-2 pr-2.5 border-r border-[#EAE5DA]">
+                <Calendar size={13} className="text-[#8F5B14]" />
+                <select
+                  aria-label="Date range preset"
+                  value={dateRangePreset}
+                  onChange={(e) => handleDateRangePresetChange(e.target.value as DateRangePreset | "")}
+                  className="h-8 rounded-lg border border-[#DDD6C7] bg-[#FAF8F5] px-2 text-xs text-[#1C1B18] focus:border-[#0D5C46] focus:bg-white focus:outline-none cursor-pointer"
+                >
+                  <option value="">Semua Waktu ({dateRangeField})</option>
+                  <option value="7d">7 Hari Terakhir</option>
+                  <option value="30d">30 Hari Terakhir</option>
+                  <option value="90d">90 Hari Terakhir</option>
+                  <option value="mtd">Bulan Ini (MTD)</option>
+                  <option value="qtd">Kuartal Ini (QTD)</option>
+                  <option value="ytd">Tahun Ini (YTD)</option>
+                </select>
+              </div>
+            )}
+
             <select
               aria-label="Global filter column"
               value={selectedGlobalCol}
@@ -530,6 +727,21 @@ export default function DashboardViewPage() {
                   {col.name}
                 </option>
               ))}
+            </select>
+
+            <select
+              aria-label="Global filter operator"
+              value={selectedGlobalOp}
+              onChange={(e) => setSelectedGlobalOp(e.target.value as FilterOperator)}
+              className="h-8 rounded-lg border border-[#DDD6C7] bg-[#FAF8F5] px-2 text-xs text-[#1C1B18] focus:border-[#0D5C46] focus:bg-white focus:outline-none cursor-pointer"
+            >
+              <option value="eq">=</option>
+              <option value="neq">≠</option>
+              <option value="gt">&gt;</option>
+              <option value="gte">≥</option>
+              <option value="lt">&lt;</option>
+              <option value="lte">≤</option>
+              <option value="contains">Mengandung</option>
             </select>
 
             {selectedGlobalCol ? (
@@ -654,6 +866,11 @@ export default function DashboardViewPage() {
               "--gh": String(rowSpan),
             } as CSSProperties;
 
+            const widgetDimCol = cfg.groupBy || cfg.xField || "";
+            const activeWidgetFilter = widgetDimCol
+              ? globalFilters.find((f) => f.field === widgetDimCol)?.value ?? null
+              : null;
+
             return (
               <div key={w.id} className="dashboard-fidelity-item min-w-0" style={gridStyle}>
                 <WidgetRenderer
@@ -664,12 +881,112 @@ export default function DashboardViewPage() {
                   loading={w.type !== "TEXT" && loadingWidgets}
                   error={live?.error}
                   compact={false}
+                  onDataPointClick={crossFilterEnabled ? handleCrossFilterClick : undefined}
+                  activeFilterValue={activeWidgetFilter}
+                  onDrillDown={(field, value) => handleDrillDown(w, field, value)}
                 />
               </div>
             );
           })}
         </div>
       </div>
+
+      {/* ── Drill-Down Slide-Over Drawer (Paket 5) ── */}
+      {drillDown.open && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end"
+          style={{ background: "rgba(28, 27, 24, 0.35)", backdropFilter: "blur(3px)" }}
+          onClick={() => setDrillDown((p) => ({ ...p, open: false }))}
+        >
+          <div
+            className="w-full max-w-3xl bg-white h-full shadow-2xl border-l border-[#EAE5DA] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-6 py-4 border-b border-[#EAE5DA] bg-[#FAF8F5] flex items-center justify-between gap-3">
+              <div>
+                <p className="text-[11px] uppercase tracking-wider text-[#0D5C46] font-semibold m-0">
+                  Drill-Down Data Mentah
+                </p>
+                <h3 className="text-base font-semibold text-[#1C1B18] m-0 mt-0.5">
+                  {drillDown.title} — {drillDown.field}:{" "}
+                  <span className="text-[#0D5C46]">{drillDown.value}</span>
+                </h3>
+              </div>
+              <div className="flex items-center gap-2">
+                {drillDown.rows.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      downloadRowsAsCsv(
+                        drillDown.rows,
+                        `${drillDown.title}_${drillDown.field}_${drillDown.value}`
+                      )
+                    }
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#DDD6C7] bg-white hover:bg-[#F4F0E8] text-xs font-medium text-[#1C1B18] cursor-pointer"
+                  >
+                    <Download size={13} /> Download CSV
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setDrillDown((p) => ({ ...p, open: false }))}
+                  className="p-1.5 rounded-lg text-[#6E685C] hover:text-[#1C1B18] hover:bg-[#EAE5DA]/50 bg-transparent border-0 cursor-pointer"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-auto p-5">
+              {drillDown.loading ? (
+                <div className="text-xs text-[#6E685C] py-12 text-center">
+                  Memuat hingga 100 baris data mentah...
+                </div>
+              ) : drillDown.error ? (
+                <div className="bg-[#FEF3F2] border border-[#FECDCA] text-[#B42318] text-xs rounded-lg p-3">
+                  {drillDown.error}
+                </div>
+              ) : drillDown.rows.length === 0 ? (
+                <div className="text-xs text-[#6E685C] py-12 text-center">
+                  Tidak ada baris data mentah yang cocok.
+                </div>
+              ) : (
+                <div className="overflow-auto border border-[#EAE5DA] rounded-lg">
+                  <table className="w-full border-collapse text-xs">
+                    <thead>
+                      <tr className="bg-[#F4F0E8]">
+                        {Object.keys(drillDown.rows[0]).map((col) => (
+                          <th
+                            key={col}
+                            className="text-left font-semibold text-[#57534A] px-3 py-2 border-b border-[#EAE5DA] whitespace-nowrap"
+                          >
+                            {col}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {drillDown.rows.map((row, idx) => (
+                        <tr key={idx} className="border-b border-[#EAE5DA] hover:bg-[#FAF8F5]">
+                          {Object.keys(drillDown.rows[0]).map((col) => (
+                            <td
+                              key={col}
+                              className="px-3 py-1.5 text-[#1C1B18] whitespace-nowrap max-w-[220px] truncate"
+                              title={row[col] == null ? "" : String(row[col])}
+                            >
+                              {row[col] == null ? "—" : String(row[col])}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── Share Modal ── */}
       {shareModalOpen && (

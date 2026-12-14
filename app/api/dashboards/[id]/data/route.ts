@@ -4,6 +4,8 @@ import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import {
   executeSafeWidgetQuery,
+  validateFilterOperator,
+  type DateRangeFilter,
   type GlobalFilterItem,
   type WidgetQueryConfig,
 } from "@/lib/dashboard-query";
@@ -21,7 +23,12 @@ function sanitizeGlobalFilters(raw: unknown): GlobalFilterItem[] {
         const field = rec.field.trim();
         const value = String(rec.value);
         if (field !== "" && value !== "") {
-          result.push({ field, value });
+          result.push({
+            field,
+            value,
+            operator:
+              typeof rec.operator === "string" ? validateFilterOperator(rec.operator) : undefined,
+          });
         }
       }
     }
@@ -29,17 +36,35 @@ function sanitizeGlobalFilters(raw: unknown): GlobalFilterItem[] {
   return result;
 }
 
+function sanitizeDateRange(raw: unknown): DateRangeFilter | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const rec = raw as Record<string, unknown>;
+  if (typeof rec.field !== "string" || !rec.field.trim()) return undefined;
+  return {
+    field: rec.field.trim(),
+    preset: typeof rec.preset === "string" ? (rec.preset as DateRangeFilter["preset"]) : undefined,
+    from: typeof rec.from === "string" ? rec.from : undefined,
+    to: typeof rec.to === "string" ? rec.to : undefined,
+  };
+}
+
 function mergeGlobalFilters(
   cfg: WidgetQueryConfig,
-  topLevelFilters: GlobalFilterItem[]
+  topLevelFilters: GlobalFilterItem[],
+  topLevelDateRange?: DateRangeFilter
 ): WidgetQueryConfig {
   const existing = Array.isArray(cfg.globalFilters) ? cfg.globalFilters : [];
   const merged = sanitizeGlobalFilters([...existing, ...topLevelFilters]);
+  const next: WidgetQueryConfig = { ...cfg };
   if (merged.length === 0) {
-    const { globalFilters: _unused, ...rest } = cfg;
-    return rest;
+    delete next.globalFilters;
+  } else {
+    next.globalFilters = merged;
   }
-  return { ...cfg, globalFilters: merged };
+  if (topLevelDateRange && !next.dateRange) {
+    next.dateRange = topLevelDateRange;
+  }
+  return next;
 }
 
 interface BatchWidgetInput {
@@ -79,8 +104,9 @@ export async function POST(
 
   try {
     const body = await req.json();
-    const { widgetType, config, widgets, query, layer, table, globalFilters } = body ?? {};
+    const { widgetType, config, widgets, query, layer, table, globalFilters, dateRange } = body ?? {};
     const sanitizedGlobalFilters = sanitizeGlobalFilters(globalFilters);
+    const sanitizedDateRange = sanitizeDateRange(dateRange);
 
     // Reject raw client SQL
     if (query && !widgetType && !config && !Array.isArray(widgets)) {
@@ -112,7 +138,7 @@ export async function POST(
                 typeof w.config === "string" ? JSON.parse(w.config || "{}") : w.config || {};
               const { rows } = await executeSafeWidgetQuery(
                 w.type || "TABLE",
-                mergeGlobalFilters(cfg, sanitizedGlobalFilters),
+                mergeGlobalFilters(cfg, sanitizedGlobalFilters, sanitizedDateRange),
                 queryOptions
               );
               const { rows: masked } = applyRoleMasking(rows, session.role);
@@ -133,7 +159,13 @@ export async function POST(
       if (id !== "preview" && process.env.REDIS_URL) {
         const payloadHash = crypto
           .createHash("sha256")
-          .update(JSON.stringify({ widgets, globalFilters: sanitizedGlobalFilters }))
+          .update(
+            JSON.stringify({
+              widgets,
+              globalFilters: sanitizedGlobalFilters,
+              dateRange: sanitizedDateRange,
+            })
+          )
           .digest("hex")
           .slice(0, 16);
         const cacheKey = generateCacheKey(
@@ -170,7 +202,7 @@ export async function POST(
 
     const { rows, sql } = await executeSafeWidgetQuery(
       resolvedType,
-      mergeGlobalFilters(resolvedConfig, sanitizedGlobalFilters),
+      mergeGlobalFilters(resolvedConfig, sanitizedGlobalFilters, sanitizedDateRange),
       queryOptions
     );
     const { rows: maskedRows } = applyRoleMasking(rows, session.role);

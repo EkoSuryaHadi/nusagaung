@@ -10,9 +10,30 @@ export type DashboardWidgetType =
   | "TABLE"
   | "TEXT";
 
+export type FilterOperator =
+  | "eq"
+  | "neq"
+  | "gt"
+  | "gte"
+  | "lt"
+  | "lte"
+  | "contains"
+  | "in";
+
+export type DateGranularity = "raw" | "day" | "week" | "month" | "quarter" | "year";
+export type DateRangePreset = "7d" | "30d" | "90d" | "mtd" | "qtd" | "ytd" | "custom";
+
+export interface DateRangeFilter {
+  field: string;
+  preset?: DateRangePreset;
+  from?: string;
+  to?: string;
+}
+
 export interface GlobalFilterItem {
   field: string;
   value: string;
+  operator?: FilterOperator;
 }
 
 export interface WidgetQueryConfig {
@@ -27,10 +48,14 @@ export interface WidgetQueryConfig {
   groupBy?: string;
   filterField?: string;
   filterValue?: string;
+  filterOperator?: FilterOperator;
   globalFilters?: GlobalFilterItem[];
+  dateGranularity?: DateGranularity;
+  dateRange?: DateRangeFilter;
   sortField?: string;
   sortDir?: string;
   limit?: number;
+  targetValue?: number;
 }
 
 export interface SafeSqlPlan {
@@ -61,12 +86,80 @@ export function validateSortDir(dir?: string): "ASC" | "DESC" {
   return typeof dir === "string" && dir.toUpperCase().trim() === "DESC" ? "DESC" : "ASC";
 }
 
+const VALID_DATE_GRANULARITIES: Record<Exclude<DateGranularity, "raw">, string> = {
+  day: "YYYY-MM-DD",
+  week: 'IYYY-"W"IW',
+  month: "YYYY-MM",
+  quarter: 'YYYY-"Q"Q',
+  year: "YYYY",
+};
+
+export function validateDateGranularity(raw?: string): DateGranularity {
+  if (!raw || typeof raw !== "string") return "raw";
+  const norm = raw.toLowerCase().trim() as DateGranularity;
+  if (norm === "raw" || norm in VALID_DATE_GRANULARITIES) return norm;
+  throw new TypeError(`Invalid dateGranularity "${raw}".`);
+}
+
+export function validateFilterOperator(raw?: string): FilterOperator {
+  if (!raw || typeof raw !== "string") return "eq";
+  const norm = raw.toLowerCase().trim();
+  const allowed: FilterOperator[] = ["eq", "neq", "gt", "gte", "lt", "lte", "contains", "in"];
+  if (allowed.includes(norm as FilterOperator)) return norm as FilterOperator;
+  return "eq";
+}
+
+function toIsoDate(d: Date): string {
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(d.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+export function resolveDateRangeBounds(
+  dr: DateRangeFilter,
+  now: Date = new Date()
+): { from?: string; to?: string } {
+  const preset = dr.preset || "custom";
+  if (preset === "custom") {
+    const isoRe = /^\d{4}-\d{2}-\d{2}/;
+    return {
+      from: dr.from && isoRe.test(dr.from) ? dr.from.slice(0, 10) : undefined,
+      to: dr.to && isoRe.test(dr.to) ? dr.to.slice(0, 10) : undefined,
+    };
+  }
+
+  const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  const start = new Date(end);
+
+  if (preset === "7d") {
+    start.setUTCDate(start.getUTCDate() - 6);
+  } else if (preset === "30d") {
+    start.setUTCDate(start.getUTCDate() - 29);
+  } else if (preset === "90d") {
+    start.setUTCDate(start.getUTCDate() - 89);
+  } else if (preset === "mtd") {
+    start.setUTCDate(1);
+  } else if (preset === "qtd") {
+    const qStartMonth = Math.floor(start.getUTCMonth() / 3) * 3;
+    start.setUTCMonth(qStartMonth, 1);
+  } else if (preset === "ytd") {
+    start.setUTCMonth(0, 1);
+  }
+
+  return { from: toIsoDate(start), to: toIsoDate(end) };
+}
+
 function buildWhereClause(cfg: WidgetQueryConfig): { whereClause: string; params: unknown[] } {
   const activeFilters: GlobalFilterItem[] = [];
 
   if (typeof cfg.filterField === "string" && cfg.filterField.trim() !== "") {
     if (cfg.filterValue !== undefined && cfg.filterValue !== null && String(cfg.filterValue) !== "") {
-      activeFilters.push({ field: cfg.filterField.trim(), value: String(cfg.filterValue) });
+      activeFilters.push({
+        field: cfg.filterField.trim(),
+        value: String(cfg.filterValue),
+        operator: validateFilterOperator(cfg.filterOperator),
+      });
     } else {
       validateIdentifier(cfg.filterField.trim(), "Filter column");
     }
@@ -82,23 +175,85 @@ function buildWhereClause(cfg: WidgetQueryConfig): { whereClause: string; params
         gf.value !== null &&
         String(gf.value) !== ""
       ) {
-        activeFilters.push({ field: gf.field.trim(), value: String(gf.value) });
+        activeFilters.push({
+          field: gf.field.trim(),
+          value: String(gf.value),
+          operator: validateFilterOperator(gf.operator),
+        });
       }
     }
-  }
-
-  if (activeFilters.length === 0) {
-    return { whereClause: "", params: [] };
   }
 
   const conditions: string[] = [];
   const params: unknown[] = [];
 
-  activeFilters.forEach((f, idx) => {
+  for (const f of activeFilters) {
     const safeCol = validateIdentifier(f.field, "Filter column");
-    conditions.push(`CAST("${safeCol}" AS TEXT) = $${idx + 1}`);
+    const op = f.operator || "eq";
+
+    if (op === "in") {
+      const items = f.value
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .slice(0, 50);
+      if (items.length > 0) {
+        const placeholders = items.map((item) => {
+          params.push(item);
+          return `$${params.length}`;
+        });
+        conditions.push(`CAST("${safeCol}" AS TEXT) IN (${placeholders.join(", ")})`);
+      }
+      continue;
+    }
+
+    if (op === "contains") {
+      params.push(`%${f.value}%`);
+      conditions.push(`CAST("${safeCol}" AS TEXT) ILIKE $${params.length}`);
+      continue;
+    }
+
+    if (op === "gt" || op === "gte" || op === "lt" || op === "lte") {
+      const sqlOp = op === "gt" ? ">" : op === "gte" ? ">=" : op === "lt" ? "<" : "<=";
+      const asNum = Number(f.value);
+      if (Number.isFinite(asNum) && f.value.trim() !== "") {
+        params.push(asNum);
+        conditions.push(`CAST("${safeCol}" AS DOUBLE PRECISION) ${sqlOp} $${params.length}`);
+      } else {
+        params.push(f.value);
+        conditions.push(`CAST("${safeCol}" AS TEXT) ${sqlOp} $${params.length}`);
+      }
+      continue;
+    }
+
+    if (op === "neq") {
+      params.push(f.value);
+      conditions.push(`CAST("${safeCol}" AS TEXT) != $${params.length}`);
+      continue;
+    }
+
+    // Default: eq
     params.push(f.value);
-  });
+    conditions.push(`CAST("${safeCol}" AS TEXT) = $${params.length}`);
+  }
+
+  // Optional Date Range filter (index-friendly timestamp bounds)
+  if (cfg.dateRange && typeof cfg.dateRange.field === "string" && cfg.dateRange.field.trim() !== "") {
+    const safeDateCol = validateIdentifier(cfg.dateRange.field.trim(), "Date range column");
+    const bounds = resolveDateRangeBounds(cfg.dateRange);
+    if (bounds.from) {
+      params.push(`${bounds.from} 00:00:00`);
+      conditions.push(`CAST("${safeDateCol}" AS TIMESTAMP) >= CAST($${params.length} AS TIMESTAMP)`);
+    }
+    if (bounds.to) {
+      params.push(`${bounds.to} 23:59:59`);
+      conditions.push(`CAST("${safeDateCol}" AS TIMESTAMP) <= CAST($${params.length} AS TIMESTAMP)`);
+    }
+  }
+
+  if (conditions.length === 0) {
+    return { whereClause: "", params: [] };
+  }
 
   return {
     whereClause: ` WHERE ${conditions.join(" AND ")}`,
@@ -302,18 +457,30 @@ export function buildSafeWidgetSql(
 
   if (type === "BAR" || type === "LINE" || type === "AREA") {
     const safeLimit = clampLimit(cfg.limit, 200, 200);
+    const granularity = validateDateGranularity(cfg.dateGranularity);
+    const labelExpr =
+      granularity !== "raw"
+        ? `TO_CHAR(DATE_TRUNC('${granularity}', CAST("${safeLabel}" AS TIMESTAMP)), '${VALID_DATE_GRANULARITIES[granularity]}')`
+        : `"${safeLabel}"`;
     const defaultSingleOrderBy =
-      type === "LINE" || type === "AREA" ? `"${safeLabel}" ASC` : "value DESC";
+      granularity !== "raw"
+        ? `name ASC`
+        : type === "LINE" || type === "AREA"
+        ? `"${safeLabel}" ASC`
+        : "value DESC";
 
     if (safeAgg === "COUNT") {
-      const orderBy = resolveGroupedOrderBy({
-        sortField: cfg.sortField,
-        sortDir: cfg.sortDir,
-        safeLabel,
-        defaultOrderBy: defaultSingleOrderBy,
-      });
+      const orderBy =
+        granularity !== "raw" && !cfg.sortField
+          ? "name ASC"
+          : resolveGroupedOrderBy({
+              sortField: cfg.sortField,
+              sortDir: cfg.sortDir,
+              safeLabel: granularity !== "raw" ? "name" : safeLabel,
+              defaultOrderBy: defaultSingleOrderBy,
+            });
       return {
-        sql: `SELECT "${safeLabel}" as name, COUNT(*) as value ${fromClause}${whereClause} GROUP BY "${safeLabel}" ORDER BY ${orderBy} LIMIT ${safeLimit}`,
+        sql: `SELECT ${labelExpr} as name, COUNT(*) as value ${fromClause}${whereClause} GROUP BY ${labelExpr} ORDER BY ${orderBy} LIMIT ${safeLimit}`,
         params,
         layer: safeLayer,
         table: safeTable,
@@ -325,15 +492,18 @@ export function buildSafeWidgetSql(
       const metricSelects = safeYFields
         .map((f) => `${safeAgg}("${f}") as "${f}"`)
         .join(", ");
-      const multiOrderBy = resolveGroupedOrderBy({
-        sortField: cfg.sortField,
-        sortDir: cfg.sortDir,
-        safeLabel,
-        defaultOrderBy: `"${safeLabel}" ASC`,
-        safeYFields,
-      });
+      const multiOrderBy =
+        granularity !== "raw" && !cfg.sortField
+          ? "name ASC"
+          : resolveGroupedOrderBy({
+              sortField: cfg.sortField,
+              sortDir: cfg.sortDir,
+              safeLabel: granularity !== "raw" ? "name" : safeLabel,
+              defaultOrderBy: granularity !== "raw" ? "name ASC" : `"${safeLabel}" ASC`,
+              safeYFields,
+            });
       return {
-        sql: `SELECT "${safeLabel}" as name, ${metricSelects} ${fromClause}${whereClause} GROUP BY "${safeLabel}" ORDER BY ${multiOrderBy} LIMIT ${safeLimit}`,
+        sql: `SELECT ${labelExpr} as name, ${metricSelects} ${fromClause}${whereClause} GROUP BY ${labelExpr} ORDER BY ${multiOrderBy} LIMIT ${safeLimit}`,
         params,
         layer: safeLayer,
         table: safeTable,
@@ -342,14 +512,17 @@ export function buildSafeWidgetSql(
 
     const rawVal = rawYFields[0] || safeLabel;
     if (isCountAllToken(rawVal)) {
-      const orderBy = resolveGroupedOrderBy({
-        sortField: cfg.sortField,
-        sortDir: cfg.sortDir,
-        safeLabel,
-        defaultOrderBy: defaultSingleOrderBy,
-      });
+      const orderBy =
+        granularity !== "raw" && !cfg.sortField
+          ? "name ASC"
+          : resolveGroupedOrderBy({
+              sortField: cfg.sortField,
+              sortDir: cfg.sortDir,
+              safeLabel: granularity !== "raw" ? "name" : safeLabel,
+              defaultOrderBy: defaultSingleOrderBy,
+            });
       return {
-        sql: `SELECT "${safeLabel}" as name, COUNT(*) as value ${fromClause}${whereClause} GROUP BY "${safeLabel}" ORDER BY ${orderBy} LIMIT ${safeLimit}`,
+        sql: `SELECT ${labelExpr} as name, COUNT(*) as value ${fromClause}${whereClause} GROUP BY ${labelExpr} ORDER BY ${orderBy} LIMIT ${safeLimit}`,
         params,
         layer: safeLayer,
         table: safeTable,
@@ -357,15 +530,18 @@ export function buildSafeWidgetSql(
     }
 
     const safeVal = validateIdentifier(rawVal, "yField");
-    const orderBy = resolveGroupedOrderBy({
-      sortField: cfg.sortField,
-      sortDir: cfg.sortDir,
-      safeLabel,
-      defaultOrderBy: defaultSingleOrderBy,
-      safeVal,
-    });
+    const orderBy =
+      granularity !== "raw" && !cfg.sortField
+        ? "name ASC"
+        : resolveGroupedOrderBy({
+            sortField: cfg.sortField,
+            sortDir: cfg.sortDir,
+            safeLabel: granularity !== "raw" ? "name" : safeLabel,
+            defaultOrderBy: defaultSingleOrderBy,
+            safeVal,
+          });
     return {
-      sql: `SELECT "${safeLabel}" as name, ${safeAgg}("${safeVal}") as value ${fromClause}${whereClause} GROUP BY "${safeLabel}" ORDER BY ${orderBy} LIMIT ${safeLimit}`,
+      sql: `SELECT ${labelExpr} as name, ${safeAgg}("${safeVal}") as value ${fromClause}${whereClause} GROUP BY ${labelExpr} ORDER BY ${orderBy} LIMIT ${safeLimit}`,
       params,
       layer: safeLayer,
       table: safeTable,
@@ -482,4 +658,29 @@ export async function executeSafeWidgetQuery(
     rows: serializeQueryRows(rawRows),
     sql: plan.sql,
   };
+}
+
+/**
+ * Fetches underlying raw rows (up to 100) for a clicked chart data point (Drill-Down).
+ */
+export async function executeDrillDownQuery(
+  cfg: WidgetQueryConfig,
+  drillField: string,
+  drillValue: string,
+  options?: { tenantId?: number; verifyTenantTable?: boolean; limit?: number }
+): Promise<{ rows: Record<string, unknown>[]; sql: string }> {
+  const safeDrillField = validateIdentifier(drillField, "Drill-down column");
+  const mergedFilters: GlobalFilterItem[] = [
+    ...(Array.isArray(cfg.globalFilters) ? cfg.globalFilters : []),
+    { field: safeDrillField, value: String(drillValue), operator: "eq" },
+  ];
+  return executeSafeWidgetQuery(
+    "TABLE",
+    {
+      ...cfg,
+      globalFilters: mergedFilters,
+      limit: clampLimit(options?.limit, 100, 100),
+    },
+    options
+  );
 }
