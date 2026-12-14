@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { jobQueue } from "@/lib/queue";
 import { broadcastStreamEvent } from "@/lib/stream-bus";
 import { sendPipelineAlert } from "@/lib/alerting";
+import { invalidateDashboardCache, invalidateLakehouseCache } from "@/lib/cache";
 import { writeFileSync } from "fs";
 import path from "path";
 import os from "os";
@@ -205,6 +206,16 @@ async function finalizePipelineRun(
       where: { id: pipeline.id },
       data: { status: "ACTIVE" },
     });
+
+    // Invalidate Redis analytical caches asynchronously when pipeline updates Lakehouse data
+    if (process.env.REDIS_URL) {
+      invalidateDashboardCache().catch(() => {});
+      if (result.outputs && result.outputs.length > 0) {
+        for (const out of result.outputs) {
+          invalidateLakehouseCache(out.layer.toLowerCase(), out.table).catch(() => {});
+        }
+      }
+    }
   }
 
   const durationSec = finishedRun.startedAt

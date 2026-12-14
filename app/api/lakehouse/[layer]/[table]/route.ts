@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { applyRoleMasking } from "@/lib/masking";
 
 export async function DELETE(
   _req: NextRequest,
@@ -69,7 +70,7 @@ export async function DELETE(
 }
 
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ layer: string; table: string }> }
 ) {
   const session = await getSession();
@@ -172,6 +173,9 @@ export async function GET(
       return out;
     });
 
+    const forceMask = new URL(req.url).searchParams.get("masked") === "true";
+    const { rows: maskedRows, piiMasked } = applyRoleMasking(safeRows, session.role, forceMask);
+
     return NextResponse.json({
       table: {
         tableName: tableMeta.tableName,
@@ -182,8 +186,9 @@ export async function GET(
         sizeBytes: tableMeta.sizeBytes,
       },
       columns,
-      rows: safeRows,
+      rows: maskedRows,
       totalRows,
+      piiMasked,
     });
   } catch (error) {
     console.error("Error fetching table data:", error);

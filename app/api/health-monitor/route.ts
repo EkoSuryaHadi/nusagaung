@@ -74,9 +74,25 @@ export async function GET() {
   const usedMem = totalMem - freeMem;
   const usedMemPct = Math.round((usedMem / totalMem) * 100);
 
-  // 4. MinIO S3 Lakehouse Status
+  // 4. MinIO S3 Lakehouse Status (real HTTP health ping)
   const minioEndpoint = process.env.MINIO_ENDPOINT || "localhost";
   const minioPort = process.env.MINIO_PORT || "9000";
+  const minioProto = process.env.MINIO_USE_SSL === "true" ? "https" : "http";
+  let minioStatus = "DOWN";
+  let minioLatencyMs = 0;
+  try {
+    const mStart = Date.now();
+    const minioRes = await fetch(`${minioProto}://${minioEndpoint}:${minioPort}/minio/health/live`, {
+      method: "GET",
+      signal: AbortSignal.timeout(2000),
+    });
+    minioLatencyMs = Date.now() - mStart;
+    if (minioRes.ok) {
+      minioStatus = "UP";
+    }
+  } catch {
+    minioStatus = "DOWN";
+  }
 
   return NextResponse.json({
     status: duckdbStatus === "UP" && pgStatus === "UP" ? "HEALTHY" : "DEGRADED",
@@ -102,7 +118,8 @@ export async function GET() {
         process.env.MINIO_BUCKET_SILVER || "gaungnusa-silver",
         process.env.MINIO_BUCKET_GOLD || "gaungnusa-gold",
       ],
-      status: "UP",
+      status: minioStatus,
+      latencyMs: minioLatencyMs,
     },
   });
 }

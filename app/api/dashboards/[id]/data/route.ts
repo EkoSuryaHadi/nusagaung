@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import crypto from "crypto";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import {
@@ -6,6 +7,8 @@ import {
   type GlobalFilterItem,
   type WidgetQueryConfig,
 } from "@/lib/dashboard-query";
+import { applyRoleMasking } from "@/lib/masking";
+import { CACHE_PREFIXES, DEFAULT_TTL, generateCacheKey, withCache } from "@/lib/cache";
 
 function sanitizeGlobalFilters(raw: unknown): GlobalFilterItem[] {
   if (!Array.isArray(raw)) return [];
@@ -100,27 +103,51 @@ export async function POST(
           { status: 400 }
         );
       }
-      const entries = await Promise.all(
-        (widgets as BatchWidgetInput[]).map(async (w) => {
-          const key = String(w.id);
-          try {
-            const cfg: WidgetQueryConfig =
-              typeof w.config === "string" ? JSON.parse(w.config || "{}") : w.config || {};
-            const { rows } = await executeSafeWidgetQuery(
-              w.type || "TABLE",
-              mergeGlobalFilters(cfg, sanitizedGlobalFilters),
-              queryOptions
-            );
-            return [key, { rows }] as const;
-          } catch (err: unknown) {
-            const message = err instanceof Error ? err.message : "Query execution failed";
-            return [key, { rows: [], error: message }] as const;
-          }
-        })
-      );
+      const runBatch = async () => {
+        const entries = await Promise.all(
+          (widgets as BatchWidgetInput[]).map(async (w) => {
+            const key = String(w.id);
+            try {
+              const cfg: WidgetQueryConfig =
+                typeof w.config === "string" ? JSON.parse(w.config || "{}") : w.config || {};
+              const { rows } = await executeSafeWidgetQuery(
+                w.type || "TABLE",
+                mergeGlobalFilters(cfg, sanitizedGlobalFilters),
+                queryOptions
+              );
+              const { rows: masked } = applyRoleMasking(rows, session.role);
+              return [key, { rows: masked }] as const;
+            } catch (err: unknown) {
+              const message = err instanceof Error ? err.message : "Query execution failed";
+              return [key, { rows: [], error: message }] as const;
+            }
+          })
+        );
 
-      const results: Record<string, { rows: Record<string, unknown>[]; error?: string }> =
-        Object.fromEntries(entries);
+        return Object.fromEntries(entries) as Record<
+          string,
+          { rows: Record<string, unknown>[]; error?: string }
+        >;
+      };
+
+      if (id !== "preview" && process.env.REDIS_URL) {
+        const payloadHash = crypto
+          .createHash("sha256")
+          .update(JSON.stringify({ widgets, globalFilters: sanitizedGlobalFilters }))
+          .digest("hex")
+          .slice(0, 16);
+        const cacheKey = generateCacheKey(
+          CACHE_PREFIXES.DASHBOARD_DATA,
+          id,
+          String(session.tenantId ?? "default"),
+          session.role,
+          payloadHash
+        );
+        const results = await withCache(cacheKey, DEFAULT_TTL.DASHBOARD_DATA, runBatch);
+        return NextResponse.json({ results });
+      }
+
+      const results = await runBatch();
       return NextResponse.json({ results });
     }
 
@@ -146,7 +173,8 @@ export async function POST(
       mergeGlobalFilters(resolvedConfig, sanitizedGlobalFilters),
       queryOptions
     );
-    return NextResponse.json({ rows, sql });
+    const { rows: maskedRows } = applyRoleMasking(rows, session.role);
+    return NextResponse.json({ rows: maskedRows, sql });
   } catch (error: unknown) {
     if (error instanceof TypeError) {
       return NextResponse.json({ error: error.message }, { status: 400 });

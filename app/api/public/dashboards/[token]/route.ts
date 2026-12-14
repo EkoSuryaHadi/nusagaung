@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { executeSafeWidgetQuery, type WidgetQueryConfig } from "@/lib/dashboard-query";
+import { maskDataSet } from "@/lib/masking";
 
 export async function GET(
   _req: NextRequest,
@@ -31,7 +32,8 @@ export async function GET(
           tenantId: dashboard.tenantId ?? undefined,
           verifyTenantTable: Boolean(dashboard.tenantId),
         });
-        rows = result.rows;
+        // Always mask PII columns on public unauthenticated dashboards
+        rows = maskDataSet(result.rows);
       } catch {
         rows = [];
       }

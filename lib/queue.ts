@@ -23,7 +23,7 @@ const globalForQueue = globalThis as unknown as {
 async function performStartupCleanup() {
   if (globalForQueue.startupCleanupDone) return;
   globalForQueue.startupCleanupDone = true;
-  if (process.env.NODE_ENV === "test") return;
+  if (process.env.NODE_ENV === "test" || process.env.NEXT_PHASE === "phase-production-build") return;
   if (process.env.USE_AIRFLOW === "true") {
     console.log("[JobQueue] Airflow is enabled. Skipping local queue startup cleanup.");
     return;

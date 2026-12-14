@@ -8,12 +8,20 @@ echo "========================================================"
 export NODE_ENV=production
 export NEXT_TELEMETRY_DISABLED=1
 
-# 1. Menunggu Database PostgreSQL siap
+# 1. Menunggu Database PostgreSQL siap & sinkronisasi skema aman (non-destruktif)
 echo "[Gaung] Memeriksa kesiapan PostgreSQL database..."
 MAX_RETRIES=30
 COUNT=0
 
-until npx prisma db push --accept-data-loss; do
+sync_schema() {
+  if [ -d "prisma/migrations" ] && [ "$(ls -A prisma/migrations 2>/dev/null)" ]; then
+    npx prisma migrate deploy
+  else
+    npx prisma db push --skip-generate
+  fi
+}
+
+until sync_schema; do
   COUNT=$((COUNT + 1))
   if [ "$COUNT" -ge "$MAX_RETRIES" ]; then
     echo "❌ [Gaung ERROR] Gagal terhubung ke database setelah $MAX_RETRIES percobaan."
