@@ -23,7 +23,17 @@ export async function GET(
 
       // TEXT widgets don't need data
       if (w.type === "TEXT") {
-        return { id: w.id, type: w.type, title: w.title, cfg, rows: [] };
+        return {
+          id: w.id,
+          type: w.type,
+          title: w.title,
+          gridX: w.gridX,
+          gridY: w.gridY,
+          gridW: w.gridW,
+          gridH: w.gridH,
+          cfg,
+          rows: [],
+        };
       }
 
       let rows: Record<string, unknown>[] = [];
@@ -38,9 +48,23 @@ export async function GET(
         rows = [];
       }
 
-      return { id: w.id, type: w.type, title: w.title, cfg, rows };
+      return {
+        id: w.id,
+        type: w.type,
+        title: w.title,
+        gridX: w.gridX,
+        gridY: w.gridY,
+        gridW: w.gridW,
+        gridH: w.gridH,
+        cfg,
+        rows,
+      };
     })
   );
 
-  return NextResponse.json({ name: dashboard.name, widgets: widgetsWithData });
+  return NextResponse.json({
+    name: dashboard.name,
+    description: dashboard.description,
+    widgets: widgetsWithData,
+  });
 }

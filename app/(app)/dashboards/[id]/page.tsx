@@ -474,7 +474,11 @@ export default function DashboardViewPage() {
             </button>
 
             <Link
-              href={`/dashboards/${dashboard.id}/print`}
+              href={
+                globalFilters.length > 0
+                  ? `/dashboards/${dashboard.id}/print?gf=${encodeURIComponent(JSON.stringify(globalFilters))}`
+                  : `/dashboards/${dashboard.id}/print`
+              }
               className="btn btn-secondary text-xs"
               title="Tampilan Cetak / Ekspor PDF"
               target="_blank"

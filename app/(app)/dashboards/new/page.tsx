@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { 
   LineChart, BarChart3, PieChart, AreaChart, Gauge, Table2, Type,
   LayoutDashboard, TrendingUp, PenTool, Trash2, Copy, Save, Eye, 
-  Grid3X3, AlignJustify, Palette, Maximize2
+  Grid3X3, AlignJustify, Palette, Maximize2, Undo2, Redo2
 } from "lucide-react";
 import { Responsive, useContainerWidth } from "react-grid-layout";
 import "react-grid-layout/css/styles.css";
@@ -13,6 +13,7 @@ import { authFetch } from "@/lib/auth-client";
 import { StudioHeaderBar } from "@/components/pipeline/StudioHeaderBar";
 import { GAUNG_CHART_COLORS } from "@/components/charts";
 import { WidgetRenderer, type WidgetType } from "@/components/dashboard/WidgetRenderer";
+import { useUndoRedo } from "@/components/dashboard/builder/useUndoRedo";
 
 /* ──────────────────────────────────────────────
    Types & Constants
@@ -35,6 +36,11 @@ interface WidgetConfig {
   // Sort
   sortField: string;
   sortDir: string;       // ASC | DESC
+  // Number Formatting (Paket 4)
+  numberFormat?: string; // standard | compact | currency_idr | percent
+  decimals?: number;
+  prefix?: string;
+  suffix?: string;
 }
 
 interface Widget {
@@ -104,6 +110,9 @@ const DEFAULT_CONFIG: WidgetConfig = {
   filterValue: "",
   sortField: "",
   sortDir: "ASC",
+  numberFormat: "standard",
+  prefix: "",
+  suffix: "",
 };
 
 /* ──────────────────────────────────────────────
@@ -182,7 +191,15 @@ function buildPreviewSignature(w: Widget): string | null {
 
 export default function NewDashboardPage() {
   const [name, setName] = useState("");
-  const [widgets, setWidgets] = useState<Widget[]>([]);
+  const {
+    state: widgets,
+    setState: setWidgets,
+    undo,
+    redo,
+    canUndo,
+    canRedo,
+  } = useUndoRedo<Widget[]>([]);
+  const [isDirty, setIsDirty] = useState(false);
   const [selectedWidgetId, setSelectedWidgetId] = useState<string | null>(null);
   const [tables, setTables] = useState<TableOption[]>([]);
   const [widgetCounter, setWidgetCounter] = useState(0);
@@ -220,6 +237,40 @@ export default function NewDashboardPage() {
     { id: "table", icon: "Table2", label: "Table Explorer", desc: "Full table + filter + row count. Cocok eksplorasi data.", layout: "table" },
     { id: "custom", icon: "PenTool", label: "Custom", desc: "Mulai dari grid kosong, tambah widget manual.", layout: "custom" },
   ];
+
+  /* ── Unsaved changes guard & Undo/Redo keyboard shortcuts (Paket 4) ── */
+  useEffect(() => {
+    if (widgets.length > 0) setIsDirty(true);
+  }, [widgets]);
+
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (!isDirty) return;
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [isDirty]);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT")) {
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        if (e.shiftKey) redo();
+        else undo();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") {
+        e.preventDefault();
+        redo();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [undo, redo]);
 
   /* ── Fetch tables on mount ── */
   useEffect(() => {
@@ -874,6 +925,7 @@ export default function NewDashboardPage() {
         setSaveMessage("✅ Dashboard saved!");
       }
       setSavedId(id);
+      setIsDirty(false);
     } catch (e: any) {
       setSaveMessage("❌ " + e.message);
     } finally {
@@ -908,10 +960,35 @@ export default function NewDashboardPage() {
         }
         actions={
           <div className="flex items-center gap-2.5 flex-wrap">
+            <div className="inline-flex items-center rounded-lg border border-[#DDD6C7] bg-white overflow-hidden">
+              <button
+                type="button"
+                onClick={undo}
+                disabled={!canUndo}
+                title="Undo (Ctrl+Z)"
+                aria-label="Undo"
+                className="p-2 text-[#57534A] hover:bg-[#FAF8F5] hover:text-[#1C1B18] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer border-0 bg-transparent"
+              >
+                <Undo2 size={15} />
+              </button>
+              <button
+                type="button"
+                onClick={redo}
+                disabled={!canRedo}
+                title="Redo (Ctrl+Y)"
+                aria-label="Redo"
+                className="p-2 text-[#57534A] hover:bg-[#FAF8F5] hover:text-[#1C1B18] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer border-0 border-l border-[#EAE5DA] bg-transparent"
+              >
+                <Redo2 size={15} />
+              </button>
+            </div>
             <input
               type="text"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e) => {
+                setName(e.target.value);
+                setIsDirty(true);
+              }}
               placeholder="Dashboard name…"
               className="input bg-white border-[#DDD6C7] text-[#1C1B18] text-sm"
               style={{ width: 240 }}
@@ -1397,6 +1474,73 @@ export default function NewDashboardPage() {
                           <option value="DESC">DESC ↓ (Terbesar / Z-A)</option>
                         </select>
                       </div>
+                    </label>
+                  </div>
+                </div>
+              )}
+
+              {/* Number Formatting (Paket 4) for KPI & Charts */}
+              {selectedWidget.type !== "TEXT" && selectedWidget.type !== "TABLE" && (
+                <div className="bg-[#FAF8F5] border border-[#EAE5DA] rounded-lg p-3 mb-2.5">
+                  <p className="text-[10px] uppercase tracking-[0.06em] text-[#0D5C46] font-semibold mb-2">
+                    Format Angka
+                  </p>
+                  <div className="grid grid-cols-2 gap-2 mb-2">
+                    <label className="flex flex-col gap-1">
+                      <span className="text-[10px] text-[#6E685C]">Format</span>
+                      <div className="select-wrap">
+                        <select
+                          value={selectedWidget.config.numberFormat || "standard"}
+                          onChange={(e) => updateWidgetConfig(selectedWidget.id, { numberFormat: e.target.value })}
+                          style={{ fontSize: 11, padding: "5px 8px" }}
+                        >
+                          <option value="standard">Standar (1.250)</option>
+                          <option value="compact">Ringkas (1,2 Jt / M)</option>
+                          <option value="currency_idr">Rupiah (Rp)</option>
+                          <option value="percent">Persentase (%)</option>
+                        </select>
+                      </div>
+                    </label>
+                    <label className="flex flex-col gap-1">
+                      <span className="text-[10px] text-[#6E685C]">Desimal</span>
+                      <input
+                        type="number"
+                        min={0}
+                        max={4}
+                        value={selectedWidget.config.decimals ?? ""}
+                        onChange={(e) =>
+                          updateWidgetConfig(selectedWidget.id, {
+                            decimals: e.target.value === "" ? undefined : Number(e.target.value),
+                          })
+                        }
+                        placeholder="Auto"
+                        className="input"
+                        style={{ fontSize: 11, padding: "5px 8px" }}
+                      />
+                    </label>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="flex flex-col gap-1">
+                      <span className="text-[10px] text-[#6E685C]">Prefix</span>
+                      <input
+                        type="text"
+                        value={selectedWidget.config.prefix || ""}
+                        onChange={(e) => updateWidgetConfig(selectedWidget.id, { prefix: e.target.value })}
+                        placeholder="mis. IDR "
+                        className="input"
+                        style={{ fontSize: 11, padding: "5px 8px" }}
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1">
+                      <span className="text-[10px] text-[#6E685C]">Suffix</span>
+                      <input
+                        type="text"
+                        value={selectedWidget.config.suffix || ""}
+                        onChange={(e) => updateWidgetConfig(selectedWidget.id, { suffix: e.target.value })}
+                        placeholder="mis. unit"
+                        className="input"
+                        style={{ fontSize: 11, padding: "5px 8px" }}
+                      />
                     </label>
                   </div>
                 </div>
