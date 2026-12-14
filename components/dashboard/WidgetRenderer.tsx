@@ -1,7 +1,12 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
-import { Search, ArrowUpDown, ArrowUp, ArrowDown, AlertCircle, Database } from "lucide-react";
+import { memo, useId, useMemo, useState } from "react";
+import { Search, ArrowUpDown, ArrowUp, ArrowDown, AlertCircle, Database, Download } from "lucide-react";
+import {
+  formatMetricValue,
+  downloadRowsAsCsv,
+  type NumberFormatMode,
+} from "@/lib/formatters";
 import {
   BarChart,
   Bar,
@@ -42,6 +47,10 @@ export interface WidgetRenderConfig {
   filterValue?: string;
   sortField?: string;
   sortDir?: string;
+  numberFormat?: NumberFormatMode | string;
+  decimals?: number;
+  prefix?: string;
+  suffix?: string;
 }
 
 export interface WidgetRendererProps {
@@ -52,6 +61,7 @@ export interface WidgetRendererProps {
   loading?: boolean;
   error?: string | null;
   compact?: boolean;
+  showExportCsv?: boolean;
 }
 
 const VALID_HEX_REGEX = /^#[0-9a-fA-F]{3,8}$/;
@@ -69,8 +79,14 @@ export function buildWidgetSeriesColors(primaryColor?: string): string[] {
   return [...GAUNG_CHART_COLORS];
 }
 
-export function formatKpiValue(val: unknown): string {
+export function formatKpiValue(
+  val: unknown,
+  opts?: { numberFormat?: NumberFormatMode | string; decimals?: number; prefix?: string; suffix?: string }
+): string {
   if (val === null || val === undefined) return "—";
+  if (opts && (opts.numberFormat || opts.decimals !== undefined || opts.prefix || opts.suffix)) {
+    return formatMetricValue(val, opts);
+  }
   if (typeof val === "number") {
     return Number.isNaN(val) ? "—" : val.toLocaleString("en-US");
   }
@@ -383,7 +399,7 @@ function WidgetTableBody({
   );
 }
 
-export function WidgetRenderer({
+function WidgetRendererInner({
   type,
   title,
   config,
@@ -391,6 +407,7 @@ export function WidgetRenderer({
   loading = false,
   error = null,
   compact = false,
+  showExportCsv,
 }: WidgetRendererProps) {
   const rawGradientId = useId();
   const gradientPrefix = `gaung-area-${rawGradientId.replace(/[^a-zA-Z0-9_-]/g, "")}`;
@@ -401,6 +418,35 @@ export function WidgetRenderer({
   );
   const primaryColor = seriesColors[0];
   const hasSource = hasConfiguredDataSource(config);
+  const hasCustomFormat = Boolean(
+    (config.numberFormat && config.numberFormat !== "standard") ||
+      config.decimals !== undefined ||
+      config.prefix ||
+      config.suffix
+  );
+  const formatVal = (val: unknown) =>
+    hasCustomFormat
+      ? formatMetricValue(val, {
+          numberFormat: config.numberFormat,
+          decimals: config.decimals,
+          prefix: config.prefix,
+          suffix: config.suffix,
+        })
+      : formatTooltipValue(val);
+  const formatAxisTick = (val: unknown) =>
+    hasCustomFormat
+      ? formatMetricValue(val, {
+          numberFormat:
+            config.numberFormat === "currency_idr" || config.numberFormat === "compact"
+              ? config.numberFormat
+              : config.numberFormat,
+          decimals: config.decimals,
+          prefix: config.prefix,
+          suffix: config.suffix,
+        })
+      : typeof val === "number"
+      ? val.toLocaleString("id-ID", { notation: "compact", maximumFractionDigits: 1 })
+      : String(val ?? "");
 
   const { chartData, xKey, seriesKeys, isMultiSeries } = useMemo(() => {
     if (!rows || rows.length === 0) {
@@ -522,7 +568,12 @@ export function WidgetRenderer({
         return <EmptyHint message="Pilih sumber data & kolom" compact={compact} />;
       }
       const rawValue = extractKpiRawValue(rows, config);
-      const formatted = formatKpiValue(rawValue);
+      const formatted = formatKpiValue(rawValue, {
+        numberFormat: config.numberFormat,
+        decimals: config.decimals,
+        prefix: config.prefix,
+        suffix: config.suffix,
+      });
       return (
         <div
           className={`w-full h-full flex flex-col justify-center ${
@@ -612,7 +663,7 @@ export function WidgetRenderer({
                 </Pie>
                 <Tooltip
                   contentStyle={{ ...CHART_TOOLTIP_STYLE, fontSize: 12 }}
-                  formatter={(value: unknown) => [formatTooltipValue(value), ""]}
+                  formatter={(value: unknown) => [formatVal(value), ""]}
                 />
                 <Legend
                   wrapperStyle={{ fontSize: 11, color: "#57534A" }}
@@ -648,11 +699,12 @@ export function WidgetRenderer({
                   axisLine={false}
                   tickLine={false}
                   domain={["auto", "auto"]}
+                  tickFormatter={formatAxisTick}
                 />
                 <Tooltip
                   contentStyle={{ ...CHART_TOOLTIP_STYLE, fontSize: 12 }}
                   formatter={(value: unknown, name: unknown) => [
-                    formatTooltipValue(value),
+                    formatVal(value),
                     name && name !== "value" ? String(name) : "",
                   ]}
                 />
@@ -711,11 +763,12 @@ export function WidgetRenderer({
                   axisLine={false}
                   tickLine={false}
                   domain={["auto", "auto"]}
+                  tickFormatter={formatAxisTick}
                 />
                 <Tooltip
                   contentStyle={{ ...CHART_TOOLTIP_STYLE, fontSize: 12 }}
                   formatter={(value: unknown, name: unknown) => [
-                    formatTooltipValue(value),
+                    formatVal(value),
                     name && name !== "value" ? String(name) : "",
                   ]}
                 />
@@ -880,19 +933,43 @@ export function WidgetRenderer({
     !loading &&
     !error;
 
+  const canExportCsv =
+    (showExportCsv ?? true) &&
+    !loading &&
+    !error &&
+    rows.length > 0 &&
+    normalizedType !== "TEXT" &&
+    normalizedType !== "KPI";
+
   return (
     <div className="bg-white rounded-xl border border-[#EAE5DA] shadow-xs h-full flex flex-col overflow-hidden">
       <div className="flex items-center justify-between gap-2 px-5 py-3.5 border-b border-[#EAE5DA] bg-[#FAF8F5] shrink-0">
         <h3 className="text-sm font-semibold text-[#1C1B18] m-0 truncate">{title}</h3>
-        {showMultiSeriesBadge && (
-          <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#E6F2EE] text-[#0D5C46] shrink-0">
-            {seriesKeys.length} Series
-          </span>
-        )}
+        <div className="flex items-center gap-2 shrink-0">
+          {showMultiSeriesBadge && (
+            <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#E6F2EE] text-[#0D5C46]">
+              {seriesKeys.length} Series
+            </span>
+          )}
+          {canExportCsv && (
+            <button
+              type="button"
+              onClick={() => downloadRowsAsCsv(rows, title)}
+              title="Download CSV"
+              aria-label={`Download CSV ${title}`}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[#EAE5DA] bg-white hover:bg-[#F4F0E8] text-[11px] text-[#57534A] hover:text-[#1C1B18] cursor-pointer transition-colors"
+            >
+              <Download size={12} />
+              <span className="hidden sm:inline">CSV</span>
+            </button>
+          )}
+        </div>
       </div>
       <div className="flex-1 min-h-0 overflow-hidden flex flex-col">{renderBody()}</div>
     </div>
   );
 }
+
+export const WidgetRenderer = memo(WidgetRendererInner);
 
 export default WidgetRenderer;
