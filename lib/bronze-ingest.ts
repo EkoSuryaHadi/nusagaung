@@ -1,16 +1,19 @@
 import path from "path";
 import { spawn } from "child_process";
+import { profileLakehouseTable, type QualityReport } from "@/lib/data-quality";
 
 export function ingestToBronze(
   filePath: string,
   sourceId: number,
   fileSize: number,
-  tableName: string
+  tableName: string,
+  tenantId?: number | null
 ): Promise<{
   success: boolean;
   tableName: string;
   rows: number;
   columns: { name: string; type: string }[];
+  quality?: QualityReport;
   error?: string;
 }> {
   return new Promise((resolve) => {
@@ -43,17 +46,25 @@ export function ingestToBronze(
       stderr += data.toString();
     });
 
-    proc.on("close", (code: number | null) => {
+    proc.on("close", async (code: number | null) => {
       try {
         const lines = stdout.split("\n");
         const jsonLine = lines.filter((l) => l.trim().startsWith("{")).pop() || "{}";
         const result = JSON.parse(jsonLine);
         if (result.success) {
+          const finalTable = result.tableName || tableName;
+          let quality: QualityReport | undefined;
+          try {
+            quality = await profileLakehouseTable("bronze", finalTable, tenantId);
+          } catch (profErr) {
+            console.warn("[BRONZE-INGEST] Auto-profiling skipped:", profErr);
+          }
           resolve({
             success: true,
-            tableName: result.tableName || tableName,
+            tableName: finalTable,
             rows: result.rows || 0,
             columns: result.columns || [],
+            quality,
           });
         } else {
           resolve({

@@ -13,6 +13,10 @@ import {
   Modal,
   Progress,
   Badge,
+  Checkbox,
+  Select,
+  Alert,
+  Spin,
   message,
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
@@ -25,6 +29,8 @@ import {
   SafetyCertificateOutlined,
   ThunderboltOutlined,
   TrophyOutlined,
+  ArrowUpOutlined,
+  ScanOutlined,
 } from "@ant-design/icons";
 import { authFetch } from "@/lib/auth-client";
 import { MEDALLION_BADGE_STYLES } from "@/lib/antd-theme";
@@ -75,6 +81,21 @@ export default function LakehousePage() {
     gold: 0,
   });
   const [selectedQualityTable, setSelectedQualityTable] = useState<LakehouseTableSummary | null>(null);
+  const [rescanning, setRescanning] = useState(false);
+
+  // Promote Bronze -> Silver state
+  const [promoteTable, setPromoteTable] = useState<LakehouseTableSummary | null>(null);
+  const [promoteTarget, setPromoteTarget] = useState("");
+  const [promoteMode, setPromoteMode] = useState<"clean_and_split" | "strict">("clean_and_split");
+  const [promoteRules, setPromoteRules] = useState({
+    deduplicate: true,
+    dropNullKeys: true,
+    filterOutliers: true,
+    filterInvalidTimestamps: true,
+  });
+  const [promotePreview, setPromotePreview] = useState<any>(null);
+  const [promotePreviewLoading, setPromotePreviewLoading] = useState(false);
+  const [promoting, setPromoting] = useState(false);
 
   const fetchTables = useCallback(async (layer: Layer) => {
     setLoading(true);
@@ -129,6 +150,129 @@ export default function LakehousePage() {
     },
     [activeTab]
   );
+
+  const handleRescanQuality = useCallback(
+    async (record: LakehouseTableSummary) => {
+      setRescanning(true);
+      try {
+        const res = await authFetch(`/api/lakehouse/${activeTab}/${record.tableName}/profile`, {
+          method: "POST",
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Gagal memindai kualitas data");
+        const updatedDetails = JSON.stringify(data.report);
+        const updatedScore = data.report?.score ?? record.qualityScore;
+        setTables((prev) =>
+          prev.map((t) =>
+            t.tableName === record.tableName
+              ? { ...t, qualityScore: updatedScore, qualityDetails: updatedDetails }
+              : t
+          )
+        );
+        setSelectedQualityTable((prev) =>
+          prev && prev.tableName === record.tableName
+            ? { ...prev, qualityScore: updatedScore, qualityDetails: updatedDetails }
+            : prev
+        );
+        message.success(`Audit kualitas selesai: ${Number(updatedScore).toFixed(1)}%`);
+      } catch (err: any) {
+        message.error(err.message || "Gagal memindai kualitas");
+      } finally {
+        setRescanning(false);
+      }
+    },
+    [activeTab]
+  );
+
+  const runPromotePreview = useCallback(
+    async (
+      tableName: string,
+      mode: "clean_and_split" | "strict",
+      rules: typeof promoteRules,
+      target?: string
+    ) => {
+      setPromotePreviewLoading(true);
+      try {
+        const res = await authFetch(`/api/lakehouse/bronze/${tableName}/promote`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            targetTable: target || undefined,
+            mode,
+            ...rules,
+            dryRun: true,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Gagal simulasi promosi");
+        setPromotePreview(data);
+        if (!target && data.targetTable) setPromoteTarget(data.targetTable);
+      } catch (err: any) {
+        message.error(err.message || "Gagal simulasi promosi ke Silver");
+      } finally {
+        setPromotePreviewLoading(false);
+      }
+    },
+    []
+  );
+
+  const openPromoteModal = useCallback(
+    (record: LakehouseTableSummary) => {
+      setPromoteTable(record);
+      setPromoteTarget("");
+      setPromoteMode("clean_and_split");
+      const defaultRules = {
+        deduplicate: true,
+        dropNullKeys: true,
+        filterOutliers: true,
+        filterInvalidTimestamps: true,
+      };
+      setPromoteRules(defaultRules);
+      setPromotePreview(null);
+      runPromotePreview(record.tableName, "clean_and_split", defaultRules);
+    },
+    [runPromotePreview]
+  );
+
+  const handleExecutePromote = useCallback(async () => {
+    if (!promoteTable) return;
+    setPromoting(true);
+    try {
+      const res = await authFetch(`/api/lakehouse/bronze/${promoteTable.tableName}/promote`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          targetTable: promoteTarget.trim() || undefined,
+          mode: promoteMode,
+          ...promoteRules,
+          dryRun: false,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Gagal promosi ke Silver");
+      if (!data.promoted && data.blockedReason) {
+        message.warning(data.blockedReason);
+        return;
+      }
+      message.success(
+        `Berhasil dipromosikan ke silver.${data.targetTable}: ${formatNumber(
+          data.cleanRowsCount
+        )} baris bersih${
+          data.quarantinedRowsCount > 0
+            ? `, ${formatNumber(data.quarantinedRowsCount)} baris dikarantina`
+            : ""
+        }`
+      );
+      setPromoteTable(null);
+      setPromotePreview(null);
+      setActiveTab("silver");
+      fetchTables("silver");
+    } catch (err: any) {
+      message.error(err.message || "Gagal mempromosikan ke Silver");
+    } finally {
+      setPromoting(false);
+    }
+  }, [promoteTable, promoteTarget, promoteMode, promoteRules, fetchTables]);
 
   const filteredTables = useMemo(() => {
     return tables.filter(
@@ -236,9 +380,20 @@ export default function LakehousePage() {
     {
       title: "Actions",
       key: "actions",
-      width: 170,
+      width: activeTab === "bronze" ? 270 : 170,
       render: (_, record) => (
         <Space size="small">
+          {activeTab === "bronze" && (
+            <Button
+              size="small"
+              type="primary"
+              icon={<ArrowUpOutlined />}
+              onClick={() => openPromoteModal(record)}
+              style={{ background: "#0D5C46", borderColor: "#0D5C46" }}
+            >
+              Ke Silver
+            </Button>
+          )}
           <Link href={`/lakehouse/${activeTab}/${record.tableName}`}>
             <Button size="small" icon={<EyeOutlined />}>
               Preview
@@ -473,19 +628,44 @@ export default function LakehousePage() {
                   {(selectedQualityTable.qualityScore ?? 100).toFixed(1)}%
                 </div>
               </div>
-              <div style={{ textAlign: "right", fontSize: 12, color: "#57534A" }}>
-                <div>Total Baris: {formatNumber(selectedQualityTable.rowsCount)}</div>
-                <div>Kolom: {selectedQualityTable.columnsCount}</div>
+              <div style={{ textAlign: "right", fontSize: 12, color: "#57534A", display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6 }}>
+                <div>Total Baris: {formatNumber(selectedQualityTable.rowsCount)} · Kolom: {selectedQualityTable.columnsCount}</div>
+                <Space size="small">
+                  <Button
+                    size="small"
+                    icon={<ScanOutlined />}
+                    loading={rescanning}
+                    onClick={() => handleRescanQuality(selectedQualityTable)}
+                  >
+                    Scan Ulang
+                  </Button>
+                  {activeTab === "bronze" && (
+                    <Button
+                      size="small"
+                      type="primary"
+                      icon={<ArrowUpOutlined />}
+                      style={{ background: "#0D5C46", borderColor: "#0D5C46" }}
+                      onClick={() => {
+                        const target = selectedQualityTable;
+                        setSelectedQualityTable(null);
+                        openPromoteModal(target);
+                      }}
+                    >
+                      Promote ke Silver
+                    </Button>
+                  )}
+                </Space>
               </div>
             </div>
 
             {(() => {
-              let details: Record<string, number> = {
+              let details: any = {
                 completeness: 100,
                 uniqueness: 100,
                 consistency: 100,
                 freshness: 100,
                 accuracy: 100,
+                issues: [],
               };
               if (selectedQualityTable.qualityDetails) {
                 try {
@@ -495,18 +675,29 @@ export default function LakehousePage() {
 
               const dims = [
                 { key: "completeness", label: "Kelengkapan (Completeness)", desc: "Rasio data non-null pada seluruh kolom" },
-                { key: "uniqueness", label: "Keunikan (Uniqueness)", desc: "Bebas dari duplikasi baris identik" },
+                { key: "uniqueness", label: "Keunikan (Uniqueness)", desc: "Bebas dari duplikasi baris / telemetri" },
                 { key: "consistency", label: "Konsistensi (Consistency)", desc: "Kepatuhan terhadap format tipe data" },
-                { key: "freshness", label: "Kesegaran (Freshness)", desc: "Ketepatan waktu dan recency pembaruan data" },
-                { key: "accuracy", label: "Akurasi (Accuracy)", desc: "Kelayakan rentang nilai dan batas wajar" },
+                { key: "freshness", label: "Kesegaran (Freshness)", desc: "Kewajaran timestamp & ketepatan waktu" },
+                { key: "accuracy", label: "Akurasi (Accuracy)", desc: "Kelayakan rentang nilai sensor & batas wajar" },
               ];
+              const issuesList: Array<{ column: string; severity: string; message: string }> = Array.isArray(details.issues)
+                ? details.issues
+                : [];
 
               return (
                 <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                  {details.domain === "IOT_TELEMETRY" && (
+                    <Alert
+                      type="info"
+                      showIcon
+                      message="Terdeteksi Domain IoT Telemetry"
+                      description={`Estimasi baris bersih: ${formatNumber(details.cleanRowsEstimate ?? selectedQualityTable.rowsCount)} · Estimasi baris kotor/anomali: ${formatNumber(details.dirtyRowsEstimate ?? 0)}`}
+                    />
+                  )}
                   {dims.map((d) => {
-                    const score = details[d.key] ?? 100;
-                    const barColor = score >= 90 ? "#0D5C46" : "#C4841D";
-                    const textColor = score >= 90 ? "#0D5C46" : "#8F5B14";
+                    const score = Number(details[d.key] ?? 100);
+                    const barColor = score >= 95 ? "#0D5C46" : score >= 70 ? "#C4841D" : "#B42318";
+                    const textColor = score >= 95 ? "#0D5C46" : score >= 70 ? "#8F5B14" : "#B42318";
                     return (
                       <div key={d.key}>
                         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 4 }}>
@@ -526,9 +717,163 @@ export default function LakehousePage() {
                       </div>
                     );
                   })}
+
+                  {issuesList.length > 0 && (
+                    <div style={{ marginTop: 6, borderTop: "1px solid #EAE5DA", paddingTop: 12 }}>
+                      <div style={{ fontSize: 12, fontWeight: 600, color: "#1C1B18", marginBottom: 8 }}>
+                        Temuan Kualitas ({issuesList.length})
+                      </div>
+                      <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 160, overflowY: "auto" }}>
+                        {issuesList.map((iss, idx) => (
+                          <div
+                            key={idx}
+                            style={{
+                              fontSize: 12,
+                              padding: "6px 10px",
+                              borderRadius: 8,
+                              background: iss.severity === "critical" ? "#FEF3F2" : "#FCF5E3",
+                              border: `1px solid ${iss.severity === "critical" ? "#FECDCA" : "#EAD096"}`,
+                              color: iss.severity === "critical" ? "#B42318" : "#8F5B14",
+                            }}
+                          >
+                            <strong>[{iss.column}]</strong> {iss.message}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               );
             })()}
+          </div>
+        )}
+      </Modal>
+
+      {/* Promote Bronze -> Silver Modal */}
+      <Modal
+        title={
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <ArrowUpOutlined style={{ color: "#0D5C46", fontSize: 18 }} />
+            <span style={{ color: "#1C1B18", fontFamily: "var(--font-display)", fontSize: 18, fontWeight: 500 }}>
+              Promote Bronze → Silver — {promoteTable?.displayName}
+            </span>
+          </div>
+        }
+        open={!!promoteTable}
+        onCancel={() => {
+          setPromoteTable(null);
+          setPromotePreview(null);
+        }}
+        okText={promoting ? "Memproses..." : "Promosikan ke Silver"}
+        cancelText="Batal"
+        confirmLoading={promoting}
+        okButtonProps={{
+          style: { background: "#0D5C46", borderColor: "#0D5C46" },
+          disabled: promotePreviewLoading || (promoteMode === "strict" && promotePreview?.blockedReason),
+        }}
+        onOk={handleExecutePromote}
+        width={600}
+      >
+        {promoteTable && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 16, paddingTop: 8 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+              <div>
+                <div style={{ fontSize: 12, fontWeight: 500, color: "#57534A", marginBottom: 4 }}>
+                  Nama Tabel Target (Silver)
+                </div>
+                <Input
+                  value={promoteTarget}
+                  onChange={(e) => setPromoteTarget(e.target.value)}
+                  placeholder={`silver_${promoteTable.tableName}`}
+                />
+              </div>
+              <div>
+                <div style={{ fontSize: 12, fontWeight: 500, color: "#57534A", marginBottom: 4 }}>
+                  Mode Quality Gate
+                </div>
+                <Select
+                  style={{ width: "100%" }}
+                  value={promoteMode}
+                  onChange={(val) => {
+                    setPromoteMode(val);
+                    runPromotePreview(promoteTable.tableName, val, promoteRules, promoteTarget);
+                  }}
+                  options={[
+                    { value: "clean_and_split", label: "Clean & Split (Bersih → Silver, Kotor → Quarantine)" },
+                    { value: "strict", label: "Strict Gate (Wajib Skor >= 95%)" },
+                  ]}
+                />
+              </div>
+            </div>
+
+            <div style={{ padding: "10px 14px", background: "#FAF8F5", borderRadius: 10, border: "1px solid #EAE5DA" }}>
+              <div style={{ fontSize: 12, fontWeight: 600, color: "#1C1B18", marginBottom: 8 }}>
+                Aturan Pembersihan Otomatis
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                {[
+                  { key: "deduplicate", label: "Hapus duplikat telemetri" },
+                  { key: "dropNullKeys", label: "Karantina NULL di kolom kunci" },
+                  { key: "filterOutliers", label: "Karantina glitch/outlier sensor" },
+                  { key: "filterInvalidTimestamps", label: "Karantina timestamp tidak wajar" },
+                ].map((rule) => (
+                  <Checkbox
+                    key={rule.key}
+                    checked={(promoteRules as any)[rule.key]}
+                    onChange={(e) => {
+                      const next = { ...promoteRules, [rule.key]: e.target.checked };
+                      setPromoteRules(next);
+                      runPromotePreview(promoteTable.tableName, promoteMode, next, promoteTarget);
+                    }}
+                  >
+                    <span style={{ fontSize: 12 }}>{rule.label}</span>
+                  </Checkbox>
+                ))}
+              </div>
+            </div>
+
+            {promotePreviewLoading ? (
+              <div style={{ textAlign: "center", padding: 24 }}>
+                <Spin />
+                <div style={{ fontSize: 12, color: "#6E685C", marginTop: 8 }}>
+                  Menghitung simulasi baris bersih vs karantina...
+                </div>
+              </div>
+            ) : promotePreview ? (
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                {promotePreview.blockedReason && (
+                  <Alert type="warning" showIcon message={promotePreview.blockedReason} />
+                )}
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
+                  <div style={{ padding: 12, borderRadius: 10, background: "#FAF8F5", border: "1px solid #EAE5DA" }}>
+                    <div style={{ fontSize: 11, color: "#6E685C" }}>Total Baris Bronze</div>
+                    <div style={{ fontSize: 20, fontWeight: 700, color: "#1C1B18" }}>
+                      {formatNumber(promotePreview.totalRows)}
+                    </div>
+                  </div>
+                  <div style={{ padding: 12, borderRadius: 10, background: "#E6F2EE", border: "1px solid #BCE3D6" }}>
+                    <div style={{ fontSize: 11, color: "#0D5C46" }}>Masuk Silver (Bersih)</div>
+                    <div style={{ fontSize: 20, fontWeight: 700, color: "#0D5C46" }}>
+                      {formatNumber(promotePreview.cleanRowsCount)}
+                    </div>
+                  </div>
+                  <div style={{ padding: 12, borderRadius: 10, background: "#FCF5E3", border: "1px solid #EAD096" }}>
+                    <div style={{ fontSize: 11, color: "#8F5B14" }}>Masuk Quarantine</div>
+                    <div style={{ fontSize: 20, fontWeight: 700, color: "#8F5B14" }}>
+                      {formatNumber(promotePreview.quarantinedRowsCount)}
+                    </div>
+                  </div>
+                </div>
+                {promotePreview.reasonCounts && Object.keys(promotePreview.reasonCounts).length > 0 && (
+                  <div style={{ fontSize: 12, color: "#57534A" }}>
+                    <strong>Ringkasan alasan karantina:</strong>{" "}
+                    {Object.entries(promotePreview.reasonCounts)
+                      .map(([k, v]) => `${k} (${v})`)
+                      .join(" · ")}
+                  </div>
+                )}
+              </div>
+            ) : null}
           </div>
         )}
       </Modal>

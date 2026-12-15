@@ -218,6 +218,14 @@ export async function POST(req: NextRequest) {
           columnsCount: finalColumnsCount,
         },
       });
+
+      // Auto-profile Bronze table quality right after ingestion
+      try {
+        const { profileLakehouseTable } = await import("@/lib/data-quality");
+        await profileLakehouseTable("bronze", bronzeTableName, session.tenantId);
+      } catch (profErr) {
+        console.warn("[SOURCES] Bronze auto-profiling skipped:", profErr);
+      }
     } else {
       await prisma.dataSource.update({
         where: { id: source.id },

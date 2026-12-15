@@ -57,6 +57,7 @@ export default function NewSourcePage() {
   const [selectedDbTable, setSelectedDbTable] = useState("");
   const [dbImportLimit, setDbImportLimit] = useState(10000);
   const [dbImporting, setDbImporting] = useState(false);
+  const [dbAutoPromote, setDbAutoPromote] = useState(true);
   const [dbError, setDbError] = useState("");
 
   // ---- derived: is this an Excel file? ----
@@ -422,6 +423,8 @@ export default function NewSourcePage() {
           sourceName: dbSourceName.trim() || `remote_${pureTableName}`,
           name: dbSourceName.trim() || `remote_${pureTableName}`,
           limit: dbImportLimit > 0 ? dbImportLimit : undefined,
+          autoPromoteToSilver: dbAutoPromote,
+          promoteMode: "clean_and_split",
         }),
       });
 
@@ -1566,6 +1569,31 @@ export default function NewSourcePage() {
                       </span>
                     </div>
                   </div>
+
+                  <label
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "10px",
+                      padding: "10px 14px",
+                      borderRadius: "var(--radius-md)",
+                      background: "#E6F2EE",
+                      border: "1px solid #BCE3D6",
+                      cursor: "pointer",
+                      fontSize: "12px",
+                      color: "#0D5C46",
+                      fontWeight: 500,
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={dbAutoPromote}
+                      onChange={(e) => setDbAutoPromote(e.target.checked)}
+                    />
+                    <span>
+                      Otomatis deteksi kualitas di Bronze &amp; promosikan baris bersih ke Silver (baris kotor/glitch masuk Quarantine)
+                    </span>
+                  </label>
 
                   {dbError && (
                     <div

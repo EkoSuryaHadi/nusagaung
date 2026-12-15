@@ -39,21 +39,21 @@ export default function DataQualityBadge({ score = 100, details }: DataQualityBa
 
   let badgeColor = "bg-[#E6F2EE] text-[#0D5C46] border-[#BCE3D6]";
   let dotColor = "bg-[#0D5C46]";
-  let label = "Excellent";
+  let label = "Clean";
 
-  if (numScore < 50) {
+  const statusOverride = typeof parsedDetails.status === "string" ? parsedDetails.status.toUpperCase() : "";
+  if (statusOverride === "DIRTY" || (!statusOverride && numScore < 70)) {
     badgeColor = "bg-[#FEF3F2] text-[#B42318] border-[#FECDCA]";
     dotColor = "bg-[#B42318]";
-    label = "Poor";
-  } else if (numScore < 70) {
-    badgeColor = "bg-[#FDF0EB] text-[#9E472A] border-[#F3CEBF]";
-    dotColor = "bg-[#B85C3A]";
-    label = "Fair";
-  } else if (numScore < 90) {
+    label = "Kotor";
+  } else if (statusOverride === "WARNING" || (!statusOverride && numScore < 95)) {
     badgeColor = "bg-[#FCF5E3] text-[#8F5B14] border-[#EAD096]";
     dotColor = "bg-[#C4841D]";
-    label = "Good";
+    label = "Perlu Bersihkan";
   }
+
+  const issuesCount = Array.isArray(parsedDetails.issues) ? parsedDetails.issues.length : 0;
+  const domainLabel = parsedDetails.domain === "IOT_TELEMETRY" ? "IoT" : null;
 
   return (
     <div className="relative inline-block">
@@ -66,6 +66,11 @@ export default function DataQualityBadge({ score = 100, details }: DataQualityBa
         <span className="font-mono font-bold">{numScore.toFixed(1)}</span>
         <span>/ 100</span>
         <span className="font-normal">({label})</span>
+        {domainLabel && (
+          <span className="px-1.5 py-0.5 rounded bg-white/70 text-[10px] font-semibold uppercase tracking-wide">
+            {domainLabel}
+          </span>
+        )}
       </div>
 
       {showTooltip && (
@@ -76,6 +81,11 @@ export default function DataQualityBadge({ score = 100, details }: DataQualityBa
             </span>
             <span className="font-mono text-sm text-[#1C1B18]">{numScore.toFixed(1)}%</span>
           </div>
+          {issuesCount > 0 && (
+            <div className="mb-2 px-2 py-1 rounded bg-[#FCF5E3] text-[#8F5B14] text-[11px] font-medium">
+              {issuesCount} temuan kualitas — klik untuk detail
+            </div>
+          )}
 
           <div className="space-y-1.5 font-mono">
             <div className="flex justify-between">

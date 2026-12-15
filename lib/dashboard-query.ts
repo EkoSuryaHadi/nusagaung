@@ -22,7 +22,7 @@ export type FilterOperator =
   | "contains"
   | "in";
 
-export type DateGranularity = "raw" | "day" | "week" | "month" | "quarter" | "year";
+export type DateGranularity = "raw" | "minute" | "hour" | "day" | "week" | "month" | "quarter" | "year";
 export type DateRangePreset = "7d" | "30d" | "90d" | "mtd" | "qtd" | "ytd" | "custom";
 
 export interface DateRangeFilter {
@@ -89,6 +89,8 @@ export function validateSortDir(dir?: string): "ASC" | "DESC" {
 }
 
 const VALID_DATE_GRANULARITIES: Record<Exclude<DateGranularity, "raw">, string> = {
+  minute: "YYYY-MM-DD HH24:MI",
+  hour: "YYYY-MM-DD HH24:00",
   day: "YYYY-MM-DD",
   week: 'IYYY-"W"IW',
   month: "YYYY-MM",

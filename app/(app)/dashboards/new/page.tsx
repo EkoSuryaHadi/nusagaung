@@ -15,6 +15,7 @@ import { GAUNG_CHART_COLORS } from "@/components/charts";
 import { WidgetRenderer, type WidgetType } from "@/components/dashboard/WidgetRenderer";
 import { useUndoRedo } from "@/components/dashboard/builder/useUndoRedo";
 import { AiGenerateModal } from "@/components/dashboard/builder/AiGenerateModal";
+import { AiRecommendPanel } from "@/components/dashboard/builder/AiRecommendPanel";
 
 /* ──────────────────────────────────────────────
    Types & Constants
@@ -215,6 +216,7 @@ export default function NewDashboardPage() {
   } = useUndoRedo<Widget[]>([]);
   const [isDirty, setIsDirty] = useState(false);
   const [aiModalOpen, setAiModalOpen] = useState(false);
+  const [aiRecommendOpen, setAiRecommendOpen] = useState(false);
   const [selectedWidgetId, setSelectedWidgetId] = useState<string | null>(null);
   const [tables, setTables] = useState<TableOption[]>([]);
   const [widgetCounter, setWidgetCounter] = useState(0);
@@ -1044,10 +1046,18 @@ export default function NewDashboardPage() {
           <button
             type="button"
             onClick={() => setAiModalOpen(true)}
-            className="flex items-center justify-center gap-1.5 w-full px-3 py-2 mb-4 rounded-lg text-xs font-semibold text-[#0D5C46] bg-[#E6F2EE] border border-[#BCE3D6] hover:bg-[#d5ebe3] transition-all cursor-pointer"
+            className="flex items-center justify-center gap-1.5 w-full px-3 py-2 mb-2 rounded-lg text-xs font-semibold text-[#0D5C46] bg-[#E6F2EE] border border-[#BCE3D6] hover:bg-[#d5ebe3] transition-all cursor-pointer"
           >
             <Sparkles size={14} />
             <span>Buat dengan AI</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setAiRecommendOpen(true)}
+            className="flex items-center justify-center gap-1.5 w-full px-3 py-2 mb-4 rounded-lg text-xs font-semibold text-[#8F5B14] bg-[#FCF5E3] border border-[#EAD096] hover:bg-[#f6e8c3] transition-all cursor-pointer"
+          >
+            <Sparkles size={14} />
+            <span>Saran Visual AI</span>
           </button>
           <h2 className="text-[10px] uppercase tracking-widest text-[#6E685C] font-semibold mb-3">
             Widget Palette
@@ -1578,6 +1588,8 @@ export default function NewDashboardPage() {
                           style={{ fontSize: 11, padding: "5px 8px" }}
                         >
                           <option value="raw">Asli (Tanpa Bucketing)</option>
+                          <option value="minute">Per Menit (YYYY-MM-DD HH:MM)</option>
+                          <option value="hour">Per Jam (YYYY-MM-DD HH:00)</option>
                           <option value="day">Harian (YYYY-MM-DD)</option>
                           <option value="week">Mingguan (ISO Week)</option>
                           <option value="month">Bulanan (YYYY-MM)</option>
@@ -1714,6 +1726,44 @@ export default function NewDashboardPage() {
             config: { ...DEFAULT_CONFIG, ...(w.config || {}) },
           }));
           setWidgets(mapped);
+          setShowTemplates(false);
+          if (mapped[0]) setSelectedWidgetId(mapped[0].id);
+        }}
+      />
+
+      <AiRecommendPanel
+        open={aiRecommendOpen}
+        tables={tables}
+        defaultSource={selectedWidget?.config.dataSource || undefined}
+        onClose={() => setAiRecommendOpen(false)}
+        onAddWidget={(w) => {
+          const maxY = widgets.reduce((m, item) => Math.max(m, item.gridY + item.gridH), 0);
+          const newW: Widget = {
+            id: generateWidgetId(),
+            type: (w.type || "LINE") as WidgetType,
+            title: w.title || "AI Recommended Widget",
+            gridX: 0,
+            gridY: maxY,
+            gridW: w.gridW || 6,
+            gridH: w.gridH || 4,
+            config: { ...DEFAULT_CONFIG, ...(w.config || {}) },
+          };
+          setWidgets((prev) => [...prev, newW]);
+          setShowTemplates(false);
+          setSelectedWidgetId(newW.id);
+        }}
+        onAddAll={(recWidgets) => {
+          const mapped: Widget[] = recWidgets.map((w, i) => ({
+            id: generateWidgetId(),
+            type: (w.type || "LINE") as WidgetType,
+            title: w.title || `Widget ${i + 1}`,
+            gridX: typeof w.gridX === "number" ? w.gridX : (i * 6) % 12,
+            gridY: typeof w.gridY === "number" ? w.gridY : Math.floor(i / 2) * 4,
+            gridW: typeof w.gridW === "number" ? w.gridW : 6,
+            gridH: typeof w.gridH === "number" ? w.gridH : 4,
+            config: { ...DEFAULT_CONFIG, ...(w.config || {}) },
+          }));
+          setWidgets((prev) => [...prev, ...mapped]);
           setShowTemplates(false);
           if (mapped[0]) setSelectedWidgetId(mapped[0].id);
         }}

@@ -128,8 +128,22 @@ export async function POST(req: NextRequest) {
       filePath,
       source.id,
       Buffer.byteLength(csvContent, "utf-8"),
-      bronzeTable
+      bronzeTable,
+      session.tenantId
     );
+
+    let silverPromotion = null;
+    if (bronzeResult.success && body?.autoPromoteToSilver) {
+      try {
+        const { promoteBronzeToSilver } = await import("@/lib/silver-promoter");
+        silverPromotion = await promoteBronzeToSilver(bronzeResult.tableName, {
+          mode: body?.promoteMode === "strict" ? "strict" : "clean_and_split",
+          tenantId: session.tenantId,
+        });
+      } catch (promErr) {
+        console.warn("[REMOTE-DB] Auto-promote to Silver failed:", promErr);
+      }
+    }
 
     return NextResponse.json({
       success: true,
@@ -141,6 +155,8 @@ export async function POST(req: NextRequest) {
       rows: rows.length,
       columnsCount: columns.length,
       columns,
+      quality: bronzeResult.quality ?? null,
+      silverPromotion,
       preview: rows.slice(0, 5),
     });
   } catch (err: any) {
