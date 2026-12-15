@@ -10,6 +10,9 @@ describe("Remote DB Connector (PostgreSQL & MySQL/MariaDB)", () => {
 
     expect(normalizeDbEngine("mysql")).toBe("mysql");
     expect(normalizeDbEngine("MariaDB")).toBe("mysql");
+
+    expect(normalizeDbEngine("clickhouse")).toBe("clickhouse");
+    expect(normalizeDbEngine("CH")).toBe("clickhouse");
   });
 
   it("rejects unsupported database engine names", () => {

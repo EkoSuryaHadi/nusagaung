@@ -19,11 +19,17 @@ export async function POST(req: NextRequest) {
 
     try {
       const result = await testRemoteDbConnection(body);
+      const engineLabel =
+        result.engine === "clickhouse"
+          ? "ClickHouse"
+          : result.engine === "mysql"
+          ? "MySQL/MariaDB"
+          : "PostgreSQL";
       return NextResponse.json({
         success: true,
         engine: result.engine,
         latencyMs: result.latencyMs,
-        message: `Koneksi ${result.engine === "mysql" ? "MySQL/MariaDB" : "PostgreSQL"} berhasil (${result.latencyMs}ms)`,
+        message: `Koneksi ${engineLabel} berhasil (${result.latencyMs}ms)`,
         version: result.serverVersion,
         serverVersion: result.serverVersion,
       });

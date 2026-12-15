@@ -33,9 +33,18 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const rawEngineStr = String(dbType || type || "").toLowerCase();
+    const defaultSchema =
+      rawEngineStr.includes("mysql") ||
+      rawEngineStr.includes("maria") ||
+      rawEngineStr.includes("clickhouse") ||
+      rawEngineStr === "ch"
+        ? database
+        : "public";
+
     const { rows, columns, engine } = await fetchRemoteDbTableRows(
       body,
-      schema || (String(dbType || type || "").toLowerCase().includes("mysql") || String(dbType || type || "").toLowerCase().includes("maria") ? database : "public"),
+      schema || defaultSchema,
       table,
       limit
     );
@@ -48,7 +57,7 @@ export async function POST(req: NextRequest) {
     }
 
     const safeSchema = sanitizeSqlIdent(
-      schema || (engine === "mysql" ? database : "public"),
+      schema || (engine === "mysql" || engine === "clickhouse" ? database : "public"),
       "Schema"
     );
     const safeTable = sanitizeSqlIdent(table, "Table");
@@ -93,7 +102,13 @@ export async function POST(req: NextRequest) {
         config: JSON.stringify({
           dbType: engine,
           host,
-          port: port ? Number(port) : engine === "mysql" ? 3306 : 5432,
+          port: port
+            ? Number(port)
+            : engine === "clickhouse"
+            ? 8123
+            : engine === "mysql"
+            ? 3306
+            : 5432,
           database,
           schema: safeSchema,
           table: safeTable,

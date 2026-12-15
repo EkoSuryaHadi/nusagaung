@@ -1272,7 +1272,7 @@ export default function NewSourcePage() {
                       Konektor Remote Relational Database
                     </h3>
                     <p style={{ margin: "2px 0 0", fontSize: "12px", color: "#57534A" }}>
-                      Hubungkan PostgreSQL atau MySQL/MariaDB eksternal, lakukan introspeksi schema tabel, dan stream data ke Bronze.
+                      Hubungkan PostgreSQL, MySQL/MariaDB, atau ClickHouse eksternal, lakukan introspeksi schema tabel, dan stream data ke Bronze.
                     </p>
                   </div>
                 </div>
@@ -1282,10 +1282,11 @@ export default function NewSourcePage() {
                   <label style={{ fontSize: "12px", fontWeight: 500, color: "#57534A" }}>
                     Tipe Database Engine
                   </label>
-                  <div style={{ display: "flex", gap: "10px" }}>
+                  <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
                     {[
                       { id: "postgresql", label: "PostgreSQL", defaultPort: 5432 },
                       { id: "mysql", label: "MySQL / MariaDB", defaultPort: 3306 },
+                      { id: "clickhouse", label: "ClickHouse (HTTP)", defaultPort: 8123 },
                     ].map((eng) => {
                       const active =
                         (dbConfig.type === "postgres" ? "postgresql" : dbConfig.type) === eng.id;
@@ -1368,7 +1369,13 @@ export default function NewSourcePage() {
                     </label>
                     <input
                       type="text"
-                      placeholder={dbConfig.type === "mysql" ? "root atau readonly_user" : "postgres atau read_only_user"}
+                      placeholder={
+                        dbConfig.type === "clickhouse"
+                          ? "default atau analytics_user"
+                          : dbConfig.type === "mysql"
+                          ? "root atau readonly_user"
+                          : "postgres atau read_only_user"
+                      }
                       value={dbConfig.user}
                       onChange={(e) => setDbConfig({ ...dbConfig, user: e.target.value })}
                       className="input"
@@ -1440,6 +1447,45 @@ export default function NewSourcePage() {
                     </div>
                   )}
                 </div>
+
+                {dbIntrospecting && (
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "12px", color: "#57534A" }}>
+                    <Loader2 size={14} className="animate-spin" />
+                    <span>Membaca daftar tabel &amp; skema dari database...</span>
+                  </div>
+                )}
+
+                {dbError && dbTables.length === 0 && (
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "10px",
+                      padding: "10px 14px",
+                      borderRadius: "var(--radius-md)",
+                      background: "#FEF3F2",
+                      border: "1px solid #FECDCA",
+                    }}
+                  >
+                    <AlertCircle size={15} style={{ color: "#B42318", flexShrink: 0 }} />
+                    <p style={{ fontSize: "12px", color: "#B42318", margin: 0 }}>{dbError}</p>
+                  </div>
+                )}
+
+                {dbTestResult?.success && !dbIntrospecting && !dbError && dbTables.length === 0 && (
+                  <div
+                    style={{
+                      padding: "10px 14px",
+                      borderRadius: "var(--radius-md)",
+                      background: "#FCF5E3",
+                      border: "1px solid #EAD096",
+                      fontSize: "12px",
+                      color: "#8F5B14",
+                    }}
+                  >
+                    Koneksi berhasil, namun tidak ditemukan tabel pada database &ldquo;{dbConfig.database}&rdquo;. Pastikan nama database dan hak akses user sudah sesuai.
+                  </div>
+                )}
               </div>
 
               {/* Table Selection & Import Card */}
