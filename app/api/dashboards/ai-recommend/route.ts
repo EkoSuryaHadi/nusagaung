@@ -5,81 +5,13 @@ import { validateIdentifier, validateLayer } from "@/lib/queryGuard";
 import {
   recommendWidgetsForSource,
   type SchemaCol,
-  type VisualDataProfile,
 } from "@/lib/ai-dashboard-generator";
-import { detectTableDomain } from "@/lib/data-quality";
+import { buildLiveVisualProfile, formatProfileForPrompt } from "@/lib/ai-data-profile";
+import { describeIntent, parsePromptIntent } from "@/lib/ai-prompt-parser";
+import { validateAndRepairWidgets } from "@/lib/ai-widget-validator";
 
-async function buildLiveVisualProfile(
-  layer: string,
-  table: string,
-  columns: SchemaCol[]
-): Promise<VisualDataProfile> {
-  const detected = detectTableDomain(columns);
-  const profile: VisualDataProfile = {
-    domain: detected.domain,
-    columnStats: {},
-  };
-
-  try {
-    const countRows = (await prisma.$queryRawUnsafe(
-      `SELECT COUNT(*)::int AS cnt FROM "${layer}"."${table}"`
-    )) as Array<{ cnt: number }>;
-    profile.totalRows = Number(countRows[0]?.cnt ?? 0);
-
-    // Measure time span in hours if a timestamp column exists
-    if (detected.timestampCol) {
-      try {
-        const tsCol = validateIdentifier(detected.timestampCol, "Timestamp column");
-        const tsRows = (await prisma.$queryRawUnsafe(
-          `SELECT EXTRACT(EPOCH FROM (MAX("${tsCol}"::timestamp) - MIN("${tsCol}"::timestamp))) / 3600.0 AS span_hours
-           FROM "${layer}"."${table}"
-           WHERE "${tsCol}" IS NOT NULL`
-        )) as Array<{ span_hours: number | null }>;
-        const span = Number(tsRows[0]?.span_hours);
-        if (Number.isFinite(span) && span > 0) {
-          profile.timeSpanHours = span;
-        }
-      } catch {
-        // Ignore if column cannot be cast to timestamp
-      }
-    }
-
-    // Distinct count for device/category column
-    if (detected.deviceCol) {
-      try {
-        const devCol = validateIdentifier(detected.deviceCol, "Device column");
-        const devRows = (await prisma.$queryRawUnsafe(
-          `SELECT COUNT(DISTINCT "${devCol}")::int AS cnt FROM "${layer}"."${table}"`
-        )) as Array<{ cnt: number }>;
-        profile.columnStats![devCol] = { distinctCount: Number(devRows[0]?.cnt ?? 0) };
-      } catch {}
-    }
-
-    // Min/Max/Avg for primary sensor column
-    const primarySensor = detected.sensorCols[0];
-    if (primarySensor) {
-      try {
-        const sCol = validateIdentifier(primarySensor, "Sensor column");
-        const statRows = (await prisma.$queryRawUnsafe(
-          `SELECT MIN("${sCol}"::double precision) AS mn, MAX("${sCol}"::double precision) AS mx, AVG("${sCol}"::double precision) AS av
-           FROM "${layer}"."${table}"
-           WHERE "${sCol}" IS NOT NULL`
-        )) as Array<{ mn: number | null; mx: number | null; av: number | null }>;
-        if (statRows[0]) {
-          profile.columnStats![sCol] = {
-            min: statRows[0].mn !== null ? Number(statRows[0].mn) : undefined,
-            max: statRows[0].mx !== null ? Number(statRows[0].mx) : undefined,
-            avg: statRows[0].av !== null ? Number(statRows[0].av) : undefined,
-          };
-        }
-      } catch {}
-    }
-  } catch (err) {
-    console.warn("[AI-RECOMMEND] Profile sampling fallback:", err);
-  }
-
-  return profile;
-}
+const DEFAULT_AI_BASE_URL = "https://ai.sumopod.com/v1";
+const DEFAULT_AI_MODEL = "deepseek-v4-pro";
 
 export async function POST(req: NextRequest) {
   const session = await getSession();
@@ -130,34 +62,46 @@ export async function POST(req: NextRequest) {
     const normalizedSource = `${layer}/${table}`;
     const displayName = tableMeta.displayName || table;
     const liveProfile = await buildLiveVisualProfile(layer, table, columns);
+    const intent = parsePromptIntent(String(prompt || ""), {
+      columns,
+      sampleValues: liveProfile.sampleValues,
+    });
 
     const heuristic = recommendWidgetsForSource(
       normalizedSource,
       displayName,
       columns,
-      liveProfile
+      liveProfile,
+      intent
     );
 
-    // Optional LLM refinement when DEEPSEEK_API_KEY and user prompt are provided
     const deepseekKey = process.env.DEEPSEEK_API_KEY;
-    if (deepseekKey && prompt.trim() && columns.length > 0) {
-      try {
-        const colSummary = columns.map((c) => `${c.name} (${c.type})`).join(", ");
-        const sysPrompt = `Kamu adalah arsitek BI spesialis IoT & Analitik. Berikan 4-6 rekomendasi widget untuk tabel "${normalizedSource}" (domain: ${liveProfile.domain}, kolom: [${colSummary}]).
-ATURAN PENTING: Untuk metrik sensor kontinu (suhu/temp, humidity, pressure, voltage, rpm, ph, co2, battery), WAJIB pakai agregasi "AVG" atau "MAX", JANGAN "SUM". Gunakan dateGranularity "minute" atau "hour" untuk IoT.
-Output HANYA JSON valid: {"summary":"...","recommendations":[{"id":"...","category":"trend|threshold|comparison|distribution|kpi|detail","reason":"...","confidence":0.95,"recommendedAgg":"AVG","widget":{"type":"KPI|LINE|BAR|PIE|AREA|COMBO|GAUGE|TABLE","title":"...","gridX":0,"gridY":0,"gridW":6,"gridH":4,"config":{"dataSource":"${normalizedSource}",...}}}]}.`;
+    const baseUrl = (process.env.AI_BASE_URL || DEFAULT_AI_BASE_URL).replace(/\/+$/, "");
+    const model = process.env.AI_MODEL || DEFAULT_AI_MODEL;
 
-        const llmRes = await fetch("https://ai.sumopod.com/v1/chat/completions", {
+    if (deepseekKey && String(prompt).trim() && columns.length > 0) {
+      try {
+        const profileSummary = formatProfileForPrompt(columns, liveProfile);
+        const sysPrompt = `Kamu adalah arsitek BI spesialis IoT & Analitik. Berikan 4-6 rekomendasi widget untuk tabel "${normalizedSource}".
+${profileSummary}
+ATURAN PENTING:
+- Tipe widget hanya: KPI | LINE | BAR | PIE | AREA | COMBO | GAUGE | TABLE.
+- Untuk metrik sensor kontinu (suhu/temp, humidity, pressure, voltage, rpm, ph, co2, battery), WAJIB pakai agregasi "AVG" atau "MAX", JANGAN "SUM".
+- Gunakan dateGranularity "minute" atau "hour" untuk IoT.
+- Gunakan HANYA nama kolom dari daftar di atas.
+Output HANYA JSON valid: {"summary":"...","recommendations":[{"id":"...","category":"trend|threshold|comparison|distribution|kpi|detail","reason":"...","confidence":0.95,"recommendedAgg":"AVG","widget":{"type":"...","title":"...","gridX":0,"gridY":0,"gridW":6,"gridH":4,"config":{"dataSource":"${normalizedSource}"}}}]}.`;
+
+        const llmRes = await fetch(`${baseUrl}/chat/completions`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
             Authorization: `Bearer ${deepseekKey}`,
           },
           body: JSON.stringify({
-            model: "deepseek-v4-pro",
+            model,
             messages: [
               { role: "system", content: sysPrompt },
-              { role: "user", content: prompt.trim() },
+              { role: "user", content: String(prompt).trim() },
             ],
             temperature: 0.2,
           }),
@@ -172,13 +116,36 @@ Output HANYA JSON valid: {"summary":"...","recommendations":[{"id":"...","catego
             .trim();
           const parsed = JSON.parse(rawText);
           if (parsed && Array.isArray(parsed.recommendations) && parsed.recommendations.length > 0) {
-            return NextResponse.json({
-              source: "llm",
-              domain: liveProfile.domain,
-              summary: parsed.summary || heuristic.summary,
-              profile: liveProfile,
-              recommendations: parsed.recommendations.slice(0, 6),
-            });
+            const rawWidgets = parsed.recommendations.map((r: any) => r?.widget).filter(Boolean);
+            const validated = validateAndRepairWidgets(
+              rawWidgets,
+              columns,
+              normalizedSource,
+              { timeSpanHours: liveProfile.timeSpanHours, maxWidgets: 6 }
+            );
+            if (validated.widgets.length > 0) {
+              const mapped = validated.widgets.map((w, idx) => {
+                const orig = parsed.recommendations[idx] || {};
+                return {
+                  id: String(orig.id || `rec-llm-${idx}`),
+                  category: orig.category || "comparison",
+                  reason: String(orig.reason || "Rekomendasi AI berdasarkan profil data."),
+                  confidence: typeof orig.confidence === "number" ? orig.confidence : 0.9,
+                  recommendedAgg: String(w.config.aggregation || "RAW"),
+                  widget: w,
+                };
+              });
+              return NextResponse.json({
+                source: "llm",
+                domain: liveProfile.domain,
+                summary: parsed.summary || heuristic.summary,
+                profile: liveProfile,
+                understood: describeIntent(intent),
+                warnings: validated.warnings,
+                repaired: validated.repaired,
+                recommendations: mapped,
+              });
+            }
           }
         }
       } catch {
@@ -191,6 +158,9 @@ Output HANYA JSON valid: {"summary":"...","recommendations":[{"id":"...","catego
       domain: heuristic.domain,
       summary: heuristic.summary,
       profile: liveProfile,
+      understood: describeIntent(intent),
+      warnings: [],
+      repaired: 0,
       recommendations: heuristic.recommendations,
     });
   } catch (err: unknown) {

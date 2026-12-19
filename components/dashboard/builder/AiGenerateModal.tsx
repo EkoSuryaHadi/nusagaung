@@ -14,7 +14,14 @@ interface AiGenerateModalProps {
   open: boolean;
   tables: TableOption[];
   onClose: () => void;
-  onGenerated: (payload: { name: string; widgets: any[] }) => void;
+  onGenerated: (payload: {
+    name: string;
+    widgets: any[];
+    source?: string;
+    warnings?: string[];
+    repaired?: number;
+    understood?: string;
+  }) => void;
 }
 
 export function AiGenerateModal({
@@ -45,7 +52,14 @@ export function AiGenerateModal({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Gagal membuat dashboard otomatis");
-      onGenerated({ name: data.name, widgets: data.widgets || [] });
+      onGenerated({
+        name: data.name,
+        widgets: data.widgets || [],
+        source: data.source,
+        warnings: data.warnings || [],
+        repaired: data.repaired || 0,
+        understood: data.understood || "",
+      });
       onClose();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Gagal menghubungi AI Generator");
