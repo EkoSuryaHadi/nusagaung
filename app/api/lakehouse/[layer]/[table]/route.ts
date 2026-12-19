@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { applyRoleMasking } from "@/lib/masking";
+import { validateIdentifier } from "@/lib/queryGuard";
 
 export async function DELETE(
   _req: NextRequest,
@@ -19,12 +20,20 @@ export async function DELETE(
     return NextResponse.json({ error: "Invalid layer" }, { status: 400 });
   }
 
+  let safeTable: string;
+  try {
+    safeTable = validateIdentifier(table, "Table name");
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Invalid table name";
+    return NextResponse.json({ error: message }, { status: 400 });
+  }
+
   try {
     // Find the lakehouse table record
     const tableMeta = await prisma.lakehouseTable.findFirst({
       where: {
         layer: layerUpper,
-        tableName: table,
+        tableName: safeTable,
         ...(session.tenantId ? { tenantId: session.tenantId } : {}),
       },
     });
@@ -32,7 +41,7 @@ export async function DELETE(
     if (!tableMeta) {
       // Fallback: legacy with NULL tenantId
       const legacy = await prisma.lakehouseTable.findFirst({
-        where: { layer: layerUpper, tableName: table, tenantId: null },
+        where: { layer: layerUpper, tableName: safeTable, tenantId: null },
       });
       if (legacy) {
         await prisma.lakehouseTable.update({
@@ -44,23 +53,33 @@ export async function DELETE(
       }
     }
 
-    // Drop the PostgreSQL table
+    // Remove lineage rows referencing this table before deleting metadata (prevents P2003 FK error)
+    await prisma.$transaction([
+      prisma.dataLineage.deleteMany({
+        where: {
+          OR: [
+            { sourceLayer: layerUpper, sourceTable: safeTable },
+            { targetLayer: layerUpper, targetTable: safeTable },
+          ],
+        },
+      }),
+      prisma.lakehouseTable.deleteMany({
+        where: {
+          layer: layerUpper,
+          tableName: safeTable,
+          ...(session.tenantId ? { tenantId: session.tenantId } : {}),
+        },
+      }),
+    ]);
+
+    // Drop the PostgreSQL table after metadata transaction succeeds
     try {
       const schemaName = `"${layer.toLowerCase()}"`;
-      const tableName = `"${table}"`;
+      const tableName = `"${safeTable}"`;
       await prisma.$executeRawUnsafe(`DROP TABLE IF EXISTS ${schemaName}.${tableName}`);
     } catch (e) {
       console.error("Failed to drop PG table:", e);
     }
-
-    // Delete the lakehouse metadata record
-    await prisma.lakehouseTable.deleteMany({
-      where: {
-        layer: layerUpper,
-        tableName: table,
-        ...(session.tenantId ? { tenantId: session.tenantId } : {}),
-      },
-    });
 
     return NextResponse.json({ success: true });
   } catch (error) {
