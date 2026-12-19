@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { 
   LineChart, BarChart3, PieChart, AreaChart, Gauge, Table2, Type,
   LayoutDashboard, TrendingUp, PenTool, Trash2, Copy, Save, Eye, 
-  Grid3X3, AlignJustify, Palette, Maximize2, Undo2, Redo2, Sparkles, Layers
+  Grid3X3, AlignJustify, Palette, Maximize2, Undo2, Redo2, Sparkles, Layers, BookmarkPlus
 } from "lucide-react";
 import { Responsive, useContainerWidth } from "react-grid-layout";
 import "react-grid-layout/css/styles.css";
@@ -16,6 +16,16 @@ import { WidgetRenderer, type WidgetType } from "@/components/dashboard/WidgetRe
 import { useUndoRedo } from "@/components/dashboard/builder/useUndoRedo";
 import { AiGenerateModal } from "@/components/dashboard/builder/AiGenerateModal";
 import { AiRecommendPanel } from "@/components/dashboard/builder/AiRecommendPanel";
+import { SaveTemplateModal } from "@/components/dashboard/builder/SaveTemplateModal";
+import {
+  BUILTIN_PRESETS,
+  bindPresetToTable,
+  instantiateSavedTemplate,
+  type DashboardPresetSpec,
+  type PresetWidgetTemplate,
+  type TemplateCategory,
+} from "@/lib/dashboard-presets";
+import { isContinuousSensorMetric } from "@/lib/ai-dashboard-generator";
 
 /* ──────────────────────────────────────────────
    Types & Constants
@@ -217,6 +227,22 @@ export default function NewDashboardPage() {
   const [isDirty, setIsDirty] = useState(false);
   const [aiModalOpen, setAiModalOpen] = useState(false);
   const [aiRecommendOpen, setAiRecommendOpen] = useState(false);
+  const [saveTemplateOpen, setSaveTemplateOpen] = useState(false);
+  const [aiNotice, setAiNotice] = useState<{ text: string; tone: "ok" | "warn" } | null>(null);
+  const [presets, setPresets] = useState<DashboardPresetSpec[]>(BUILTIN_PRESETS);
+  const [savedTemplates, setSavedTemplates] = useState<
+    Array<{
+      id: string;
+      dbId: number;
+      name: string;
+      description: string;
+      category: TemplateCategory;
+      isShared: boolean;
+      canDelete: boolean;
+      widgets: PresetWidgetTemplate[];
+    }>
+  >([]);
+  const [templateFilter, setTemplateFilter] = useState<"ALL" | TemplateCategory>("ALL");
   const [selectedWidgetId, setSelectedWidgetId] = useState<string | null>(null);
   const [tables, setTables] = useState<TableOption[]>([]);
   const [widgetCounter, setWidgetCounter] = useState(0);
@@ -289,12 +315,19 @@ export default function NewDashboardPage() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [undo, redo]);
 
-  /* ── Fetch tables on mount ── */
+  /* ── Fetch tables & templates on mount ── */
   useEffect(() => {
     authFetch("/api/lakehouse/tables")
       .then((r) => r.json())
       .then((data: TableOption[]) => {
         if (Array.isArray(data)) setTables(data);
+      })
+      .catch(() => {});
+    authFetch("/api/dashboard-templates")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.presets && Array.isArray(data.presets)) setPresets(data.presets);
+        if (data?.templates && Array.isArray(data.templates)) setSavedTemplates(data.templates);
       })
       .catch(() => {});
   }, []);
@@ -431,25 +464,27 @@ export default function NewDashboardPage() {
       const widgets: Widget[] = [];
 
       if (template.layout === "overview") {
-        // Row 1: KPI cards (up to 3 numeric columns)
+        // Row 1: KPI cards (up to 3 numeric columns; sensor metrics use AVG instead of SUM)
         const topMetrics = numCols.slice(0, 3);
         topMetrics.forEach((col, i) => {
+          const agg = isContinuousSensorMetric(col.name) ? "AVG" : "SUM";
           widgets.push({
             id: generateWidgetId(),
             type: "KPI",
-            title: `Total ${col.name.replace(/_/g, " ")}`,
+            title: `${agg === "AVG" ? "Rata-rata" : "Total"} ${col.name.replace(/_/g, " ")}`,
             gridX: i * 4, gridY: 0, gridW: 4, gridH: 2,
-            config: { ...DEFAULT_CONFIG, dataSource, xField: col.name, yField: "SUM", kpiField: col.name, aggregation: "SUM", color: GAUNG_CHART_COLORS[i % GAUNG_CHART_COLORS.length] },
+            config: { ...DEFAULT_CONFIG, dataSource, xField: col.name, yField: agg, kpiField: col.name, aggregation: agg, color: GAUNG_CHART_COLORS[i % GAUNG_CHART_COLORS.length] },
           });
         });
         // Row 2: Bar chart (categorical vs first numeric)
         if (catCols.length > 0 && numCols.length > 0) {
+          const agg = isContinuousSensorMetric(numCols[0].name) ? "AVG" : "SUM";
           widgets.push({
             id: generateWidgetId(),
             type: "BAR",
             title: `${numCols[0].name.replace(/_/g, " ")} by ${catCols[0].name.replace(/_/g, " ")}`,
             gridX: 0, gridY: 2, gridW: 6, gridH: 4,
-            config: { ...DEFAULT_CONFIG, dataSource, xField: catCols[0].name, yField: numCols[0].name, color: GAUNG_CHART_COLORS[0] },
+            config: { ...DEFAULT_CONFIG, dataSource, xField: catCols[0].name, yField: numCols[0].name, aggregation: agg, color: GAUNG_CHART_COLORS[0] },
           });
         }
         // Row 2 right: Table
@@ -461,45 +496,50 @@ export default function NewDashboardPage() {
           config: { ...DEFAULT_CONFIG, dataSource, xField: "", yField: "", color: GAUNG_CHART_COLORS[0] },
         });
       } else if (template.layout === "deep") {
-        // KPI header row
+        // KPI header row (sensor metrics use AVG instead of SUM)
         const topMetrics = numCols.slice(0, 4);
         topMetrics.forEach((col, i) => {
+          const agg = isContinuousSensorMetric(col.name) ? "AVG" : "SUM";
           widgets.push({
             id: generateWidgetId(),
             type: "KPI",
-            title: `Total ${col.name.replace(/_/g, " ")}`,
+            title: `${agg === "AVG" ? "Rata-rata" : "Total"} ${col.name.replace(/_/g, " ")}`,
             gridX: i * 3, gridY: 0, gridW: 3, gridH: 2,
-            config: { ...DEFAULT_CONFIG, dataSource, xField: col.name, yField: "SUM", kpiField: col.name, aggregation: "SUM", color: GAUNG_CHART_COLORS[i % GAUNG_CHART_COLORS.length] },
+            config: { ...DEFAULT_CONFIG, dataSource, xField: col.name, yField: agg, kpiField: col.name, aggregation: agg, color: GAUNG_CHART_COLORS[i % GAUNG_CHART_COLORS.length] },
           });
         });
         // Bar chart
         if (catCols.length > 0 && numCols.length > 0) {
+          const agg = isContinuousSensorMetric(numCols[0].name) ? "AVG" : "SUM";
           widgets.push({
             id: generateWidgetId(),
             type: "BAR",
             title: `${numCols[0].name.replace(/_/g, " ")} by ${catCols[0].name.replace(/_/g, " ")}`,
             gridX: 0, gridY: 2, gridW: 6, gridH: 4,
-            config: { ...DEFAULT_CONFIG, dataSource, xField: catCols[0].name, yField: numCols[0].name, color: GAUNG_CHART_COLORS[0] },
+            config: { ...DEFAULT_CONFIG, dataSource, xField: catCols[0].name, yField: numCols[0].name, aggregation: agg, color: GAUNG_CHART_COLORS[0] },
           });
         }
         // Pie chart
         if (catCols.length > 0 && numCols.length > 0) {
+          const pieY = numCols.length > 1 ? numCols[1].name : numCols[0].name;
+          const agg = isContinuousSensorMetric(pieY) ? "AVG" : "SUM";
           widgets.push({
             id: generateWidgetId(),
             type: "PIE",
             title: `${catCols[0].name.replace(/_/g, " ")} Distribution`,
             gridX: 6, gridY: 2, gridW: 6, gridH: 4,
-            config: { ...DEFAULT_CONFIG, dataSource, xField: catCols[0].name, yField: numCols.length > 1 ? numCols[1].name : numCols[0].name, color: GAUNG_CHART_COLORS[2] },
+            config: { ...DEFAULT_CONFIG, dataSource, xField: catCols[0].name, yField: pieY, aggregation: agg, color: GAUNG_CHART_COLORS[2] },
           });
         }
         // Trend line (date)
         if (dateCols.length > 0 && numCols.length > 0) {
+          const agg = isContinuousSensorMetric(numCols[0].name) ? "AVG" : "SUM";
           widgets.push({
             id: generateWidgetId(),
             type: "LINE",
             title: `${numCols[0].name.replace(/_/g, " ")} Trend`,
             gridX: 0, gridY: 6, gridW: 12, gridH: 4,
-            config: { ...DEFAULT_CONFIG, dataSource, xField: dateCols[0].name, yField: numCols[0].name, color: GAUNG_CHART_COLORS[4] },
+            config: { ...DEFAULT_CONFIG, dataSource, xField: dateCols[0].name, yField: numCols[0].name, aggregation: agg, color: GAUNG_CHART_COLORS[4] },
           });
         }
       } else if (template.layout === "table") {
@@ -1011,6 +1051,16 @@ export default function NewDashboardPage() {
               style={{ width: 240 }}
             />
             <button
+              type="button"
+              onClick={() => setSaveTemplateOpen(true)}
+              disabled={widgets.length === 0}
+              title="Simpan layout ini sebagai template yang dapat dipakai ulang"
+              className="btn btn-secondary text-xs inline-flex items-center gap-1.5 disabled:opacity-45"
+            >
+              <BookmarkPlus style={{ width: 14, height: 14 }} />
+              Simpan Template
+            </button>
+            <button
               onClick={handleSave}
               disabled={saving}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0D5C46] hover:bg-[#127358] disabled:opacity-60 text-white text-sm font-medium shadow-xs transition-colors cursor-pointer"
@@ -1037,6 +1087,24 @@ export default function NewDashboardPage() {
           }`}
         >
           {saveMessage.replace("✅ ", "").replace("❌ ", "")}
+        </div>
+      )}
+      {aiNotice && (
+        <div
+          className={`mx-6 mt-3 px-4 py-2.5 rounded-lg text-xs border flex items-center justify-between gap-2 ${
+            aiNotice.tone === "ok"
+              ? "bg-[#E6F2EE] border-[#BCE3D6] text-[#0D5C46]"
+              : "bg-[#FCF5E3] border-[#EAD096] text-[#8F5B14]"
+          }`}
+        >
+          <span>{aiNotice.text}</span>
+          <button
+            type="button"
+            onClick={() => setAiNotice(null)}
+            className="text-[11px] underline bg-transparent border-0 cursor-pointer text-inherit"
+          >
+            Tutup
+          </button>
         </div>
       )}
 
@@ -1149,6 +1217,159 @@ export default function NewDashboardPage() {
                         <div className="text-[11px] text-[#6E685C] mt-1 leading-relaxed">{tmpl.desc}</div>
                       </button>
                     ))}
+                  </div>
+
+                  {/* Preset Gallery & Saved Templates */}
+                  <div className="mt-6 pt-5 border-t border-[#EAE5DA]">
+                    <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
+                      <div className="text-xs font-semibold text-[#1C1B18]">
+                        Galeri Preset Industri &amp; Template Tim
+                      </div>
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {(["ALL", "IOT", "SALES", "QUALITY", "CUSTOM"] as const).map((cat) => (
+                          <button
+                            key={cat}
+                            type="button"
+                            onClick={() => setTemplateFilter(cat)}
+                            className={`px-2.5 py-1 rounded-full text-[10px] font-semibold border cursor-pointer transition-all ${
+                              templateFilter === cat
+                                ? "bg-[#0D5C46] text-white border-[#0D5C46]"
+                                : "bg-white text-[#57534A] border-[#DDD6C7] hover:border-[#0D5C46]"
+                            }`}
+                          >
+                            {cat === "ALL" ? "Semua" : cat}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      {presets
+                        .filter((p) => templateFilter === "ALL" || p.category === templateFilter)
+                        .map((preset) => {
+                          const schemaCols = tableColumns.map((c) => ({
+                            name: c.name,
+                            type: c.pgType || c.type,
+                          }));
+                          const check = bindPresetToTable(preset, schemaCols, selectedTableKey);
+                          return (
+                            <button
+                              key={preset.id}
+                              type="button"
+                              disabled={!check.compatible}
+                              onClick={() => {
+                                if (!check.compatible) return;
+                                const mapped: Widget[] = check.widgets.map((w) => ({
+                                  id: generateWidgetId(),
+                                  type: w.type as WidgetType,
+                                  title: w.title,
+                                  gridX: w.gridX,
+                                  gridY: w.gridY,
+                                  gridW: w.gridW,
+                                  gridH: w.gridH,
+                                  config: { ...DEFAULT_CONFIG, ...w.config },
+                                }));
+                                previewKeyRef.current = {};
+                                setPreviewData({});
+                                setWidgets(mapped);
+                                setShowTemplates(false);
+                                if (!name.trim()) {
+                                  const tblLabel =
+                                    tables.find((t) => `${t.layer}/${t.tableName}` === selectedTableKey)?.displayName ||
+                                    selectedTableKey.split("/").slice(1).join("/");
+                                  setName(`${preset.name} — ${tblLabel}`);
+                                }
+                              }}
+                              className={`p-4 text-left rounded-xl border transition-all ${
+                                check.compatible
+                                  ? "bg-white border-[#EAE5DA] hover:border-[#0D5C46] cursor-pointer"
+                                  : "bg-[#FAF8F5] border-[#EAE5DA] opacity-60 cursor-not-allowed"
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-2 mb-1.5">
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#E6F2EE] text-[#0D5C46]">
+                                  {preset.category}
+                                </span>
+                                <span
+                                  className={`text-[10px] font-medium ${
+                                    check.compatible ? "text-[#0D5C46]" : "text-[#B42318]"
+                                  }`}
+                                >
+                                  {check.compatible
+                                    ? "Cocok"
+                                    : `Kurang ${check.missingSlots.join(", ")}`}
+                                </span>
+                              </div>
+                              <div className="text-sm font-medium text-[#1C1B18]">
+                                {preset.name}
+                              </div>
+                              <div className="text-[11px] text-[#6E685C] mt-1 leading-relaxed">
+                                {preset.description}
+                              </div>
+                            </button>
+                          );
+                        })}
+
+                      {savedTemplates
+                        .filter((t) => templateFilter === "ALL" || t.category === templateFilter)
+                        .map((tmpl) => (
+                          <div
+                            key={tmpl.id}
+                            className="p-4 rounded-xl bg-white border border-[#EAE5DA] hover:border-[#0D5C46] transition-all flex flex-col justify-between gap-2"
+                          >
+                            <div
+                              className="cursor-pointer"
+                              onClick={() => {
+                                const inst = instantiateSavedTemplate(tmpl.widgets, selectedTableKey);
+                                const mapped: Widget[] = inst.map((w) => ({
+                                  id: generateWidgetId(),
+                                  type: w.type as WidgetType,
+                                  title: w.title,
+                                  gridX: w.gridX,
+                                  gridY: w.gridY,
+                                  gridW: w.gridW,
+                                  gridH: w.gridH,
+                                  config: { ...DEFAULT_CONFIG, ...w.config },
+                                }));
+                                previewKeyRef.current = {};
+                                setPreviewData({});
+                                setWidgets(mapped);
+                                setShowTemplates(false);
+                                if (!name.trim()) setName(tmpl.name);
+                              }}
+                            >
+                              <div className="flex items-center justify-between gap-2 mb-1.5">
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#FCF5E3] text-[#8F5B14]">
+                                  {tmpl.category}
+                                </span>
+                                <span className="text-[10px] text-[#6E685C]">
+                                  {tmpl.isShared ? "Dibagikan ke Tim" : "Pribadi"}
+                                </span>
+                              </div>
+                              <div className="text-sm font-medium text-[#1C1B18]">{tmpl.name}</div>
+                              <div className="text-[11px] text-[#6E685C] mt-1">
+                                {tmpl.description || `${tmpl.widgets.length} widget tersimpan`}
+                              </div>
+                            </div>
+                            {tmpl.canDelete && (
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const res = await authFetch(`/api/dashboard-templates?id=${tmpl.dbId}`, {
+                                    method: "DELETE",
+                                  });
+                                  if (res.ok) {
+                                    setSavedTemplates((prev) => prev.filter((item) => item.id !== tmpl.id));
+                                  }
+                                }}
+                                className="self-end text-[11px] text-[#B42318] hover:underline bg-transparent border-0 cursor-pointer"
+                              >
+                                Hapus
+                              </button>
+                            )}
+                          </div>
+                        ))}
+                    </div>
                   </div>
                 </div>
               )}
@@ -1713,7 +1934,7 @@ export default function NewDashboardPage() {
         open={aiModalOpen}
         tables={tables}
         onClose={() => setAiModalOpen(false)}
-        onGenerated={({ name: genName, widgets: genWidgets }) => {
+        onGenerated={({ name: genName, widgets: genWidgets, source, repaired, warnings, understood }) => {
           if (genName && !name.trim()) setName(genName);
           const mapped: Widget[] = genWidgets.map((w: any, i: number) => ({
             id: generateWidgetId(),
@@ -1728,6 +1949,34 @@ export default function NewDashboardPage() {
           setWidgets(mapped);
           setShowTemplates(false);
           if (mapped[0]) setSelectedWidgetId(mapped[0].id);
+
+          const modeLabel =
+            source === "llm"
+              ? "LLM"
+              : source === "heuristic_fallback"
+              ? "Fallback Offline"
+              : "Generator Offline";
+          const parts = [`Dashboard dibuat (${modeLabel})`];
+          if (understood) parts.push(`Dipahami: ${understood}`);
+          if (repaired && repaired > 0) parts.push(`${repaired} widget diperbaiki otomatis`);
+          setAiNotice({
+            text: parts.join(" · "),
+            tone: (warnings && warnings.length > 0) || source === "heuristic_fallback" ? "warn" : "ok",
+          });
+        }}
+      />
+
+      <SaveTemplateModal
+        open={saveTemplateOpen}
+        widgets={widgets}
+        defaultName={name}
+        onClose={() => setSaveTemplateOpen(false)}
+        onSaved={(tmpl) => {
+          setSavedTemplates((prev) => [tmpl, ...prev]);
+          setAiNotice({
+            text: `Template "${tmpl.name}" tersimpan${tmpl.isShared ? " dan dibagikan ke tenant ini" : ""}.`,
+            tone: "ok",
+          });
         }}
       />
 

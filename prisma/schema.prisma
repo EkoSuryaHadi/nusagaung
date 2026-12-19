@@ -226,6 +226,22 @@ model DashboardWidget {
   createdAt    DateTime  @default(now())
 }
 
+model DashboardTemplate {
+  id          Int      @id @default(autoincrement())
+  tenantId    Int?
+  userId      Int
+  name        String
+  description String?
+  category    String   @default("CUSTOM") // IOT | SALES | QUALITY | CUSTOM
+  isShared    Boolean  @default(false)    // visible to users in the same tenant
+  spec        String                      // JSON: { widgets: PresetWidgetTemplate[] } (no dataSource)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([tenantId, isShared])
+  @@index([userId])
+}
+
 // ============================================================
 // API CONNECTORS
 // ============================================================
