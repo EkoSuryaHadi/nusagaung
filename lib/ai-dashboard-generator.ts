@@ -5,6 +5,13 @@ import {
   IOT_SENSOR_METRIC_RE,
   type TableDomain,
 } from "@/lib/data-quality";
+import {
+  describeIntent,
+  parsePromptIntent,
+  type PromptIntent,
+  type RequestIntent,
+} from "@/lib/ai-prompt-parser";
+import { flowLayout } from "@/lib/dashboard-layout";
 
 export interface SchemaCol {
   name: string;
@@ -33,6 +40,7 @@ export interface VisualDataProfile {
   totalRows?: number;
   timeSpanHours?: number;
   columnStats?: Record<string, ColumnProfileStats>;
+  sampleValues?: Record<string, string[]>;
 }
 
 export interface WidgetRecommendation {
@@ -78,17 +86,178 @@ function humanize(col: string): string {
 }
 
 /**
+ * Build a concrete GeneratedWidgetSpec from a parsed RequestIntent.
+ */
+function buildWidgetFromIntentRequest(
+  req: RequestIntent,
+  idx: number,
+  dataSource: string,
+  domain: TableDomain,
+  defaults: {
+    primaryNum: string;
+    dateCol: string;
+    deviceOrCatCol: string;
+    defaultGranularity: "minute" | "hour" | "day" | "month";
+    profile?: VisualDataProfile;
+    globalFilters: Array<{ field: string; value: string; operator: string }>;
+    dateRange?: { field: string; preset: string; from?: string; to?: string };
+  }
+): GeneratedWidgetSpec | null {
+  const isIoT = domain === "IOT_TELEMETRY";
+  const metric = req.metrics[0] || (req.countRows ? "" : defaults.primaryNum);
+  const metrics = req.metrics.length > 0 ? req.metrics : metric ? [metric] : [];
+  const rawAgg = req.countRows
+    ? "COUNT"
+    : req.aggregation || (metric ? chooseDefaultAggregation(metric, domain) : "COUNT");
+  const agg =
+    rawAgg === "SUM" && metric && isContinuousSensorMetric(metric) ? "AVG" : rawAgg;
+  const isCurrency = metric ? CURRENCY_RE.test(metric) : false;
+  const numFmt =
+    req.numberFormat || (isCurrency ? "currency_idr" : isIoT ? "standard" : "compact");
+  const granularity = req.granularity || defaults.defaultGranularity;
+  const color = GAUNG_CHART_COLORS[idx % GAUNG_CHART_COLORS.length];
+
+  const baseFilter: Record<string, unknown> = {};
+  if (defaults.globalFilters.length > 0) baseFilter.globalFilters = defaults.globalFilters;
+  if (defaults.dateRange) baseFilter.dateRange = defaults.dateRange;
+
+  if (req.chart === "TABLE") {
+    return {
+      type: "TABLE",
+      title: req.topN ? `Top ${req.topN} Data` : "Detail Data",
+      gridX: 0,
+      gridY: 0,
+      gridW: 12,
+      gridH: 4,
+      config: { dataSource, limit: req.topN || 50, ...baseFilter },
+    };
+  }
+
+  if (req.chart === "GAUGE") {
+    const field = metric || "COUNT(*)";
+    const stats = metric ? defaults.profile?.columnStats?.[metric] : undefined;
+    const rangeRule = metric ? getSensorRangeRule(metric) : null;
+    const smartTarget =
+      req.targetValue ??
+      (stats?.max && stats.max > 0
+        ? Math.ceil(stats.max * 1.1)
+        : rangeRule
+        ? Math.min(rangeRule.max, 100)
+        : 100);
+    return {
+      type: "GAUGE",
+      title: metric ? `Monitor ${humanize(metric)}` : "Gauge Total",
+      gridX: 0,
+      gridY: 0,
+      gridW: 4,
+      gridH: 4,
+      config: {
+        dataSource,
+        kpiField: field,
+        aggregation: agg,
+        targetValue: smartTarget,
+        color,
+        numberFormat: numFmt,
+        ...baseFilter,
+      },
+    };
+  }
+
+  if (req.chart === "KPI") {
+    const field = agg === "COUNT" || !metric ? "COUNT(*)" : metric;
+    const aggLabel =
+      agg === "AVG" ? "Rata-rata" : agg === "MAX" ? "Puncak" : agg === "MIN" ? "Terendah" : "Total";
+    return {
+      type: "KPI",
+      title: field === "COUNT(*)" ? "Total Baris / Data" : `${aggLabel} ${humanize(field)}`,
+      gridX: 0,
+      gridY: 0,
+      gridW: 4,
+      gridH: 2,
+      config: {
+        dataSource,
+        kpiField: field,
+        aggregation: agg,
+        color,
+        numberFormat: field === "COUNT(*)" ? "compact" : numFmt,
+        ...(req.targetValue !== undefined ? { targetValue: req.targetValue } : {}),
+        ...baseFilter,
+      },
+    };
+  }
+
+  const xField =
+    req.groupBy ||
+    (req.wantTrend || req.granularity || req.chart === "LINE" || req.chart === "AREA" || req.chart === "COMBO"
+      ? defaults.dateCol || defaults.deviceOrCatCol
+      : defaults.deviceOrCatCol || defaults.dateCol);
+
+  if (!xField) return null;
+
+  const isDateX = xField === defaults.dateCol && !!defaults.dateCol;
+  const chartType: GeneratedWidgetSpec["type"] =
+    req.chart === "COMBO" && metrics.length < 2
+      ? isDateX
+        ? "LINE"
+        : "BAR"
+      : req.chart || (isDateX ? "LINE" : "BAR");
+
+  const yField = agg === "COUNT" || metrics.length === 0 ? "COUNT(*)" : metrics[0];
+  const yFields =
+    agg === "COUNT" || metrics.length === 0
+      ? []
+      : chartType === "PIE"
+      ? [metrics[0]]
+      : metrics.slice(0, 3);
+
+  const label = yField === "COUNT(*)" ? "Jumlah" : humanize(yField);
+  const titleParts = [
+    req.topN ? `${req.sortDir === "ASC" ? "Bottom" : "Top"} ${req.topN}` : "",
+    chartType === "PIE" ? "Proporsi" : "",
+    agg === "AVG" ? `Rata-rata ${label}` : label,
+    `per ${humanize(xField)}`,
+    isDateX && req.granularity ? `(${req.granularity})` : "",
+  ].filter(Boolean);
+
+  return {
+    type: chartType,
+    title: titleParts.join(" ").slice(0, 80),
+    gridX: 0,
+    gridY: 0,
+    gridW: chartType === "PIE" ? 5 : 7,
+    gridH: 4,
+    config: {
+      dataSource,
+      xField,
+      yField,
+      yFields,
+      aggregation: agg,
+      ...(isDateX ? { dateGranularity: granularity } : {}),
+      ...(req.sortDir ? { sortField: "value", sortDir: req.sortDir } : isDateX ? { sortField: "name", sortDir: "ASC" } : {}),
+      ...(req.topN ? { limit: req.topN } : {}),
+      ...(chartType === "BAR" && req.horizontal ? { orientation: "horizontal" } : {}),
+      ...(req.stacked && (chartType === "BAR" || chartType === "AREA") ? { stacked: true } : {}),
+      color,
+      numberFormat: yField === "COUNT(*)" ? "compact" : numFmt,
+      ...baseFilter,
+    },
+  };
+}
+
+/**
  * Generates contextual, explained widget recommendations tailored to IoT Telemetry,
- * Business Transactions, or General tabular datasets.
+ * Business Transactions, or General tabular datasets (and honors prompt intent when given).
  */
 export function recommendWidgetsForSource(
   dataSource: string,
   tableDisplayName: string,
   columns: SchemaCol[],
-  profile?: VisualDataProfile
+  profile?: VisualDataProfile,
+  promptOrIntent?: string | PromptIntent
 ): {
   domain: TableDomain;
   summary: string;
+  intent?: PromptIntent;
   recommendations: WidgetRecommendation[];
 } {
   const detected = detectTableDomain(columns);
@@ -372,106 +541,229 @@ export function recommendWidgetsForSource(
     },
   });
 
-  const summary = isIoT
-    ? `Terdeteksi dataset IoT Telemetry (${detected.deviceCol || "device"}, ${dateCol || "waktu"}, ${detected.sensorCols.length} sensor). Direkomendasikan agregasi AVG/MAX dan granularitas per ${granularity}.`
-    : `Dataset ${domain.toLowerCase()} dengan ${columns.length} kolom (${numericCols.length} metrik numerik).`;
+  const intent: PromptIntent | undefined =
+    typeof promptOrIntent === "string"
+      ? promptOrIntent.trim()
+        ? parsePromptIntent(promptOrIntent, {
+            columns,
+            sampleValues: profile?.sampleValues,
+          })
+        : undefined
+      : promptOrIntent;
 
-  return { domain, summary, recommendations: recs };
+  const globalFilters = intent ? intent.filters : [];
+  const dateRange =
+    intent?.dateRange && dateCol
+      ? {
+          field: dateCol,
+          preset: intent.dateRange.preset,
+          ...(intent.dateRange.from ? { from: intent.dateRange.from } : {}),
+          ...(intent.dateRange.to ? { to: intent.dateRange.to } : {}),
+        }
+      : undefined;
+
+  const intentRecs: WidgetRecommendation[] = [];
+  if (intent && intent.requests.length > 0) {
+    intent.requests.slice(0, 4).forEach((req, idx) => {
+      const built = buildWidgetFromIntentRequest(req, idx, dataSource, domain, {
+        primaryNum,
+        dateCol,
+        deviceOrCatCol,
+        defaultGranularity: granularity,
+        profile,
+        globalFilters,
+        dateRange,
+      });
+      if (!built) return;
+      intentRecs.push({
+        id: `rec-intent-${idx}`,
+        category:
+          built.type === "KPI"
+            ? "kpi"
+            : built.type === "GAUGE"
+            ? "threshold"
+            : built.type === "PIE"
+            ? "distribution"
+            : built.type === "TABLE"
+            ? "detail"
+            : built.type === "LINE" || built.type === "AREA" || built.type === "COMBO"
+            ? "trend"
+            : "comparison",
+        confidence: 0.98,
+        recommendedAgg: String(built.config.aggregation || "RAW"),
+        reason: `Sesuai prompt Anda: "${req.text}"`,
+        widget: built,
+      });
+    });
+  }
+
+  const filteredDefaultRecs = intent?.exclude?.length
+    ? recs.filter((r) => !intent.exclude.includes(r.widget.type as any))
+    : recs;
+
+  const finalRecs = [...intentRecs, ...filteredDefaultRecs].slice(0, 6);
+  const understood = intent && !intent.isEmpty ? ` | Dipahami: ${describeIntent(intent)}` : "";
+
+  const summary = (
+    isIoT
+      ? `Terdeteksi dataset IoT Telemetry (${detected.deviceCol || "device"}, ${dateCol || "waktu"}, ${detected.sensorCols.length} sensor). Direkomendasikan agregasi AVG/MAX dan granularitas per ${granularity}.`
+      : `Dataset ${domain.toLowerCase()} dengan ${columns.length} kolom (${numericCols.length} metrik numerik).`
+  ) + understood;
+
+  return { domain, summary, intent, recommendations: finalRecs };
 }
 
 /**
- * Pure offline heuristic dashboard layout generator based on column types & domain.
- * Produces a balanced 12-column executive dashboard (IoT-aware or Business-aware).
+ * Pure offline heuristic dashboard layout generator based on column types, domain,
+ * and parsed natural-language prompt intent.
+ * Produces a balanced, non-overlapping 12-column executive dashboard.
  */
 export function buildHeuristicDashboard(
   dataSource: string,
   tableDisplayName: string,
   columns: SchemaCol[],
   prompt: string,
-  profile?: VisualDataProfile
-): { name: string; widgets: GeneratedWidgetSpec[] } {
+  profile?: VisualDataProfile,
+  preparsedIntent?: PromptIntent
+): { name: string; widgets: GeneratedWidgetSpec[]; intent?: PromptIntent } {
+  const intent =
+    preparsedIntent ??
+    (prompt && prompt.trim()
+      ? parsePromptIntent(prompt, {
+          columns,
+          sampleValues: profile?.sampleValues,
+        })
+      : undefined);
+
   const { domain, recommendations } = recommendWidgetsForSource(
     dataSource,
     tableDisplayName,
     columns,
-    profile
+    profile,
+    intent
   );
   const isIoT = domain === "IOT_TELEMETRY";
+  const detected = detectTableDomain(columns);
+  const dateCol = detected.timestampCol || "";
+  const globalFilters = intent ? intent.filters : [];
+  const dateRange =
+    intent?.dateRange && dateCol
+      ? {
+          field: dateCol,
+          preset: intent.dateRange.preset,
+          ...(intent.dateRange.from ? { from: intent.dateRange.from } : {}),
+          ...(intent.dateRange.to ? { to: intent.dateRange.to } : {}),
+        }
+      : undefined;
+
   const widgets: GeneratedWidgetSpec[] = [];
+  const excluded = new Set(intent?.exclude || []);
+  const filterPatch: Record<string, unknown> = {};
+  if (globalFilters.length > 0) filterPatch.globalFilters = globalFilters;
+  if (dateRange) filterPatch.dateRange = dateRange;
 
-  // Row 0: KPI Total Baris + Primary KPI + Secondary/Peak KPI + Summary Text
-  widgets.push({
-    type: "KPI",
-    title: isIoT ? "Total Pembacaan Telemetri" : "Total Transaksi / Baris",
-    gridX: 0,
-    gridY: 0,
-    gridW: 3,
-    gridH: 2,
-    config: {
-      dataSource,
-      kpiField: "COUNT(*)",
-      aggregation: "COUNT",
-      color: GAUNG_CHART_COLORS[0],
-      numberFormat: "compact",
-    },
-  });
+  // Row 0: If user gave explicit prompt requests, place them front and center!
+  const explicitRecs = recommendations.filter((r) => r.id.startsWith("rec-intent-"));
+  const understoodText = intent && !intent.isEmpty ? describeIntent(intent) : "";
 
-  const kpiRecs = recommendations.filter((r) => r.category === "kpi").slice(0, 2);
-  kpiRecs.forEach((r, idx) => {
+  if (!excluded.has("KPI")) {
     widgets.push({
-      ...r.widget,
-      gridX: 3 + idx * 3,
+      type: "KPI",
+      title: isIoT ? "Total Pembacaan Telemetri" : "Total Transaksi / Baris",
+      gridX: 0,
       gridY: 0,
       gridW: 3,
       gridH: 2,
+      config: {
+        dataSource,
+        kpiField: "COUNT(*)",
+        aggregation: "COUNT",
+        color: GAUNG_CHART_COLORS[0],
+        numberFormat: "compact",
+        ...filterPatch,
+      },
     });
-  });
-
-  const nextX = 3 + kpiRecs.length * 3;
-  widgets.push({
-    type: "TEXT",
-    title: isIoT ? "Ringkasan Monitoring IoT" : "Ringkasan Analitik",
-    gridX: nextX < 12 ? nextX : 9,
-    gridY: 0,
-    gridW: nextX < 12 ? 12 - nextX : 3,
-    gridH: 2,
-    config: {
-      content: `## ${tableDisplayName}\n- **Domain:** ${isIoT ? "IoT Telemetry (AVG/MAX)" : "Analitik Bisnis"}\n- **Fokus:** ${prompt || "Monitoring KPI & tren utama"}`,
-      color: GAUNG_CHART_COLORS[0],
-    },
-  });
-
-  // Row 2: Main Trend (7 cols) + Gauge or Donut (5 cols)
-  const trendRec = recommendations.find((r) => r.category === "trend");
-  const rightRec =
-    recommendations.find((r) => r.category === "threshold") ||
-    recommendations.find((r) => r.category === "distribution");
-
-  if (trendRec) {
-    widgets.push({ ...trendRec.widget, gridX: 0, gridY: 2, gridW: 7, gridH: 4 });
-  } else {
-    const compRec = recommendations.find((r) => r.category === "comparison");
-    if (compRec) {
-      widgets.push({ ...compRec.widget, gridX: 0, gridY: 2, gridW: 7, gridH: 4 });
-    }
   }
 
-  if (rightRec) {
-    widgets.push({ ...rightRec.widget, gridX: 7, gridY: 2, gridW: 5, gridH: 4 });
+  const kpiRecs = recommendations
+    .filter((r) => r.category === "kpi" && !r.id.startsWith("rec-intent-"))
+    .slice(0, 2);
+  if (!excluded.has("KPI")) {
+    kpiRecs.forEach((r) => {
+      widgets.push({
+        ...r.widget,
+        gridW: 3,
+        gridH: 2,
+        config: { ...r.widget.config, ...filterPatch },
+      });
+    });
   }
 
-  // Row 6: Comparison Bar (if trend existed) + Detail Table
-  const compRec = recommendations.find((r) => r.category === "comparison");
-  const tableRec = recommendations.find((r) => r.category === "detail");
-  if (trendRec && compRec && tableRec) {
-    widgets.push({ ...compRec.widget, gridX: 0, gridY: 6, gridW: 5, gridH: 4 });
-    widgets.push({ ...tableRec.widget, gridX: 5, gridY: 6, gridW: 7, gridH: 4 });
-  } else if (tableRec) {
-    widgets.push({ ...tableRec.widget, gridX: 0, gridY: 6, gridW: 12, gridH: 4 });
+  if (!excluded.has("TEXT" as any)) {
+    const kpiCount = widgets.filter((w) => w.type === "KPI").length;
+    widgets.push({
+      type: "TEXT",
+      title: isIoT ? "Ringkasan Monitoring IoT" : "Ringkasan Analitik",
+      gridX: 0,
+      gridY: 0,
+      gridW: kpiCount < 4 ? (4 - kpiCount) * 3 : 12,
+      gridH: 2,
+      config: {
+        content: [
+          `## ${tableDisplayName}`,
+          `- **Domain:** ${isIoT ? "IoT Telemetry (AVG/MAX)" : "Analitik Bisnis"}`,
+          `- **Fokus:** ${prompt || "Monitoring KPI & tren utama"}`,
+          understoodText ? `- **Dipahami:** ${understoodText}` : "",
+        ]
+          .filter(Boolean)
+          .join("\n"),
+        color: GAUNG_CHART_COLORS[0],
+      },
+    });
+  }
+
+  // Place explicit prompt-driven widgets right below the KPI header
+  for (const er of explicitRecs) {
+    if (widgets.length >= 8) break;
+    widgets.push({
+      ...er.widget,
+      gridW: er.widget.type === "KPI" ? 4 : er.widget.type === "TABLE" ? 12 : 6,
+      gridH: er.widget.type === "KPI" ? 2 : 4,
+    });
+  }
+
+  // Fill remaining slots with domain-aware default widgets (avoiding duplicates & exclusions)
+  const existingTypes = new Set(widgets.map((w) => w.type));
+  const defaults = [
+    recommendations.find((r) => r.category === "trend" && !r.id.startsWith("rec-intent-")),
+    recommendations.find((r) => r.category === "threshold" && !r.id.startsWith("rec-intent-")) ||
+      recommendations.find((r) => r.category === "distribution" && !r.id.startsWith("rec-intent-")),
+    recommendations.find((r) => r.category === "comparison" && !r.id.startsWith("rec-intent-")),
+    recommendations.find((r) => r.category === "detail" && !r.id.startsWith("rec-intent-")),
+  ];
+
+  for (const rec of defaults) {
+    if (!rec || widgets.length >= 8) continue;
+    if (excluded.has(rec.widget.type as any)) continue;
+    if (explicitRecs.length > 0 && existingTypes.has(rec.widget.type)) continue;
+    const width =
+      rec.widget.type === "TABLE"
+        ? 12
+        : rec.widget.type === "COMBO" || rec.widget.type === "LINE" || rec.widget.type === "AREA"
+        ? 7
+        : 5;
+    widgets.push({
+      ...rec.widget,
+      gridW: width,
+      gridH: 4,
+      config: { ...rec.widget.config, ...filterPatch },
+    });
+    existingTypes.add(rec.widget.type);
   }
 
   return {
     name: `${isIoT ? "IoT Monitoring" : "Dashboard"} ${tableDisplayName}`,
-    widgets,
+    widgets: flowLayout(widgets.slice(0, 8)),
+    intent,
   };
 }
