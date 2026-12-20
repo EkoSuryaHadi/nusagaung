@@ -425,6 +425,27 @@ export async function promoteBronzeToSilver(
     console.warn("[SILVER-PROMOTER] Lineage upsert skipped:", linErr);
   }
 
+  // 9. Send quarantine alert notification when bad rows are isolated
+  if (split.quarantinedRows.length > 0) {
+    try {
+      const { sendPipelineAlert } = await import("@/lib/alerting");
+      const reasonSummary = Object.entries(split.reasonCounts)
+        .map(([k, v]) => `${k}: ${v}`)
+        .join(", ");
+      await sendPipelineAlert({
+        pipelineId: 0,
+        pipelineName: `Quality Gate: bronze.${sourceTable} → silver.${targetTable}`,
+        runId: Date.now() % 1_000_000,
+        status: "WARNING",
+        rowsOutput: split.cleanRows.length,
+        quarantinedCount: split.quarantinedRows.length,
+        errorMessage: reasonSummary ? `Alasan karantina: ${reasonSummary}` : undefined,
+      });
+    } catch (alertErr) {
+      console.warn("[SILVER-PROMOTER] Quarantine alert skipped:", alertErr);
+    }
+  }
+
   return {
     success: true,
     dryRun: false,

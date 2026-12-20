@@ -220,12 +220,42 @@ export async function POST(req: NextRequest) {
       });
 
       // Auto-profile Bronze table quality right after ingestion
+      let qualityReport = null;
+      let silverPromotion = null;
       try {
         const { profileLakehouseTable } = await import("@/lib/data-quality");
-        await profileLakehouseTable("bronze", bronzeTableName, session.tenantId);
+        qualityReport = await profileLakehouseTable("bronze", bronzeTableName, session.tenantId);
       } catch (profErr) {
         console.warn("[SOURCES] Bronze auto-profiling skipped:", profErr);
       }
+
+      const autoPromoteFlag =
+        String(formData.get("autoPromoteToSilver") || "").toLowerCase() === "true";
+      const promoteMode =
+        String(formData.get("promoteMode") || "").toLowerCase() === "strict"
+          ? "strict"
+          : "clean_and_split";
+      if (autoPromoteFlag) {
+        try {
+          const { promoteBronzeToSilver } = await import("@/lib/silver-promoter");
+          silverPromotion = await promoteBronzeToSilver(bronzeTableName, {
+            mode: promoteMode,
+            tenantId: session.tenantId,
+          });
+        } catch (promErr) {
+          console.warn("[SOURCES] Auto-promote to Silver skipped:", promErr);
+        }
+      }
+
+      return NextResponse.json({
+        ...source,
+        status: "SYNCED",
+        rowsCount: finalRowsCount,
+        columnsCount: finalColumnsCount,
+        bronzeTable: bronzeTableName,
+        quality: qualityReport,
+        silverPromotion,
+      });
     } else {
       await prisma.dataSource.update({
         where: { id: source.id },

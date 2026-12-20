@@ -159,6 +159,38 @@ export async function flushStreamBuffer(): Promise<{
     totalFlushed += count;
     lastFlushTime = new Date().toISOString();
 
+    // Non-blocking quality check on flushed IoT/stream batch
+    if (process.env.NODE_ENV !== "test" && batch.length > 0) {
+      void (async () => {
+        try {
+          const { computeQualityReportFromRows } = await import("@/lib/data-quality");
+          const flattened = batch.slice(0, 500).map((ev) => ({
+            event: ev.event,
+            source: ev.source,
+            timestamp: ev.timestamp,
+            ...(ev.payload && typeof ev.payload === "object" ? ev.payload : {}),
+          }));
+          const colNames = Array.from(
+            new Set(flattened.flatMap((r) => Object.keys(r)))
+          );
+          const cols = colNames.map((name) => ({ name, type: "text" }));
+          const report = computeQualityReportFromRows(cols, flattened, batch.length);
+          broadcastStreamEvent("stream-quality", {
+            s3Path: lastS3Path || s3Uri,
+            batchSize: count,
+            score: report.score,
+            status: report.status,
+            domain: report.domain,
+            dirtyRowsEstimate: report.dirtyRowsEstimate,
+            issuesCount: report.issues.length,
+            profiledAt: report.profiledAt,
+          });
+        } catch (qErr) {
+          console.warn("[StreamBuffer] Post-flush quality profiling skipped:", qErr);
+        }
+      })();
+    }
+
     return {
       flushedCount: count,
       s3Path: lastS3Path || s3Uri,

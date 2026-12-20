@@ -81,6 +81,7 @@ export default function NewSourcePage() {
 
   // ---- submit state ----
   const [submitting, setSubmitting] = useState(false);
+  const [uploadAutoPromote, setUploadAutoPromote] = useState(true);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState<{ id: number; name: string; rows: number; columns: number; bronzeTable?: string } | null>(null);
 
@@ -271,6 +272,8 @@ export default function NewSourcePage() {
       }
       formData.append("file", uploadFile);
       formData.append("name", name.trim());
+      formData.append("autoPromoteToSilver", String(uploadAutoPromote));
+      formData.append("promoteMode", "clean_and_split");
 
       const res = await authFetch("/api/sources", {
         method: "POST",
@@ -1066,6 +1069,31 @@ export default function NewSourcePage() {
                   <p style={{ fontSize: "13px", color: "#B42318", margin: 0 }}>{error}</p>
                 </div>
               )}
+
+              <label
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "10px",
+                  padding: "10px 14px",
+                  borderRadius: "var(--radius-md)",
+                  background: "#E6F2EE",
+                  border: "1px solid #BCE3D6",
+                  cursor: "pointer",
+                  fontSize: "12px",
+                  color: "#0D5C46",
+                  fontWeight: 500,
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={uploadAutoPromote}
+                  onChange={(e) => setUploadAutoPromote(e.target.checked)}
+                />
+                <span>
+                  Otomatis deteksi kualitas di Bronze &amp; promosikan baris bersih ke Silver (baris kotor masuk Quarantine)
+                </span>
+              </label>
 
               {/* ── Actions ── */}
               <div

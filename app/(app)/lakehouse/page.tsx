@@ -97,6 +97,47 @@ export default function LakehousePage() {
   const [promotePreviewLoading, setPromotePreviewLoading] = useState(false);
   const [promoting, setPromoting] = useState(false);
 
+  // Quarantine (DLQ) viewer state
+  const [showQuarantine, setShowQuarantine] = useState(false);
+  const [quarantineRows, setQuarantineRows] = useState<
+    Array<{
+      id: number;
+      source_table: string | null;
+      quarantine_reason: string | null;
+      raw_payload: Record<string, unknown> | null;
+      created_at: string;
+    }>
+  >([]);
+  const [quarantineTotal, setQuarantineTotal] = useState(0);
+  const [quarantineTables, setQuarantineTables] = useState<string[]>([]);
+  const [quarantineFilter, setQuarantineFilter] = useState<string>("");
+  const [quarantineLoading, setQuarantineLoading] = useState(false);
+
+  const fetchQuarantine = useCallback(async (sourceTableFilter = "") => {
+    setQuarantineLoading(true);
+    try {
+      const qs = sourceTableFilter
+        ? `?sourceTable=${encodeURIComponent(sourceTableFilter)}&limit=100`
+        : `?limit=100`;
+      const res = await authFetch(`/api/lakehouse/quarantine${qs}`);
+      if (!res.ok) throw new Error("Gagal memuat baris karantina");
+      const data = await res.json();
+      setQuarantineRows(data.rows || []);
+      setQuarantineTotal(Number(data.total ?? 0));
+      setQuarantineTables(data.sourceTables || []);
+    } catch (err: any) {
+      message.error(err.message || "Gagal memuat baris karantina");
+    } finally {
+      setQuarantineLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (showQuarantine) {
+      fetchQuarantine(quarantineFilter);
+    }
+  }, [showQuarantine, quarantineFilter, fetchQuarantine]);
+
   const fetchTables = useCallback(async (layer: Layer) => {
     setLoading(true);
     try {
@@ -456,9 +497,19 @@ export default function LakehousePage() {
 
         <Space>
           <Button
+            onClick={() => setShowQuarantine((v) => !v)}
+            style={
+              showQuarantine
+                ? { background: "#FCF5E3", borderColor: "#EAD096", color: "#8F5B14", fontWeight: 600 }
+                : undefined
+            }
+          >
+            {showQuarantine ? "Tutup Karantina (DLQ)" : "Quarantine (DLQ)"}
+          </Button>
+          <Button
             icon={<ReloadOutlined />}
-            onClick={() => fetchTables(activeTab)}
-            loading={loading}
+            onClick={() => (showQuarantine ? fetchQuarantine(quarantineFilter) : fetchTables(activeTab))}
+            loading={showQuarantine ? quarantineLoading : loading}
           >
             Refresh
           </Button>
@@ -471,6 +522,124 @@ export default function LakehousePage() {
       </div>
 
       {/* Layer Navigation Tabs */}
+      {showQuarantine ? (
+        <Card
+          style={{
+            background: "#FFFFFF",
+            border: "1px solid #EAD096",
+            borderRadius: 12,
+            marginBottom: 16,
+          }}
+          styles={{ body: { padding: "16px" } }}
+        >
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 12,
+              marginBottom: 14,
+            }}
+          >
+            <div>
+              <div style={{ fontWeight: 600, fontSize: 15, color: "#1C1B18" }}>
+                Quarantine / Dead Letter Queue (silver._quarantine_rows)
+              </div>
+              <div style={{ fontSize: 12, color: "#6E685C" }}>
+                Menampilkan {quarantineRows.length} dari {formatNumber(quarantineTotal)} baris kotor/anomali yang dipisahkan saat promosi ke Silver.
+              </div>
+            </div>
+            <Space wrap>
+              <Select
+                allowClear
+                placeholder="Filter tabel sumber…"
+                style={{ width: 220 }}
+                value={quarantineFilter || undefined}
+                onChange={(val) => setQuarantineFilter(val || "")}
+                options={quarantineTables.map((t) => ({ value: t, label: t }))}
+              />
+              {quarantineFilter && (
+                <Button
+                  danger
+                  size="small"
+                  onClick={() => {
+                    Modal.confirm({
+                      title: `Kosongkan karantina untuk ${quarantineFilter}?`,
+                      content: "Baris karantina yang dihapus tidak dapat dikembalikan.",
+                      okText: "Kosongkan",
+                      cancelText: "Batal",
+                      okButtonProps: { danger: true },
+                      onOk: async () => {
+                        const res = await authFetch(
+                          `/api/lakehouse/quarantine?sourceTable=${encodeURIComponent(quarantineFilter)}`,
+                          { method: "DELETE" }
+                        );
+                        if (res.ok) {
+                          message.success(`Karantina ${quarantineFilter} dikosongkan`);
+                          fetchQuarantine(quarantineFilter);
+                        } else {
+                          message.error("Gagal mengosongkan karantina");
+                        }
+                      },
+                    });
+                  }}
+                >
+                  Kosongkan Tabel Ini
+                </Button>
+              )}
+            </Space>
+          </div>
+          <Table
+            dataSource={quarantineRows}
+            rowKey="id"
+            loading={quarantineLoading}
+            pagination={{ pageSize: 10, showSizeChanger: true }}
+            scroll={{ x: 800 }}
+            locale={{ emptyText: "Belum ada baris yang dikarantina." }}
+            columns={[
+              { title: "ID", dataIndex: "id", key: "id", width: 70 },
+              {
+                title: "Tabel Sumber",
+                dataIndex: "source_table",
+                key: "source_table",
+                width: 180,
+                render: (v: string | null) => <Tag>{v || "-"}</Tag>,
+              },
+              {
+                title: "Alasan Karantina",
+                dataIndex: "quarantine_reason",
+                key: "quarantine_reason",
+                width: 240,
+                render: (v: string | null) => (
+                  <span style={{ color: "#8F5B14", fontSize: 12, fontWeight: 500 }}>
+                    {v || "-"}
+                  </span>
+                ),
+              },
+              {
+                title: "Payload Baris",
+                dataIndex: "raw_payload",
+                key: "raw_payload",
+                render: (v: Record<string, unknown> | null) => (
+                  <code style={{ fontSize: 11, color: "#57534A", wordBreak: "break-all" }}>
+                    {v ? JSON.stringify(v).slice(0, 180) : "{}"}
+                  </code>
+                ),
+              },
+              {
+                title: "Waktu",
+                dataIndex: "created_at",
+                key: "created_at",
+                width: 160,
+                render: (v: string) =>
+                  v ? new Date(v).toLocaleString("id-ID") : "-",
+              },
+            ]}
+          />
+        </Card>
+      ) : null}
+
       <Tabs
         activeKey={activeTab}
         onChange={(key) => setActiveTab(key as Layer)}
