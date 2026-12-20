@@ -93,6 +93,16 @@ export async function POST(req: NextRequest) {
     let bronzeTable = `bronze_db_${baseName.toLowerCase().replace(/[^a-z0-9]/g, "_")}`;
     if (/^[0-9]/.test(bronzeTable)) bronzeTable = "t_" + bronzeTable;
 
+    const { encryptDbSecret } = await import("@/lib/source-sync");
+    let encryptedPassword: string | undefined;
+    if (typeof body?.password === "string" && body.password.length > 0) {
+      try {
+        encryptedPassword = encryptDbSecret(body.password);
+      } catch (encErr) {
+        console.warn("[REMOTE-DB] Could not encrypt password for re-sync:", encErr);
+      }
+    }
+
     const source = await prisma.dataSource.create({
       data: {
         userId: session.userId,
@@ -110,8 +120,15 @@ export async function POST(req: NextRequest) {
             ? 3306
             : 5432,
           database,
+          user,
+          ssl: Boolean(body?.ssl),
+          encryptedPassword,
           schema: safeSchema,
           table: safeTable,
+          bronzeTable,
+          limit,
+          autoPromoteToSilver: Boolean(body?.autoPromoteToSilver),
+          promoteMode: body?.promoteMode === "strict" ? "strict" : "clean_and_split",
           importedAt: new Date().toISOString(),
         }),
         fileName,

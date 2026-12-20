@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Pencil, FileSpreadsheet, Rows3, Columns3, Clock, HardDrive } from "lucide-react";
+import { ArrowLeft, Pencil, FileSpreadsheet, Rows3, Columns3, Clock, HardDrive, RefreshCw } from "lucide-react";
 import DeleteSourceButton from "../delete-button";
 
 interface DataSource {
@@ -33,6 +33,37 @@ export default function SourceDetailPage() {
   const [preview, setPreview] = useState<PreviewData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [syncing, setSyncing] = useState(false);
+  const [syncMsg, setSyncMsg] = useState<string | null>(null);
+
+  const handleSyncNow = async () => {
+    if (!source) return;
+    setSyncing(true);
+    setSyncMsg(null);
+    try {
+      const res = await fetch(`/api/sources/${source.id}/sync`, { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Gagal menyinkronkan database");
+      setSource((prev) =>
+        prev
+          ? {
+              ...prev,
+              rowsCount: data.rowsCount ?? prev.rowsCount,
+              columnsCount: data.columnsCount ?? prev.columnsCount,
+              lastSyncAt: data.lastSyncAt || new Date().toISOString(),
+              status: "ACTIVE",
+            }
+          : prev
+      );
+      setSyncMsg(
+        `Sync berhasil: ${(data.rowsCount ?? 0).toLocaleString("id-ID")} baris masuk ke bronze.${data.bronzeTable}`
+      );
+    } catch (e: any) {
+      setSyncMsg(`Sync gagal: ${e.message}`);
+    } finally {
+      setSyncing(false);
+    }
+  };
 
   useEffect(() => {
     async function load() {
@@ -195,6 +226,18 @@ export default function SourceDetailPage() {
 
         {/* Actions */}
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+          {source.type === "DATABASE" && (
+            <button
+              type="button"
+              onClick={handleSyncNow}
+              disabled={syncing}
+              className="btn btn-secondary"
+              style={{ borderColor: "#BCE3D6", color: "#0D5C46", background: "#E6F2EE" }}
+            >
+              <RefreshCw size={15} className={syncing ? "animate-spin" : ""} />
+              {syncing ? "Syncing…" : "Sync Sekarang"}
+            </button>
+          )}
           <Link
             href={`/pipelines/new?sourceId=${source.id}&sourceName=${encodeURIComponent(source.name)}`}
             className="btn btn-primary"
@@ -213,6 +256,19 @@ export default function SourceDetailPage() {
           />
         </div>
       </div>
+
+      {syncMsg && (
+        <div
+          className="rounded-xl border px-4 py-2.5 text-xs mb-4"
+          style={{
+            background: syncMsg.startsWith("Sync gagal") ? "#FEF3F2" : "#E6F2EE",
+            borderColor: syncMsg.startsWith("Sync gagal") ? "#FECDCA" : "#BCE3D6",
+            color: syncMsg.startsWith("Sync gagal") ? "#B42318" : "#0D5C46",
+          }}
+        >
+          {syncMsg}
+        </div>
+      )}
 
       {/* ═══ Source Info Card ═══ */}
       <div
