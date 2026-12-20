@@ -79,9 +79,13 @@ export function getDuckDB(): Promise<duckdb.Database> {
         const endpointWithPort = `${minioEndpoint}:${minioPort}`;
 
         const setupPostgres = () => {
+          if (process.env.DUCKDB_SKIP_EXTENSIONS === "true") {
+            globalForDuckDB.isInitialized = true;
+            return resolve(db);
+          }
           db.all("INSTALL postgres; LOAD postgres;", (pgInstallErr) => {
             if (pgInstallErr) {
-              console.warn("[DuckDB] Warning: Failed to load postgres extension:", pgInstallErr.message);
+              console.warn("[DuckDB] postgres extension unavailable (continuing with native Postgres query path).");
               globalForDuckDB.isInitialized = true;
               return resolve(db);
             }

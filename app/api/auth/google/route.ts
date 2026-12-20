@@ -8,7 +8,8 @@ export async function GET(request: Request) {
     const mode = searchParams.get("mode"); // e.g. 'demo'
     const host = request.headers.get("x-forwarded-host") || request.headers.get("host") || "localhost:3000";
     const protocol = request.headers.get("x-forwarded-proto") || (host.includes("localhost") ? "http" : "https");
-    const origin = `${protocol}://${host}`;
+    const configuredAppUrl = process.env.APP_URL?.trim().replace(/\/+$/, "");
+    const origin = configuredAppUrl || `${protocol}://${host}`;
     const redirectUri = `${origin}/api/auth/callback/google`;
 
     const clientId = process.env.GOOGLE_CLIENT_ID;
