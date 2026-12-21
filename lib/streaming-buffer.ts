@@ -109,8 +109,17 @@ export async function ingestStreamEvent(event: StreamEvent): Promise<{
   };
 }
 
+/** Storage partition for a tenant ("system" for untagged events). */
+function tenantPartition(tenantId: unknown): string {
+  return typeof tenantId === "number" && Number.isInteger(tenantId) && tenantId > 0
+    ? `tenant_${tenantId}`
+    : "system";
+}
+
 /**
- * Flush all buffered events into Parquet (MinIO S3 Bronze or local fallback)
+ * Flush all buffered events into Parquet (MinIO S3 Bronze or local fallback).
+ * Events are written to one file per tenant partition (`streaming/tenant_<id>/...`) so
+ * tenants never share a file.
  */
 export async function flushStreamBuffer(): Promise<{
   flushedCount: number;
@@ -125,88 +134,102 @@ export async function flushStreamBuffer(): Promise<{
   const count = batch.length;
   const timestamp = Date.now();
   const bucket = process.env.MINIO_BUCKET_BRONZE || "gaungnusa-bronze";
-  const fileName = `stream_batch_${timestamp}_${Math.random().toString(36).substring(2, 7)}.parquet`;
-  const s3Uri = `s3://${bucket}/streaming/${fileName}`;
 
+  const groups = new Map<string, StreamEvent[]>();
+  for (const ev of batch) {
+    const key = tenantPartition(ev.tenantId);
+    const list = groups.get(key);
+    if (list) list.push(ev);
+    else groups.set(key, [ev]);
+  }
+
+  let lastUri = "";
   try {
-    // Write batch to a temporary JSON file for DuckDB ingestion
     const tempDir = path.resolve(process.env.DUCKDB_TEMP_DIR || "./data/duckdb_temp");
     if (!fs.existsSync(tempDir)) {
       fs.mkdirSync(tempDir, { recursive: true });
     }
 
-    const tempJsonPath = path.join(tempDir, `batch_${timestamp}.json`);
-    fs.writeFileSync(tempJsonPath, JSON.stringify(batch), "utf-8");
-    const normalizedJsonPath = tempJsonPath.replace(/\\/g, "/");
+    for (const [partition, events] of groups) {
+      const fileName = `stream_batch_${timestamp}_${Math.random().toString(36).substring(2, 7)}.parquet`;
+      const s3Uri = `s3://${bucket}/streaming/${partition}/${fileName}`;
+      lastUri = s3Uri;
 
-    if (process.env.NODE_ENV !== "test") {
-      try {
-        const copySql = `COPY (SELECT * FROM read_json_auto('${normalizedJsonPath}')) TO '${s3Uri}' (FORMAT PARQUET, COMPRESSION 'SNAPPY');`;
-        await queryDuckDB(copySql, 15000);
-        lastS3Path = s3Uri;
-        console.log(`[StreamBuffer] Successfully flushed ${count} events to MinIO: ${s3Uri}`);
-      } catch (s3Err: any) {
-        // Fallback to local parquet directory if MinIO S3 is not reachable
-        console.warn(`[StreamBuffer] S3 flush failed (${s3Err.message}). Writing to local bronze fallback.`);
-        const localBronzeDir = path.resolve("./data/bronze/streaming");
-        if (!fs.existsSync(localBronzeDir)) {
-          fs.mkdirSync(localBronzeDir, { recursive: true });
+      // Write batch to a temporary JSON file for DuckDB ingestion
+      const tempJsonPath = path.join(tempDir, `batch_${timestamp}_${partition}.json`);
+      fs.writeFileSync(tempJsonPath, JSON.stringify(events), "utf-8");
+      const normalizedJsonPath = tempJsonPath.replace(/\\/g, "/");
+
+      if (process.env.NODE_ENV !== "test") {
+        try {
+          const copySql = `COPY (SELECT * FROM read_json_auto('${normalizedJsonPath}')) TO '${s3Uri}' (FORMAT PARQUET, COMPRESSION 'SNAPPY');`;
+          await queryDuckDB(copySql, 15000);
+          lastS3Path = s3Uri;
+          console.log(`[StreamBuffer] Flushed ${events.length} events (${partition}) to MinIO: ${s3Uri}`);
+        } catch (s3Err: any) {
+          // Fallback to local parquet directory if MinIO S3 is not reachable
+          console.warn(`[StreamBuffer] S3 flush failed (${s3Err.message}). Writing to local bronze fallback.`);
+          const localBronzeDir = path.resolve("./data/bronze/streaming", partition);
+          if (!fs.existsSync(localBronzeDir)) {
+            fs.mkdirSync(localBronzeDir, { recursive: true });
+          }
+          const localParquetPath = path.join(localBronzeDir, fileName).replace(/\\/g, "/");
+          const fallbackSql = `COPY (SELECT * FROM read_json_auto('${normalizedJsonPath}')) TO '${localParquetPath}' (FORMAT PARQUET, COMPRESSION 'SNAPPY');`;
+          await queryDuckDB(fallbackSql, 15000);
+          lastS3Path = localParquetPath;
         }
-        const localParquetPath = path.join(localBronzeDir, fileName).replace(/\\/g, "/");
-        const fallbackSql = `COPY (SELECT * FROM read_json_auto('${normalizedJsonPath}')) TO '${localParquetPath}' (FORMAT PARQUET, COMPRESSION 'SNAPPY');`;
-        await queryDuckDB(fallbackSql, 15000);
-        lastS3Path = localParquetPath;
+      } else {
+        // In test mode, record path without network calls
+        lastS3Path = s3Uri;
       }
-    } else {
-      // In test mode, record path without network calls
-      lastS3Path = s3Uri;
-    }
 
-    // Clean up temporary JSON file
-    try {
-      if (fs.existsSync(tempJsonPath)) {
-        fs.unlinkSync(tempJsonPath);
-      }
-    } catch {}
+      // Clean up temporary JSON file
+      try {
+        if (fs.existsSync(tempJsonPath)) {
+          fs.unlinkSync(tempJsonPath);
+        }
+      } catch {}
+    }
 
     totalFlushed += count;
     lastFlushTime = new Date().toISOString();
 
-    // Non-blocking quality check on flushed IoT/stream batch
-    if (process.env.NODE_ENV !== "test" && batch.length > 0) {
-      void (async () => {
-        try {
-          const { computeQualityReportFromRows } = await import("@/lib/data-quality");
-          const flattened = batch.slice(0, 500).map((ev) => ({
-            event: ev.event,
-            source: ev.source,
-            timestamp: ev.timestamp,
-            ...(ev.payload && typeof ev.payload === "object" ? ev.payload : {}),
-          }));
-          const colNames = Array.from(
-            new Set(flattened.flatMap((r) => Object.keys(r)))
-          );
-          const cols = colNames.map((name) => ({ name, type: "text" }));
-          const report = computeQualityReportFromRows(cols, flattened, batch.length);
-          broadcastStreamEvent("stream-quality", {
-            s3Path: lastS3Path || s3Uri,
-            batchSize: count,
-            score: report.score,
-            status: report.status,
-            domain: report.domain,
-            dirtyRowsEstimate: report.dirtyRowsEstimate,
-            issuesCount: report.issues.length,
-            profiledAt: report.profiledAt,
-          });
-        } catch (qErr) {
-          console.warn("[StreamBuffer] Post-flush quality profiling skipped:", qErr);
-        }
-      })();
+    // Non-blocking quality check on flushed IoT/stream batch (per tenant, tagged for fan-out)
+    if (process.env.NODE_ENV !== "test") {
+      for (const events of groups.values()) {
+        const tenantTag = typeof events[0]?.tenantId === "number" ? events[0].tenantId : undefined;
+        void (async () => {
+          try {
+            const { computeQualityReportFromRows } = await import("@/lib/data-quality");
+            const flattened = events.slice(0, 500).map((ev) => ({
+              event: ev.event,
+              source: ev.source,
+              timestamp: ev.timestamp,
+              ...(ev.payload && typeof ev.payload === "object" ? ev.payload : {}),
+            }));
+            const colNames = Array.from(new Set(flattened.flatMap((r) => Object.keys(r))));
+            const cols = colNames.map((name) => ({ name, type: "text" }));
+            const report = computeQualityReportFromRows(cols, flattened, events.length);
+            broadcastStreamEvent("stream-quality", {
+              tenantId: tenantTag,
+              batchSize: events.length,
+              score: report.score,
+              status: report.status,
+              domain: report.domain,
+              dirtyRowsEstimate: report.dirtyRowsEstimate,
+              issuesCount: report.issues.length,
+              profiledAt: report.profiledAt,
+            });
+          } catch (qErr) {
+            console.warn("[StreamBuffer] Post-flush quality profiling skipped:", qErr);
+          }
+        })();
+      }
     }
 
     return {
       flushedCount: count,
-      s3Path: lastS3Path || s3Uri,
+      s3Path: lastS3Path || lastUri,
     };
   } catch (err: any) {
     console.error("[StreamBuffer] Error flushing batch:", err);
@@ -214,7 +237,7 @@ export async function flushStreamBuffer(): Promise<{
     lastFlushTime = new Date().toISOString();
     return {
       flushedCount: count,
-      s3Path: s3Uri,
+      s3Path: lastUri,
     };
   }
 }

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import crypto from "crypto";
 import { getSession, type SessionData } from "@/lib/auth";
 import { canMutate } from "@/lib/roles";
+import { resolveIngestKey } from "@/lib/stream-ingest-keys";
 import { checkRateLimit, createRateLimitHeaders } from "@/lib/rate-limit";
 import {
   ingestStreamEvent,
@@ -16,17 +16,8 @@ const INGEST_RATE_LIMIT = {
   maxRequests: parseInt(process.env.STREAM_INGEST_RATE_LIMIT || "1200", 10),
 };
 
-function verifyIngestKey(providedKey: string | null): boolean {
-  const expectedKey = process.env.STREAM_INGEST_KEY;
-  if (!expectedKey || !providedKey) return false;
-  const bufA = Buffer.from(providedKey, "utf8");
-  const bufB = Buffer.from(expectedKey, "utf8");
-  if (bufA.length !== bufB.length) return false;
-  return crypto.timingSafeEqual(bufA, bufB);
-}
-
 type Caller =
-  | { kind: "key" }
+  | { kind: "key"; tenantId: number }
   | { kind: "session"; session: SessionData }
   | { kind: "none" };
 
@@ -35,7 +26,9 @@ type Caller =
  * tenant and role gates must be re-applied here for session callers.
  */
 async function resolveCaller(req: NextRequest, write: boolean): Promise<Caller | NextResponse> {
-  if (verifyIngestKey(req.headers.get("x-ingest-key"))) return { kind: "key" };
+  // Machine keys are bound to exactly one tenant (see lib/stream-ingest-keys.ts).
+  const keyMatch = resolveIngestKey(req.headers.get("x-ingest-key"));
+  if (keyMatch) return { kind: "key", tenantId: keyMatch.tenantId };
 
   const session = await getSession();
   if (!session) return { kind: "none" };
@@ -46,6 +39,14 @@ async function resolveCaller(req: NextRequest, write: boolean): Promise<Caller |
     return NextResponse.json({ error: "FORBIDDEN", message: "Role Anda read-only." }, { status: 403 });
   }
   return { kind: "session", session };
+}
+
+const isAdmin = (s: SessionData) => (s.role || "").toUpperCase() === "ADMIN";
+
+function publicStatus(caller: Exclude<Caller, { kind: "none" }>) {
+  const status = getStreamBufferStatus();
+  if (caller.kind === "session" && isAdmin(caller.session)) return status;
+  return { ...status, lastS3Path: null };
 }
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {
@@ -62,7 +63,8 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const identifier = caller.kind === "key" ? "ingest-key" : `user:${caller.session.userId}`;
+  const tenantId = caller.kind === "key" ? caller.tenantId : (caller.session.tenantId as number);
+  const identifier = caller.kind === "key" ? `ingest-key:${tenantId}` : `user:${caller.session.userId}`;
   const rate = checkRateLimit(identifier, "/api/sources/stream-ingest", INGEST_RATE_LIMIT);
   if (!rate.allowed) {
     return NextResponse.json(
@@ -115,8 +117,8 @@ export async function POST(req: NextRequest) {
       source: (source as string | undefined) || "api_stream",
       payload: (payload as Record<string, unknown> | undefined) || {},
       timestamp: (timestamp as string | undefined) || new Date().toISOString(),
-      // Session callers are always tagged with their own tenant (server-side, not client-supplied).
-      ...(caller.kind === "session" ? { tenantId: caller.session.tenantId } : {}),
+      // Always tagged server-side: the tenant of the key or session, never client-supplied.
+      tenantId,
     });
 
     return NextResponse.json(
@@ -126,8 +128,9 @@ export async function POST(req: NextRequest) {
         ingestedAt: new Date().toISOString(),
         buffered: result.buffered,
         flushed: result.flushed,
-        s3Path: result.s3Path,
-        bufferStatus: getStreamBufferStatus(),
+        // Storage locations are only disclosed to administrators.
+        s3Path: caller.kind === "session" && isAdmin(caller.session) ? result.s3Path : undefined,
+        bufferStatus: publicStatus(caller),
       },
       { status: 200 }
     );
@@ -151,6 +154,6 @@ export async function GET(req: NextRequest) {
   }
   return NextResponse.json({
     success: true,
-    bufferStatus: getStreamBufferStatus(),
+    bufferStatus: publicStatus(caller),
   });
 }

@@ -6,7 +6,8 @@ const state = vi.hoisted(() => ({ session: null as null | Record<string, unknown
 vi.mock("@/lib/auth", () => ({ getSession: async () => state.session }));
 
 import { POST, GET } from "../../app/api/sources/stream-ingest/route";
-import { clearStreamBuffer, getStreamBufferStatus } from "../streaming-buffer";
+import { clearStreamBuffer, getStreamBufferStatus, flushStreamBuffer, ingestStreamEvent } from "../streaming-buffer";
+import { parseIngestKeys, resolveIngestKey } from "../stream-ingest-keys";
 import { resetStreamBus, registerStreamSubscriber, isVisibleToTenant, tagWithTenant, broadcastStreamEvent } from "../stream-bus";
 import { checkRateLimit } from "../rate-limit";
 
@@ -28,11 +29,15 @@ describe("stream-ingest hardening", () => {
     state.session = null;
     clearStreamBuffer();
     resetStreamBus();
-    process.env.STREAM_INGEST_KEY = "k".repeat(32);
+    process.env.STREAM_INGEST_KEYS = `${"k".repeat(32)}:11,${"j".repeat(32)}:22`;
+    delete process.env.STREAM_INGEST_KEY;
+    delete process.env.STREAM_INGEST_KEY_TENANT_ID;
     delete process.env.STREAM_MAX_QUEUE;
   });
   afterEach(() => {
+    delete process.env.STREAM_INGEST_KEYS;
     delete process.env.STREAM_INGEST_KEY;
+    delete process.env.STREAM_INGEST_KEY_TENANT_ID;
   });
 
   it("401 without key or session", async () => {
@@ -43,6 +48,51 @@ describe("stream-ingest hardening", () => {
   it("accepts a valid X-Ingest-Key without a session", async () => {
     const res = await post({ event: "e" }, { "x-ingest-key": "k".repeat(32) });
     expect(res.status).toBe(200);
+  });
+
+  it("tags key events with the tenant bound to that key, ignoring client tenantId", async () => {
+    const seen: any[] = [];
+    registerStreamSubscriber("stream-ingest", (d) => seen.push(d));
+    await post({ event: "a", tenantId: 999, payload: { tenantId: 999 } }, { "x-ingest-key": "k".repeat(32) });
+    await post({ event: "b" }, { "x-ingest-key": "j".repeat(32) });
+    expect(seen.map((e) => [e.event, e.tenantId])).toEqual([["a", 11], ["b", 22]]);
+  });
+
+  it("key callers do not see the storage path", async () => {
+    const res = await post({ event: "e" }, { "x-ingest-key": "k".repeat(32) });
+    const body = await res.json();
+    expect(body.s3Path).toBeUndefined();
+    expect(body.bufferStatus.lastS3Path).toBeNull();
+    const get = await GET(new NextRequest(URL_, { headers: { "x-ingest-key": "k".repeat(32) } }));
+    expect((await get.json()).bufferStatus.lastS3Path).toBeNull();
+  });
+
+  it("only ADMIN sessions see the storage path", async () => {
+    state.session = sess("ADMIN", 1);
+    await post({ event: "e" });
+    await flushStreamBuffer();
+    state.session = sess("ANALYST", 1);
+    const analyst = await (await GET(new NextRequest(URL_))).json();
+    expect(analyst.bufferStatus.lastS3Path).toBeNull();
+    state.session = sess("ADMIN", 1);
+    const admin = await (await GET(new NextRequest(URL_))).json();
+    expect(admin.bufferStatus.lastS3Path).toContain("streaming/tenant_1/");
+  });
+
+  it("an unbound legacy STREAM_INGEST_KEY is rejected (fail closed)", async () => {
+    delete process.env.STREAM_INGEST_KEYS;
+    process.env.STREAM_INGEST_KEY = "legacy-key-0123456789";
+    expect((await post({ event: "e" }, { "x-ingest-key": "legacy-key-0123456789" })).status).toBe(401);
+  });
+
+  it("a legacy key bound with STREAM_INGEST_KEY_TENANT_ID still works", async () => {
+    delete process.env.STREAM_INGEST_KEYS;
+    process.env.STREAM_INGEST_KEY = "legacy-key-0123456789";
+    process.env.STREAM_INGEST_KEY_TENANT_ID = "5";
+    const seen: any[] = [];
+    registerStreamSubscriber("stream-ingest", (d) => seen.push(d));
+    expect((await post({ event: "e" }, { "x-ingest-key": "legacy-key-0123456789" })).status).toBe(200);
+    expect(seen[0].tenantId).toBe(5);
   });
 
   it("rejects a wrong X-Ingest-Key", async () => {
@@ -135,5 +185,42 @@ describe("stream-bus tenant isolation helpers", () => {
     broadcastStreamEvent("alerts", { title: "system" });
     expect(a.map((e) => e.title)).toEqual(["A only", "system"]);
     expect(b.map((e) => e.title)).toEqual(["B only", "system"]);
+  });
+});
+
+describe("stream-ingest-keys parser", () => {
+  const env = (o: Record<string, string>) => o as unknown as NodeJS.ProcessEnv;
+
+  it("parses key:tenant pairs and skips malformed or short entries", () => {
+    const entries = parseIngestKeys(
+      env({ STREAM_INGEST_KEYS: `${"a".repeat(16)}:1, short:2, ${"b".repeat(20)}:abc, ${"c".repeat(20)}:0, ${"d".repeat(20)}:7, nocolon` })
+    );
+    expect(entries.map((e) => e.tenantId)).toEqual([1, 7]);
+  });
+
+  it("keys may not collide across tenants: first match wins deterministically", () => {
+    const k = "z".repeat(20);
+    const r = resolveIngestKey(k, env({ STREAM_INGEST_KEYS: `${k}:3,${k}:4` }));
+    expect(r).toEqual({ tenantId: 3 });
+  });
+
+  it("returns null for missing, empty, or unknown keys", () => {
+    const e = env({ STREAM_INGEST_KEYS: `${"a".repeat(20)}:1` });
+    expect(resolveIngestKey(null, e)).toBeNull();
+    expect(resolveIngestKey("", e)).toBeNull();
+    expect(resolveIngestKey("a".repeat(19), e)).toBeNull();
+    expect(resolveIngestKey("b".repeat(20), e)).toBeNull();
+  });
+});
+
+describe("stream flush partitions by tenant", () => {
+  it("writes one parquet path per tenant partition", async () => {
+    clearStreamBuffer();
+    await ingestStreamEvent({ event: "a", source: "s", payload: {}, tenantId: 1 });
+    await ingestStreamEvent({ event: "b", source: "s", payload: {}, tenantId: 2 });
+    await ingestStreamEvent({ event: "c", source: "s", payload: {} });
+    const res = await flushStreamBuffer();
+    expect(res.flushedCount).toBe(3);
+    expect(res.s3Path).toMatch(/streaming\/(tenant_\d+|system)\//);
   });
 });
