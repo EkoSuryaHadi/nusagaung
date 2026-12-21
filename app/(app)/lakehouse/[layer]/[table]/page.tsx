@@ -26,6 +26,7 @@ import {
   TableRow,
   TableCell,
 } from "@/components/ui/table";
+import CanMutate from "@/components/CanMutate";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -255,32 +256,32 @@ export default function TableDetailPage() {
           <div className="flex flex-wrap items-center gap-2.5">
             {/* Context-aware flow button */}
             {meta.layer.toUpperCase() === "BRONZE" && (
-              <Link
+              <CanMutate><Link
                 href={`/pipelines/new?sourceTable=${meta.tableName}&sourceLayer=BRONZE&targetLayer=SILVER`}
                 className="btn btn-primary"
               >
                 <Layers className="w-4 h-4" />
                 Process to Silver
-              </Link>
+              </Link></CanMutate>
             )}
             {meta.layer.toUpperCase() === "SILVER" && (
-              <Link
+              <CanMutate><Link
                 href={`/pipelines/new?sourceTable=${meta.tableName}&sourceLayer=SILVER&targetLayer=GOLD`}
                 className="btn btn-primary"
               >
                 <Layers className="w-4 h-4" />
                 Process to Gold
-              </Link>
+              </Link></CanMutate>
             )}
             {/* Custom pipeline (all layers) */}
-            <Link
+            <CanMutate><Link
               href={`/pipelines/new?sourceTable=${meta.tableName}&sourceLayer=${meta.layer.toUpperCase()}`}
               className="btn btn-secondary"
             >
               <Layers className="w-4 h-4" />
               Custom Pipeline
-            </Link>
-            <Link
+            </Link></CanMutate>
+            <CanMutate><Link
               href={`/dashboards/new?table=${meta.tableName}&layer=${meta.layer}`}
               className="btn btn-secondary"
               style={{
@@ -291,7 +292,7 @@ export default function TableDetailPage() {
             >
               <BarChart3 className="w-4 h-4" />
               Create Dashboard
-            </Link>
+            </Link></CanMutate>
           </div>
         </div>
 
@@ -495,13 +496,13 @@ export default function TableDetailPage() {
             <p className="text-xs mt-1 mb-4" style={{ color: "#6E685C" }}>
               Run a pipeline to populate this table
             </p>
-            <Link
+            <CanMutate><Link
               href={`/pipelines/new?sourceTable=${meta.tableName}&sourceLayer=${meta.layer.toUpperCase()}`}
               className="btn btn-primary inline-flex items-center gap-1.5 text-sm"
             >
               <Layers className="w-3.5 h-3.5" />
               Create Pipeline
-            </Link>
+            </Link></CanMutate>
           </div>
         )}
       </div>
@@ -512,13 +513,13 @@ export default function TableDetailPage() {
           <ArrowLeft className="w-4 h-4" />
           Back to Explorer
         </Link>
-        <Link
+        <CanMutate><Link
           href={`/pipelines/new?sourceTable=${meta.tableName}&sourceLayer=${meta.layer.toUpperCase()}`}
           className="btn btn-primary"
         >
           <ExternalLink className="w-4 h-4" />
           New Pipeline
-        </Link>
+        </Link></CanMutate>
       </div>
     </div>
   );

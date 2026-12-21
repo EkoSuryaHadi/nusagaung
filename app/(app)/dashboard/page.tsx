@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { authFetch } from "@/lib/auth-client";
 import { MEDALLION_BADGE_STYLES } from "@/lib/antd-theme";
+import CanMutate from "@/components/CanMutate";
 
 interface DashboardData {
   session?: {
@@ -175,14 +176,14 @@ export default function DashboardPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <Link href="/sources/new" className="btn btn-secondary">
+          <CanMutate><Link href="/sources/new" className="btn btn-secondary">
             <Plus size={15} />
             Sumber Data
-          </Link>
-          <Link href="/pipelines/new" className="btn btn-primary">
+          </Link></CanMutate>
+          <CanMutate><Link href="/pipelines/new" className="btn btn-primary">
             <Plus size={15} />
             Buat Pipeline
-          </Link>
+          </Link></CanMutate>
         </div>
       </div>
 
@@ -310,9 +311,9 @@ export default function DashboardPage() {
                 <p className="text-sm mb-3" style={{ color: "#6E685C" }}>
                   Belum ada pipeline ETL yang dibuat.
                 </p>
-                <Link href="/pipelines/new" className="btn btn-secondary text-xs">
+                <CanMutate><Link href="/pipelines/new" className="btn btn-secondary text-xs">
                   <Plus size={14} /> Buat Pipeline Pertama
-                </Link>
+                </Link></CanMutate>
               </div>
             ) : (
               <div className="divide-y divide-[#EAE5DA]">
@@ -389,9 +390,9 @@ export default function DashboardPage() {
                 <p className="text-sm mb-3" style={{ color: "#6E685C" }}>
                   Belum ada sumber data yang terhubung.
                 </p>
-                <Link href="/sources/new" className="btn btn-secondary text-xs">
+                <CanMutate><Link href="/sources/new" className="btn btn-secondary text-xs">
                   <Plus size={14} /> Tambah Sumber Data
-                </Link>
+                </Link></CanMutate>
               </div>
             ) : (
               <div className="divide-y divide-[#EAE5DA]">

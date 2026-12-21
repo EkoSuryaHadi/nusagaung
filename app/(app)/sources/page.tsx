@@ -23,6 +23,7 @@ import {
 } from "@ant-design/icons";
 import DeleteSourceButton from "./delete-button";
 import { authFetch } from "@/lib/auth-client";
+import CanMutate from "@/components/CanMutate";
 
 interface DataSource {
   id: number;
@@ -199,7 +200,7 @@ export default function SourcesPage() {
               View
             </Button>
           </Link>
-          <Link href={`/pipelines/new?sourceId=${record.id}&sourceName=${encodeURIComponent(record.name)}`}>
+          <CanMutate><Link href={`/pipelines/new?sourceId=${record.id}&sourceName=${encodeURIComponent(record.name)}`}>
             <Button
               size="small"
               type="primary"
@@ -207,7 +208,7 @@ export default function SourcesPage() {
             >
               Pipeline
             </Button>
-          </Link>
+          </Link></CanMutate>
           <DeleteSourceButton
             sourceId={record.id}
             sourceName={record.name}
@@ -257,14 +258,14 @@ export default function SourcesPage() {
           >
             Refresh
           </Button>
-          <Link href="/sources/new">
+          <CanMutate><Link href="/sources/new">
             <Button
               type="primary"
               icon={<UploadOutlined />}
             >
               Upload New
             </Button>
-          </Link>
+          </Link></CanMutate>
         </Space>
       </div>
 

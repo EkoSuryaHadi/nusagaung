@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Pencil, FileSpreadsheet, Rows3, Columns3, Clock, HardDrive, RefreshCw } from "lucide-react";
 import DeleteSourceButton from "../delete-button";
+import CanMutate from "@/components/CanMutate";
 
 interface DataSource {
   id: number;
@@ -227,7 +228,7 @@ export default function SourceDetailPage() {
         {/* Actions */}
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
           {source.type === "DATABASE" && (
-            <button
+            <CanMutate><button
               type="button"
               onClick={handleSyncNow}
               disabled={syncing}
@@ -236,19 +237,19 @@ export default function SourceDetailPage() {
             >
               <RefreshCw size={15} className={syncing ? "animate-spin" : ""} />
               {syncing ? "Syncing…" : "Sync Sekarang"}
-            </button>
+            </button></CanMutate>
           )}
-          <Link
+          <CanMutate><Link
             href={`/pipelines/new?sourceId=${source.id}&sourceName=${encodeURIComponent(source.name)}`}
             className="btn btn-primary"
           >
             <FileSpreadsheet size={15} />
             Create Pipeline
-          </Link>
-          <Link href={`/sources/${source.id}/edit`} className="btn btn-secondary">
+          </Link></CanMutate>
+          <CanMutate><Link href={`/sources/${source.id}/edit`} className="btn btn-secondary">
             <Pencil size={15} />
             Edit
-          </Link>
+          </Link></CanMutate>
           <DeleteSourceButton
             sourceId={source.id}
             sourceName={source.name}

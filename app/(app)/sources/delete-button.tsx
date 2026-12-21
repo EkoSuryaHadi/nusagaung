@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useCanMutate } from "@/hooks/useCanMutate";
 import { Trash2 } from "lucide-react";
 import { authFetch } from "@/lib/auth-client";
 
@@ -14,6 +15,8 @@ export default function DeleteSourceButton({
   onDeleted?: (id: number) => void;
 }) {
   const router = useRouter();
+
+  const canEdit = useCanMutate();
 
   async function handleDelete() {
     if (!confirm(`Delete source "${sourceName}"? This cannot be undone.`)) return;
@@ -31,6 +34,8 @@ export default function DeleteSourceButton({
       alert("Failed to delete source");
     }
   }
+
+  if (!canEdit) return null;
 
   return (
     <button

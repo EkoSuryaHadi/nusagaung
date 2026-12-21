@@ -1,5 +1,6 @@
 "use client";
 
+import { useCanMutate } from "@/hooks/useCanMutate";
 import { Trash2 } from "lucide-react";
 import { authFetch } from "@/lib/auth-client";
 
@@ -12,6 +13,8 @@ export default function DeleteButton({
   dashboardName: string;
   onDeleted?: (id: number) => void;
 }) {
+  const canEdit = useCanMutate();
+
   async function handleDelete(e: React.MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
@@ -28,6 +31,8 @@ export default function DeleteButton({
       alert("Gagal menghapus dashboard");
     }
   }
+
+  if (!canEdit) return null;
 
   return (
     <button

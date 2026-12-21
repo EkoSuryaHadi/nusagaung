@@ -27,6 +27,7 @@ import { DeletePipelineButton } from "./delete-button";
 import { RunPipelineButton } from "./run-button";
 import { authFetch } from "@/lib/auth-client";
 import { MEDALLION_BADGE_STYLES } from "@/lib/antd-theme";
+import CanMutate from "@/components/CanMutate";
 
 interface PipelineStep {
   id: number;
@@ -315,7 +316,7 @@ export default function PipelinesPage() {
           >
             Refresh
           </Button>
-          <Link href="/pipelines/new">
+          <CanMutate><Link href="/pipelines/new">
             <Button
               type="primary"
               icon={<PlusOutlined />}
@@ -328,7 +329,7 @@ export default function PipelinesPage() {
             >
               New Pipeline
             </Button>
-          </Link>
+          </Link></CanMutate>
         </Space>
       </div>
 

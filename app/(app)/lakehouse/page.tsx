@@ -36,6 +36,7 @@ import { authFetch } from "@/lib/auth-client";
 import { MEDALLION_BADGE_STYLES } from "@/lib/antd-theme";
 import DataQualityBadge from "@/components/DataQualityBadge";
 import LakehouseDeleteButton from "./delete-button";
+import CanMutate from "@/components/CanMutate";
 
 type Layer = "bronze" | "silver" | "gold";
 
@@ -425,7 +426,7 @@ export default function LakehousePage() {
       render: (_, record) => (
         <Space size="small">
           {activeTab === "bronze" && (
-            <Button
+            <CanMutate><Button
               size="small"
               type="primary"
               icon={<ArrowUpOutlined />}
@@ -433,7 +434,7 @@ export default function LakehousePage() {
               style={{ background: "#0D5C46", borderColor: "#0D5C46" }}
             >
               Ke Silver
-            </Button>
+            </Button></CanMutate>
           )}
           <Link href={`/lakehouse/${activeTab}/${record.tableName}`}>
             <Button size="small" icon={<EyeOutlined />}>
@@ -513,11 +514,11 @@ export default function LakehousePage() {
           >
             Refresh
           </Button>
-          <Link href="/pipelines/new">
+          <CanMutate><Link href="/pipelines/new">
             <Button type="primary" icon={<ThunderboltOutlined />}>
               Transform Pipeline
             </Button>
-          </Link>
+          </Link></CanMutate>
         </Space>
       </div>
 
@@ -560,7 +561,7 @@ export default function LakehousePage() {
                 options={quarantineTables.map((t) => ({ value: t, label: t }))}
               />
               {quarantineFilter && (
-                <Button
+                <CanMutate><Button
                   danger
                   size="small"
                   onClick={() => {
@@ -586,7 +587,7 @@ export default function LakehousePage() {
                   }}
                 >
                   Kosongkan Tabel Ini
-                </Button>
+                </Button></CanMutate>
               )}
             </Space>
           </div>
@@ -800,16 +801,16 @@ export default function LakehousePage() {
               <div style={{ textAlign: "right", fontSize: 12, color: "#57534A", display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6 }}>
                 <div>Total Baris: {formatNumber(selectedQualityTable.rowsCount)} · Kolom: {selectedQualityTable.columnsCount}</div>
                 <Space size="small">
-                  <Button
+                  <CanMutate><Button
                     size="small"
                     icon={<ScanOutlined />}
                     loading={rescanning}
                     onClick={() => handleRescanQuality(selectedQualityTable)}
                   >
                     Scan Ulang
-                  </Button>
+                  </Button></CanMutate>
                   {activeTab === "bronze" && (
-                    <Button
+                    <CanMutate><Button
                       size="small"
                       type="primary"
                       icon={<ArrowUpOutlined />}
@@ -821,7 +822,7 @@ export default function LakehousePage() {
                       }}
                     >
                       Promote ke Silver
-                    </Button>
+                    </Button></CanMutate>
                   )}
                 </Space>
               </div>

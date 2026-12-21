@@ -10,6 +10,7 @@ import { StudioHeaderBar } from "@/components/pipeline/StudioHeaderBar";
 import { WidgetRenderer, type WidgetRenderConfig } from "@/components/dashboard/WidgetRenderer";
 import { downloadRowsAsCsv } from "@/lib/formatters";
 import type { DateRangeFilter, DateRangePreset, FilterOperator } from "@/lib/dashboard-query";
+import CanMutate from "@/components/CanMutate";
 
 // ── Types ──
 interface Widget {
@@ -664,7 +665,7 @@ export default function DashboardViewPage() {
               Print / PDF
             </Link>
 
-            <button
+            <CanMutate><button
               type="button"
               onClick={() => setShareModalOpen(true)}
               className={`btn btn-secondary text-xs ${
@@ -673,15 +674,15 @@ export default function DashboardViewPage() {
             >
               <Share2 size={14} />
               {isShared ? "Bagikan (Aktif)" : "Bagikan"}
-            </button>
+            </button></CanMutate>
 
-            <Link
+            <CanMutate><Link
               href={`/dashboards/new?edit=${dashboard.id}`}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0D5C46] hover:bg-[#127358] text-white text-xs font-medium shadow-xs transition-colors"
             >
               <Pencil size={14} />
               Edit
-            </Link>
+            </Link></CanMutate>
           </>
         }
       />

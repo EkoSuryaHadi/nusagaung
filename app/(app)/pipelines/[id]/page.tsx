@@ -29,6 +29,7 @@ import {
   ShieldAlert,
   Download,
 } from "lucide-react";
+import CanMutate from "@/components/CanMutate";
 
 interface PipelineRun {
   id: number;
@@ -233,15 +234,15 @@ export default function PipelineDetailPage() {
         }
         actions={
           <>
-            <Link
+            <CanMutate><Link
               href={`/pipelines/new?sourceId=${pipeline.sourceId}`}
               className="btn btn-secondary text-xs uppercase tracking-wider font-medium"
               title="Clone or create new pipeline from this source"
             >
               New Variant
-            </Link>
+            </Link></CanMutate>
 
-            <button
+            <CanMutate><button
               onClick={handleRun}
               disabled={running}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0D5C46] hover:bg-[#127358] disabled:opacity-60 text-white text-xs uppercase tracking-wider font-semibold shadow-xs transition-colors cursor-pointer"
@@ -257,7 +258,7 @@ export default function PipelineDetailPage() {
                   <span>Run Pipeline</span>
                 </>
               )}
-            </button>
+            </button></CanMutate>
           </>
         }
       />
@@ -386,13 +387,13 @@ export default function PipelineDetailPage() {
                 <span>Lakehouse Explorer</span>
                 <ArrowRight size={13} />
               </Link>
-              <Link
+              <CanMutate><Link
                 href="/dashboards/new"
                 className="btn btn-primary text-xs flex items-center gap-1.5 py-1.5 px-3"
               >
                 <span>Create Dashboard</span>
                 <ExternalLink size={13} />
-              </Link>
+              </Link></CanMutate>
             </div>
           )}
         </div>

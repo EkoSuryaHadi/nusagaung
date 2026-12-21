@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useCanMutate } from "@/hooks/useCanMutate";
 import { Trash2 } from "lucide-react";
 import { authFetch } from "@/lib/auth-client";
 
@@ -16,6 +17,8 @@ export default function LakehouseDeleteButton({
   onDeleted?: (tableName: string) => void;
 }) {
   const router = useRouter();
+
+  const canEdit = useCanMutate();
 
   async function handleDelete(e: React.MouseEvent) {
     e.preventDefault();
@@ -34,6 +37,8 @@ export default function LakehouseDeleteButton({
       alert("Gagal menghapus tabel");
     }
   }
+
+  if (!canEdit) return null;
 
   return (
     <button

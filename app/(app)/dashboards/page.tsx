@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { BarChart3, Pencil, Clock, Plus, AlertCircle, RefreshCw } from "lucide-react";
 import DeleteButton from "./delete-button";
 import { authFetch } from "@/lib/auth-client";
+import CanMutate from "@/components/CanMutate";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -398,10 +399,10 @@ export default function DashboardsPage() {
               )}
             </p>
           </div>
-          <Link href="/dashboards/new" className="btn btn-primary">
+          <CanMutate><Link href="/dashboards/new" className="btn btn-primary">
             <Plus size={16} />
             Dashboard Baru
-          </Link>
+          </Link></CanMutate>
         </div>
 
         {/* ── Divider ── */}
@@ -423,14 +424,14 @@ export default function DashboardsPage() {
               Mulai visualisasikan data Anda dengan grafik, KPI, dan tabel
               interaktif.
             </p>
-            <Link
+            <CanMutate><Link
               href="/dashboards/new"
               className="btn btn-primary"
               style={{ position: "relative" }}
             >
               <Plus size={16} />
               Buat Dashboard Pertama
-            </Link>
+            </Link></CanMutate>
           </div>
         ) : (
           /* ── Dashboard Grid ── */
@@ -451,13 +452,13 @@ export default function DashboardsPage() {
 
                   {/* Quick actions — reveal on hover */}
                   <div className="dash-actions">
-                    <Link
+                    <CanMutate><Link
                       href={`/dashboards/new?edit=${dashboard.id}`}
                       className="dash-action"
                       data-tooltip="Edit"
                     >
                       <Pencil size={14} />
-                    </Link>
+                    </Link></CanMutate>
                     <DeleteButton
                       dashboardId={dashboard.id}
                       dashboardName={dashboard.name}

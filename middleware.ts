@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionToken, COOKIE_NAME } from "@/lib/auth";
+import { canMutate } from "@/lib/roles";
 import { checkRateLimit, getClientIdentifier, createRateLimitHeaders } from "@/lib/rate-limit";
 
 // Deny-by-default for all /api/* routes except explicit public allowlist
@@ -15,11 +16,6 @@ function isPublicApiRoute(pathname: string, method: string): boolean {
 }
 
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
-
-function canMutate(role: string | undefined): boolean {
-  const r = (role || "").toUpperCase();
-  return r === "ADMIN" || r === "ANALYST";
-}
 
 // POST endpoints that only run read-only queries; safe for VIEWER.
 const VIEWER_SAFE_POST_EXACT = new Set(["/api/tanya-data", "/api/copilot/chat"]);

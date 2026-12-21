@@ -17,6 +17,7 @@ import {
   History,
 } from "lucide-react";
 import { MEDALLION_BADGE_STYLES } from "@/lib/antd-theme";
+import CanMutate from "@/components/CanMutate";
 
 interface LakehouseTableItem {
   id: number;
@@ -253,7 +254,7 @@ export default function ReverseEtlPage() {
           </p>
         </div>
 
-        <button
+        <CanMutate><button
           type="button"
           onClick={() => setShowModal(true)}
           className="btn btn-primary"
@@ -261,7 +262,7 @@ export default function ReverseEtlPage() {
         >
           <Plus size={16} />
           <span>Tambah Destinasi</span>
-        </button>
+        </button></CanMutate>
       </div>
 
       {/* ── Summary Cards ── */}
@@ -394,7 +395,7 @@ export default function ReverseEtlPage() {
           <p style={{ color: "#57534A", fontSize: 14, maxWidth: 500, margin: "0 auto 24px auto" }}>
             Hubungkan tabel Lakehouse Anda ke endpoint Webhook eksternal, Google Sheets, atau aplikasi downstream untuk sinkronisasi otomatis.
           </p>
-          <button
+          <CanMutate><button
             type="button"
             onClick={() => setShowModal(true)}
             className="btn btn-primary"
@@ -402,7 +403,7 @@ export default function ReverseEtlPage() {
           >
             <Plus size={16} />
             Buat Destinasi Pertama
-          </button>
+          </button></CanMutate>
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -487,7 +488,7 @@ export default function ReverseEtlPage() {
                       </span>
                     </div>
 
-                    <button
+                    <CanMutate><button
                       type="button"
                       onClick={() => handleDelete(dest.id)}
                       style={{
@@ -501,7 +502,7 @@ export default function ReverseEtlPage() {
                       title="Hapus Destinasi"
                     >
                       <Trash2 size={15} />
-                    </button>
+                    </button></CanMutate>
                   </div>
 
                   {/* Destination Name */}
@@ -641,7 +642,7 @@ export default function ReverseEtlPage() {
                     <span>Log Sinkronisasi ({dest.logs?.length || 0})</span>
                   </button>
 
-                  <button
+                  <CanMutate><button
                     type="button"
                     onClick={() => handleSync(dest)}
                     disabled={isSyncing}
@@ -657,7 +658,7 @@ export default function ReverseEtlPage() {
                   >
                     <RefreshCw size={13} className={isSyncing ? "animate-spin" : ""} />
                     <span>{isSyncing ? "Mengirim..." : "Sync Sekarang"}</span>
-                  </button>
+                  </button></CanMutate>
                 </div>
               </div>
             );
