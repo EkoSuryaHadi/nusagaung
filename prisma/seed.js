@@ -1,5 +1,6 @@
 const { PrismaClient } = require('@prisma/client');
 const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
 
 const prisma = new PrismaClient();
 
@@ -28,7 +29,16 @@ async function main() {
     });
 
     if (!admin) {
-      const hashedPassword = await bcrypt.hash("admin123", 10);
+      // Never ship a known default password: use ADMIN_PASSWORD, or generate a random one.
+      const envPassword = process.env.ADMIN_PASSWORD;
+      const generated = !envPassword || envPassword.length < 12;
+      const adminPassword = generated
+        ? crypto.randomBytes(18).toString('base64url')
+        : envPassword;
+      if (envPassword && generated) {
+        console.warn("[SEED] ADMIN_PASSWORD < 12 karakter diabaikan; memakai password acak.");
+      }
+      const hashedPassword = await bcrypt.hash(adminPassword, 10);
       admin = await prisma.user.create({
         data: {
           name: "Administrator",
@@ -40,7 +50,11 @@ async function main() {
       });
       console.log("[SEED] Default admin user created successfully!");
       console.log("[SEED] Email    : admin@gaungnusa.com");
-      console.log("[SEED] Password : admin123");
+      if (generated) {
+        console.log("[SEED] Password : " + adminPassword + "  (acak, tampil sekali — segera ganti)");
+      } else {
+        console.log("[SEED] Password : (dari ADMIN_PASSWORD)");
+      }
     } else {
       console.log("[SEED] Admin user already exists:", admin.email);
     }

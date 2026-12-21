@@ -22,7 +22,7 @@ Skrip `deploy.sh` akan secara otomatis:
 1. Menyiapkan swap memory 2GB untuk mencegah OOM (Out Of Memory) saat build Next.js.
 2. Memastikan Docker & Docker Compose terpasang.
 3. Menyiapkan `.env` production dengan `PORT=3006`, `NODE_ENV=production`, dan `SESSION_SECRET` yang aman.
-4. Menjalankan migrasi database dan seeding otomatis (`admin@gaungnusa.com` / `admin123`).
+4. Menjalankan migrasi database dan seeding otomatis (`admin@gaungnusa.com`, password dari `ADMIN_PASSWORD` di `.env` atau acak di log seed).
 5. Memverifikasi seluruh container hingga respon `HTTP 200 OK`.
 
 ---

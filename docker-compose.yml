@@ -7,7 +7,7 @@ services:
     restart: always
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-gaung}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-gaung123}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD wajib diisi di .env}
       POSTGRES_DB: ${POSTGRES_DB:-gaungnusa}
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
@@ -26,11 +26,11 @@ services:
     restart: always
     command: server /data --console-address ":9001"
     environment:
-      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
-      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin}
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:?MINIO_ACCESS_KEY wajib diisi di .env}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:?MINIO_SECRET_KEY wajib diisi di .env}
     ports:
-      - "${MINIO_PORT:-9000}:9000"
-      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+      - "127.0.0.1:${MINIO_PORT:-9000}:9000"
+      - "127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001"
     volumes:
       - minio_data:/data
     healthcheck:
@@ -48,7 +48,7 @@ services:
         condition: service_healthy
     entrypoint: >
       /bin/sh -c "
-      /usr/bin/mc alias set myminio http://minio:9000 ${MINIO_ACCESS_KEY:-minioadmin} ${MINIO_SECRET_KEY:-minioadmin};
+      /usr/bin/mc alias set myminio http://minio:9000 ${MINIO_ACCESS_KEY:?MINIO_ACCESS_KEY wajib diisi di .env} ${MINIO_SECRET_KEY:?MINIO_SECRET_KEY wajib diisi di .env};
       /usr/bin/mc mb --ignore-existing myminio/${MINIO_BUCKET_BRONZE:-gaungnusa-bronze};
       /usr/bin/mc mb --ignore-existing myminio/${MINIO_BUCKET_SILVER:-gaungnusa-silver};
       /usr/bin/mc mb --ignore-existing myminio/${MINIO_BUCKET_GOLD:-gaungnusa-gold};
@@ -64,15 +64,15 @@ services:
     container_name: gaungnusa-dagster
     restart: always
     ports:
-      - "${DAGSTER_PORT:-3005}:3000"
+      - "127.0.0.1:${DAGSTER_PORT:-3005}:3000"
     environment:
       DAGSTER_HOME: /opt/dagster/dagster_home
       MINIO_ENDPOINT: minio
       MINIO_PORT: 9000
-      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
-      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:?MINIO_ACCESS_KEY wajib diisi di .env}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:?MINIO_SECRET_KEY wajib diisi di .env}
       MINIO_USE_SSL: "false"
-      DATABASE_URL: "postgresql://${POSTGRES_USER:-gaung}:${POSTGRES_PASSWORD:-gaung123}@postgres:5432/${POSTGRES_DB:-gaungnusa}?schema=public"
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-gaung}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD wajib diisi di .env}@postgres:5432/${POSTGRES_DB:-gaungnusa}?schema=public"
     volumes:
       - ./dagster_pipeline:/opt/dagster/app
     depends_on:
@@ -92,14 +92,14 @@ services:
       - "${WS_PORT:-3008}:3008"
     environment:
       PORT: "3000"
-      DATABASE_URL: "postgresql://${POSTGRES_USER:-gaung}:${POSTGRES_PASSWORD:-gaung123}@postgres:5432/${POSTGRES_DB:-gaungnusa}?schema=public"
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-gaung}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD wajib diisi di .env}@postgres:5432/${POSTGRES_DB:-gaungnusa}?schema=public"
       NODE_ENV: "production"
       NEXT_TELEMETRY_DISABLED: "1"
-      SESSION_SECRET: "${SESSION_SECRET:-super-secret-key-32-characters-minimum-length}"
+      SESSION_SECRET: "${SESSION_SECRET:?SESSION_SECRET wajib diisi di .env (min. 32 karakter)}"
       MINIO_ENDPOINT: minio
       MINIO_PORT: 9000
-      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
-      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:?MINIO_ACCESS_KEY wajib diisi di .env}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:?MINIO_SECRET_KEY wajib diisi di .env}
       MINIO_USE_SSL: "false"
       REDIS_URL: "redis://redis:6379"
       GOOGLE_CLIENT_ID: "${GOOGLE_CLIENT_ID:-}"
@@ -150,10 +150,10 @@ services:
     container_name: gaungnusa-grafana
     restart: always
     ports:
-      - "${GRAFANA_PORT:-3001}:3000"
+      - "127.0.0.1:${GRAFANA_PORT:-3001}:3000"
     environment:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD wajib diisi di .env}
     volumes:
       - grafana_data:/var/lib/grafana
     depends_on:
