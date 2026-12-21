@@ -52,6 +52,17 @@ git pull origin main
 
 ---
 
+## 🗄️ Migrasi Database (Prisma Migrate)
+
+Skema dikelola lewat migrasi di `prisma/migrations/` — kontainer menjalankan `node scripts/db-migrate.js` saat start (tidak ada lagi `db push --accept-data-loss`).
+
+* **Database baru:** semua migrasi diterapkan otomatis.
+* **Database lama (dibuat dengan `db push`):** disinkronkan secara non-destruktif, ditandai sebagai baseline `0_init`, lalu migrasi baru diterapkan. Jika sinkronisasi akan menghapus data, proses berhenti dan memberi instruksi — tidak ada data yang dihapus diam-diam.
+* **Mengubah skema:** edit `prisma/schema.prisma`, lalu `npm run db:migrate:dev -- --name <deskripsi>` dan commit folder migrasi yang dihasilkan. CI gagal jika skema berubah tanpa migrasi.
+* **Melewati migrasi saat start:** set `SKIP_DB_MIGRATE=true`.
+
+---
+
 ## 🛠️ Perintah Pengelolaan (Monitoring & Maintenance)
 
 ```bash
