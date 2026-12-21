@@ -40,7 +40,10 @@ describe("Visual Builder Paket 6: Advanced Charts (COMBO, GAUGE) & AI Dashboard 
       "Monitoring penjualan bulanan"
     );
 
-    expect(generated.name).toContain("Monitoring penjualan bulanan");
+    // The prompt is surfaced in the summary TEXT widget ("Fokus"), not in the dashboard title.
+    expect(generated.name).toBe("Dashboard Sales Summary");
+    const summary = generated.widgets.find((w) => w.type === "TEXT");
+    expect(String(summary?.config.content)).toContain("Monitoring penjualan bulanan");
     expect(generated.widgets.length).toBeGreaterThanOrEqual(5);
     expect(generated.widgets.some((w) => w.type === "KPI")).toBe(true);
     expect(generated.widgets.some((w) => w.type === "COMBO")).toBe(true);
