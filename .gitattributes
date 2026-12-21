@@ -3,3 +3,7 @@
 Dockerfile text eol=lf
 *.yml text eol=lf
 *.yaml text eol=lf
+
+# Prisma hashes migration files; CRLF vs LF would change the checksum between machines
+prisma/migrations/** text eol=lf
+scripts/*.js text eol=lf
