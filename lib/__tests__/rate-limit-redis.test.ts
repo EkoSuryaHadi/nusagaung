@@ -3,6 +3,9 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { NextRequest } from "next/server";
 import {
   checkRateLimitAsync,
+  incrementCounter,
+  peekCounter,
+  clearCounter,
   getClientIp,
   getRateLimitBucket,
   resetRateLimitStore,
@@ -150,5 +153,59 @@ describe("proxy: anonymous auth endpoints are throttled", () => {
       const res = await proxy(new NextRequest("http://localhost/api/auth/session", { headers: { "x-forwarded-for": "203.0.113.5" } }));
       expect(res.status).toBe(200);
     }
+  });
+});
+
+describe("failure counters (Redis)", () => {
+  /** Script-aware fake: window INCR, PEEK (GET+PTTL) and DEL, backed by one shared map. */
+  function counterRedis() {
+    const store = new Map<string, { count: number; expiresAt: number }>();
+    const client: RateLimitRedis = {
+      async eval(script, { keys, arguments: args }) {
+        const key = keys[0];
+        const now = Date.now();
+        const live = () => {
+          const e = store.get(key);
+          return e && e.expiresAt > now ? e : undefined;
+        };
+        if (script.includes("INCR")) {
+          const e = live() ?? { count: 0, expiresAt: now + Number(args[0]) };
+          e.count++;
+          store.set(key, e);
+          return [e.count, e.expiresAt - now];
+        }
+        if (script.includes("GET")) {
+          const e = live();
+          return e ? [e.count, e.expiresAt - now] : [0, 0];
+        }
+        store.delete(key); // DEL
+        return 1;
+      },
+    };
+    return client;
+  }
+
+  beforeEach(() => resetRateLimitStore());
+  afterEach(() => __setRateLimitRedisForTests(undefined));
+
+  it("increments, peeks without side effects, and clears", async () => {
+    __setRateLimitRedisForTests(counterRedis());
+    expect((await peekCounter("k")).count).toBe(0);
+    await incrementCounter("k", 60_000);
+    const c = await incrementCounter("k", 60_000);
+    expect(c.count).toBe(2);
+    expect(c.ttlMs).toBeGreaterThan(0);
+    expect((await peekCounter("k")).count).toBe(2);
+    expect((await peekCounter("k")).count).toBe(2);
+    await clearCounter("k");
+    expect((await peekCounter("k")).count).toBe(0);
+  });
+
+  it("falls back to memory counters when Redis fails", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    __setRateLimitRedisForTests({ eval: vi.fn().mockRejectedValue(new Error("down")) });
+    await incrementCounter("m", 60_000);
+    expect((await incrementCounter("m", 60_000)).count).toBe(2);
+    expect((await peekCounter("m")).count).toBe(2);
   });
 });

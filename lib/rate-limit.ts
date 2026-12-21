@@ -149,6 +149,7 @@ let redisOverride: RateLimitRedis | null | undefined; // undefined = use real cl
 /** Clears the in-memory limiter state (tests / admin tooling). */
 export function resetRateLimitStore(): void {
   rateLimitStore.clear();
+  counterStore.clear();
 }
 
 /** Test hook: inject a fake client (or null to force the in-memory path). */
@@ -175,6 +176,72 @@ export function getRateLimitBucket(path: string): string {
   if (path.includes('/sources') && path.includes('upload')) return 'upload';
   if (path.includes('/lakehouse') || path.includes('/pipelines') || path.includes('/dashboards')) return 'query';
   return 'default';
+}
+
+// ── Failure counters (e.g. failed logins) ────────────────────────────────
+
+const PEEK_SCRIPT = `
+local c = redis.call('GET', KEYS[1])
+if not c then return {0, 0} end
+return {tonumber(c), redis.call('PTTL', KEYS[1])}
+`;
+
+interface CounterEntry {
+  count: number;
+  expiresAt: number;
+}
+const counterStore = new Map<string, CounterEntry>();
+
+export interface CounterState {
+  count: number;
+  ttlMs: number;
+}
+
+/** Atomically increments a windowed counter (Redis, falling back to memory). */
+export async function incrementCounter(key: string, windowMs: number): Promise<CounterState> {
+  try {
+    const redis = await getRateLimitRedis();
+    if (redis) {
+      const reply = (await redis.eval(WINDOW_SCRIPT, { keys: [`ctr:${key}`], arguments: [String(windowMs)] })) as [number, number];
+      return { count: Number(reply[0]), ttlMs: Math.max(0, Number(reply[1])) };
+    }
+  } catch (err) {
+    redisDownUntil = Date.now() + REDIS_BACKOFF_MS;
+    console.warn('[RateLimit] Redis unavailable for counter, using memory:', (err as Error)?.message);
+  }
+  const now = Date.now();
+  let e = counterStore.get(key);
+  if (!e || e.expiresAt <= now) e = { count: 0, expiresAt: now + windowMs };
+  e.count++;
+  counterStore.set(key, e);
+  return { count: e.count, ttlMs: e.expiresAt - now };
+}
+
+/** Reads a counter without changing it. */
+export async function peekCounter(key: string): Promise<CounterState> {
+  try {
+    const redis = await getRateLimitRedis();
+    if (redis) {
+      const reply = (await redis.eval(PEEK_SCRIPT, { keys: [`ctr:${key}`], arguments: [] })) as [number, number];
+      return { count: Number(reply[0]), ttlMs: Math.max(0, Number(reply[1])) };
+    }
+  } catch (err) {
+    redisDownUntil = Date.now() + REDIS_BACKOFF_MS;
+    console.warn('[RateLimit] Redis unavailable for counter, using memory:', (err as Error)?.message);
+  }
+  const e = counterStore.get(key);
+  if (!e || e.expiresAt <= Date.now()) return { count: 0, ttlMs: 0 };
+  return { count: e.count, ttlMs: e.expiresAt - Date.now() };
+}
+
+export async function clearCounter(key: string): Promise<void> {
+  counterStore.delete(key);
+  try {
+    const redis = await getRateLimitRedis();
+    if (redis) await redis.eval(`return redis.call('DEL', KEYS[1])`, { keys: [`ctr:${key}`], arguments: [] });
+  } catch (err) {
+    redisDownUntil = Date.now() + REDIS_BACKOFF_MS;
+  }
 }
 
 /**
