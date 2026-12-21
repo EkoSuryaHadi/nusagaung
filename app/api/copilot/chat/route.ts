@@ -2,11 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSession, type SessionData } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { validateSafeLakehouseSelect } from "@/lib/queryGuard";
+import { getAiConfig } from "@/lib/ai-config";
 
 // ── Config ──────────────────────────────────────────────────────
-const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY || "";
-const DEEPSEEK_BASE_URL = "https://ai.sumopod.com/v1";
-const DEEPSEEK_MODEL = "deepseek-v4-pro";
 const MAX_QUERY_ROWS = 20;
 
 // ── Types ───────────────────────────────────────────────────────
@@ -318,11 +316,16 @@ async function callDeepSeek(
   toolCalls: ToolCall[] | null;
   finishReason: string;
 }> {
+  const { apiKey, baseUrl, model } = getAiConfig("copilot");
+  if (!apiKey) {
+    throw new Error("AI API key is not configured");
+  }
+
   const body: Record<string, unknown> = {
-    model: DEEPSEEK_MODEL,
+    model,
     messages,
     temperature: 0.1,
-    max_tokens: 600,
+    max_tokens: 2000,
   };
 
   if (withTools) {
@@ -330,10 +333,10 @@ async function callDeepSeek(
     body.tool_choice = "auto";
   }
 
-  const res = await fetch(`${DEEPSEEK_BASE_URL}/chat/completions`, {
+  const res = await fetch(`${baseUrl}/chat/completions`, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${DEEPSEEK_API_KEY}`,
+      Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify(body),

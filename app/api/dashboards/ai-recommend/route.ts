@@ -9,9 +9,7 @@ import {
 import { buildLiveVisualProfile, formatProfileForPrompt } from "@/lib/ai-data-profile";
 import { describeIntent, parsePromptIntent } from "@/lib/ai-prompt-parser";
 import { validateAndRepairWidgets } from "@/lib/ai-widget-validator";
-
-const DEFAULT_AI_BASE_URL = "https://ai.sumopod.com/v1";
-const DEFAULT_AI_MODEL = "deepseek-v4-pro";
+import { getAiConfig } from "@/lib/ai-config";
 
 export async function POST(req: NextRequest) {
   const session = await getSession();
@@ -75,9 +73,7 @@ export async function POST(req: NextRequest) {
       intent
     );
 
-    const deepseekKey = process.env.DEEPSEEK_API_KEY;
-    const baseUrl = (process.env.AI_BASE_URL || DEFAULT_AI_BASE_URL).replace(/\/+$/, "");
-    const model = process.env.AI_MODEL || DEFAULT_AI_MODEL;
+    const { apiKey: deepseekKey, baseUrl, model } = getAiConfig("dashboard");
 
     if (deepseekKey && String(prompt).trim() && columns.length > 0) {
       try {
