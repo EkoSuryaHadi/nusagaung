@@ -266,6 +266,8 @@ export function recommendWidgetsForSource(
 
   const numericCols = columns.filter(
     (c) =>
+      // Kolom bertipe tanggal/waktu bukan metrik ("timestamp" mengandung "amp").
+      !/date|time/i.test(c.type) &&
       /int|float|double|numeric|decimal|real|bigint|amount|total|sales|revenue|price|profit|qty|score|temp|suhu|hum|press|volt|amp|watt|rpm|ph|co2|lux|batt|rssi|speed|level|kwh/i.test(
         `${c.type} ${c.name}`
       ) && !/^(id|.*_id)$/i.test(c.name)
