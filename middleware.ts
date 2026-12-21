@@ -14,6 +14,23 @@ function isPublicApiRoute(pathname: string, method: string): boolean {
   return false;
 }
 
+const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
+function canMutate(role: string | undefined): boolean {
+  const r = (role || "").toUpperCase();
+  return r === "ADMIN" || r === "ANALYST";
+}
+
+// POST endpoints that only run read-only queries; safe for VIEWER.
+const VIEWER_SAFE_POST_EXACT = new Set(["/api/tanya-data", "/api/copilot/chat"]);
+const VIEWER_SAFE_POST_PATTERNS = [/^\/api\/dashboards\/[^/]+\/(?:data|drilldown)$/];
+
+function isViewerSafeWrite(pathname: string, method: string): boolean {
+  if (method !== "POST") return false;
+  if (VIEWER_SAFE_POST_EXACT.has(pathname)) return true;
+  return VIEWER_SAFE_POST_PATTERNS.some((re) => re.test(pathname));
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
@@ -53,6 +70,18 @@ export async function middleware(request: NextRequest) {
       {
         error: "TENANT_REQUIRED",
         message: "Akun Anda belum terhubung ke tenant. Hubungi administrator.",
+      },
+      { status: 403 }
+    );
+  }
+
+  // Role gate: only ADMIN / ANALYST may mutate. VIEWER (and any unknown role) is
+  // read-only, except for POST endpoints that merely execute read-only queries.
+  if (MUTATING_METHODS.has(request.method) && !canMutate(session.role) && !isViewerSafeWrite(pathname, request.method)) {
+    return NextResponse.json(
+      {
+        error: "FORBIDDEN",
+        message: "Role Anda hanya dapat melihat data (read-only). Hubungi administrator untuk akses ubah.",
       },
       { status: 403 }
     );
