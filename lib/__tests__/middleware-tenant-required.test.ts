@@ -1,7 +1,8 @@
 // @vitest-environment node
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
-import { middleware } from "../../middleware";
+import { proxy as middleware } from "../../proxy";
+import { resetRateLimitStore } from "../rate-limit";
 import { signSession, type SessionData } from "../auth";
 
 const base: SessionData = {
@@ -19,6 +20,7 @@ async function call(path: string, session?: SessionData, method = "GET") {
 }
 
 describe("middleware: tenant-less sessions are rejected (fail closed)", () => {
+  beforeEach(() => resetRateLimitStore());
   it.each([
     "/api/lakehouse/tables",
     "/api/tanya-data",

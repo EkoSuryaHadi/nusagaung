@@ -9,7 +9,7 @@ import { POST, GET } from "../../app/api/sources/stream-ingest/route";
 import { clearStreamBuffer, getStreamBufferStatus, flushStreamBuffer, ingestStreamEvent } from "../streaming-buffer";
 import { parseIngestKeys, resolveIngestKey } from "../stream-ingest-keys";
 import { resetStreamBus, registerStreamSubscriber, isVisibleToTenant, tagWithTenant, broadcastStreamEvent } from "../stream-bus";
-import { checkRateLimit } from "../rate-limit";
+import { checkRateLimitAsync, resetRateLimitStore } from "../rate-limit";
 
 const URL_ = "http://localhost/api/sources/stream-ingest";
 const sess = (role: string, tenantId?: number) => ({ id: 5, userId: 5, role, tenantId, name: "t", email: "t@x.y" });
@@ -29,6 +29,7 @@ describe("stream-ingest hardening", () => {
     state.session = null;
     clearStreamBuffer();
     resetStreamBus();
+    resetRateLimitStore();
     process.env.STREAM_INGEST_KEYS = `${"k".repeat(32)}:11,${"j".repeat(32)}:22`;
     delete process.env.STREAM_INGEST_KEY;
     delete process.env.STREAM_INGEST_KEY_TENANT_ID;
@@ -151,9 +152,9 @@ describe("stream-ingest hardening", () => {
 
   it("429 once the per-identity rate limit is exceeded", async () => {
     state.session = sess("ADMIN", 1);
-    // exhaust the limiter for this identity using the same key the route uses
+    // exhaust the limiter for this identity using the same config the route uses
     const cfg = { windowMs: 60_000, maxRequests: 1200 };
-    for (let i = 0; i < 1200; i++) checkRateLimit("user:5", "/api/sources/stream-ingest", cfg);
+    for (let i = 0; i < 1200; i++) await checkRateLimitAsync("user:5", "/api/sources/stream-ingest", cfg);
     const res = await post({ event: "e" });
     expect(res.status).toBe(429);
   });

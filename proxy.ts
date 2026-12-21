@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionToken, COOKIE_NAME } from "@/lib/auth";
 import { canMutate } from "@/lib/roles";
-import { checkRateLimit, getClientIdentifier, createRateLimitHeaders } from "@/lib/rate-limit";
+import {
+  checkRateLimitAsync,
+  getClientIdentifier,
+  getClientIp,
+  createRateLimitHeaders,
+  RATE_LIMIT_CONFIGS,
+} from "@/lib/rate-limit";
 
 // Deny-by-default for all /api/* routes except explicit public allowlist
 const PUBLIC_API_EXACT = new Set(["/api/health"]);
@@ -27,8 +33,40 @@ function isViewerSafeWrite(pathname: string, method: string): boolean {
   return VIEWER_SAFE_POST_PATTERNS.some((re) => re.test(pathname));
 }
 
-export async function middleware(request: NextRequest) {
+// Unauthenticated credential endpoints: throttle per client IP, plus a global ceiling so a
+// spoofed X-Forwarded-For (no trusted proxy in front) cannot bypass the per-IP budget.
+const THROTTLED_AUTH_PATHS = new Set([
+  "/api/auth/login",
+  "/api/auth/register",
+  "/api/auth/forgot-password",
+  "/api/auth/reset-password",
+]);
+const GLOBAL_AUTH_LIMIT = {
+  windowMs: 60 * 1000,
+  maxRequests: parseInt(process.env.AUTH_GLOBAL_RATE_LIMIT || "120", 10),
+};
+
+function tooManyRequests(result: { remaining: number; resetTime: number; retryAfter?: number }) {
+  return NextResponse.json(
+    {
+      error: "Too Many Requests",
+      message: `Rate limit exceeded. Try again in ${result.retryAfter} seconds.`,
+      retryAfter: result.retryAfter,
+    },
+    { status: 429, headers: createRateLimitHeaders(result.remaining, result.resetTime, result.retryAfter) }
+  );
+}
+
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  if (request.method === "POST" && THROTTLED_AUTH_PATHS.has(pathname)) {
+    const ip = getClientIp(request.headers.get("x-forwarded-for"), request.headers.get("x-real-ip"));
+    const perIp = await checkRateLimitAsync(`ip:${ip}`, pathname, RATE_LIMIT_CONFIGS.auth, "auth-ip");
+    if (!perIp.allowed) return tooManyRequests(perIp);
+    const global = await checkRateLimitAsync("anonymous", pathname, GLOBAL_AUTH_LIMIT, "auth-global");
+    if (!global.allowed) return tooManyRequests(global);
+  }
 
   // Only protect API routes — page auth is handled by client-side AuthGuard
   if (!pathname.startsWith("/api/")) return NextResponse.next();
@@ -90,22 +128,10 @@ export async function middleware(request: NextRequest) {
     request.headers.get("x-real-ip")
   );
   
-  const rateLimitResult = checkRateLimit(identifier, pathname);
-  
+  const rateLimitResult = await checkRateLimitAsync(identifier, pathname);
+
   if (!rateLimitResult.allowed) {
-    const headers = createRateLimitHeaders(
-      rateLimitResult.remaining,
-      rateLimitResult.resetTime,
-      rateLimitResult.retryAfter
-    );
-    return NextResponse.json(
-      { 
-        error: "Too Many Requests", 
-        message: `Rate limit exceeded. Try again in ${rateLimitResult.retryAfter} seconds.`,
-        retryAfter: rateLimitResult.retryAfter 
-      }, 
-      { status: 429, headers }
-    );
+    return tooManyRequests(rateLimitResult);
   }
 
   // Add rate limit headers to response

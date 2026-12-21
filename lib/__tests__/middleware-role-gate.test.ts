@@ -1,7 +1,8 @@
 // @vitest-environment node
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
-import { middleware } from "../../middleware";
+import { proxy as middleware } from "../../proxy";
+import { resetRateLimitStore } from "../rate-limit";
 import { signSession, type Role, type SessionData } from "../auth";
 
 function session(role: Role | string): SessionData {
@@ -41,6 +42,7 @@ const WRITES: Array<[string, string]> = [
 ];
 
 describe("middleware role gate: VIEWER is read-only", () => {
+  beforeEach(() => resetRateLimitStore());
   it.each(WRITES)("403 for VIEWER %s %s", async (method, path) => {
     const res = await call(path, method, "VIEWER");
     expect(res.status).toBe(403);

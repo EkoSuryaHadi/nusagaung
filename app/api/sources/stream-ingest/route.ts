@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSession, type SessionData } from "@/lib/auth";
 import { canMutate } from "@/lib/roles";
 import { resolveIngestKey } from "@/lib/stream-ingest-keys";
-import { checkRateLimit, createRateLimitHeaders } from "@/lib/rate-limit";
+import { checkRateLimitAsync, createRateLimitHeaders } from "@/lib/rate-limit";
 import {
   ingestStreamEvent,
   getStreamBufferStatus,
@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
 
   const tenantId = caller.kind === "key" ? caller.tenantId : (caller.session.tenantId as number);
   const identifier = caller.kind === "key" ? `ingest-key:${tenantId}` : `user:${caller.session.userId}`;
-  const rate = checkRateLimit(identifier, "/api/sources/stream-ingest", INGEST_RATE_LIMIT);
+  const rate = await checkRateLimitAsync(identifier, "/api/sources/stream-ingest", INGEST_RATE_LIMIT);
   if (!rate.allowed) {
     return NextResponse.json(
       { error: "Too Many Requests", retryAfter: rate.retryAfter },
