@@ -45,6 +45,19 @@ export async function middleware(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  // Fail-closed tenant isolation: route handlers scope queries with
+  // `session.tenantId ? { tenantId } : {}`, which would expose every tenant's data
+  // to a tenant-less user. Reject such sessions for all protected API routes.
+  if (typeof session.tenantId !== "number") {
+    return NextResponse.json(
+      {
+        error: "TENANT_REQUIRED",
+        message: "Akun Anda belum terhubung ke tenant. Hubungi administrator.",
+      },
+      { status: 403 }
+    );
+  }
+
   // Rate limiting check
   const identifier = getClientIdentifier(
     session.userId,
