@@ -225,6 +225,7 @@ async function finalizePipelineRun(
   // Broadcast live telemetry & alert over WebSocket/SSE
   broadcastStreamEvent("telemetry", {
     event: finalSuccess ? "PIPELINE_COMPLETED" : "PIPELINE_FAILED",
+    tenantId: pipeline.tenantId ?? undefined,
     pipelineId: pipeline.id,
     pipelineName: pipeline.name,
     runId,
@@ -237,6 +238,7 @@ async function finalizePipelineRun(
   if (!finalSuccess) {
     broadcastStreamEvent("alerts", {
       level: "ERROR",
+      tenantId: pipeline.tenantId ?? undefined,
       title: `Pipeline gagal: ${pipeline.name}`,
       message: finalError || "Eksekusi pipeline gagal",
       pipelineId: pipeline.id,
@@ -339,6 +341,7 @@ export async function POST(
         data: { status: "RUNNING", startedAt: new Date() },
       });
       broadcastStreamEvent("telemetry", {
+        tenantId: pipeline.tenantId ?? undefined,
         event: "PIPELINE_STARTED",
         pipelineId: pipeline.id,
         pipelineName: pipeline.name,

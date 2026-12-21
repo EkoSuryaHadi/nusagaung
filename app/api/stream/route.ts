@@ -3,7 +3,10 @@ import {
   broadcastStreamEvent,
   getStreamTelemetry,
   registerStreamSubscriber,
+  isVisibleToTenant,
+  tagWithTenant,
 } from "@/lib/stream-bus";
+import { canMutate } from "@/lib/roles";
 import { getSession, verifySessionToken, COOKIE_NAME } from "@/lib/auth";
 import { WebSocketServer, WebSocket } from "ws";
 import type { IncomingMessage } from "http";
@@ -68,7 +71,7 @@ function ensureWebSocketServer() {
 
       unsubs.push(
         registerStreamSubscriber("telemetry", (data) => {
-          if (ws.readyState === WebSocket.OPEN) {
+          if (ws.readyState === WebSocket.OPEN && isVisibleToTenant(data, session.tenantId)) {
             ws.send(JSON.stringify({ channel: "telemetry", data }));
           }
         })
@@ -76,7 +79,7 @@ function ensureWebSocketServer() {
 
       unsubs.push(
         registerStreamSubscriber("alerts", (data) => {
-          if (ws.readyState === WebSocket.OPEN) {
+          if (ws.readyState === WebSocket.OPEN && isVisibleToTenant(data, session.tenantId)) {
             ws.send(JSON.stringify({ channel: "alerts", data }));
           }
         })
@@ -84,7 +87,7 @@ function ensureWebSocketServer() {
 
       unsubs.push(
         registerStreamSubscriber("stream-ingest", (data) => {
-          if (ws.readyState === WebSocket.OPEN) {
+          if (ws.readyState === WebSocket.OPEN && isVisibleToTenant(data, session.tenantId)) {
             ws.send(JSON.stringify({ channel: "stream-ingest", data }));
           }
         })
@@ -96,13 +99,16 @@ function ensureWebSocketServer() {
           if (parsed.type === "subscribe" && parsed.channel) {
             unsubs.push(
               registerStreamSubscriber(parsed.channel, (data) => {
-                if (ws.readyState === WebSocket.OPEN) {
+                const inner = parsed.channel === "*" ? (data as { data?: unknown })?.data : data;
+                if (ws.readyState === WebSocket.OPEN && isVisibleToTenant(inner, session.tenantId)) {
                   ws.send(JSON.stringify({ channel: parsed.channel, data }));
                 }
               })
             );
           } else if (parsed.type === "broadcast" && parsed.channel && parsed.data) {
-            broadcastStreamEvent(parsed.channel, parsed.data);
+            // Read-only roles cannot publish; everyone else publishes only into their own tenant.
+            if (!canMutate(session.role) || typeof session.tenantId !== "number") return;
+            broadcastStreamEvent(parsed.channel, tagWithTenant(parsed.data, session.tenantId));
           }
         } catch (e) {
           // ignore invalid client packets
@@ -173,14 +179,17 @@ export async function GET(req: NextRequest) {
 
   // Subscribe to all channels
   const unsubTelemetry = registerStreamSubscriber("telemetry", (data) => {
+    if (!isVisibleToTenant(data, session.tenantId)) return;
     writer.write(encoder.encode(`event: telemetry\ndata: ${JSON.stringify(data)}\n\n`));
   });
 
   const unsubAlerts = registerStreamSubscriber("alerts", (data) => {
+    if (!isVisibleToTenant(data, session.tenantId)) return;
     writer.write(encoder.encode(`event: alerts\ndata: ${JSON.stringify(data)}\n\n`));
   });
 
   const unsubIngest = registerStreamSubscriber("stream-ingest", (data) => {
+    if (!isVisibleToTenant(data, session.tenantId)) return;
     writer.write(encoder.encode(`event: stream-ingest\ndata: ${JSON.stringify(data)}\n\n`));
   });
 
@@ -221,7 +230,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    broadcastStreamEvent(channel, data || {});
+    broadcastStreamEvent(channel, tagWithTenant(data || {}, session.tenantId));
 
     return NextResponse.json({
       success: true,
@@ -230,7 +239,7 @@ export async function POST(req: NextRequest) {
     });
   } catch (error: any) {
     return NextResponse.json(
-      { error: "Failed to broadcast stream event", details: error.message },
+      { error: "Failed to broadcast stream event" },
       { status: 500 }
     );
   }

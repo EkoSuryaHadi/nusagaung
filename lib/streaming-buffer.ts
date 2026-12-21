@@ -31,6 +31,15 @@ let autoFlushTimer: NodeJS.Timeout | null = null;
 
 const getFlushInterval = () => parseInt(process.env.STREAM_FLUSH_INTERVAL_MS || "5000", 10);
 const getMaxRecords = () => parseInt(process.env.STREAM_FLUSH_MAX_RECORDS || "5000", 10);
+/** Hard cap on in-memory events (default 10x flush threshold) so a failing flush cannot exhaust RAM. */
+const getMaxQueue = () => parseInt(process.env.STREAM_MAX_QUEUE || String(getMaxRecords() * 10), 10);
+
+export class StreamBackpressureError extends Error {
+  constructor() {
+    super("Stream buffer is full; retry later.");
+    this.name = "StreamBackpressureError";
+  }
+}
 
 /**
  * Start background automatic periodic micro-batch flush
@@ -62,6 +71,10 @@ export async function ingestStreamEvent(event: StreamEvent): Promise<{
   flushed: boolean;
   s3Path?: string;
 }> {
+  if (streamQueue.length >= getMaxQueue()) {
+    throw new StreamBackpressureError();
+  }
+
   const normalizedEvent: StreamEvent = {
     ...event,
     timestamp: event.timestamp || new Date().toISOString(),

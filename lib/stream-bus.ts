@@ -34,6 +34,23 @@ if (!globalForBus.channelStats) {
 }
 
 /**
+ * Tenant isolation for fan-out. Events tagged with a `tenantId` are delivered only to
+ * subscribers of that tenant; untagged events are system-wide (e.g. key-based ingest).
+ */
+export function isVisibleToTenant(data: unknown, tenantId: number | undefined): boolean {
+  if (!data || typeof data !== "object") return true;
+  const tagged = (data as { tenantId?: unknown }).tenantId;
+  if (tagged === undefined || tagged === null) return true;
+  return typeof tenantId === "number" && tagged === tenantId;
+}
+
+/** Overwrite any client-supplied tenantId so a client can only publish into its own tenant. */
+export function tagWithTenant<T>(data: T, tenantId: number | undefined): T {
+  const base = data && typeof data === "object" && !Array.isArray(data) ? (data as Record<string, unknown>) : { value: data };
+  return { ...base, tenantId } as T;
+}
+
+/**
  * Register a callback for a specific channel
  * Returns an unsubscribe function
  */
