@@ -1,0 +1,402 @@
+"use client";
+
+import Link from "next/link";
+import { Upload, FileSpreadsheet, Check, Loader2, X, AlertCircle } from "lucide-react";
+import type { useFileUpload } from "./useFileUpload";
+
+export default function FileUploadForm({ state }: { state: ReturnType<typeof useFileUpload> }) {
+  const {
+    name,
+    setName,
+    file,
+    dragOver,
+    previewHeaders,
+    previewRows,
+    previewTotalRows,
+    showPreview,
+    previewing,
+    submitting,
+    uploadAutoPromote,
+    setUploadAutoPromote,
+    error,
+    fileInputRef,
+    isExcel,
+    handleDragOver,
+    handleDragLeave,
+    handleDrop,
+    handleFileChange,
+    handlePreview,
+    handleSubmit,
+    clearFile,
+  } = state;
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className="bg-white border border-[#EAE5DA] rounded-xl p-6"
+      style={{ display: "flex", flexDirection: "column", gap: "22px" }}
+    >
+      {/* Source name input */}
+      <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+        <label
+          htmlFor="name"
+          style={{
+            fontSize: "13px",
+            fontWeight: 500,
+            color: "#57534A",
+          }}
+        >
+          Source Name
+        </label>
+        <input
+          id="name"
+          type="text"
+          placeholder="e.g. Sales Q4 2025"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          required
+          className="input"
+        />
+      </div>
+
+      {/* ── Drag & drop upload area ── */}
+      <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+        <label
+          style={{
+            fontSize: "13px",
+            fontWeight: 500,
+            color: "#57534A",
+          }}
+        >
+          Data File
+        </label>
+
+        {!file ? (
+          /* ---- Empty drop zone ---- */
+          <div
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+            onClick={() => fileInputRef.current?.click()}
+            className={`bg-white border-2 border-dashed rounded-xl transition-all cursor-pointer ${
+              dragOver
+                ? "border-[#0D5C46] bg-[#E6F2EE]/40"
+                : "border-[#C7BFA9] hover:border-[#0D5C46] hover:bg-[#E6F2EE]/40"
+            }`}
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: "16px",
+              padding: "48px 24px",
+              minHeight: "220px",
+            }}
+          >
+            {/* Large Upload icon */}
+            <div
+              style={{
+                width: "60px",
+                height: "60px",
+                borderRadius: "50%",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                background: "#E6F2EE",
+                border: "1px solid #BCE3D6",
+              }}
+            >
+              <Upload size={26} style={{ color: "#0D5C46" }} />
+            </div>
+
+            {/* CTA text */}
+            <div style={{ textAlign: "center" }}>
+              <p
+                style={{
+                  fontSize: "15px",
+                  fontWeight: 500,
+                  color: "#1C1B18",
+                  margin: 0,
+                }}
+              >
+                Drag &amp; drop CSV or Excel file here
+              </p>
+              <p
+                style={{
+                  fontSize: "12px",
+                  color: "#6E685C",
+                  marginTop: "4px",
+                }}
+              >
+                Supports .csv, .xlsx, .xls (max 50 MB)
+              </p>
+            </div>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".csv,.xlsx,.xls,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              onChange={handleFileChange}
+              style={{ display: "none" }}
+            />
+          </div>
+        ) : (
+          /* ---- File selected card ---- */
+          <div
+            className="rounded-xl"
+            style={{
+              padding: "20px",
+              display: "flex",
+              flexDirection: "column",
+              gap: "16px",
+              background: "#FAF8F5",
+              border: "1px solid #EAE5DA",
+            }}
+          >
+            {/* File info row */}
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                <div
+                  style={{
+                    width: "40px",
+                    height: "40px",
+                    borderRadius: "var(--radius-md)",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    background: "#E6F2EE",
+                    border: "1px solid #BCE3D6",
+                  }}
+                >
+                  <FileSpreadsheet size={20} style={{ color: "#0D5C46" }} />
+                </div>
+                <div>
+                  <p style={{ fontSize: "14px", fontWeight: 500, color: "#1C1B18", margin: 0 }}>
+                    {file.name}
+                  </p>
+                  <p style={{ fontSize: "12px", color: "#6E685C", margin: 0 }}>
+                    {(file.size / 1024).toFixed(1)} KB
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={clearFile}
+                className="btn btn-ghost"
+                style={{ padding: "6px", borderRadius: "var(--radius-md)" }}
+                title="Remove file"
+              >
+                <X size={18} style={{ color: "#6E685C" }} />
+              </button>
+            </div>
+
+            {/* Preview controls */}
+            <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+              <button
+                type="button"
+                onClick={handlePreview}
+                disabled={previewing}
+                className="btn btn-secondary"
+                style={{ fontSize: "13px", padding: "7px 14px" }}
+              >
+                {previewing ? (
+                  <Loader2 size={14} className="animate-spin" />
+                ) : (
+                  <FileSpreadsheet size={14} />
+                )}
+                {showPreview ? "Refresh Preview" : "Preview Data"}
+              </button>
+              {previewTotalRows != null && (
+                <span style={{ fontSize: "12px", color: "#6E685C" }}>
+                  {previewTotalRows.toLocaleString()} rows, {previewHeaders.length} columns
+                </span>
+              )}
+            </div>
+
+            {/* ── Preview mini table (CSV only) ── */}
+            {showPreview && !isExcel && previewHeaders.length > 0 && (
+              <div
+                style={{
+                  overflow: "hidden",
+                  borderRadius: "var(--radius-md)",
+                  border: "1px solid #EAE5DA",
+                  background: "#FFFFFF",
+                }}
+              >
+                <div style={{ overflowX: "auto" }}>
+                  <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12px" }}>
+                    <thead>
+                      <tr style={{ background: "#F4F0E8" }}>
+                        {previewHeaders.map((h) => (
+                          <th
+                            key={h}
+                            style={{
+                              padding: "8px 12px",
+                              textAlign: "left",
+                              fontWeight: 600,
+                              color: "#57534A",
+                              whiteSpace: "nowrap",
+                              borderBottom: "1px solid #EAE5DA",
+                              fontFamily: "var(--font-body)",
+                            }}
+                          >
+                            {h}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {previewRows.map((row, i) => (
+                        <tr
+                          key={i}
+                          style={{
+                            borderBottom: "1px solid #EAE5DA",
+                            transition: "background 150ms",
+                          }}
+                          onMouseEnter={(e) => {
+                            (e.currentTarget as HTMLElement).style.background = "#FAF8F5";
+                          }}
+                          onMouseLeave={(e) => {
+                            (e.currentTarget as HTMLElement).style.background = "";
+                          }}
+                        >
+                          {previewHeaders.map((h) => (
+                            <td
+                              key={h}
+                              style={{
+                                padding: "6px 12px",
+                                color: "#1C1B18",
+                                whiteSpace: "nowrap",
+                                maxWidth: "200px",
+                                overflow: "hidden",
+                                textOverflow: "ellipsis",
+                              }}
+                            >
+                              {row[h] ?? ""}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+
+            {/* ── Excel file preview info ── */}
+            {showPreview && isExcel && (
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "12px",
+                  padding: "14px 18px",
+                  borderRadius: "var(--radius-md)",
+                  background: "#FCF5E3",
+                  border: "1px solid #EAD096",
+                }}
+              >
+                <FileSpreadsheet size={20} style={{ color: "#8F5B14" }} />
+                <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+                  <span style={{ fontSize: "13px", fontWeight: 600, color: "#1C1B18" }}>
+                    Excel file detected
+                  </span>
+                  <span style={{ fontSize: "12px", color: "#57534A" }}>
+                    Rows and columns will be parsed on upload
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {showPreview && !isExcel && previewHeaders.length === 0 && !previewing && (
+              <p style={{ fontSize: "12px", color: "#6E685C" }}>
+                No columns detected in this file.
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* ── Error ── */}
+      {error && (
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "10px",
+            padding: "12px 16px",
+            borderRadius: "var(--radius-md)",
+            background: "#FEF3F2",
+            border: "1px solid #FECDCA",
+          }}
+        >
+          <AlertCircle size={16} style={{ color: "#B42318", flexShrink: 0 }} />
+          <p style={{ fontSize: "13px", color: "#B42318", margin: 0 }}>{error}</p>
+        </div>
+      )}
+
+      <label
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: "10px",
+          padding: "10px 14px",
+          borderRadius: "var(--radius-md)",
+          background: "#E6F2EE",
+          border: "1px solid #BCE3D6",
+          cursor: "pointer",
+          fontSize: "12px",
+          color: "#0D5C46",
+          fontWeight: 500,
+        }}
+      >
+        <input
+          type="checkbox"
+          checked={uploadAutoPromote}
+          onChange={(e) => setUploadAutoPromote(e.target.checked)}
+        />
+        <span>
+          Otomatis deteksi kualitas di Bronze &amp; promosikan baris bersih ke Silver (baris kotor masuk Quarantine)
+        </span>
+      </label>
+
+      {/* ── Actions ── */}
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "flex-end",
+          gap: "12px",
+          paddingTop: "8px",
+        }}
+      >
+        <Link href="/sources" className="btn btn-secondary">
+          Cancel
+        </Link>
+        <button
+          type="submit"
+          disabled={!file || !name.trim() || submitting}
+          className="btn btn-primary"
+        >
+          {submitting ? (
+            <>
+              <Loader2 size={18} className="animate-spin" />
+              Uploading...
+            </>
+          ) : (
+            <>
+              <Check size={18} />
+              Upload &amp; Ingest
+            </>
+          )}
+        </button>
+      </div>
+    </form>
+  );
+}

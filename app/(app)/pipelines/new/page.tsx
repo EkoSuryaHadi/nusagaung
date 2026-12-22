@@ -11,6 +11,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { v4 as randomId } from "uuid";
 import { authFetch, getStoredAuth } from "@/lib/auth-client";
 import { useDraft } from "@/hooks/useDraft";
+import DraftBanner from "@/components/DraftBanner";
 import { StepIcon, GoalIcon, TemplateIcon } from "@/components/StepIcon";
 import { MEDALLION_BADGE_STYLES } from "@/lib/antd-theme";
 import { StudioHeaderBar } from "@/components/pipeline/StudioHeaderBar";
@@ -532,20 +533,7 @@ function NewPipelineContent() {
 
       {/* === BODY === */}
       {draft.pending && (
-        <div
-          role="status"
-          className="shrink-0 flex flex-wrap items-center gap-3 px-4 py-2 bg-[#FDF6E3] border-b border-[#EAD9A8] text-xs text-[#1C1B18]"
-        >
-          <span className="flex-1 min-w-[200px]">
-            Ada draft belum disimpan dari {new Date(draft.pending.savedAt).toLocaleString("id-ID")}.
-          </span>
-          <button type="button" onClick={restoreDraft} className="px-3 py-2 rounded-lg bg-[#0D5C46] text-white font-semibold cursor-pointer">
-            Lanjutkan draft
-          </button>
-          <button type="button" onClick={draft.discard} className="px-3 py-2 rounded-lg border border-[#DDD6C7] bg-white text-[#57534A] cursor-pointer">
-            Buang
-          </button>
-        </div>
+        <DraftBanner savedAt={draft.pending.savedAt} onRestore={restoreDraft} onDiscard={draft.discard} />
       )}
 
       {mode === "simple" ? (
