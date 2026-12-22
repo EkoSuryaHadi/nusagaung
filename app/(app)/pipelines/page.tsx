@@ -250,11 +250,11 @@ export default function PipelinesPage() {
       render: (_, record) => (
         <Space size="small">
           <RunPipelineButton pipelineId={record.id} pipelineName={record.name} />
-          <Link href={`/pipelines/${record.id}`}>
+          <CanMutate><Link href={`/pipelines/${record.id}`}>
             <Button size="small" icon={<EditOutlined />}>
               Edit
             </Button>
-          </Link>
+          </Link></CanMutate>
           <DeletePipelineButton
             pipelineId={record.id}
             pipelineName={record.name}
