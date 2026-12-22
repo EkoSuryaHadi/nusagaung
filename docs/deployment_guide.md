@@ -57,8 +57,8 @@ Di dalam PostgreSQL prompt (`postgres=#`), jalankan perintah SQL berikut untuk m
 -- Buat database gaung
 CREATE DATABASE gaung;
 
--- Buat user gaung dengan password gaung123 (Silakan ganti password ini untuk keamanan!)
-CREATE USER gaung WITH PASSWORD 'gaung123';
+-- Buat user gaung (ganti <PASSWORD_KUAT> dengan password acak)
+CREATE USER gaung WITH PASSWORD '<PASSWORD_KUAT>';
 
 -- Berikan hak akses penuh ke user gaung untuk database gaung
 GRANT ALL PRIVILEGES ON DATABASE gaung TO gaung;
@@ -117,7 +117,7 @@ Secara default, PostgreSQL di host hanya mendengarkan koneksi lokal (`localhost`
    ```
    Sesuaikan isinya dengan konfigurasi produksi. Contoh isi `.env`:
    ```ini
-   DATABASE_URL="postgresql://gaung:gaung123@localhost:5432/gaung"
+   DATABASE_URL="postgresql://gaung:<PASSWORD_KUAT>@localhost:5432/gaung"
    SESSION_SECRET="gunakan_random_secret_minimal_32_karakter"
    DEEPSEEK_API_KEY=sk-key-anda
    METABASE_EMBED_SECRET=secret-key-metabase-anda

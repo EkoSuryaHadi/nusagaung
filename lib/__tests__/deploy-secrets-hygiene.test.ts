@@ -49,6 +49,7 @@ describe("deployment secrets hygiene", () => {
     for (const f of ["deploy.sh", "README.md", "docs/deployment_guide.md"]) {
       const text = read(f);
       expect(text, f).not.toContain("admin123");
+      expect(text, f).not.toContain("gaung123");
       expect(text, f).not.toMatch(/minioadmin \/ minioadmin|`minioadmin`/);
     }
   });

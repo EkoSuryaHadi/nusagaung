@@ -129,13 +129,14 @@ ensure_secret() {
   fi
 }
 
-# Existing installs keep their original DB password (the Postgres volume already uses it),
-# otherwise the app could no longer connect. Fresh installs get a random one.
+# Existing installs must supply the password their Postgres volume already uses;
+# a new random one would break the connection. Fresh installs get a random one.
 if [ -z "$(env_get POSTGRES_PASSWORD)" ]; then
   if docker volume ls -q 2>/dev/null | grep -q 'postgres_data$'; then
-    echo -e "${YELLOW}  ⚠️  Volume Postgres lama terdeteksi. POSTGRES_PASSWORD diisi nilai lama 'gaung123' agar koneksi tidak putus.${NC}"
-    echo -e "${YELLOW}     SEGERA rotasi: ALTER USER gaung PASSWORD '<baru>'; lalu ubah POSTGRES_PASSWORD di .env.${NC}"
-    echo 'POSTGRES_PASSWORD="gaung123"' >> .env
+    echo -e "${YELLOW}  ⚠️  Volume Postgres lama terdeteksi, tetapi POSTGRES_PASSWORD belum ada di .env.${NC}"
+    echo -e "${YELLOW}     Tambahkan POSTGRES_PASSWORD=\"<password database saat ini>\" ke .env, lalu jalankan ulang.${NC}"
+    echo -e "${YELLOW}     Untuk menggantinya: ALTER USER gaung PASSWORD '<baru>'; lalu perbarui .env.${NC}"
+    exit 1
   else
     ensure_secret POSTGRES_PASSWORD "$(rand_str 32)"
   fi
