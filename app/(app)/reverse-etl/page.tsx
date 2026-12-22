@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useConfirmDelete } from "@/hooks/useConfirmDelete";
 import {
   Send,
   Plus,
@@ -59,6 +60,7 @@ interface DestinationItem {
 }
 
 export default function ReverseEtlPage() {
+  const { confirmDelete, holder } = useConfirmDelete();
   const [destinations, setDestinations] = useState<DestinationItem[]>([]);
   const [lakehouseTables, setLakehouseTables] = useState<LakehouseTableItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -201,19 +203,22 @@ export default function ReverseEtlPage() {
     }
   }
 
-  async function handleDelete(id: number) {
-    if (!confirm("Apakah Anda yakin ingin menghapus destinasi Reverse ETL ini?")) return;
-    try {
-      const res = await fetch(`/api/reverse-etl/${id}`, { method: "DELETE" });
-      if (res.ok) {
+  function handleDelete(id: number) {
+    confirmDelete({
+      title: "Hapus destinasi Reverse ETL ini?",
+      description: "Konfigurasi dan riwayat sinkronisasinya akan dihapus permanen.",
+      onDelete: async () => {
+        const res = await fetch(`/api/reverse-etl/${id}`, { method: "DELETE" });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.error || "Gagal menghapus destinasi");
+        }
         await fetchDestinations();
         if (selectedLogsDest?.id === id) {
           setSelectedLogsDest(null);
         }
-      }
-    } catch (err) {
-      console.error("Failed to delete reverse ETL destination:", err);
-    }
+      },
+    });
   }
 
   // Summary Metrics
@@ -231,6 +236,7 @@ export default function ReverseEtlPage() {
       className="max-w-7xl mx-auto px-6 py-8 page-enter"
       style={{ display: "flex", flexDirection: "column", gap: 28 }}
     >
+      {holder}
       {/* ── Header ── */}
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap", gap: 16 }}>
         <div>

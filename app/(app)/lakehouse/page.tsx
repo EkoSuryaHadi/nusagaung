@@ -496,7 +496,7 @@ export default function LakehousePage() {
           </p>
         </div>
 
-        <Space>
+        <Space wrap>
           <Button
             onClick={() => setShowQuarantine((v) => !v)}
             style={

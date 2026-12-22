@@ -1,5 +1,6 @@
 "use client";
 
+import { useIsMobile } from "@/hooks/useIsMobile";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -51,7 +52,24 @@ export function resolveSelectedNavKey(pathname: string, keys: string[]): string 
 
 export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
   const pathname = usePathname();
-  const [collapsed, setCollapsed] = useState(false);
+  const [desktopCollapsed, setDesktopCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const isMobile = useIsMobile();
+  // On small screens the sidebar is a drawer: either fully open or fully hidden.
+  const collapsed = isMobile ? !mobileOpen : desktopCollapsed;
+  const setCollapsed = (value: boolean) =>
+    isMobile ? setMobileOpen(!value) : setDesktopCollapsed(value);
+
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const close = (e: KeyboardEvent) => e.key === "Escape" && setMobileOpen(false);
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [mobileOpen]);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [unreadNotifs, setUnreadNotifs] = useState(2);
@@ -246,6 +264,14 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
 
   return (
     <Layout style={{ minHeight: "100vh", background: "#FAF8F5" }}>
+      {isMobile && mobileOpen && (
+        <div
+          aria-hidden="true"
+          onClick={() => setMobileOpen(false)}
+          style={{ position: "fixed", inset: 0, background: "rgba(28, 27, 24, 0.45)", zIndex: 99 }}
+        />
+      )}
+
       {/* Warm Stone Sidebar */}
       <Sider
         collapsible
@@ -253,7 +279,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
         onCollapse={(val) => setCollapsed(val)}
         trigger={null}
         width={248}
-        collapsedWidth={68}
+        collapsedWidth={isMobile ? 0 : 68}
         style={{
           background: "#F4F0E8",
           borderRight: "1px solid #EAE5DA",
@@ -262,6 +288,9 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
           top: 0,
           bottom: 0,
           zIndex: 100,
+          overflow: "hidden",
+          // Keeps the closed drawer out of the tab order and away from screen readers.
+          visibility: isMobile && !mobileOpen ? "hidden" : "visible",
         }}
       >
         {/* Logo Brand Header */}
@@ -375,7 +404,8 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
       {/* Main Content Area */}
       <Layout
         style={{
-          marginLeft: collapsed ? 68 : 248,
+          marginLeft: isMobile ? 0 : collapsed ? 68 : 248,
+          minWidth: 0,
           transition: "margin-left 0.2s ease",
           background: "#FAF8F5",
           minHeight: "100vh",
@@ -384,7 +414,8 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
         {/* Top Header Bar */}
         <Header
           style={{
-            padding: "0 24px",
+            padding: isMobile ? "0 8px" : "0 24px",
+            gap: 8,
             background: "rgba(250, 248, 245, 0.92)",
             backdropFilter: "blur(10px)",
             borderBottom: "1px solid #EAE5DA",
@@ -398,6 +429,17 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
             lineHeight: "normal",
           }}
         >
+          {isMobile && (
+            <Button
+              type="text"
+              icon={<MenuUnfoldOutlined style={{ fontSize: 18, color: "#0D5C46" }} />}
+              onClick={() => setMobileOpen(true)}
+              aria-label="Buka menu"
+              aria-expanded={mobileOpen}
+              style={{ width: 44, height: 44, flexShrink: 0 }}
+            />
+          )}
+
           {/* Left: Breadcrumb Trail */}
           <nav
             aria-label="Breadcrumb"
@@ -407,10 +449,12 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
               gap: 8,
               fontSize: 13,
               minWidth: 0,
+              flex: 1,
+              overflow: "hidden",
             }}
           >
-            {breadcrumbs.trail.map((segment, idx) => {
-              const isLast = idx === breadcrumbs.trail.length - 1;
+            {(isMobile ? breadcrumbs.trail.slice(-1) : breadcrumbs.trail).map((segment, idx, shown) => {
+              const isLast = idx === shown.length - 1;
               return (
                 <React.Fragment key={`${segment}-${idx}`}>
                   {idx > 0 && (
@@ -433,11 +477,12 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
           </nav>
 
           {/* Right Tools: Search Pill, Engine Pill, Copilot Trigger, Notifications, User Avatar */}
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: isMobile ? 4 : 12, flexShrink: 0 }}>
             {/* Search Pill / Command Palette Launcher */}
             <Button
               icon={<SearchOutlined style={{ color: "#0D5C46" }} />}
               onClick={() => setPaletteOpen(true)}
+              aria-label="Cari tabel, pipeline, perintah"
               style={{
                 background: "#EFECE4",
                 border: "1px solid #DDD6C7",
@@ -452,8 +497,8 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
                 boxShadow: "none",
               }}
             >
-              <span>Cari tabel, pipeline, perintah...</span>
-              <kbd
+              {!isMobile && <span>Cari tabel, pipeline, perintah...</span>}
+              {!isMobile && <kbd
                 style={{
                   background: "#FFFFFF",
                   color: "#1C1B18",
@@ -465,11 +510,11 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
                 }}
               >
                 Ctrl+K
-              </kbd>
+              </kbd>}
             </Button>
 
             {/* Status Engine Pill */}
-            <Tooltip title="DuckDB Persistent Spill & Out-of-Core Engine Online">
+            {!isMobile && <Tooltip title="DuckDB Persistent Spill & Out-of-Core Engine Online">
               <div
                 style={{
                   display: "flex",
@@ -495,7 +540,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
                 />
                 <span>DuckDB 10GB+ Aktif</span>
               </div>
-            </Tooltip>
+            </Tooltip>}
 
             {/* AI Copilot Trigger */}
             <Tooltip title="Buka Gaung AI Copilot">
@@ -568,7 +613,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
         ) : (
           <Content
             style={{
-              padding: "28px 36px",
+              padding: isMobile ? "16px 12px" : "28px 36px",
               background: "#FAF8F5",
               minHeight: "calc(100vh - 56px)",
             }}

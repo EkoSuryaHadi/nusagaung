@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCanMutate } from "@/hooks/useCanMutate";
 import { Trash2 } from "lucide-react";
 import { authFetch } from "@/lib/auth-client";
+import { useConfirmDelete } from "@/hooks/useConfirmDelete";
 
 export default function DeleteSourceButton({
   sourceId,
@@ -17,34 +18,38 @@ export default function DeleteSourceButton({
   const router = useRouter();
 
   const canEdit = useCanMutate();
+  const { confirmDelete, holder } = useConfirmDelete();
 
-  async function handleDelete() {
-    if (!confirm(`Delete source "${sourceName}"? This cannot be undone.`)) return;
-
-    try {
-      const res = await authFetch(`/api/sources/${sourceId}`, { method: "DELETE" });
-      if (res.ok) {
+  function handleDelete() {
+    confirmDelete({
+      title: `Hapus sumber data "${sourceName}"?`,
+      description: "Tindakan ini tidak dapat dibatalkan.",
+      onDelete: async () => {
+        const res = await authFetch(`/api/sources/${sourceId}`, { method: "DELETE" });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.error || "Gagal menghapus sumber data");
+        }
         onDeleted?.(sourceId);
         router.refresh();
-      } else {
-        const data = await res.json();
-        alert(data.error || "Failed to delete");
-      }
-    } catch {
-      alert("Failed to delete source");
-    }
+      },
+    });
   }
 
   if (!canEdit) return null;
 
   return (
+    <>
+    {holder}
     <button
       onClick={handleDelete}
       className="btn btn-danger"
       style={{ padding: "6px 10px", fontSize: 13 }}
-      title="Delete source"
+      title="Hapus sumber data"
+      aria-label="Hapus sumber data"
     >
       <Trash2 size={15} />
     </button>
+    </>
   );
 }
