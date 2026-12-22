@@ -304,7 +304,7 @@ function WidgetTableBody({
             size={14}
             className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#6E685C] pointer-events-none"
           />
-          <input
+          <input aria-label="Cari data di tabel"
             type="text"
             value={search}
             onChange={(e) => {
@@ -315,7 +315,7 @@ function WidgetTableBody({
             className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg bg-white border border-[#EAE5DA] text-[#1C1B18] placeholder:text-[#6E685C] focus:outline-none focus:border-[#0D5C46]"
           />
         </div>
-        <span className="text-[11px] text-[#6E685C] whitespace-nowrap">
+        <span className="text-xs text-[#6E685C] whitespace-nowrap">
           {sorted.length.toLocaleString("en-US")} baris
         </span>
       </div>
@@ -399,9 +399,9 @@ function WidgetTableBody({
               disabled={safePage <= 1}
               className="px-2.5 py-1 rounded-md border border-[#EAE5DA] bg-white text-[#1C1B18] disabled:opacity-45 disabled:cursor-not-allowed hover:bg-[#F4F0E8] cursor-pointer text-xs"
             >
-              Prev
+              Sebelumnya
             </button>
-            <span className="px-2 text-[11px] font-medium text-[#57534A]">
+            <span className="px-2 text-xs font-medium text-[#57534A]">
               {safePage} / {totalPages}
             </span>
             <button
@@ -410,7 +410,7 @@ function WidgetTableBody({
               disabled={safePage >= totalPages}
               className="px-2.5 py-1 rounded-md border border-[#EAE5DA] bg-white text-[#1C1B18] disabled:opacity-45 disabled:cursor-not-allowed hover:bg-[#F4F0E8] cursor-pointer text-xs"
             >
-              Next
+              Berikutnya
             </button>
           </div>
         </div>
@@ -642,7 +642,7 @@ function WidgetRendererInner({
               suffix: config.suffix,
             })}
           </p>
-          <p className="text-[11px] text-[#6E685C] m-0 mt-0.5">
+          <p className="text-xs text-[#6E685C] m-0 mt-0.5">
             Target: {formatVal(target)}
           </p>
         </div>
@@ -710,7 +710,7 @@ function WidgetRendererInner({
           </div>
           {hasTarget ? (
             <div className="mt-3 w-full">
-              <div className="flex items-center justify-between text-[11px] text-[#57534A] mb-1">
+              <div className="flex items-center justify-between text-xs text-[#57534A] mb-1">
                 <span>Target: {formatVal(config.targetValue)}</span>
                 <span className="font-semibold text-[#0D5C46]">{targetPct}%</span>
               </div>
@@ -733,7 +733,7 @@ function WidgetRendererInner({
             />
           )}
           {config.aggregation && config.kpiField && (
-            <p className="mt-2 mb-0 text-[11px] text-[#6E685C] truncate">
+            <p className="mt-2 mb-0 text-xs text-[#6E685C] truncate">
               {config.aggregation.toUpperCase()}({config.kpiField})
             </p>
           )}
@@ -820,14 +820,14 @@ function WidgetRendererInner({
                   formatter={(value: unknown) => [formatVal(value), ""]}
                 />
                 <Legend
-                  wrapperStyle={{ fontSize: 11, color: "#57534A" }}
+                  wrapperStyle={{ fontSize: 12, color: "#57534A" }}
                   iconType="circle"
                 />
               </PieChart>
             </ResponsiveContainer>
             {isDonut && !compact && pieData.length > 0 && (
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center pb-5">
-                <span className="text-[10px] uppercase tracking-wider text-[#6E685C]">Total</span>
+                <span className="text-xs uppercase tracking-wider text-[#6E685C]">Total</span>
                 <span className="text-sm font-semibold text-[#1C1B18]">{formatVal(pieTotal)}</span>
               </div>
             )}
@@ -848,13 +848,13 @@ function WidgetRendererInner({
                 <CartesianGrid strokeDasharray="3 3" stroke={CHART_GRID_STROKE} vertical={false} />
                 <XAxis
                   dataKey={xKey}
-                  tick={{ ...CHART_AXIS_TICK, fontSize: 11 }}
+                  tick={{ ...CHART_AXIS_TICK, fontSize: 12 }}
                   axisLine={{ stroke: CHART_GRID_STROKE }}
                   tickLine={false}
                 />
                 <YAxis
                   yAxisId="left"
-                  tick={{ ...CHART_AXIS_TICK, fontSize: 11 }}
+                  tick={{ ...CHART_AXIS_TICK, fontSize: 12 }}
                   axisLine={false}
                   tickLine={false}
                   tickFormatter={formatAxisTick}
@@ -863,7 +863,7 @@ function WidgetRendererInner({
                   <YAxis
                     yAxisId="right"
                     orientation="right"
-                    tick={{ ...CHART_AXIS_TICK, fontSize: 11 }}
+                    tick={{ ...CHART_AXIS_TICK, fontSize: 12 }}
                     axisLine={false}
                     tickLine={false}
                     tickFormatter={formatAxisTick}
@@ -897,7 +897,7 @@ function WidgetRendererInner({
                   />
                 ))}
                 <Legend
-                  wrapperStyle={{ fontSize: 11, color: "#57534A", paddingTop: 6 }}
+                  wrapperStyle={{ fontSize: 12, color: "#57534A", paddingTop: 6 }}
                   iconType="circle"
                 />
               </ComposedChart>
@@ -934,7 +934,7 @@ function WidgetRendererInner({
                   <>
                     <XAxis
                       type="number"
-                      tick={{ ...CHART_AXIS_TICK, fontSize: 11 }}
+                      tick={{ ...CHART_AXIS_TICK, fontSize: 12 }}
                       axisLine={false}
                       tickLine={false}
                       tickFormatter={formatAxisTick}
@@ -943,7 +943,7 @@ function WidgetRendererInner({
                       type="category"
                       dataKey={xKey}
                       width={90}
-                      tick={{ ...CHART_AXIS_TICK, fontSize: 11 }}
+                      tick={{ ...CHART_AXIS_TICK, fontSize: 12 }}
                       axisLine={{ stroke: CHART_GRID_STROKE }}
                       tickLine={false}
                     />
@@ -952,12 +952,12 @@ function WidgetRendererInner({
                   <>
                     <XAxis
                       dataKey={xKey}
-                      tick={{ ...CHART_AXIS_TICK, fontSize: 11 }}
+                      tick={{ ...CHART_AXIS_TICK, fontSize: 12 }}
                       axisLine={{ stroke: CHART_GRID_STROKE }}
                       tickLine={false}
                     />
                     <YAxis
-                      tick={{ ...CHART_AXIS_TICK, fontSize: 11 }}
+                      tick={{ ...CHART_AXIS_TICK, fontSize: 12 }}
                       axisLine={false}
                       tickLine={false}
                       domain={["auto", "auto"]}
@@ -1012,7 +1012,7 @@ function WidgetRendererInner({
                 )}
                 {isMultiSeries && (
                   <Legend
-                    wrapperStyle={{ fontSize: 11, color: "#57534A", paddingTop: 6 }}
+                    wrapperStyle={{ fontSize: 12, color: "#57534A", paddingTop: 6 }}
                     iconType="circle"
                   />
                 )}
@@ -1037,12 +1037,12 @@ function WidgetRendererInner({
                 />
                 <XAxis
                   dataKey={xKey}
-                  tick={{ ...CHART_AXIS_TICK, fontSize: 11 }}
+                  tick={{ ...CHART_AXIS_TICK, fontSize: 12 }}
                   axisLine={{ stroke: CHART_GRID_STROKE }}
                   tickLine={false}
                 />
                 <YAxis
-                  tick={{ ...CHART_AXIS_TICK, fontSize: 11 }}
+                  tick={{ ...CHART_AXIS_TICK, fontSize: 12 }}
                   axisLine={false}
                   tickLine={false}
                   domain={["auto", "auto"]}
@@ -1083,7 +1083,7 @@ function WidgetRendererInner({
                 )}
                 {isMultiSeries && (
                   <Legend
-                    wrapperStyle={{ fontSize: 11, color: "#57534A", paddingTop: 6 }}
+                    wrapperStyle={{ fontSize: 12, color: "#57534A", paddingTop: 6 }}
                     iconType="circle"
                   />
                 )}
@@ -1139,12 +1139,12 @@ function WidgetRendererInner({
               />
               <XAxis
                 dataKey={xKey}
-                tick={{ ...CHART_AXIS_TICK, fontSize: 11 }}
+                tick={{ ...CHART_AXIS_TICK, fontSize: 12 }}
                 axisLine={{ stroke: CHART_GRID_STROKE }}
                 tickLine={false}
               />
               <YAxis
-                tick={{ ...CHART_AXIS_TICK, fontSize: 11 }}
+                tick={{ ...CHART_AXIS_TICK, fontSize: 12 }}
                 axisLine={false}
                 tickLine={false}
                 domain={["auto", "auto"]}
@@ -1187,7 +1187,7 @@ function WidgetRendererInner({
               )}
               {isMultiSeries && (
                 <Legend
-                  wrapperStyle={{ fontSize: 11, color: "#57534A", paddingTop: 6 }}
+                  wrapperStyle={{ fontSize: 12, color: "#57534A", paddingTop: 6 }}
                   iconType="circle"
                 />
               )}
@@ -1231,7 +1231,7 @@ function WidgetRendererInner({
         <h3 className="text-sm font-semibold text-[#1C1B18] m-0 truncate">{title}</h3>
         <div className="flex items-center gap-2 shrink-0">
           {showMultiSeriesBadge && (
-            <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-[#E6F2EE] text-[#0D5C46]">
+            <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-[#E6F2EE] text-[#0D5C46]">
               {seriesKeys.length} Series
             </span>
           )}
@@ -1242,7 +1242,7 @@ function WidgetRendererInner({
                 onDrillDown(String(config.groupBy || config.xField), String(activeFilterValue))
               }
               title="Lihat baris data mentah (Drill-Down)"
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[#BCE3D6] bg-[#E6F2EE] text-[11px] font-medium text-[#0D5C46] hover:bg-[#d5ebe3] cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[#BCE3D6] bg-[#E6F2EE] text-xs font-medium text-[#0D5C46] hover:bg-[#d5ebe3] cursor-pointer transition-colors"
             >
               <span>Detail</span>
             </button>
@@ -1251,9 +1251,9 @@ function WidgetRendererInner({
             <button
               type="button"
               onClick={() => downloadRowsAsCsv(rows, title)}
-              title="Download CSV"
+              title="Unduh CSV"
               aria-label={`Download CSV ${title}`}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[#EAE5DA] bg-white hover:bg-[#F4F0E8] text-[11px] text-[#57534A] hover:text-[#1C1B18] cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[#EAE5DA] bg-white hover:bg-[#F4F0E8] text-xs text-[#57534A] hover:text-[#1C1B18] cursor-pointer transition-colors"
             >
               <Download size={12} />
               <span className="hidden sm:inline">CSV</span>

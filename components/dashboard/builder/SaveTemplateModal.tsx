@@ -76,7 +76,7 @@ export function SaveTemplateModal({
               Simpan sebagai Template
             </h3>
           </div>
-          <button
+          <button aria-label="Tutup"
             type="button"
             onClick={onClose}
             className="p-1 text-[#6E685C] hover:text-[#1C1B18] bg-transparent border-0 cursor-pointer"
@@ -86,7 +86,7 @@ export function SaveTemplateModal({
         </div>
 
         <div className="p-5 space-y-3.5">
-          <p className="text-[11px] text-[#6E685C] m-0">
+          <p className="text-xs text-[#6E685C] m-0">
             Referensi tabel sumber tidak disimpan agar aman dipakai ulang &amp; dibagikan ke tim dalam satu tenant.
           </p>
           <label className="flex flex-col gap-1">
@@ -116,10 +116,10 @@ export function SaveTemplateModal({
               onChange={(e) => setCategory(e.target.value as TemplateCategory)}
               className="h-9 rounded-lg border border-[#DDD6C7] bg-[#FAF8F5] px-3 text-xs text-[#1C1B18] focus:border-[#0D5C46] focus:outline-none"
             >
-              <option value="CUSTOM">Custom</option>
+              <option value="CUSTOM">Kustom</option>
               <option value="IOT">IoT Monitoring</option>
               <option value="SALES">Sales Executive</option>
-              <option value="QUALITY">Quality Audit</option>
+              <option value="QUALITY">Audit Kualitas</option>
             </select>
           </label>
           <label className="flex items-center gap-2 text-xs text-[#1C1B18] cursor-pointer">

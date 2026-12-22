@@ -114,14 +114,14 @@ export function AiRecommendPanel({
             </div>
             <div>
               <h3 className="text-sm font-semibold text-[#1C1B18] m-0">
-                AI Visual Advisor
+                Penasihat Visual AI
               </h3>
-              <p className="text-[11px] text-[#6E685C] m-0">
+              <p className="text-xs text-[#6E685C] m-0">
                 Rekomendasi chart otomatis berbasis profil data &amp; IoT
               </p>
             </div>
           </div>
-          <button
+          <button aria-label="Tutup"
             type="button"
             onClick={onClose}
             className="p-1.5 rounded-lg text-[#6E685C] hover:bg-[#EFECE4] cursor-pointer"
@@ -133,10 +133,10 @@ export function AiRecommendPanel({
         {/* Source Selector & Optional Prompt */}
         <div className="p-4 bg-white border-b border-[#EAE5DA] space-y-3">
           <div>
-            <label className="block text-[11px] font-semibold text-[#57534A] mb-1">
+            <label className="block text-xs font-semibold text-[#57534A] mb-1">
               Pilih Sumber Data (Disarankan Layer Silver / Gold)
             </label>
-            <select
+            <select aria-label="Pilih Sumber Data"
               value={selectedSource}
               onChange={(e) => setSelectedSource(e.target.value)}
               className="input select w-full"
@@ -154,7 +154,7 @@ export function AiRecommendPanel({
           </div>
 
           <div className="flex gap-2">
-            <input
+            <input aria-label="Fokus rekomendasi"
               type="text"
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
@@ -211,13 +211,13 @@ export function AiRecommendPanel({
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <div className="flex items-center gap-1.5 flex-wrap mb-1">
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E6F2EE] text-[#0D5C46]">
+                        <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-[#E6F2EE] text-[#0D5C46]">
                           {rec.widget.type}
                         </span>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-medium bg-[#F4F1EA] text-[#57534A]">
+                        <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-[#F4F1EA] text-[#57534A]">
                           {CATEGORY_LABELS[rec.category] || rec.category}
                         </span>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-[#FCF5E3] text-[#8F5B14]">
+                        <span className="px-2 py-0.5 rounded-full text-xs font-mono bg-[#FCF5E3] text-[#8F5B14]">
                           {rec.recommendedAgg}
                         </span>
                       </div>
@@ -231,7 +231,7 @@ export function AiRecommendPanel({
                         onAddWidget(rec.widget);
                         setAddedIds((prev) => new Set(prev).add(rec.id));
                       }}
-                      className={`shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer transition-all ${
+                      className={`shrink-0 flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-all ${
                         isAdded
                           ? "bg-[#E6F2EE] text-[#0D5C46] border border-[#BCE3D6]"
                           : "bg-[#0D5C46] text-white hover:bg-[#094433]"
@@ -241,7 +241,7 @@ export function AiRecommendPanel({
                       <span>{isAdded ? "Ditambahkan" : "Tambah"}</span>
                     </button>
                   </div>
-                  <p className="text-[11px] text-[#57534A] leading-relaxed m-0">
+                  <p className="text-xs text-[#57534A] leading-relaxed m-0">
                     {rec.reason}
                   </p>
                 </div>
@@ -253,7 +253,7 @@ export function AiRecommendPanel({
         {/* Footer */}
         {recommendations.length > 0 && !loading && (
           <div className="p-4 bg-white border-t border-[#EAE5DA] flex items-center justify-between gap-2">
-            <span className="text-[11px] text-[#6E685C]">
+            <span className="text-xs text-[#6E685C]">
               {recommendations.length} rekomendasi siap pakai
             </span>
             <button

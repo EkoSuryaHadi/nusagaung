@@ -109,7 +109,7 @@ export function MedallionLayerBadge({ layer, table }: { layer?: string | null; t
   }
 
   return (
-    <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-mono border ${badgeStyle}`}>
+    <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-mono border ${badgeStyle}`}>
       {upperLayer && <span className="font-semibold tracking-wider">{upperLayer}</span>}
       {upperLayer && table && <span className="text-[#6E685C]">/</span>}
       {table && <span className="text-[#1C1B18]">{table}</span>}

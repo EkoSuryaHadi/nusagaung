@@ -92,7 +92,7 @@ export function TransformConfigPanel({
   return (
     <div className="space-y-4">
       {/* Sub-tab navigation */}
-      <div className="grid grid-cols-4 gap-1 p-1 rounded-lg bg-[#F4F0E8] border border-[#EAE5DA] text-[11px] font-medium">
+      <div className="grid grid-cols-4 gap-1 p-1 rounded-lg bg-[#F4F0E8] border border-[#EAE5DA] text-xs font-medium">
         <button
           type="button"
           onClick={() => setTab("mapping")}
@@ -101,11 +101,11 @@ export function TransformConfigPanel({
               ? "bg-[#0D5C46] text-white font-semibold shadow-xs"
               : "text-[#57534A] hover:text-[#1C1B18]"
           }`}
-          title="Field Mapping & Safe Cast"
+          title="Pemetaan Kolom & Safe Cast"
         >
           <span>🔄 Cast</span>
           {fieldMappings.length > 0 && (
-            <span className={`text-[9px] px-1 rounded-full ${tab === "mapping" ? "bg-white/20 text-white" : "bg-[#E6F2EE] text-[#0D5C46]"}`}>
+            <span className={`text-xs px-1 rounded-full ${tab === "mapping" ? "bg-white/20 text-white" : "bg-[#E6F2EE] text-[#0D5C46]"}`}>
               {fieldMappings.length}
             </span>
           )}
@@ -119,11 +119,11 @@ export function TransformConfigPanel({
               ? "bg-[#0D5C46] text-white font-semibold shadow-xs"
               : "text-[#57534A] hover:text-[#1C1B18]"
           }`}
-          title="String Operations"
+          title="Operasi Teks"
         >
           <span>🧹 Teks</span>
           {stringTransforms.length > 0 && (
-            <span className={`text-[9px] px-1 rounded-full ${tab === "string" ? "bg-white/20 text-white" : "bg-[#E6F2EE] text-[#0D5C46]"}`}>
+            <span className={`text-xs px-1 rounded-full ${tab === "string" ? "bg-white/20 text-white" : "bg-[#E6F2EE] text-[#0D5C46]"}`}>
               {stringTransforms.length}
             </span>
           )}
@@ -137,11 +137,11 @@ export function TransformConfigPanel({
               ? "bg-[#0D5C46] text-white font-semibold shadow-xs"
               : "text-[#57534A] hover:text-[#1C1B18]"
           }`}
-          title="Null Handling / Coalesce"
+          title="Penanganan Null / Coalesce"
         >
           <span>🛡️ Null</span>
           {coalesceRules.length > 0 && (
-            <span className={`text-[9px] px-1 rounded-full ${tab === "coalesce" ? "bg-white/20 text-white" : "bg-[#E6F2EE] text-[#0D5C46]"}`}>
+            <span className={`text-xs px-1 rounded-full ${tab === "coalesce" ? "bg-white/20 text-white" : "bg-[#E6F2EE] text-[#0D5C46]"}`}>
               {coalesceRules.length}
             </span>
           )}
@@ -155,7 +155,7 @@ export function TransformConfigPanel({
               ? "bg-[#0D5C46] text-white font-semibold shadow-xs"
               : "text-[#57534A] hover:text-[#1C1B18]"
           }`}
-          title="Calculated Formulas"
+          title="Rumus Terhitung"
         >
           <span>📐 Rumus</span>
           {config.calculatedColumns?.trim() && (
@@ -176,7 +176,7 @@ export function TransformConfigPanel({
       {/* TAB 1: FIELD MAPPING & SAFE CAST */}
       {tab === "mapping" && (
         <div className="space-y-3">
-          <div className="text-[11px] text-[#6E685C] leading-relaxed">
+          <div className="text-xs text-[#6E685C] leading-relaxed">
             Petakan kolom sumber ke nama baru dan tentukan tipe data aman (<span className="text-[#0D5C46] font-semibold">SAFE_CAST</span>). Nilai cacat dikonversi otomatis tanpa menggagalkan proses.
           </div>
 
@@ -192,7 +192,7 @@ export function TransformConfigPanel({
                   className="p-2.5 rounded-lg border border-[#EAE5DA] bg-white space-y-2 text-xs shadow-2xs"
                 >
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-[10px] text-[#0D5C46] font-semibold">#{idx + 1} Mapping</span>
+                    <span className="text-xs text-[#0D5C46] font-semibold">#{idx + 1} Mapping</span>
                     <button
                       type="button"
                       onClick={() => removeMapping(idx)}
@@ -205,8 +205,8 @@ export function TransformConfigPanel({
 
                   {/* Source Col */}
                   <div>
-                    <label className="text-[10px] text-[#6E685C] block mb-0.5">Kolom Asal</label>
-                    <input
+                    <label className="text-xs text-[#6E685C] block mb-0.5">Kolom Asal</label>
+                    <input aria-label="Kolom Asal"
                       list="transform-col-list"
                       value={m.sourceCol}
                       onChange={(e) => updateMapping(idx, { sourceCol: e.target.value })}
@@ -218,8 +218,8 @@ export function TransformConfigPanel({
                   {/* Target Col & Type Cast */}
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="text-[10px] text-[#6E685C] block mb-0.5">Nama Baru (Opsional)</label>
-                      <input
+                      <label className="text-xs text-[#6E685C] block mb-0.5">Nama Baru (Opsional)</label>
+                      <input aria-label="Nama Baru"
                         value={m.targetCol}
                         onChange={(e) => updateMapping(idx, { targetCol: e.target.value })}
                         placeholder="Nama target..."
@@ -227,8 +227,8 @@ export function TransformConfigPanel({
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] text-[#6E685C] block mb-0.5">Tipe SAFE_CAST</label>
-                      <select
+                      <label className="text-xs text-[#6E685C] block mb-0.5">Tipe SAFE_CAST</label>
+                      <select aria-label="Tipe SAFE_CAST"
                         value={m.castType}
                         onChange={(e) => updateMapping(idx, { castType: e.target.value as any })}
                         className="input text-xs w-full py-1 px-1.5"
@@ -262,7 +262,7 @@ export function TransformConfigPanel({
       {/* TAB 2: STRING OPERATIONS */}
       {tab === "string" && (
         <div className="space-y-3">
-          <div className="text-[11px] text-[#6E685C] leading-relaxed">
+          <div className="text-xs text-[#6E685C] leading-relaxed">
             Bersihkan teks dari spasi liar, standarisasi kapitalisasi, atau bersihkan karakter tak diinginkan dengan pola Regex.
           </div>
 
@@ -278,7 +278,7 @@ export function TransformConfigPanel({
                   className="p-2.5 rounded-lg border border-[#EAE5DA] bg-white space-y-2 text-xs shadow-2xs"
                 >
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-[10px] text-[#0D5C46] font-semibold">#{idx + 1} Aturan String</span>
+                    <span className="text-xs text-[#0D5C46] font-semibold">#{idx + 1} Aturan String</span>
                     <button
                       type="button"
                       onClick={() => removeStringTransform(idx)}
@@ -291,8 +291,8 @@ export function TransformConfigPanel({
 
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="text-[10px] text-[#6E685C] block mb-0.5">Kolom Teks</label>
-                      <input
+                      <label className="text-xs text-[#6E685C] block mb-0.5">Kolom Teks</label>
+                      <input aria-label="Kolom Teks"
                         list="transform-col-list"
                         value={st.col}
                         onChange={(e) => updateStringTransform(idx, { col: e.target.value })}
@@ -301,8 +301,8 @@ export function TransformConfigPanel({
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] text-[#6E685C] block mb-0.5">Operasi</label>
-                      <select
+                      <label className="text-xs text-[#6E685C] block mb-0.5">Operasi</label>
+                      <select aria-label="Operasi"
                         value={st.op}
                         onChange={(e) => updateStringTransform(idx, { op: e.target.value as any })}
                         className="input text-xs w-full py-1 px-1.5"
@@ -318,8 +318,8 @@ export function TransformConfigPanel({
                   {st.op === "REGEX_REPLACE" && (
                     <div className="grid grid-cols-2 gap-2 pt-1 border-t border-[#EAE5DA]">
                       <div>
-                        <label className="text-[10px] text-[#6E685C] block mb-0.5">Pola Regex</label>
-                        <input
+                        <label className="text-xs text-[#6E685C] block mb-0.5">Pola Regex</label>
+                        <input aria-label="Pola Regex"
                           value={st.pattern ?? ""}
                           onChange={(e) => updateStringTransform(idx, { pattern: e.target.value })}
                           placeholder="misal: [^0-9]"
@@ -327,8 +327,8 @@ export function TransformConfigPanel({
                         />
                       </div>
                       <div>
-                        <label className="text-[10px] text-[#6E685C] block mb-0.5">Ganti Dengan</label>
-                        <input
+                        <label className="text-xs text-[#6E685C] block mb-0.5">Ganti Dengan</label>
+                        <input aria-label="Ganti Dengan"
                           value={st.replaceWith ?? ""}
                           onChange={(e) => updateStringTransform(idx, { replaceWith: e.target.value })}
                           placeholder="kosongkan jika hapus"
@@ -356,7 +356,7 @@ export function TransformConfigPanel({
       {/* TAB 3: COALESCE / NULL HANDLING */}
       {tab === "coalesce" && (
         <div className="space-y-3">
-          <div className="text-[11px] text-[#6E685C] leading-relaxed">
+          <div className="text-xs text-[#6E685C] leading-relaxed">
             Isi baris yang bernilai kosong (<span className="text-[#0D5C46] font-semibold">NULL / NaN</span>) dengan nilai default agar chart dan metrik agregasi tidak bolong.
           </div>
 
@@ -372,7 +372,7 @@ export function TransformConfigPanel({
                   className="p-2.5 rounded-lg border border-[#EAE5DA] bg-white space-y-2 text-xs shadow-2xs"
                 >
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-[10px] text-[#0D5C46] font-semibold">#{idx + 1} Aturan Coalesce</span>
+                    <span className="text-xs text-[#0D5C46] font-semibold">#{idx + 1} Aturan Coalesce</span>
                     <button
                       type="button"
                       onClick={() => removeCoalesce(idx)}
@@ -385,8 +385,8 @@ export function TransformConfigPanel({
 
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="text-[10px] text-[#6E685C] block mb-0.5">Kolom Target</label>
-                      <input
+                      <label className="text-xs text-[#6E685C] block mb-0.5">Kolom Target</label>
+                      <input aria-label="Kolom Target"
                         list="transform-col-list"
                         value={cr.col}
                         onChange={(e) => updateCoalesce(idx, { col: e.target.value })}
@@ -395,8 +395,8 @@ export function TransformConfigPanel({
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] text-[#6E685C] block mb-0.5">Nilai Default</label>
-                      <input
+                      <label className="text-xs text-[#6E685C] block mb-0.5">Nilai Default</label>
+                      <input aria-label="Nilai Default"
                         value={cr.defaultValue}
                         onChange={(e) => updateCoalesce(idx, { defaultValue: e.target.value })}
                         placeholder="e.g. 0 atau Unknown"
@@ -423,13 +423,13 @@ export function TransformConfigPanel({
       {/* TAB 4: CALCULATED COLUMNS / FORMULAS */}
       {tab === "formula" && (
         <div className="space-y-3">
-          <div className="text-[11px] text-[#6E685C] leading-relaxed">
+          <div className="text-xs text-[#6E685C] leading-relaxed">
             Hitung kolom baru menggunakan ekspresi matematika atau relasi antar kolom (satu formula per baris: <span className="font-mono text-[#0D5C46]">hasil = ekspresi</span>).
           </div>
 
           {/* Quick preset chips */}
           <div>
-            <label className="text-[10px] text-[#6E685C] block mb-1">Contoh Cepat (Klik untuk menyisipkan):</label>
+            <label className="text-xs text-[#6E685C] block mb-1">Contoh Cepat (Klik untuk menyisipkan):</label>
             <div className="flex flex-wrap gap-1.5">
               {[
                 "total = price * qty",
@@ -441,7 +441,7 @@ export function TransformConfigPanel({
                   key={p}
                   type="button"
                   onClick={() => addFormulaPreset(p)}
-                  className="px-2 py-0.5 rounded text-[10px] font-mono bg-[#F4F0E8] hover:bg-[#E6F2EE] border border-[#DDD6C7] text-[#0D5C46] transition-colors cursor-pointer"
+                  className="px-2 py-0.5 rounded text-xs font-mono bg-[#F4F0E8] hover:bg-[#E6F2EE] border border-[#DDD6C7] text-[#0D5C46] transition-colors cursor-pointer"
                 >
                   + {p}
                 </button>
@@ -449,8 +449,8 @@ export function TransformConfigPanel({
             </div>
           </div>
 
-          <Field label="Formula Editor">
-            <textarea
+          <Field label="Editor Rumus">
+            <textarea aria-label="Kolom terhitung"
               value={config.calculatedColumns ?? ""}
               onChange={(e) => set("calculatedColumns", e.target.value)}
               rows={5}

@@ -4,6 +4,7 @@ import { useState, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Lock, CheckCircle2, ArrowRight, ArrowLeft, Eye, EyeOff } from "lucide-react";
+import { isPasswordTooShort, PASSWORD_TOO_SHORT_MESSAGE, MIN_PASSWORD_LENGTH } from "@/lib/password-policy";
 
 function ResetPasswordContent() {
   const router = useRouter();
@@ -43,8 +44,8 @@ function ResetPasswordContent() {
       return;
     }
 
-    if (password.length < 6) {
-      setError("Kata sandi baru minimal harus 6 karakter.");
+    if (isPasswordTooShort(password)) {
+      setError(PASSWORD_TOO_SHORT_MESSAGE);
       return;
     }
 
@@ -102,7 +103,7 @@ function ResetPasswordContent() {
                 >
                   Kata Sandi Diperbarui
                 </h2>
-                <p className="text-[11px] text-[#6E685C] font-mono mt-0.5 m-0">
+                <p className="text-xs text-[#6E685C] font-mono mt-0.5 m-0">
                   AKUN SIAP DIGUNAKAN
                 </p>
               </div>
@@ -146,10 +147,10 @@ function ResetPasswordContent() {
             <form onSubmit={handleReset}>
               <div className="mb-4">
                 <label className="block text-[13px] font-medium text-[#57534A] mb-1.5">
-                  Kata Sandi Baru (min. 6 karakter)
+                  Kata Sandi Baru (min. {MIN_PASSWORD_LENGTH} karakter)
                 </label>
                 <div className="relative">
-                  <input
+                  <input aria-label="Kata Sandi Baru"
                     type={showPassword ? "text" : "password"}
                     placeholder="••••••••"
                     value={password}
@@ -184,7 +185,7 @@ function ResetPasswordContent() {
                       />
                     </div>
                     <span
-                      className="text-[11px] font-medium mt-1 inline-block"
+                      className="text-xs font-medium mt-1 inline-block"
                       style={{ color: strength.color }}
                     >
                       Kekuatan: {strength.label}
@@ -198,7 +199,7 @@ function ResetPasswordContent() {
                   Konfirmasi Kata Sandi Baru
                 </label>
                 <div className="relative">
-                  <input
+                  <input aria-label="Konfirmasi Kata Sandi Baru"
                     type={showConfirmPassword ? "text" : "password"}
                     placeholder="••••••••"
                     value={confirmPassword}

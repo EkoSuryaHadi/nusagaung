@@ -32,7 +32,7 @@ export default function LandingPage() {
               >
                 GAUNG NUSA
               </span>
-              <span className="text-[9px] font-mono tracking-widest text-[#6E685C] -mt-1 uppercase">
+              <span className="text-xs font-mono tracking-widest text-[#6E685C] -mt-1 uppercase">
                 Data Lakehouse
               </span>
             </div>
@@ -60,7 +60,7 @@ export default function LandingPage() {
               href="/login"
               className="text-xs font-medium text-[#57534A] hover:text-[#1C1B18] px-3 py-2 transition-colors hidden sm:block"
             >
-              Sign In
+              Masuk
             </Link>
             <Link
               href="/login"
@@ -142,11 +142,11 @@ export default function LandingPage() {
                 <span className="w-2.5 h-2.5 rounded-full bg-[#B85C3A]/70" />
                 <span className="w-2.5 h-2.5 rounded-full bg-[#C4841D]/70" />
                 <span className="w-2.5 h-2.5 rounded-full bg-[#0D5C46]/70" />
-                <span className="ml-3 text-[11px] font-mono text-[#6E685C]">
+                <span className="ml-3 text-xs font-mono text-[#6E685C]">
                   gaungnusa://lakehouse/production/v_sales_monthly_gold
                 </span>
               </div>
-              <div className="flex items-center gap-2 text-[10px] font-mono text-[#0D5C46]">
+              <div className="flex items-center gap-2 text-xs font-mono text-[#0D5C46]">
                 <span className="w-2 h-2 rounded-full bg-[#0D5C46]" />
                 <span>ACTIVE SESSION</span>
               </div>
@@ -165,21 +165,21 @@ export default function LandingPage() {
                   <div className="relative text-xs">
                     <span className="absolute -left-7 top-1 w-2.5 h-2.5 rounded-full bg-[#9E472A]" />
                     <p className="font-medium text-[#1C1B18]">Source Ingest</p>
-                    <p className="text-[10px] font-mono text-[#6E685C]">PostgreSQL &bull; 1.2M rows</p>
+                    <p className="text-xs font-mono text-[#6E685C]">PostgreSQL &bull; 1.2M rows</p>
                   </div>
                   <div className="relative text-xs">
                     <span className="absolute -left-7 top-1 w-2.5 h-2.5 rounded-full bg-[#3F4E63]" />
                     <p className="font-medium text-[#1C1B18]">Clean &amp; Validate</p>
-                    <p className="text-[10px] font-mono text-[#6E685C]">Deduplicate &bull; 0 nulls</p>
+                    <p className="text-xs font-mono text-[#6E685C]">Deduplicate &bull; 0 nulls</p>
                   </div>
                   <div className="relative text-xs">
                     <span className="absolute -left-7 top-1 w-2.5 h-2.5 rounded-full bg-[#8F5B14]" />
                     <p className="font-medium text-[#1C1B18]">DuckDB Aggregation</p>
-                    <p className="text-[10px] font-mono text-[#6E685C]">Gold Layer &bull; Parquet</p>
+                    <p className="text-xs font-mono text-[#6E685C]">Gold Layer &bull; Parquet</p>
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-[#EAE5DA] grid grid-cols-2 gap-2 text-[10px] font-mono">
+                <div className="pt-2 border-t border-[#EAE5DA] grid grid-cols-2 gap-2 text-xs font-mono">
                   <div className="p-2 rounded bg-[#FAF8F5] border border-[#EAE5DA]">
                     <span className="text-[#6E685C] block">DURATION</span>
                     <span className="text-[#1C1B18] font-semibold">14.2s</span>
@@ -193,13 +193,13 @@ export default function LandingPage() {
 
               {/* Right Column (2 cols): SQL Query & Data Preview */}
               <div className="lg:col-span-2 bg-white border border-[#EAE5DA] rounded-xl p-4 space-y-3 font-mono text-xs shadow-xs">
-                <div className="flex items-center justify-between text-[11px] border-b border-[#EAE5DA] pb-2">
+                <div className="flex items-center justify-between text-xs border-b border-[#EAE5DA] pb-2">
                   <span className="text-[#57534A]">DUCKDB VECTORIZED QUERY</span>
                   <span className="text-[#8F5B14] font-semibold">EXECUTION: 42ms</span>
                 </div>
 
                 {/* Simulated Query */}
-                <div className="p-3 rounded bg-[#FAF8F5] border border-[#EAE5DA] text-[#57534A] text-[11px] overflow-x-auto leading-relaxed">
+                <div className="p-3 rounded bg-[#FAF8F5] border border-[#EAE5DA] text-[#57534A] text-xs overflow-x-auto leading-relaxed">
                   <span className="text-[#0D5C46] font-semibold">SELECT</span> category,{" "}
                   <span className="text-[#3F4E63] font-semibold">COUNT</span>(*){" "}
                   <span className="text-[#0D5C46] font-semibold">AS</span> total_orders,{" "}
@@ -217,7 +217,7 @@ export default function LandingPage() {
 
                 {/* Simulated Result Table */}
                 <div className="overflow-x-auto rounded border border-[#EAE5DA]">
-                  <table className="w-full text-left text-[11px]">
+                  <table className="w-full text-left text-xs">
                     <thead className="bg-[#F4F0E8] text-[#57534A] border-b border-[#EAE5DA]">
                       <tr>
                         <th className="p-2 font-semibold">CATEGORY</th>
@@ -531,7 +531,7 @@ export default function LandingPage() {
             <span>&bull;</span>
             <span>Enterprise Data Lakehouse Platform</span>
           </div>
-          <div className="flex items-center gap-6 font-mono text-[11px]">
+          <div className="flex items-center gap-6 font-mono text-xs">
             <a
               href="https://github.com/EkoSuryaHadi/nusagaung"
               target="_blank"
@@ -541,7 +541,7 @@ export default function LandingPage() {
               GitHub Repository
             </a>
             <Link href="/login" className="hover:text-[#1C1B18] transition-colors">
-              Sign In
+              Masuk
             </Link>
           </div>
         </div>

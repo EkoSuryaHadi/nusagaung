@@ -28,7 +28,7 @@ export default function AutoInsightCard({ insights = [], title = "💡 Auto-Insi
           </div>
           <h4 className="text-sm font-semibold text-[#1C1B18]">{title}</h4>
         </div>
-        <span className="text-[10px] font-mono font-medium px-2 py-0.5 rounded bg-[#FCF5E3] text-[#8F5B14] border border-[#EAD096]">
+        <span className="text-xs font-mono font-medium px-2 py-0.5 rounded bg-[#FCF5E3] text-[#8F5B14] border border-[#EAD096]">
           AI Generated
         </span>
       </div>

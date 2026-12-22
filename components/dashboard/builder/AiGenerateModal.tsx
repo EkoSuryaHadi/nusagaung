@@ -92,7 +92,7 @@ export function AiGenerateModal({
               </p>
             </div>
           </div>
-          <button
+          <button aria-label="Tutup"
             type="button"
             onClick={onClose}
             className="p-1 text-[#6E685C] hover:text-[#1C1B18] bg-transparent border-0 cursor-pointer"
@@ -155,7 +155,7 @@ export function AiGenerateModal({
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0D5C46] hover:bg-[#127358] disabled:opacity-50 text-white text-xs font-medium cursor-pointer"
             >
               <Sparkles size={14} />
-              {loading ? "Menyusun Dashboard..." : "Generate Dashboard"}
+              {loading ? "Menyusun Dashboard..." : "Buat Dashboard"}
             </button>
           </div>
         </div>

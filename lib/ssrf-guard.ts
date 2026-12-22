@@ -49,15 +49,22 @@ function normalizeIpv4(ip: string): number[] | null {
 }
 
 export function isCloudMetadataIp(ip: string): boolean {
-  const lower = ip.toLowerCase().replace(/^\[|\]$/g, "");
-  if (lower === "169.254.169.254" || lower === "169.254.170.2" || lower === "fd00:ec2::254") {
-    return true;
+  const lower = unmapIpv4(ip.toLowerCase().replace(/^\[|\]$/g, ""));
+  return lower === "169.254.169.254" || lower === "169.254.170.2" || lower === "fd00:ec2::254";
+}
+
+/**
+ * `new URL()` rewrites `::ffff:127.0.0.1` to the hex form `::ffff:7f00:1`;
+ * turn IPv4-mapped addresses back into dotted IPv4 so the range checks apply.
+ */
+function unmapIpv4(ip: string): string {
+  const hex = ip.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+  if (hex) {
+    const hi = parseInt(hex[1], 16);
+    const lo = parseInt(hex[2], 16);
+    return `${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`;
   }
-  if (lower.startsWith("::ffff:")) {
-    const mapped = lower.slice(7);
-    if (mapped === "169.254.169.254" || mapped === "169.254.170.2") return true;
-  }
-  return false;
+  return ip.startsWith("::ffff:") && net.isIPv4(ip.slice(7)) ? ip.slice(7) : ip;
 }
 
 /**
@@ -65,15 +72,7 @@ export function isCloudMetadataIp(ip: string): boolean {
  * link-local, CGNAT, multicast, or reserved.
  */
 export function isPrivateOrReservedIp(rawIp: string): boolean {
-  const ip = rawIp.trim().toLowerCase().replace(/^\[|\]$/g, "");
-
-  // Handle IPv4-mapped IPv6 addresses (e.g. ::ffff:127.0.0.1)
-  if (ip.startsWith("::ffff:")) {
-    const v4Part = ip.slice(7);
-    if (net.isIPv4(v4Part)) {
-      return isPrivateOrReservedIp(v4Part);
-    }
-  }
+  const ip = unmapIpv4(rawIp.trim().toLowerCase().replace(/^\[|\]$/g, ""));
 
   if (net.isIPv4(ip)) {
     const octets = normalizeIpv4(ip);
@@ -208,4 +207,59 @@ export async function assertSafeOutboundUrl(
   }
 
   return parsed;
+}
+
+/**
+ * Validates the host of a user-configured database connection (PostgreSQL, MySQL,
+ * ClickHouse). Cloud metadata is always blocked. Loopback, private ranges and
+ * internal service names are blocked in production unless `ALLOW_PRIVATE_DB_HOSTS=true`,
+ * for on-premise installs whose source databases live on the private network.
+ */
+export async function assertSafeDbHost(rawHost: string): Promise<void> {
+  const host = String(rawHost ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, "")
+    .replace(/\/+$/, "")
+    .replace(/^\[|\]$/g, "")
+    .replace(/\.$/, "");
+
+  // A bare hostname or IP only: "/", "@", "?" or "#" would rewrite the ClickHouse URL.
+  if (!host || (net.isIP(host) === 0 && !/^[a-z0-9._-]+$/.test(host))) {
+    throw new SsrfBlockedError("Host database tidak valid. Isi nama host atau alamat IP saja.");
+  }
+
+  const blockPrivate =
+    process.env.NODE_ENV === "production" && process.env.ALLOW_PRIVATE_DB_HOSTS !== "true";
+  const blocked = () =>
+    new SsrfBlockedError(
+      `Koneksi ke host internal/privat "${host}" diblokir. Set ALLOW_PRIVATE_DB_HOSTS=true bila database sumber memang berada di jaringan privat.`
+    );
+  const isMetadata = (value: string) => ALWAYS_BLOCKED_HOSTS.has(value) || isCloudMetadataIp(value);
+
+  if (isMetadata(host)) {
+    throw new SsrfBlockedError(`Akses ke cloud metadata endpoint "${host}" diblokir demi keamanan.`);
+  }
+  if (
+    blockPrivate &&
+    (PRIVATE_INTERNAL_HOSTS.has(host) || /\.(localhost|local|internal)$/.test(host))
+  ) {
+    throw blocked();
+  }
+
+  let addresses: string[] = [host];
+  if (net.isIP(host) === 0) {
+    try {
+      addresses = (await dns.lookup(host, { all: true })).map((a) => a.address);
+    } catch {
+      return; // Unresolvable: the database driver reports the connection error.
+    }
+  }
+
+  for (const address of addresses) {
+    if (isMetadata(address)) {
+      throw new SsrfBlockedError(`Host "${host}" mengarah ke cloud metadata dan diblokir.`);
+    }
+    if (blockPrivate && isPrivateOrReservedIp(address)) throw blocked();
+  }
 }

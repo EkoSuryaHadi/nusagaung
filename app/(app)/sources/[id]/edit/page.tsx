@@ -227,7 +227,7 @@ export default function EditSourcePage() {
             >
               Nama Sumber Data <span style={{ color: "#B42318" }}>*</span>
             </label>
-            <input
+            <input aria-label="Nama Sumber Data"
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
@@ -261,7 +261,7 @@ export default function EditSourcePage() {
             >
               Status Sumber Data
             </label>
-            <select
+            <select aria-label="Status Sumber Data"
               value={status}
               onChange={(e) => setStatus(e.target.value)}
               style={{
@@ -310,7 +310,7 @@ export default function EditSourcePage() {
                 background: "#FCF5E3",
                 color: "#8F5B14",
                 border: "1px solid #EAD096",
-                fontSize: 11,
+                fontSize: 12,
               }}
             >
               {source?.type}
@@ -332,7 +332,7 @@ export default function EditSourcePage() {
             >
               Ganti Berkas (Opsional)
             </label>
-            <input
+            <input aria-label="Ganti Berkas"
               ref={fileInputRef}
               type="file"
               accept=".csv,.xlsx,.xls"

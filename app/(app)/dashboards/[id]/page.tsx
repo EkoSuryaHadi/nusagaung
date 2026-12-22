@@ -137,14 +137,14 @@ function ErrorState({ message }: { message: string }) {
             marginBottom: 8,
           }}
         >
-          {message || "Not found"}
+          {message || "Tidak ditemukan"}
         </p>
         <p style={{ color: "var(--text-muted)", fontSize: 14, marginBottom: 20 }}>
-          The dashboard you are looking for could not be loaded.
+          Dashboard yang Anda cari tidak dapat dimuat.
         </p>
         <Link href="/dashboards" className="btn btn-secondary">
           <ArrowLeft size={15} />
-          Back to Dashboards
+          Kembali ke Dashboard
         </Link>
       </div>
     </div>
@@ -423,11 +423,11 @@ export default function DashboardViewPage() {
           discoverColumns(d);
           await loadWidgetData(d, globalFiltersRef.current);
         } else {
-          setError("Dashboard not found");
+          setError("Dashboard tidak ditemukan");
           setLoading(false);
         }
       } catch (e: unknown) {
-        setError(e instanceof Error ? e.message : "Failed to load dashboard");
+        setError(e instanceof Error ? e.message : "Gagal memuat dashboard");
         setLoading(false);
       }
     }
@@ -604,13 +604,13 @@ export default function DashboardViewPage() {
       {/* ── Studio Top Toolbar ── */}
       <StudioHeaderBar
         backHref="/dashboards"
-        backLabel="Dashboards"
+        backLabel="Dashboard"
         title={dashboard.name}
         subtitle={dashboard.description || undefined}
         actions={
           <>
             {lastUpdatedAt && (
-              <span className="text-[11px] text-[#6E685C] tabular-nums hidden sm:inline">
+              <span className="text-xs text-[#6E685C] tabular-nums hidden sm:inline">
                 Diperbarui {lastUpdatedAt}
               </span>
             )}
@@ -628,17 +628,17 @@ export default function DashboardViewPage() {
             </button>
 
             <select
-              aria-label="Auto-refresh interval"
+              aria-label="Interval muat ulang otomatis"
               value={autoRefreshSec}
               onChange={(e) => setAutoRefreshSec(Number(e.target.value) as AutoRefreshInterval)}
               className="h-8 rounded-lg border border-[#DDD6C7] bg-white px-2.5 text-xs text-[#1C1B18] focus:border-[#0D5C46] focus:outline-none cursor-pointer"
-              title="Auto-refresh interval"
+              title="Interval muat ulang otomatis"
             >
-              <option value={0}>Auto: Off</option>
-              <option value={15}>Auto: 15s</option>
-              <option value={30}>Auto: 30s</option>
-              <option value={60}>Auto: 60s</option>
-              <option value={300}>Auto: 5m</option>
+              <option value={0}>Otomatis: Mati</option>
+              <option value={15}>Otomatis: 15 dtk</option>
+              <option value={30}>Otomatis: 30 dtk</option>
+              <option value={60}>Otomatis: 60 dtk</option>
+              <option value={300}>Otomatis: 5 mnt</option>
             </select>
 
             <button
@@ -649,7 +649,7 @@ export default function DashboardViewPage() {
               title="Muat ulang data widget"
             >
               <RefreshCw size={14} className={refreshing ? "animate-spin text-[#0D5C46]" : "text-[#0D5C46]"} />
-              Refresh
+              Muat Ulang
             </button>
 
             <Link
@@ -682,7 +682,7 @@ export default function DashboardViewPage() {
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0D5C46] hover:bg-[#127358] text-white text-xs font-medium shadow-xs transition-colors"
             >
               <Pencil size={14} />
-              Edit
+              Ubah
             </Link></CanMutate>
           </>
         }
@@ -694,14 +694,14 @@ export default function DashboardViewPage() {
           <div className="max-w-350 mx-auto flex flex-wrap items-center gap-2.5">
             <div className="inline-flex items-center gap-1.5 mr-1">
               <Filter size={14} className="text-[#0D5C46]" />
-              <span className="text-xs font-semibold text-[#1C1B18]">Global Filter</span>
+              <span className="text-xs font-semibold text-[#1C1B18]">Filter Global</span>
             </div>
 
             {dateRangeField && (
               <div className="inline-flex items-center gap-1.5 mr-2 pr-2.5 border-r border-[#EAE5DA]">
                 <Calendar size={13} className="text-[#8F5B14]" />
                 <select
-                  aria-label="Date range preset"
+                  aria-label="Pilihan rentang tanggal"
                   value={dateRangePreset}
                   onChange={(e) => handleDateRangePresetChange(e.target.value as DateRangePreset | "")}
                   className="h-8 rounded-lg border border-[#DDD6C7] bg-[#FAF8F5] px-2 text-xs text-[#1C1B18] focus:border-[#0D5C46] focus:bg-white focus:outline-none cursor-pointer"
@@ -718,7 +718,7 @@ export default function DashboardViewPage() {
             )}
 
             <select
-              aria-label="Global filter column"
+              aria-label="Kolom filter global"
               value={selectedGlobalCol}
               onChange={(e) => setSelectedGlobalCol(e.target.value)}
               className="h-8 rounded-lg border border-[#DDD6C7] bg-[#FAF8F5] px-2.5 text-xs text-[#1C1B18] focus:border-[#0D5C46] focus:bg-white focus:outline-none cursor-pointer"
@@ -732,7 +732,7 @@ export default function DashboardViewPage() {
             </select>
 
             <select
-              aria-label="Global filter operator"
+              aria-label="Operator filter global"
               value={selectedGlobalOp}
               onChange={(e) => setSelectedGlobalOp(e.target.value as FilterOperator)}
               className="h-8 rounded-lg border border-[#DDD6C7] bg-[#FAF8F5] px-2 text-xs text-[#1C1B18] focus:border-[#0D5C46] focus:bg-white focus:outline-none cursor-pointer"
@@ -751,7 +751,7 @@ export default function DashboardViewPage() {
                 <span className="text-xs text-[#6E685C] px-2">Memuat nilai…</span>
               ) : globalDistinctVals.length > 0 ? (
                 <select
-                  aria-label="Global filter value"
+                  aria-label="Nilai filter global"
                   value={selectedGlobalVal}
                   onChange={(e) => setSelectedGlobalVal(e.target.value)}
                   className="h-8 rounded-lg border border-[#DDD6C7] bg-[#FAF8F5] px-2.5 text-xs text-[#1C1B18] focus:border-[#0D5C46] focus:bg-white focus:outline-none cursor-pointer max-w-55"
@@ -766,7 +766,7 @@ export default function DashboardViewPage() {
               ) : (
                 <input
                   type="text"
-                  aria-label="Global filter value"
+                  aria-label="Nilai filter global"
                   value={selectedGlobalVal}
                   onChange={(e) => setSelectedGlobalVal(e.target.value)}
                   onKeyDown={(e) => {
@@ -777,7 +777,7 @@ export default function DashboardViewPage() {
                 />
               )
             ) : (
-              <input
+              <input aria-label="Nilai filter"
                 type="text"
                 disabled
                 value=""
@@ -824,7 +824,7 @@ export default function DashboardViewPage() {
                   onClick={handleResetGlobalFilters}
                   className="text-xs text-[#6E685C] hover:text-[#B42318] bg-transparent border-0 underline cursor-pointer ml-1"
                 >
-                  Reset
+                  Atur Ulang
                 </button>
               </div>
             )}
@@ -906,7 +906,7 @@ export default function DashboardViewPage() {
           >
             <div className="px-6 py-4 border-b border-[#EAE5DA] bg-[#FAF8F5] flex items-center justify-between gap-3">
               <div>
-                <p className="text-[11px] uppercase tracking-wider text-[#0D5C46] font-semibold m-0">
+                <p className="text-xs uppercase tracking-wider text-[#0D5C46] font-semibold m-0">
                   Drill-Down Data Mentah
                 </p>
                 <h3 className="text-base font-semibold text-[#1C1B18] m-0 mt-0.5">
@@ -926,10 +926,10 @@ export default function DashboardViewPage() {
                     }
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#DDD6C7] bg-white hover:bg-[#F4F0E8] text-xs font-medium text-[#1C1B18] cursor-pointer"
                   >
-                    <Download size={13} /> Download CSV
+                    <Download size={13} /> Unduh CSV
                   </button>
                 )}
-                <button
+                <button aria-label="Tutup"
                   type="button"
                   onClick={() => setDrillDown((p) => ({ ...p, open: false }))}
                   className="p-1.5 rounded-lg text-[#6E685C] hover:text-[#1C1B18] hover:bg-[#EAE5DA]/50 bg-transparent border-0 cursor-pointer"
@@ -1031,7 +1031,7 @@ export default function DashboardViewPage() {
                   </p>
                 </div>
               </div>
-              <button
+              <button aria-label="Tutup"
                 type="button"
                 onClick={() => setShareModalOpen(false)}
                 style={{ background: "transparent", border: "none", color: "var(--text-muted)", cursor: "pointer", padding: 4 }}
@@ -1063,11 +1063,11 @@ export default function DashboardViewPage() {
 
               {isShared && shareUrl && (
                 <div>
-                  <label style={{ display: "block", fontSize: 11, fontWeight: 500, textTransform: "uppercase", letterSpacing: "0.04em", color: "var(--text-muted)", marginBottom: 6 }}>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 500, textTransform: "uppercase", letterSpacing: "0.04em", color: "var(--text-muted)", marginBottom: 6 }}>
                     Tautan Publik
                   </label>
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <input
+                    <input aria-label="Tautan Publik"
                       type="text"
                       readOnly
                       value={typeof window !== "undefined" ? window.location.origin + shareUrl : shareUrl}

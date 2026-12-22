@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
-import { getStoredToken } from "@/lib/auth-client";
+import { authFetch } from "@/lib/auth-client";
 
 // ── Design Tokens (Nusantara Editorial Warm Light) ──────────────
 const TOKENS = {
@@ -99,13 +99,9 @@ export default function ChatPanel() {
     setLoading(true);
 
     try {
-      const token = getStoredToken();
-      const res = await fetch("/api/copilot/chat", {
+      const res = await authFetch("/api/copilot/chat", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           messages: [...messages, userMsg].map((m) => ({
             role: m.role,
@@ -417,7 +413,7 @@ export default function ChatPanel() {
             flexShrink: 0,
           }}
         >
-          <textarea
+          <textarea aria-label="Pesan untuk asisten"
             ref={textareaRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}

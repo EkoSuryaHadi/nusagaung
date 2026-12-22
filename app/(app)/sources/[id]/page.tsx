@@ -140,14 +140,14 @@ export default function SourceDetailPage() {
               marginBottom: 8,
             }}
           >
-            {error || "Source not found"}
+            {error || "Sumber tidak ditemukan"}
           </p>
           <p style={{ color: "#6E685C", fontSize: 14, marginBottom: 20 }}>
-            The source you are looking for could not be loaded.
+            Sumber yang Anda cari tidak dapat dimuat.
           </p>
           <Link href="/sources" className="btn btn-secondary">
             <ArrowLeft size={15} />
-            Back to Sources
+            Kembali ke Sumber Data
           </Link>
         </div>
       </div>
@@ -185,7 +185,7 @@ export default function SourceDetailPage() {
               onMouseLeave={(e) => (e.currentTarget.style.color = "#6E685C")}
             >
               <ArrowLeft size={14} />
-              Sources
+              Sumber Data
             </Link>
             <span style={{ color: "#C7BFA9", fontSize: 13 }}>/</span>
             <span
@@ -237,7 +237,7 @@ export default function SourceDetailPage() {
               style={{ borderColor: "#BCE3D6", color: "#0D5C46", background: "#E6F2EE" }}
             >
               <RefreshCw size={15} className={syncing ? "animate-spin" : ""} />
-              {syncing ? "Syncing…" : "Sync Sekarang"}
+              {syncing ? "Menyinkronkan…" : "Sinkronkan Sekarang"}
             </button></CanMutate>
           )}
           <CanMutate><Link
@@ -245,11 +245,11 @@ export default function SourceDetailPage() {
             className="btn btn-primary"
           >
             <FileSpreadsheet size={15} />
-            Create Pipeline
+            Buat Pipeline
           </Link></CanMutate>
           <CanMutate owner={source.isOwner}><Link href={`/sources/${source.id}/edit`} className="btn btn-secondary">
             <Pencil size={15} />
-            Edit
+            Ubah
           </Link></CanMutate>
           <CanMutate owner={source.isOwner}><DeleteSourceButton
             sourceId={source.id}
@@ -280,7 +280,7 @@ export default function SourceDetailPage() {
         <div className="p-6 border-b sm:border-b-0 sm:border-r border-[#EAE5DA]">
           <p
             style={{
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: 600,
               letterSpacing: "0.04em",
               textTransform: "uppercase",
@@ -288,7 +288,7 @@ export default function SourceDetailPage() {
               marginBottom: 10,
             }}
           >
-            Type
+            Tipe
           </p>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <FileSpreadsheet size={18} style={{ color: "#8F5B14", flexShrink: 0 }} />
@@ -300,7 +300,7 @@ export default function SourceDetailPage() {
         <div className="p-6 border-b sm:border-b-0 lg:border-r border-[#EAE5DA]">
           <p
             style={{
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: 600,
               letterSpacing: "0.04em",
               textTransform: "uppercase",
@@ -308,7 +308,7 @@ export default function SourceDetailPage() {
               marginBottom: 10,
             }}
           >
-            Rows
+            Baris
           </p>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <Rows3 size={18} style={{ color: "#0D5C46", flexShrink: 0 }} />
@@ -329,7 +329,7 @@ export default function SourceDetailPage() {
         <div className="p-6 border-b sm:border-b-0 sm:border-r border-[#EAE5DA]">
           <p
             style={{
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: 600,
               letterSpacing: "0.04em",
               textTransform: "uppercase",
@@ -337,7 +337,7 @@ export default function SourceDetailPage() {
               marginBottom: 10,
             }}
           >
-            Columns
+            Kolom
           </p>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <Columns3 size={18} style={{ color: "#0D5C46", flexShrink: 0 }} />
@@ -358,7 +358,7 @@ export default function SourceDetailPage() {
         <div className="p-6">
           <p
             style={{
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: 600,
               letterSpacing: "0.04em",
               textTransform: "uppercase",
@@ -366,7 +366,7 @@ export default function SourceDetailPage() {
               marginBottom: 10,
             }}
           >
-            Size &amp; Created
+            Ukuran &amp; Dibuat
           </p>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
             <HardDrive size={15} style={{ color: "#6E685C", flexShrink: 0 }} />
@@ -394,11 +394,11 @@ export default function SourceDetailPage() {
               margin: 0,
             }}
           >
-            Data Preview
+            Pratinjau Data
           </h2>
           {preview?.totalRows != null && (
             <p style={{ fontSize: 12, color: "#6E685C", margin: 0 }}>
-              Showing first {Math.min(preview.rows.length, 100)} of {preview.totalRows.toLocaleString()} rows
+              Menampilkan pertama {Math.min(preview.rows.length, 100)} of {preview.totalRows.toLocaleString()} baris
             </p>
           )}
         </div>
@@ -435,7 +435,7 @@ export default function SourceDetailPage() {
                       background: "#F4F0E8",
                       color: "#57534A",
                       fontWeight: 600,
-                      fontSize: 11,
+                      fontSize: 12,
                       textTransform: "uppercase",
                       letterSpacing: "0.04em",
                       textAlign: "left",
@@ -454,7 +454,7 @@ export default function SourceDetailPage() {
                         background: "#F4F0E8",
                         color: "#57534A",
                         fontWeight: 600,
-                        fontSize: 11,
+                        fontSize: 12,
                         textTransform: "uppercase",
                         letterSpacing: "0.04em",
                         textAlign: "left",
@@ -487,7 +487,7 @@ export default function SourceDetailPage() {
                         color: "#6E685C",
                         borderBottom: "1px solid #EAE5DA",
                         borderRight: "1px solid #EAE5DA",
-                        fontSize: 11,
+                        fontSize: 12,
                         fontFamily: "var(--font-mono)",
                       }}
                     >

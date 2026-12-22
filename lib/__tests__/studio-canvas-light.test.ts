@@ -15,6 +15,9 @@ const STUDIO_FILES = [
   "app/(app)/pipelines/[id]/page.tsx",
   "app/(app)/lineage/page.tsx",
   "app/(app)/dashboards/new/page.tsx",
+  "app/(app)/dashboards/new/_components/TemplateGallery.tsx",
+  "app/(app)/dashboards/new/_components/WidgetConfigPanel.tsx",
+  "app/(app)/dashboards/new/_components/constants.ts",
   "app/(app)/dashboards/[id]/page.tsx",
 ];
 

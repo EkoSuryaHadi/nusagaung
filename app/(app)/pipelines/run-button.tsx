@@ -52,14 +52,14 @@ export function RunPipelineButton({
         {running ? (
           <>
             <Loader2 size={12} className="animate-spin" />
-            Running...
+            Menjalankan...
           </>
         ) : result ? (
           result
         ) : (
           <>
             <Play size={12} />
-            Run
+            Jalankan
           </>
         )}
       </button>

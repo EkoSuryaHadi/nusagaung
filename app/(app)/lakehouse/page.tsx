@@ -143,7 +143,7 @@ export default function LakehousePage() {
     setLoading(true);
     try {
       const res = await authFetch(`/api/lakehouse/${layer}`);
-      if (!res.ok) throw new Error("Failed to load tables");
+      if (!res.ok) throw new Error("Gagal memuat tabel");
       const data = await res.json();
       setTables(data.tables || []);
       setLayerCounts((prev) => ({
@@ -151,7 +151,7 @@ export default function LakehousePage() {
         [layer]: (data.tables || []).length,
       }));
     } catch (err: any) {
-      message.error(err.message || "Failed to fetch tables");
+      message.error(err.message || "Gagal mengambil daftar tabel");
       setTables([]);
     } finally {
       setLoading(false);
@@ -328,7 +328,7 @@ export default function LakehousePage() {
 
   const columns: ColumnsType<LakehouseTableSummary> = [
     {
-      title: "Table Display Name",
+      title: "Nama Tabel",
       dataIndex: "displayName",
       key: "displayName",
       sorter: (a, b) => a.displayName.localeCompare(b.displayName),
@@ -340,7 +340,7 @@ export default function LakehousePage() {
           >
             {name}
           </Link>
-          <div style={{ color: "#6E685C", fontSize: 11, fontFamily: "var(--font-mono)" }}>
+          <div style={{ color: "#6E685C", fontSize: 12, fontFamily: "var(--font-mono)" }}>
             {record.tableName}
           </div>
         </div>
@@ -366,7 +366,7 @@ export default function LakehousePage() {
       ),
     },
     {
-      title: "Row Count",
+      title: "Jumlah Baris",
       dataIndex: "rowsCount",
       key: "rowsCount",
       width: 140,
@@ -378,16 +378,16 @@ export default function LakehousePage() {
       ),
     },
     {
-      title: "Column Count",
+      title: "Jumlah Kolom",
       dataIndex: "columnsCount",
       key: "columnsCount",
       width: 130,
       render: (cols: number) => (
-        <span style={{ color: "#57534A" }}>{cols} columns</span>
+        <span style={{ color: "#57534A" }}>{cols} kolom</span>
       ),
     },
     {
-      title: "Storage Size",
+      title: "Ukuran Penyimpanan",
       dataIndex: "sizeBytes",
       key: "sizeBytes",
       width: 130,
@@ -397,12 +397,12 @@ export default function LakehousePage() {
       ),
     },
     {
-      title: "Quality Audit",
+      title: "Audit Kualitas",
       key: "qualityScore",
       width: 185,
       render: (_, record) => {
         if (record.qualityScore == null) {
-          return <span style={{ color: "#6E685C", fontSize: 12 }}>Not Audited</span>;
+          return <span style={{ color: "#6E685C", fontSize: 12 }}>Belum Diaudit</span>;
         }
         return (
           <div
@@ -420,7 +420,7 @@ export default function LakehousePage() {
       },
     },
     {
-      title: "Actions",
+      title: "Aksi",
       key: "actions",
       width: activeTab === "bronze" ? 270 : 170,
       render: (_, record) => (
@@ -438,7 +438,7 @@ export default function LakehousePage() {
           )}
           <Link href={`/lakehouse/${activeTab}/${record.tableName}`}>
             <Button size="small" icon={<EyeOutlined />}>
-              Preview
+              Pratinjau
             </Button>
           </Link>
           <LakehouseDeleteButton
@@ -477,7 +477,7 @@ export default function LakehousePage() {
                 lineHeight: 1.2,
               }}
             >
-              Lakehouse Explorer
+              Penjelajah Lakehouse
             </h1>
             <Tag
               style={{
@@ -488,11 +488,11 @@ export default function LakehousePage() {
                 borderRadius: 999,
               }}
             >
-              MEDALLION ARCHITECTURE
+              ARSITEKTUR MEDALLION
             </Tag>
           </div>
           <p style={{ color: "#57534A", margin: "6px 0 0 0", fontSize: 14 }}>
-            Inspect columnar Parquet storage and relational metadata across Bronze, Silver, and Gold layers.
+            Periksa penyimpanan Parquet dan metadata relasional di layer Bronze, Silver, dan Gold.
           </p>
         </div>
 
@@ -512,7 +512,7 @@ export default function LakehousePage() {
             onClick={() => (showQuarantine ? fetchQuarantine(quarantineFilter) : fetchTables(activeTab))}
             loading={showQuarantine ? quarantineLoading : loading}
           >
-            Refresh
+            Muat Ulang
           </Button>
           <CanMutate><Link href="/pipelines/new">
             <Button type="primary" icon={<ThunderboltOutlined />}>
@@ -623,7 +623,7 @@ export default function LakehousePage() {
                 dataIndex: "raw_payload",
                 key: "raw_payload",
                 render: (v: Record<string, unknown> | null) => (
-                  <code style={{ fontSize: 11, color: "#57534A", wordBreak: "break-all" }}>
+                  <code style={{ fontSize: 12, color: "#57534A", wordBreak: "break-all" }}>
                     {v ? JSON.stringify(v).slice(0, 180) : "{}"}
                   </code>
                 ),
@@ -729,7 +729,7 @@ export default function LakehousePage() {
             allowClear
           />
           <span style={{ fontSize: 13, color: "#6E685C" }}>
-            Showing {filteredTables.length} tables in {activeTab.toUpperCase()}
+            Menampilkan {filteredTables.length} tabel di {activeTab.toUpperCase()}
           </span>
         </Space>
       </Card>
@@ -784,7 +784,7 @@ export default function LakehousePage() {
               }}
             >
               <div>
-                <div style={{ fontSize: 11, color: "#6E685C", textTransform: "uppercase", fontWeight: 600 }}>
+                <div style={{ fontSize: 12, color: "#6E685C", textTransform: "uppercase", fontWeight: 600 }}>
                   Skor Kepercayaan Data (Overall Trust)
                 </div>
                 <div
@@ -883,7 +883,7 @@ export default function LakehousePage() {
                           trailColor="#EFECE4"
                           size="small"
                         />
-                        <div style={{ fontSize: 11, color: "#6E685C", marginTop: 2 }}>{d.desc}</div>
+                        <div style={{ fontSize: 12, color: "#6E685C", marginTop: 2 }}>{d.desc}</div>
                       </div>
                     );
                   })}
@@ -1016,19 +1016,19 @@ export default function LakehousePage() {
                 )}
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
                   <div style={{ padding: 12, borderRadius: 10, background: "#FAF8F5", border: "1px solid #EAE5DA" }}>
-                    <div style={{ fontSize: 11, color: "#6E685C" }}>Total Baris Bronze</div>
+                    <div style={{ fontSize: 12, color: "#6E685C" }}>Total Baris Bronze</div>
                     <div style={{ fontSize: 20, fontWeight: 700, color: "#1C1B18" }}>
                       {formatNumber(promotePreview.totalRows)}
                     </div>
                   </div>
                   <div style={{ padding: 12, borderRadius: 10, background: "#E6F2EE", border: "1px solid #BCE3D6" }}>
-                    <div style={{ fontSize: 11, color: "#0D5C46" }}>Masuk Silver (Bersih)</div>
+                    <div style={{ fontSize: 12, color: "#0D5C46" }}>Masuk Silver (Bersih)</div>
                     <div style={{ fontSize: 20, fontWeight: 700, color: "#0D5C46" }}>
                       {formatNumber(promotePreview.cleanRowsCount)}
                     </div>
                   </div>
                   <div style={{ padding: 12, borderRadius: 10, background: "#FCF5E3", border: "1px solid #EAD096" }}>
-                    <div style={{ fontSize: 11, color: "#8F5B14" }}>Masuk Quarantine</div>
+                    <div style={{ fontSize: 12, color: "#8F5B14" }}>Masuk Quarantine</div>
                     <div style={{ fontSize: 20, fontWeight: 700, color: "#8F5B14" }}>
                       {formatNumber(promotePreview.quarantinedRowsCount)}
                     </div>

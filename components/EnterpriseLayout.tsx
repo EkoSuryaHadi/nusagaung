@@ -36,6 +36,7 @@ import { isStudioPathname, resolveBreadcrumbs } from "@/lib/antd-theme";
 import CommandPalette from "./CommandPalette";
 import NotificationCenter from "./NotificationCenter";
 import { getStoredAuth, logoutClient } from "@/lib/auth-client";
+import { pageTitle } from "@/lib/page-titles";
 import TenantSelector from "./TenantSelector";
 
 const { Header, Sider, Content } = Layout;
@@ -62,6 +63,18 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
 
   useEffect(() => {
     setMobileOpen(false);
+  }, [pathname]);
+
+  // Next re-applies the root <title> after hydration and navigation, so keep ours in place.
+  useEffect(() => {
+    const title = pageTitle(pathname);
+    const apply = () => {
+      if (document.title !== title) document.title = title;
+    };
+    apply();
+    const observer = new MutationObserver(apply);
+    observer.observe(document.head, { childList: true, subtree: true, characterData: true });
+    return () => observer.disconnect();
   }, [pathname]);
 
   useEffect(() => {
@@ -109,19 +122,19 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
     {
       key: "/sources",
       icon: <DatabaseOutlined />,
-      label: <Link href="/sources">Data Sources</Link>,
+      label: <Link href="/sources">Sumber Data</Link>,
     },
     {
       key: "/pipelines",
       icon: <PartitionOutlined />,
-      label: <Link href="/pipelines">ETL Pipelines</Link>,
+      label: <Link href="/pipelines">Pipeline ETL</Link>,
     },
     {
       key: "/streaming",
       icon: <ThunderboltOutlined />,
       label: (
         <Link href="/streaming" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-          <span>Streaming Monitor</span>
+          <span>Monitor Streaming</span>
           <Badge status="processing" color="#0D5C46" />
         </Link>
       ),
@@ -132,17 +145,17 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
     {
       key: "/lakehouse",
       icon: <DatabaseOutlined />,
-      label: <Link href="/lakehouse">Lakehouse Explorer</Link>,
+      label: <Link href="/lakehouse">Penjelajah Lakehouse</Link>,
     },
     {
       key: "/lineage",
       icon: <BranchesOutlined />,
-      label: <Link href="/lineage">Data Lineage</Link>,
+      label: <Link href="/lineage">Silsilah Data</Link>,
     },
     {
       key: "/health-monitor",
       icon: <HeartOutlined />,
-      label: <Link href="/health-monitor">Engine Health</Link>,
+      label: <Link href="/health-monitor">Kesehatan Mesin</Link>,
     },
   ];
 
@@ -150,7 +163,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
     {
       key: "/dashboards",
       icon: <BarChartOutlined />,
-      label: <Link href="/dashboards">Visual Builder</Link>,
+      label: <Link href="/dashboards">Penyusun Visual</Link>,
     },
     {
       key: "/tanya-data",
@@ -170,7 +183,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
           {
             key: "/settings",
             icon: <SettingOutlined />,
-            label: <Link href="/settings">Settings</Link>,
+            label: <Link href="/settings">Pengaturan</Link>,
           },
         ]
       : [];
@@ -256,7 +269,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
         key: "logout",
         icon: <LogoutOutlined />,
         danger: true,
-        label: "Sign Out",
+        label: "Keluar",
         onClick: () => logoutClient(),
       },
     ],
@@ -264,6 +277,9 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
 
   return (
     <Layout style={{ minHeight: "100vh", background: "#FAF8F5" }}>
+      <a href="#konten-utama" className="skip-link">
+        Lewati ke konten utama
+      </a>
       {isMobile && mobileOpen && (
         <div
           aria-hidden="true"
@@ -332,7 +348,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
               <span
                 style={{
                   color: "#6E685C",
-                  fontSize: 9,
+                  fontSize: 12,
                   letterSpacing: "0.1em",
                   textTransform: "uppercase",
                   fontWeight: 500,
@@ -381,7 +397,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
           {!collapsed && (
             <span
               style={{
-                fontSize: 11,
+                fontSize: 12,
                 color: "#6E685C",
                 textTransform: "uppercase",
                 letterSpacing: "0.06em",
@@ -442,7 +458,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
 
           {/* Left: Breadcrumb Trail */}
           <nav
-            aria-label="Breadcrumb"
+            aria-label="Jejak navigasi"
             style={{
               display: "flex",
               alignItems: "center",
@@ -505,7 +521,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
                   border: "1px solid #DDD6C7",
                   padding: "1px 6px",
                   borderRadius: 4,
-                  fontSize: 11,
+                  fontSize: 12,
                   fontFamily: "var(--font-mono)",
                 }}
               >
@@ -514,7 +530,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
             </Button>
 
             {/* Status Engine Pill */}
-            {!isMobile && <Tooltip title="DuckDB Persistent Spill & Out-of-Core Engine Online">
+            {!isMobile && <Tooltip title="Mesin DuckDB (spill & out-of-core) aktif">
               <div
                 style={{
                   display: "flex",
@@ -550,7 +566,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
                 onClick={() =>
                   window.dispatchEvent(new CustomEvent("gaung:toggle-copilot"))
                 }
-                aria-label="Toggle Gaung AI Copilot"
+                aria-label="Buka/tutup Gaung AI Copilot"
                 style={{
                   display: "flex",
                   alignItems: "center",
@@ -601,6 +617,8 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
         {/* Hybrid Page Body: Studio Canvas vs Editorial Canvas */}
         {isStudio ? (
           <Content
+            id="konten-utama"
+            tabIndex={-1}
             className="studio-canvas"
             style={{
               padding: 0,
@@ -612,6 +630,8 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
           </Content>
         ) : (
           <Content
+            id="konten-utama"
+            tabIndex={-1}
             style={{
               padding: isMobile ? "16px 12px" : "28px 36px",
               background: "#FAF8F5",

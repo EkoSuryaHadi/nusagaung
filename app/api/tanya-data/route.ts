@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { validateSafeLakehouseSelect } from "@/lib/queryGuard";
+import { runReadOnlyQuery } from "@/lib/readonly-query";
 
 interface ColumnInfo {
   name: string;
@@ -164,7 +165,7 @@ export async function POST(req: NextRequest) {
     // 4. Execute Query
     let rows: Record<string, unknown>[] = [];
     try {
-      rows = await prisma.$queryRawUnsafe<Record<string, unknown>[]>(guardResult.sanitizedSql);
+      rows = await runReadOnlyQuery(guardResult.sanitizedSql);
     } catch (dbErr: any) {
       return NextResponse.json(
         {

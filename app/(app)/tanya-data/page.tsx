@@ -176,7 +176,7 @@ export default function TanyaDataPage() {
           style={{ display: "flex", gap: 12, alignItems: "center" }}
         >
           <div style={{ position: "relative", flex: 1 }}>
-            <input
+            <input aria-label="Pertanyaan tentang data"
               type="text"
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
@@ -580,7 +580,7 @@ export default function TanyaDataPage() {
                     display: "inline-flex",
                     alignItems: "center",
                     gap: 6,
-                    fontSize: 11,
+                    fontSize: 12,
                     fontWeight: 600,
                     padding: "3px 10px",
                     borderRadius: "12px",

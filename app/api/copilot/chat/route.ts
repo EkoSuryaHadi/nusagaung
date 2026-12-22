@@ -3,6 +3,7 @@ import { getSession, type SessionData } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { validateSafeLakehouseSelect } from "@/lib/queryGuard";
 import { getAiConfig } from "@/lib/ai-config";
+import { runReadOnlyQuery } from "@/lib/readonly-query";
 
 // ── Config ──────────────────────────────────────────────────────
 const MAX_QUERY_ROWS = 20;
@@ -229,7 +230,7 @@ async function handleQueryData(
   }
 
   try {
-    const rows = await prisma.$queryRawUnsafe<Record<string, unknown>[]>(limitedSql);
+    const rows = await runReadOnlyQuery(limitedSql);
 
     if (rows.length === 0) {
       return "Query berhasil tapi tidak ada data yang cocok (0 baris).";

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { getSession, verifySessionToken } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { isPasswordTooShort, PASSWORD_TOO_SHORT_MESSAGE } from "@/lib/password-policy";
 
 async function getAuthSession(request: NextRequest) {
   let session = await getSession();
@@ -83,9 +84,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (password.length < 6) {
+    if (isPasswordTooShort(password)) {
       return NextResponse.json(
-        { error: "Kata sandi minimal 6 karakter." },
+        { error: PASSWORD_TOO_SHORT_MESSAGE },
         { status: 400 }
       );
     }

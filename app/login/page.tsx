@@ -41,8 +41,8 @@ function LoginForm() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
 
-      // Store auth in localStorage and cookie
-      storeAuth(data.token, data.session);
+      // The cookie is already set; keep only display data for the UI
+      storeAuth(data.session);
 
       window.location.href = data.redirectTo || "/dashboard";
     } catch (err: any) {
@@ -90,7 +90,7 @@ function LoginForm() {
               GAUNG NUSA
             </span>
           </Link>
-          <span className="text-[10px] font-mono uppercase tracking-widest text-[#6E685C]">
+          <span className="text-xs font-mono uppercase tracking-widest text-[#6E685C]">
             Lakehouse v2
           </span>
         </div>
@@ -116,7 +116,7 @@ function LoginForm() {
 
         {/* Bottom Medallion 3-Tier Highlights */}
         <div className="relative z-10 space-y-2.5">
-          <p className="text-[10px] font-mono uppercase tracking-widest text-[#6E685C] text-center lg:text-left">
+          <p className="text-xs font-mono uppercase tracking-widest text-[#6E685C] text-center lg:text-left">
             Arsitektur Medallion 3-Tier
           </p>
           <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2">
@@ -125,7 +125,7 @@ function LoginForm() {
               return (
                 <span
                   key={tier}
-                  className="text-[11px] font-mono font-medium px-2.5 py-1 rounded-full"
+                  className="text-xs font-mono font-medium px-2.5 py-1 rounded-full"
                   style={{
                     background: style.bg,
                     color: style.text,
@@ -186,7 +186,7 @@ function LoginForm() {
           {/* ════════ Divider ════════ */}
           <div className="relative text-center my-5">
             <div className="absolute top-1/2 left-0 right-0 border-t border-[#EAE5DA]" />
-            <span className="relative px-3 bg-white text-[11px] font-mono text-[#6E685C] tracking-wider uppercase">
+            <span className="relative px-3 bg-white text-xs font-mono text-[#6E685C] tracking-wider uppercase">
               atau email &amp; kata sandi
             </span>
           </div>
@@ -197,7 +197,7 @@ function LoginForm() {
               <label className="block text-[13px] font-medium text-[#57534A] mb-1.5">
                 Email
               </label>
-              <input
+              <input aria-label="Email"
                 type="email"
                 placeholder="nama@perusahaan.com"
                 value={email}
@@ -225,7 +225,7 @@ function LoginForm() {
                 </Link>
               </div>
               <div className="relative">
-                <input
+                <input aria-label="Kata sandi"
                   type={showPassword ? "text" : "password"}
                   placeholder="••••••••"
                   value={password}
@@ -333,7 +333,7 @@ function LoginForm() {
               <code className="font-mono text-[#0D5C46]">.env</code> Anda:
             </p>
 
-            <div className="bg-[#FAF8F5] px-3.5 py-3 rounded-lg border border-[#EAE5DA] font-mono text-[11px] text-[#0D5C46] leading-relaxed mb-4 overflow-x-auto">
+            <div className="bg-[#FAF8F5] px-3.5 py-3 rounded-lg border border-[#EAE5DA] font-mono text-xs text-[#0D5C46] leading-relaxed mb-4 overflow-x-auto">
               GOOGLE_CLIENT_ID=&quot;xxx.apps.googleusercontent.com&quot;
               <br />
               GOOGLE_CLIENT_SECRET=&quot;GOCSPX-xxx&quot;

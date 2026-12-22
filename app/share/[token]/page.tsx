@@ -141,7 +141,7 @@ export default function PublicDashboardPage({
           }}
         >
           <div>
-            <div className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#0D5C46] bg-[#E6F2EE] border border-[#BCE3D6] rounded-full px-2.5 py-0.5 mb-1">
+            <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0D5C46] bg-[#E6F2EE] border border-[#BCE3D6] rounded-full px-2.5 py-0.5 mb-1">
               <ShieldCheck size={12} />
               <span>GaungNusa Public View (PII Protected)</span>
             </div>
@@ -211,7 +211,7 @@ export default function PublicDashboardPage({
                   <h3 className="text-sm font-medium text-[#1C1B18] m-0 truncate">
                     {w.title}
                   </h3>
-                  <span className="text-[10px] font-medium uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#F4F0E8] text-[#6E685C] shrink-0">
+                  <span className="text-xs font-medium uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#F4F0E8] text-[#6E685C] shrink-0">
                     {w.type}
                   </span>
                 </div>

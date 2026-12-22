@@ -80,7 +80,7 @@ export default function DashboardsPage() {
       const data = await res.json();
       setDashboards(data.dashboards ?? data ?? []);
     } catch (err: any) {
-      setError(err.message || "Something went wrong");
+      setError(err.message || "Terjadi kesalahan");
     } finally {
       setLoading(false);
     }
@@ -194,7 +194,7 @@ export default function DashboardsPage() {
                 letterSpacing: "-0.01em",
               }}
             >
-              Dashboards
+              Dashboard
             </h1>
           </div>
         </div>
@@ -222,7 +222,7 @@ export default function DashboardsPage() {
           </p>
           <button onClick={fetchDashboards} className="btn btn-secondary">
             <RefreshCw size={16} />
-            Retry
+            Coba Lagi
           </button>
         </div>
       </div>
@@ -381,7 +381,7 @@ export default function DashboardsPage() {
                 letterSpacing: "-0.01em",
               }}
             >
-              Dashboards
+              Dashboard
             </h1>
             <p
               style={{

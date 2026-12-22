@@ -42,7 +42,7 @@ describe("Task 1: Nusantara Editorial Warm Light Theme Foundation", () => {
 
     const crumb = resolveBreadcrumbs("/pipelines/new");
     expect(crumb.group).toBe("Rekayasa Data");
-    expect(crumb.trail).toEqual(["Rekayasa Data", "ETL Pipelines", "Buat Pipeline"]);
+    expect(crumb.trail).toEqual(["Rekayasa Data", "Pipeline ETL", "Buat Pipeline"]);
   });
 
   it("removes dark class from app/layout.tsx and dark root tokens from app/globals.css", () => {

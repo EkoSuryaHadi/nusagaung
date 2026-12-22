@@ -1,15 +1,16 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { 
-  LineChart, BarChart3, PieChart, AreaChart, Gauge, Table2, Type,
-  LayoutDashboard, TrendingUp, PenTool, Trash2, Copy, Save, Eye, 
-  Grid3X3, AlignJustify, Palette, Maximize2, Undo2, Redo2, Sparkles, Layers, BookmarkPlus
-} from "lucide-react";
+import { LineChart, BarChart3, PieChart, AreaChart, Gauge, Table2, Type, Trash2, Copy, Save, Eye, Grid3X3, AlignJustify, Palette, Undo2, Redo2, Sparkles, BookmarkPlus } from "lucide-react";
 import { Responsive, useContainerWidth } from "react-grid-layout";
 import "react-grid-layout/css/styles.css";
 import "react-resizable/css/styles.css";
-import { authFetch } from "@/lib/auth-client";
+import { authFetch, getStoredAuth } from "@/lib/auth-client";
+import { useDraft } from "@/hooks/useDraft";
+import DraftBanner from "@/components/DraftBanner";
+import WidgetConfigPanel from "./_components/WidgetConfigPanel";
+import TemplateGallery, { type SavedTemplate } from "./_components/TemplateGallery";
+import { WidgetConfig, Widget, TableOption, ColumnInfo, TemplateOption, WIDGET_TYPE_LABELS, PALETTE_ITEMS, DEFAULT_CONFIG, generateWidgetId, newWidget, WidgetPreviewState, buildPreviewSignature } from "./_components/constants";
 import { StudioHeaderBar } from "@/components/pipeline/StudioHeaderBar";
 import { GAUNG_CHART_COLORS } from "@/components/charts";
 import { WidgetRenderer, type WidgetType } from "@/components/dashboard/WidgetRenderer";
@@ -17,198 +18,9 @@ import { useUndoRedo } from "@/components/dashboard/builder/useUndoRedo";
 import { AiGenerateModal } from "@/components/dashboard/builder/AiGenerateModal";
 import { AiRecommendPanel } from "@/components/dashboard/builder/AiRecommendPanel";
 import { SaveTemplateModal } from "@/components/dashboard/builder/SaveTemplateModal";
-import {
-  BUILTIN_PRESETS,
-  bindPresetToTable,
-  instantiateSavedTemplate,
-  type DashboardPresetSpec,
-  type PresetWidgetTemplate,
-  type TemplateCategory,
-} from "@/lib/dashboard-presets";
+import { BUILTIN_PRESETS, type DashboardPresetSpec, type PresetWidgetTemplate, type TemplateCategory } from "@/lib/dashboard-presets";
+import type { GeneratedWidgetSpec } from "@/lib/ai-dashboard-generator";
 import { isContinuousSensorMetric } from "@/lib/ai-dashboard-generator";
-
-/* ──────────────────────────────────────────────
-   Types & Constants
-   ────────────────────────────────────────────── */
-
-interface WidgetConfig {
-  dataSource: string;
-  xField: string;
-  yField: string;
-  yFields?: string[];     // Multi-series Y metric columns
-  content?: string;     // Text widget markdown / plain content
-  color: string;
-  // KPI specific
-  aggregation: string;   // SUM | AVG | COUNT | MIN | MAX
-  kpiField: string;      // column to aggregate for KPI
-  groupBy: string;       // optional group by
-  // Filter
-  filterField: string;
-  filterValue: string;
-  // Sort
-  sortField: string;
-  sortDir: string;       // ASC | DESC
-  // Number Formatting (Paket 4)
-  numberFormat?: string; // standard | compact | currency_idr | percent
-  decimals?: number;
-  prefix?: string;
-  suffix?: string;
-  // Enterprise BI & Advanced Variants (Paket 5 & 6)
-  dateGranularity?: string;
-  targetValue?: number;
-  orientation?: "vertical" | "horizontal";
-  stacked?: boolean;
-  donut?: boolean;
-}
-
-interface Widget {
-  id: string;
-  type: WidgetType;
-  title: string;
-  gridX: number;
-  gridY: number;
-  gridW: number;
-  gridH: number;
-  config: WidgetConfig;
-}
-
-interface TableOption {
-  layer: string;
-  tableName: string;
-  displayName: string;
-  rowsCount?: number;
-}
-
-interface ColumnInfo {
-  name: string;
-  type: string; // numeric | text | date | categorical
-  pgType: string; // original PostgreSQL type
-  sampleCount: number;
-}
-
-interface TemplateOption {
-  id: string;
-  icon: string;
-  label: string;
-  desc: string;
-  layout: "overview" | "deep" | "table" | "custom";
-}
-
-const WIDGET_TYPE_LABELS: Record<WidgetType, string> = {
-  LINE: "Line Chart",
-  BAR: "Bar Chart",
-  PIE: "Pie / Donut",
-  AREA: "Area Chart",
-  COMBO: "Combo (Bar+Line)",
-  KPI: "KPI Card",
-  GAUGE: "Gauge Target",
-  TABLE: "Table",
-  TEXT: "Text (Markdown)",
-};
-
-const PALETTE_ITEMS: { type: WidgetType; icon: string; label: string }[] = [
-  { type: "LINE", icon: "LineChart", label: "Line Chart" },
-  { type: "BAR", icon: "BarChart3", label: "Bar Chart" },
-  { type: "PIE", icon: "PieChart", label: "Pie / Donut" },
-  { type: "AREA", icon: "AreaChart", label: "Area Chart" },
-  { type: "COMBO", icon: "Layers", label: "Combo Chart" },
-  { type: "KPI", icon: "Gauge", label: "KPI Card" },
-  { type: "GAUGE", icon: "Gauge", label: "Gauge Target" },
-  { type: "TABLE", icon: "Table2", label: "Table" },
-  { type: "TEXT", icon: "Type", label: "Markdown Text" },
-];
-
-const DEFAULT_CONFIG: WidgetConfig = {
-  dataSource: "",
-  xField: "",
-  yField: "",
-  yFields: [],
-  content: "",
-  color: GAUNG_CHART_COLORS[0],
-  aggregation: "SUM",
-  kpiField: "",
-  groupBy: "",
-  filterField: "",
-  filterValue: "",
-  sortField: "",
-  sortDir: "ASC",
-  numberFormat: "standard",
-  prefix: "",
-  suffix: "",
-};
-
-/* ──────────────────────────────────────────────
-   Helpers
-   ────────────────────────────────────────────── */
-
-function generateWidgetId(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return `widget-${crypto.randomUUID()}`;
-  }
-  return `widget-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
-}
-
-function newWidget(type: WidgetType, count: number): Widget {
-  const sizes: Record<WidgetType, { w: number; h: number }> = {
-    KPI: { w: 3, h: 2 },
-    GAUGE: { w: 3, h: 3 },
-    BAR: { w: 4, h: 3 },
-    LINE: { w: 6, h: 4 },
-    COMBO: { w: 6, h: 4 },
-    PIE: { w: 4, h: 3 },
-    AREA: { w: 6, h: 4 },
-    TABLE: { w: 6, h: 4 },
-    TEXT: { w: 4, h: 2 },
-  };
-  const sz = sizes[type] || { w: 4, h: 3 };
-  return {
-    id: generateWidgetId(),
-    type,
-    title: `${WIDGET_TYPE_LABELS[type]} ${count}`,
-    gridX: (count * 4) % 12,
-    gridY: Infinity, // push to bottom
-    gridW: sz.w,
-    gridH: sz.h,
-    config: { ...DEFAULT_CONFIG },
-  };
-}
-
-/* ──────────────────────────────────────────────
-   Live Preview Helpers
-   ────────────────────────────────────────────── */
-
-interface WidgetPreviewState {
-  rows?: Record<string, unknown>[];
-  loading?: boolean;
-  error?: string | null;
-}
-
-function buildPreviewSignature(w: Widget): string | null {
-  if (w.type === "TEXT") return null;
-  if (!w.config.dataSource || !w.config.dataSource.trim()) return null;
-  if (
-    (w.type === "BAR" || w.type === "LINE" || w.type === "AREA" || w.type === "PIE" || w.type === "COMBO") &&
-    !w.config.xField &&
-    !w.config.groupBy
-  ) {
-    return null;
-  }
-  return JSON.stringify({
-    type: w.type,
-    dataSource: w.config.dataSource,
-    xField: w.config.xField || "",
-    yField: w.config.yField || "",
-    yFields: Array.isArray(w.config.yFields) ? w.config.yFields : [],
-    kpiField: w.config.kpiField || "",
-    aggregation: w.config.aggregation || "",
-    groupBy: w.config.groupBy || "",
-    filterField: w.config.filterField || "",
-    filterValue: w.config.filterValue || "",
-    dateGranularity: w.config.dateGranularity || "",
-    sortField: w.config.sortField || "",
-    sortDir: w.config.sortDir || "",
-  });
-}
 
 /* ──────────────────────────────────────────────
    Main Page Component
@@ -230,18 +42,7 @@ export default function NewDashboardPage() {
   const [saveTemplateOpen, setSaveTemplateOpen] = useState(false);
   const [aiNotice, setAiNotice] = useState<{ text: string; tone: "ok" | "warn" } | null>(null);
   const [presets, setPresets] = useState<DashboardPresetSpec[]>(BUILTIN_PRESETS);
-  const [savedTemplates, setSavedTemplates] = useState<
-    Array<{
-      id: string;
-      dbId: number;
-      name: string;
-      description: string;
-      category: TemplateCategory;
-      isShared: boolean;
-      canDelete: boolean;
-      widgets: PresetWidgetTemplate[];
-    }>
-  >([]);
+  const [savedTemplates, setSavedTemplates] = useState<SavedTemplate[]>([]);
   const [templateFilter, setTemplateFilter] = useState<"ALL" | TemplateCategory>("ALL");
   const [selectedWidgetId, setSelectedWidgetId] = useState<string | null>(null);
   const [tables, setTables] = useState<TableOption[]>([]);
@@ -274,12 +75,6 @@ export default function NewDashboardPage() {
 
   const selectedWidget = widgets.find((w) => w.id === selectedWidgetId) ?? null;
 
-  const TEMPLATES: TemplateOption[] = [
-    { id: "overview", icon: "LayoutDashboard", label: "Quick Overview", desc: "KPI cards + 1 chart + table. Cocok untuk lihat data sekilas.", layout: "overview" },
-    { id: "deep", icon: "TrendingUp", label: "Deep Analysis", desc: "KPI + bar + pie + trend. Cocok untuk analisa mendalam.", layout: "deep" },
-    { id: "table", icon: "Table2", label: "Table Explorer", desc: "Full table + filter + row count. Cocok eksplorasi data.", layout: "table" },
-    { id: "custom", icon: "PenTool", label: "Custom", desc: "Mulai dari grid kosong, tambah widget manual.", layout: "custom" },
-  ];
 
   /* ── Unsaved changes guard & Undo/Redo keyboard shortcuts (Paket 4) ── */
   useEffect(() => {
@@ -341,7 +136,7 @@ export default function NewDashboardPage() {
     setLoadingColumns(true);
     try {
       const res = await authFetch(`/api/lakehouse/${layer}/${tableName}/schema`);
-      if (!res.ok) throw new Error("Schema fetch failed");
+      if (!res.ok) throw new Error("Gagal memuat skema");
       const data = await res.json();
       const columns: ColumnInfo[] = (data.columns || []).map((c: any) => ({
         name: c.name,
@@ -369,7 +164,7 @@ export default function NewDashboardPage() {
     setLoadingWidgetColumns(true);
     try {
       const res = await authFetch(`/api/lakehouse/${layer}/${tableName}/schema`);
-      if (!res.ok) throw new Error("Schema fetch failed");
+      if (!res.ok) throw new Error("Gagal memuat skema");
       const data = await res.json();
       const columns: ColumnInfo[] = (data.columns || []).map((c: any) => ({
         name: c.name,
@@ -407,7 +202,7 @@ export default function NewDashboardPage() {
     setLoadingDistinctValues(true);
     try {
       const res = await authFetch(`/api/lakehouse/${layer}/${tableName}/distinct?column=${encodeURIComponent(column)}&limit=100`);
-      if (!res.ok) throw new Error("Fetch failed");
+      if (!res.ok) throw new Error("Gagal memuat data");
       const data = await res.json();
       setDistinctValues(data.values || []);
     } catch {
@@ -547,7 +342,7 @@ export default function NewDashboardPage() {
         widgets.push({
           id: generateWidgetId(),
           type: "KPI",
-          title: "Total Rows",
+          title: "Total Baris",
           gridX: 0, gridY: 0, gridW: 3, gridH: 2,
           config: { ...DEFAULT_CONFIG, dataSource, xField: "COUNT(*)", yField: "", kpiField: "*", aggregation: "COUNT", color: GAUNG_CHART_COLORS[0] },
         });
@@ -912,10 +707,52 @@ export default function NewDashboardPage() {
     return () => clearTimeout(timer);
   }, [widgets]);
 
+  /* ── Apply an industry preset or saved template ── */
+  const applyTemplateWidgets = (templateWidgets: GeneratedWidgetSpec[], suggestedName: string) => {
+    const mapped: Widget[] = templateWidgets.map((w) => ({
+      id: generateWidgetId(),
+      type: w.type as WidgetType,
+      title: w.title,
+      gridX: w.gridX,
+      gridY: w.gridY,
+      gridW: w.gridW,
+      gridH: w.gridH,
+      config: { ...DEFAULT_CONFIG, ...w.config },
+    }));
+    previewKeyRef.current = {};
+    setPreviewData({});
+    setWidgets(mapped);
+    setShowTemplates(false);
+    if (!name.trim()) setName(suggestedName);
+  };
+
+  /* ── Draft autosave (new dashboards only) ── */
+  const [draftKey] = useState(() => {
+    if (typeof window === "undefined" || new URLSearchParams(window.location.search).has("edit")) return null;
+    const userId = getStoredAuth()?.session.userId ?? getStoredAuth()?.session.id;
+    return userId ? `gaung_draft_dashboard_${userId}` : null;
+  });
+  const draft = useDraft({
+    key: draftKey,
+    value: { name, widgets },
+    dirty: widgets.length > 0 || name.trim() !== "",
+  });
+  const restoreDraft = () => {
+    const d = draft.restore();
+    if (!d) return;
+    previewKeyRef.current = {};
+    setPreviewData({});
+    setName(d.name);
+    // JSON turns the "place at the bottom" marker (Infinity) into null.
+    setWidgets(d.widgets.map((w) => ({ ...w, gridY: w.gridY ?? Infinity })));
+    setWidgetCounter(d.widgets.length);
+    if (d.widgets.length > 0) setShowTemplates(false);
+  };
+
   /* ── Save ── */
   const handleSave = async () => {
     if (!name.trim()) {
-      setSaveMessage("Please enter a dashboard name");
+      setSaveMessage("Isi nama dashboard terlebih dahulu");
       return;
     }
     setSaving(true);
@@ -943,9 +780,9 @@ export default function NewDashboardPage() {
         });
         if (!putRes.ok) {
           const err = await putRes.json();
-          throw new Error(err.error || "Failed to update dashboard");
+          throw new Error(err.error || "Gagal memperbarui dashboard");
         }
-        setSaveMessage("✅ Dashboard updated!");
+        setSaveMessage("✅ Dashboard diperbarui!");
       } else {
         const createRes = await authFetch("/api/dashboards", {
           method: "POST",
@@ -954,7 +791,7 @@ export default function NewDashboardPage() {
         });
         if (!createRes.ok) {
           const err = await createRes.json();
-          throw new Error(err.error || "Failed to create dashboard");
+          throw new Error(err.error || "Gagal membuat dashboard");
         }
         const created = await createRes.json();
         id = created.id;
@@ -977,11 +814,14 @@ export default function NewDashboardPage() {
         });
         if (!putRes.ok) {
           const err = await putRes.json();
-          throw new Error(err.error || "Failed to save widgets");
+          throw new Error(err.error || "Gagal menyimpan widget");
         }
-        setSaveMessage("✅ Dashboard saved!");
+        setSaveMessage("✅ Dashboard tersimpan!");
       }
       setSavedId(id);
+      // A second click must update this dashboard, not create another one.
+      setEditingId(id);
+      draft.clear();
       setIsDirty(false);
     } catch (e: any) {
       setSaveMessage("❌ " + e.message);
@@ -1006,12 +846,12 @@ export default function NewDashboardPage() {
       {/* ── Studio Top Toolbar ── */}
       <StudioHeaderBar
         backHref="/dashboards"
-        backLabel="Dashboards"
-        title="Dashboard Builder"
+        backLabel="Dashboard"
+        title="Penyusun Dashboard"
         badges={
           editingId ? (
             <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-[#E6F2EE] text-[#0D5C46] border border-[#BCE3D6]">
-              Editing #{editingId}
+              Mengubah #{editingId}
             </span>
           ) : undefined
         }
@@ -1022,8 +862,8 @@ export default function NewDashboardPage() {
                 type="button"
                 onClick={undo}
                 disabled={!canUndo}
-                title="Undo (Ctrl+Z)"
-                aria-label="Undo"
+                title="Urungkan (Ctrl+Z)"
+                aria-label="Urungkan"
                 className="p-2 text-[#57534A] hover:bg-[#FAF8F5] hover:text-[#1C1B18] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer border-0 bg-transparent"
               >
                 <Undo2 size={15} />
@@ -1032,21 +872,21 @@ export default function NewDashboardPage() {
                 type="button"
                 onClick={redo}
                 disabled={!canRedo}
-                title="Redo (Ctrl+Y)"
-                aria-label="Redo"
+                title="Ulangi (Ctrl+Y)"
+                aria-label="Ulangi"
                 className="p-2 text-[#57534A] hover:bg-[#FAF8F5] hover:text-[#1C1B18] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer border-0 border-l border-[#EAE5DA] bg-transparent"
               >
                 <Redo2 size={15} />
               </button>
             </div>
-            <input
+            <input aria-label="Nama dashboard"
               type="text"
               value={name}
               onChange={(e) => {
                 setName(e.target.value);
                 setIsDirty(true);
               }}
-              placeholder="Dashboard name…"
+              placeholder="Nama dashboard…"
               className="input bg-white border-[#DDD6C7] text-[#1C1B18] text-sm"
               style={{ width: 240 }}
             />
@@ -1066,12 +906,12 @@ export default function NewDashboardPage() {
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0D5C46] hover:bg-[#127358] disabled:opacity-60 text-white text-sm font-medium shadow-xs transition-colors cursor-pointer"
             >
               <Save style={{ width: 15, height: 15 }} />
-              {saving ? "Saving…" : editingId ? "Update" : "Save"}
+              {saving ? "Menyimpan…" : editingId ? "Perbarui" : "Simpan"}
             </button>
             {savedId && (
               <a href={"/dashboards/" + savedId} className="btn btn-secondary">
                 <Eye style={{ width: 14, height: 14 }} />
-                View
+                Lihat
               </a>
             )}
           </div>
@@ -1101,11 +941,15 @@ export default function NewDashboardPage() {
           <button
             type="button"
             onClick={() => setAiNotice(null)}
-            className="text-[11px] underline bg-transparent border-0 cursor-pointer text-inherit"
+            className="text-xs underline bg-transparent border-0 cursor-pointer text-inherit"
           >
             Tutup
           </button>
         </div>
+      )}
+
+      {draft.pending && (
+        <DraftBanner savedAt={draft.pending.savedAt} onRestore={restoreDraft} onDiscard={draft.discard} />
       )}
 
       <div className="flex flex-1 min-h-0">
@@ -1127,8 +971,8 @@ export default function NewDashboardPage() {
             <Sparkles size={14} />
             <span>Saran Visual AI</span>
           </button>
-          <h2 className="text-[10px] uppercase tracking-widest text-[#6E685C] font-semibold mb-3">
-            Widget Palette
+          <h2 className="text-xs uppercase tracking-widest text-[#6E685C] font-semibold mb-3">
+            Daftar Widget
           </h2>
           <div className="flex flex-col gap-1.5">
             {PALETTE_ITEMS.map((item) => (
@@ -1152,24 +996,24 @@ export default function NewDashboardPage() {
           </div>
           {widgets.length > 1 && (
             <div className="mt-5 pt-4 border-t border-[#EAE5DA]">
-              <h2 className="text-[10px] uppercase tracking-widest text-[#6E685C] font-semibold mb-2">
-                Arrange
+              <h2 className="text-xs uppercase tracking-widest text-[#6E685C] font-semibold mb-2">
+                Atur
               </h2>
               <div className="flex gap-1.5">
                 <button
                   onClick={autoArrange}
-                  className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-md text-[11px] font-medium bg-white border border-[#EAE5DA] text-[#57534A] hover:border-[#0D5C46] hover:text-[#0D5C46] cursor-pointer"
+                  className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-md text-xs font-medium bg-white border border-[#EAE5DA] text-[#57534A] hover:border-[#0D5C46] hover:text-[#0D5C46] cursor-pointer"
                 >
                   <Grid3X3 style={{ width: 12, height: 12 }} /> Grid
                 </button>
                 <button
                   onClick={stackVertical}
-                  className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-md text-[11px] font-medium bg-white border border-[#EAE5DA] text-[#57534A] hover:border-[#0D5C46] hover:text-[#0D5C46] cursor-pointer"
+                  className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-md text-xs font-medium bg-white border border-[#EAE5DA] text-[#57534A] hover:border-[#0D5C46] hover:text-[#0D5C46] cursor-pointer"
                 >
-                  <AlignJustify style={{ width: 12, height: 12 }} /> Stack
+                  <AlignJustify style={{ width: 12, height: 12 }} /> Tumpuk
                 </button>
               </div>
-              <p className="text-[10px] text-[#6E685C] mt-2 text-center">{widgets.length} widgets</p>
+              <p className="text-xs text-[#6E685C] mt-2 text-center">{widgets.length} widgets</p>
             </div>
           )}
         </aside>
@@ -1177,203 +1021,23 @@ export default function NewDashboardPage() {
         {/* ── Center Workspace: Dotted Light Studio Canvas ── */}
         <div ref={containerRef} className="flex-1 min-w-0 studio-canvas p-6 overflow-auto">
           {showTemplates && (
-            <div className="bg-white rounded-xl border border-[#EAE5DA] shadow-xs p-6 mb-4">
-              <div className="mb-5">
-                <h2
-                  className="text-xl text-[#1C1B18] m-0 mb-1.5"
-                  style={{ fontFamily: "var(--font-display)" }}
-                >
-                  Mulai dari Data
-                </h2>
-                <p className="text-[#57534A] text-xs m-0">
-                  Pilih tabel lakehouse, lalu pilih template — widget auto-generated berdasarkan struktur data
-                </p>
-              </div>
-              <div className="select-wrap" style={{ maxWidth: 420, marginBottom: 16 }}>
-                <select value={selectedTableKey} onChange={(e) => { setSelectedTableKey(e.target.value); if (e.target.value) fetchTableSchema(e.target.value); }}>
-                  <option value="">Pilih tabel lakehouse…</option>
-                  {tables.map((t) => <option key={t.layer + "/" + t.tableName} value={t.layer + "/" + t.tableName}>{t.displayName || t.tableName} ({t.layer} · {t.rowsCount || 0} rows)</option>)}
-                </select>
-              </div>
-              {loadingColumns && <div className="skeleton" style={{ width: 200, height: 16, borderRadius: "var(--radius-sm)" }} />}
-              {!loadingColumns && tableColumns.length > 0 && (
-                <div>
-                  <p className="text-[11px] text-[#6E685C] mb-3">
-                    {tableColumns.length} columns · {tableColumns.filter(c => c.type === "numeric").length} numeric · {tableColumns.filter(c => c.type === "date").length} date
-                  </p>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                    {TEMPLATES.map((tmpl) => (
-                      <button
-                        key={tmpl.id}
-                        onClick={() => generateWidgets(selectedTableKey, tableColumns, tmpl)}
-                        className="p-4 text-left cursor-pointer rounded-xl bg-[#FAF8F5] border border-[#EAE5DA] hover:border-[#0D5C46] hover:bg-white transition-all"
-                      >
-                        <div className="text-[#0D5C46] mb-2">
-                          {tmpl.icon === "LayoutDashboard" ? <LayoutDashboard size={20} /> : 
-                           tmpl.icon === "TrendingUp" ? <TrendingUp size={20} /> : 
-                           tmpl.icon === "Table2" ? <Table2 size={20} /> : <PenTool size={20} />}
-                        </div>
-                        <div className="text-sm font-medium text-[#1C1B18]" style={{ fontFamily: "var(--font-display)" }}>{tmpl.label}</div>
-                        <div className="text-[11px] text-[#6E685C] mt-1 leading-relaxed">{tmpl.desc}</div>
-                      </button>
-                    ))}
-                  </div>
-
-                  {/* Preset Gallery & Saved Templates */}
-                  <div className="mt-6 pt-5 border-t border-[#EAE5DA]">
-                    <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
-                      <div className="text-xs font-semibold text-[#1C1B18]">
-                        Galeri Preset Industri &amp; Template Tim
-                      </div>
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        {(["ALL", "IOT", "SALES", "QUALITY", "CUSTOM"] as const).map((cat) => (
-                          <button
-                            key={cat}
-                            type="button"
-                            onClick={() => setTemplateFilter(cat)}
-                            className={`px-2.5 py-1 rounded-full text-[10px] font-semibold border cursor-pointer transition-all ${
-                              templateFilter === cat
-                                ? "bg-[#0D5C46] text-white border-[#0D5C46]"
-                                : "bg-white text-[#57534A] border-[#DDD6C7] hover:border-[#0D5C46]"
-                            }`}
-                          >
-                            {cat === "ALL" ? "Semua" : cat}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                      {presets
-                        .filter((p) => templateFilter === "ALL" || p.category === templateFilter)
-                        .map((preset) => {
-                          const schemaCols = tableColumns.map((c) => ({
-                            name: c.name,
-                            type: c.pgType || c.type,
-                          }));
-                          const check = bindPresetToTable(preset, schemaCols, selectedTableKey);
-                          return (
-                            <button
-                              key={preset.id}
-                              type="button"
-                              disabled={!check.compatible}
-                              onClick={() => {
-                                if (!check.compatible) return;
-                                const mapped: Widget[] = check.widgets.map((w) => ({
-                                  id: generateWidgetId(),
-                                  type: w.type as WidgetType,
-                                  title: w.title,
-                                  gridX: w.gridX,
-                                  gridY: w.gridY,
-                                  gridW: w.gridW,
-                                  gridH: w.gridH,
-                                  config: { ...DEFAULT_CONFIG, ...w.config },
-                                }));
-                                previewKeyRef.current = {};
-                                setPreviewData({});
-                                setWidgets(mapped);
-                                setShowTemplates(false);
-                                if (!name.trim()) {
-                                  const tblLabel =
-                                    tables.find((t) => `${t.layer}/${t.tableName}` === selectedTableKey)?.displayName ||
-                                    selectedTableKey.split("/").slice(1).join("/");
-                                  setName(`${preset.name} — ${tblLabel}`);
-                                }
-                              }}
-                              className={`p-4 text-left rounded-xl border transition-all ${
-                                check.compatible
-                                  ? "bg-white border-[#EAE5DA] hover:border-[#0D5C46] cursor-pointer"
-                                  : "bg-[#FAF8F5] border-[#EAE5DA] opacity-60 cursor-not-allowed"
-                              }`}
-                            >
-                              <div className="flex items-center justify-between gap-2 mb-1.5">
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#E6F2EE] text-[#0D5C46]">
-                                  {preset.category}
-                                </span>
-                                <span
-                                  className={`text-[10px] font-medium ${
-                                    check.compatible ? "text-[#0D5C46]" : "text-[#B42318]"
-                                  }`}
-                                >
-                                  {check.compatible
-                                    ? "Cocok"
-                                    : `Kurang ${check.missingSlots.join(", ")}`}
-                                </span>
-                              </div>
-                              <div className="text-sm font-medium text-[#1C1B18]">
-                                {preset.name}
-                              </div>
-                              <div className="text-[11px] text-[#6E685C] mt-1 leading-relaxed">
-                                {preset.description}
-                              </div>
-                            </button>
-                          );
-                        })}
-
-                      {savedTemplates
-                        .filter((t) => templateFilter === "ALL" || t.category === templateFilter)
-                        .map((tmpl) => (
-                          <div
-                            key={tmpl.id}
-                            className="p-4 rounded-xl bg-white border border-[#EAE5DA] hover:border-[#0D5C46] transition-all flex flex-col justify-between gap-2"
-                          >
-                            <div
-                              className="cursor-pointer"
-                              onClick={() => {
-                                const inst = instantiateSavedTemplate(tmpl.widgets, selectedTableKey);
-                                const mapped: Widget[] = inst.map((w) => ({
-                                  id: generateWidgetId(),
-                                  type: w.type as WidgetType,
-                                  title: w.title,
-                                  gridX: w.gridX,
-                                  gridY: w.gridY,
-                                  gridW: w.gridW,
-                                  gridH: w.gridH,
-                                  config: { ...DEFAULT_CONFIG, ...w.config },
-                                }));
-                                previewKeyRef.current = {};
-                                setPreviewData({});
-                                setWidgets(mapped);
-                                setShowTemplates(false);
-                                if (!name.trim()) setName(tmpl.name);
-                              }}
-                            >
-                              <div className="flex items-center justify-between gap-2 mb-1.5">
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-[#FCF5E3] text-[#8F5B14]">
-                                  {tmpl.category}
-                                </span>
-                                <span className="text-[10px] text-[#6E685C]">
-                                  {tmpl.isShared ? "Dibagikan ke Tim" : "Pribadi"}
-                                </span>
-                              </div>
-                              <div className="text-sm font-medium text-[#1C1B18]">{tmpl.name}</div>
-                              <div className="text-[11px] text-[#6E685C] mt-1">
-                                {tmpl.description || `${tmpl.widgets.length} widget tersimpan`}
-                              </div>
-                            </div>
-                            {tmpl.canDelete && (
-                              <button
-                                type="button"
-                                onClick={async () => {
-                                  const res = await authFetch(`/api/dashboard-templates?id=${tmpl.dbId}`, {
-                                    method: "DELETE",
-                                  });
-                                  if (res.ok) {
-                                    setSavedTemplates((prev) => prev.filter((item) => item.id !== tmpl.id));
-                                  }
-                                }}
-                                className="self-end text-[11px] text-[#B42318] hover:underline bg-transparent border-0 cursor-pointer"
-                              >
-                                Hapus
-                              </button>
-                            )}
-                          </div>
-                        ))}
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
+            <TemplateGallery
+              selectedTableKey={selectedTableKey}
+              onSelectTable={(key) => {
+                setSelectedTableKey(key);
+                if (key) fetchTableSchema(key);
+              }}
+              tables={tables}
+              loadingColumns={loadingColumns}
+              tableColumns={tableColumns}
+              onGenerate={(template) => generateWidgets(selectedTableKey, tableColumns, template)}
+              templateFilter={templateFilter}
+              setTemplateFilter={setTemplateFilter}
+              presets={presets}
+              savedTemplates={savedTemplates}
+              setSavedTemplates={setSavedTemplates}
+              onApply={applyTemplateWidgets}
+            />
           )}
           {!showTemplates && (
             <div style={{ minHeight: 460 }}>
@@ -1412,14 +1076,14 @@ export default function NewDashboardPage() {
                       >
                         <span className="text-xs font-medium text-[#1C1B18] truncate">{w.title}</span>
                         <div className="flex items-center gap-2 shrink-0">
-                          <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-[#F4F0E8] text-[#57534A] border border-[#EAE5DA]">
+                          <span className="px-2 py-0.5 rounded text-xs font-medium bg-[#F4F0E8] text-[#57534A] border border-[#EAE5DA]">
                             {WIDGET_TYPE_LABELS[w.type]}
                           </span>
                           <button
                             type="button"
                             onClick={(e) => { e.stopPropagation(); duplicateWidget(w.id); }}
-                            title="Duplicate widget"
-                            aria-label="Duplicate widget"
+                            title="Duplikat widget"
+                            aria-label="Duplikat widget"
                             className="text-[#6E685C] hover:text-[#0D5C46] bg-transparent border-0 cursor-pointer p-0"
                           >
                             <Copy style={{ width: 12, height: 12 }} />
@@ -1427,8 +1091,8 @@ export default function NewDashboardPage() {
                           <button
                             type="button"
                             onClick={(e) => { e.stopPropagation(); removeWidget(w.id); }}
-                            title="Remove widget"
-                            aria-label="Remove widget"
+                            title="Hapus widget"
+                            aria-label="Hapus widget"
                             className="text-[#6E685C] hover:text-[#B42318] bg-transparent border-0 cursor-pointer p-0"
                           >
                             <Trash2 style={{ width: 12, height: 12 }} />
@@ -1456,477 +1120,18 @@ export default function NewDashboardPage() {
 
         {/* ── Right Sidebar: Widget Config (#FAF8F5) ── */}
         {selectedWidget && (
-          <aside className="w-76 shrink-0 bg-[#FAF8F5] border-l border-[#EAE5DA] p-4 overflow-y-auto">
-            <h2 className="text-[10px] uppercase tracking-widest text-[#6E685C] font-semibold mb-3">
-              Widget Config
-            </h2>
-            <div className="bg-white rounded-xl border border-[#EAE5DA] p-3.5 max-h-[calc(100vh-160px)] overflow-y-auto">
-              <label style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 10 }}>
-                <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>Title</span>
-                <input type="text" value={selectedWidget.title} onChange={(e) => updateWidget(selectedWidget.id, { title: e.target.value })} className="input" style={{ fontSize: 12, padding: "7px 10px" }} />
-              </label>
-              <label style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 10 }}>
-                <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>Type</span>
-                <div className="select-wrap">
-                  <select value={selectedWidget.type} onChange={(e) => updateWidget(selectedWidget.id, { type: e.target.value as WidgetType })} style={{ fontSize: 12, padding: "7px 10px" }}>
-                    {PALETTE_ITEMS.map(p => <option key={p.type} value={p.type}>{p.label}</option>)}
-                  </select>
-                </div>
-              </label>
-              {/* Data Source (not required for TEXT) */}
-              {selectedWidget.type !== "TEXT" && (
-                <label style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 10 }}>
-                  <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>Data Source</span>
-                  <div className="select-wrap">
-                    <select value={selectedWidget.config.dataSource} onChange={(e) => updateWidgetConfig(selectedWidget.id, { dataSource: e.target.value })} style={{ fontSize: 12, padding: "7px 10px" }}>
-                      <option value="">Pilih sumber…</option>
-                      {tables.map(t => <option key={t.layer + "/" + t.tableName} value={t.layer + "/" + t.tableName}>{t.displayName || t.tableName}</option>)}
-                    </select>
-                  </div>
-                </label>
-              )}
-
-              {/* TEXT-specific config */}
-              {selectedWidget.type === "TEXT" && (
-                <div style={{ padding: 12, marginBottom: 10, borderRadius: "var(--radius-md)", background: "var(--bg-root)", border: "1px solid var(--border-subtle)" }}>
-                  <p style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.06em", color: "#0D5C46", fontWeight: 600, marginBottom: 8 }}>Text Content</p>
-                  <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                    <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>Catatan / Narasi / Analisis</span>
-                    <textarea
-                      rows={6}
-                      value={selectedWidget.config.content || ""}
-                      onChange={(e) => updateWidgetConfig(selectedWidget.id, { content: e.target.value })}
-                      placeholder="Tulis ringkasan data, petunjuk pembacaan, atau highlight kesimpulan di sini..."
-                      className="input"
-                      style={{ fontSize: 12, padding: "8px 10px", resize: "vertical", minHeight: 110, lineHeight: 1.5 }}
-                    />
-                  </label>
-                  <p style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 6, marginBottom: 0 }}>
-                    💡 Tips: Paragraf dan baris baru akan dipertahankan pada tampilan dashboard.
-                  </p>
-                </div>
-              )}
-
-              {/* KPI-specific config */}
-              {selectedWidget.type === "KPI" && widgetColumns.length > 0 && (
-                <div style={{ padding: 12, marginBottom: 10, borderRadius: "var(--radius-md)", background: "var(--bg-root)", border: "1px solid var(--border-subtle)" }}>
-                  <p style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.06em", color: "#0D5C46", fontWeight: 600, marginBottom: 10 }}>KPI Settings</p>
-                  <label style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 8 }}>
-                    <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>Value Column</span>
-                    <div className="select-wrap">
-                      <select value={selectedWidget.config.kpiField} onChange={(e) => updateWidgetConfig(selectedWidget.id, { kpiField: e.target.value, xField: e.target.value })} style={{ fontSize: 12, padding: "7px 10px" }}>
-                        <option value="">Pilih kolom…</option>
-                        {widgetColumns.filter(c => c.type === "numeric" || c.type === "date").map(c => <option key={c.name} value={c.name}>{c.name} ({c.type})</option>)}
-                        {widgetColumns.filter(c => c.type === "text" || c.type === "categorical").map(c => <option key={c.name} value={c.name}>{c.name} ({c.type})</option>)}
-                      </select>
-                    </div>
-                  </label>
-                  <label style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 8 }}>
-                    <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>Aggregation</span>
-                    <div className="select-wrap">
-                      <select value={selectedWidget.config.aggregation} onChange={(e) => updateWidgetConfig(selectedWidget.id, { aggregation: e.target.value, yField: e.target.value })} style={{ fontSize: 12, padding: "7px 10px" }}>
-                        <option value="SUM">SUM — Total</option>
-                        <option value="AVG">AVG — Rata-rata</option>
-                        <option value="COUNT">COUNT — Jumlah baris</option>
-                        <option value="MIN">MIN — Minimum</option>
-                        <option value="MAX">MAX — Maksimum</option>
-                      </select>
-                    </div>
-                  </label>
-                  <label style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 0 }}>
-                    <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>Group By (optional)</span>
-                    <div className="select-wrap">
-                      <select value={selectedWidget.config.groupBy} onChange={(e) => updateWidgetConfig(selectedWidget.id, { groupBy: e.target.value })} style={{ fontSize: 12, padding: "7px 10px" }}>
-                        <option value="">Tanpa group</option>
-                        {widgetColumns.filter(c => c.type === "categorical" || c.type === "text").map(c => <option key={c.name} value={c.name}>{c.name}</option>)}
-                      </select>
-                    </div>
-                  </label>
-                </div>
-              )}
-              {/* Chart axis fields */}
-              {selectedWidget.type !== "KPI" && selectedWidget.type !== "TEXT" && widgetColumns.length > 0 && (
-                <div style={{ padding: 12, marginBottom: 10, borderRadius: "var(--radius-md)", background: "var(--bg-root)", border: "1px solid var(--border-subtle)" }}>
-                  <p style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.06em", color: "#0D5C46", fontWeight: 600, marginBottom: 10 }}>
-                    {selectedWidget.type === "TABLE" ? "Columns" : "Axis Fields"}
-                  </p>
-                  <label style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 8 }}>
-                    <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>
-                      {selectedWidget.type === "PIE" ? "Labels" : selectedWidget.type === "TABLE" ? "Show columns" : "X-axis"}
-                    </span>
-                    <div className="select-wrap">
-                      <select value={selectedWidget.config.xField} onChange={(e) => updateWidgetConfig(selectedWidget.id, { xField: e.target.value })} style={{ fontSize: 12, padding: "7px 10px" }}>
-                        <option value="">Pilih kolom…</option>
-                        {selectedWidget.type === "LINE" || selectedWidget.type === "AREA" 
-                          ? widgetColumns.filter(c => c.type === "date" || c.type === "numeric").map(c => <option key={c.name} value={c.name}>{c.name}</option>)
-                          : widgetColumns.filter(c => c.type !== "date").map(c => <option key={c.name} value={c.name}>{c.name}</option>)}
-                      </select>
-                    </div>
-                  </label>
-                  {selectedWidget.type !== "TABLE" && (
-                    <>
-                      <label style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 8 }}>
-                        <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>Aggregation</span>
-                        <div className="select-wrap">
-                          <select
-                            value={selectedWidget.config.aggregation}
-                            onChange={(e) => updateWidgetConfig(selectedWidget.id, { aggregation: e.target.value })}
-                            style={{ fontSize: 12, padding: "7px 10px" }}
-                          >
-                            <option value="COUNT">COUNT — Jumlah baris</option>
-                            <option value="SUM">SUM — Total</option>
-                            <option value="AVG">AVG — Rata-rata</option>
-                            <option value="MIN">MIN — Minimum</option>
-                            <option value="MAX">MAX — Maksimum</option>
-                          </select>
-                        </div>
-                      </label>
-                      {selectedWidget.config.aggregation !== "COUNT" && (
-                        <div>
-                          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
-                            <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>
-                              {selectedWidget.type === "PIE" ? "Value (Y-axis)" : "Value / Multi-Series (Y-axis)"}
-                            </span>
-                            {selectedWidget.type !== "PIE" && (
-                              <span style={{ fontSize: 10, color: "#0D5C46" }}>Pilih ≥ 1 metrik</span>
-                            )}
-                          </div>
-                          {selectedWidget.type === "PIE" ? (
-                            <div className="select-wrap">
-                              <select
-                                value={selectedWidget.config.yField}
-                                onChange={(e) => updateWidgetConfig(selectedWidget.id, { yField: e.target.value, yFields: [e.target.value] })}
-                                style={{ fontSize: 12, padding: "7px 10px" }}
-                              >
-                                <option value="">Pilih kolom…</option>
-                                {widgetColumns.filter(c => c.type === "numeric").map(c => <option key={c.name} value={c.name}>{c.name}</option>)}
-                              </select>
-                            </div>
-                          ) : (
-                            <div style={{ display: "flex", flexDirection: "column", gap: 6, background: "var(--bg-surface)", padding: 8, borderRadius: "var(--radius-sm)", border: "1px solid var(--border-subtle)", maxHeight: 130, overflowY: "auto" }}>
-                              {widgetColumns.filter(c => c.type === "numeric").map((col) => {
-                                const activeList = Array.isArray(selectedWidget.config.yFields) && selectedWidget.config.yFields.length > 0
-                                  ? selectedWidget.config.yFields
-                                  : selectedWidget.config.yField ? [selectedWidget.config.yField] : [];
-                                const isChecked = activeList.includes(col.name);
-                                return (
-                                  <label key={col.name} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, cursor: "pointer", color: isChecked ? "#0D5C46" : "var(--text-primary)" }}>
-                                    <input
-                                      type="checkbox"
-                                      checked={isChecked}
-                                      onChange={(e) => {
-                                        let updated: string[];
-                                        if (e.target.checked) {
-                                          updated = [...activeList, col.name];
-                                        } else {
-                                          updated = activeList.filter(k => k !== col.name);
-                                        }
-                                        updateWidgetConfig(selectedWidget.id, {
-                                          yFields: updated,
-                                          yField: updated[0] || "",
-                                        });
-                                      }}
-                                      style={{ accentColor: "#0D5C46", cursor: "pointer" }}
-                                    />
-                                    <span>{col.name}</span>
-                                  </label>
-                                );
-                              })}
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </>
-                  )}
-                </div>
-              )}
-
-              {/* Universal Filter (WHERE) for ALL Data Widget Types */}
-              {selectedWidget.type !== "TEXT" && widgetColumns.length > 0 && (
-                <div style={{ padding: 12, marginBottom: 10, borderRadius: "var(--radius-md)", background: "var(--bg-root)", border: "1px solid var(--border-subtle)" }}>
-                  <p style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.06em", color: "#0D5C46", fontWeight: 600, marginBottom: 8 }}>Filter (WHERE)</p>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-                    <label style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-                      <span style={{ fontSize: 10, color: "var(--text-muted)" }}>Column</span>
-                      <div className="select-wrap">
-                        <select value={selectedWidget.config.filterField} onChange={(e) => updateWidgetConfig(selectedWidget.id, { filterField: e.target.value, filterValue: "" })} style={{ fontSize: 11, padding: "5px 8px" }}>
-                          <option value="">All data</option>
-                          {widgetColumns.map(c => <option key={c.name} value={c.name}>{c.name}</option>)}
-                        </select>
-                      </div>
-                    </label>
-                    <label style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-                      <span style={{ fontSize: 10, color: "var(--text-muted)" }}>Value</span>
-                      {selectedWidget.config.filterField ? (
-                        loadingDistinctValues ? (
-                          <span style={{ fontSize: 11, color: "var(--text-muted)", padding: "5px 8px" }}>Loading…</span>
-                        ) : distinctValues.length > 0 ? (
-                          <div className="select-wrap">
-                            <select value={selectedWidget.config.filterValue} onChange={(e) => updateWidgetConfig(selectedWidget.id, { filterValue: e.target.value })} style={{ fontSize: 11, padding: "5px 8px" }}>
-                              <option value="">All</option>
-                              {distinctValues.map(v => <option key={v} value={String(v)}>{String(v)}</option>)}
-                            </select>
-                          </div>
-                        ) : (
-                          <input type="text" value={selectedWidget.config.filterValue} onChange={(e) => updateWidgetConfig(selectedWidget.id, { filterValue: e.target.value })} placeholder="Type…" className="input" style={{ fontSize: 11, padding: "5px 8px" }} />
-                        )
-                      ) : (
-                        <input type="text" value="" placeholder="Select column first" disabled className="input" style={{ fontSize: 11, padding: "5px 8px", opacity: 0.4 }} />
-                      )}
-                    </label>
-                  </div>
-                </div>
-              )}
-
-              {/* Sort (ORDER BY) for Charts & Tables */}
-              {selectedWidget.type !== "KPI" && selectedWidget.type !== "TEXT" && widgetColumns.length > 0 && (
-                <div className="bg-[#FAF8F5] border border-[#EAE5DA] rounded-lg p-3 mb-2.5">
-                  <p className="text-[10px] uppercase tracking-[0.06em] text-[#0D5C46] font-semibold mb-2">
-                    Sort (ORDER BY)
-                  </p>
-                  <div className="grid grid-cols-2 gap-2">
-                    <label className="flex flex-col gap-1">
-                      <span className="text-[10px] text-[#6E685C]">Sort By</span>
-                      <div className="select-wrap">
-                        <select
-                          value={selectedWidget.config.sortField || ""}
-                          onChange={(e) => updateWidgetConfig(selectedWidget.id, { sortField: e.target.value })}
-                          style={{ fontSize: 11, padding: "5px 8px" }}
-                        >
-                          <option value="">Default</option>
-                          {selectedWidget.type === "TABLE" ? (
-                            widgetColumns.map((c) => (
-                              <option key={c.name} value={c.name}>
-                                {c.name}
-                              </option>
-                            ))
-                          ) : (
-                            <>
-                              <option value="name">Label (X-axis)</option>
-                              <option value="value">Metric Value</option>
-                              {Array.isArray(selectedWidget.config.yFields) &&
-                                selectedWidget.config.yFields.length > 1 &&
-                                selectedWidget.config.yFields.map((yf) => (
-                                  <option key={yf} value={yf}>
-                                    {yf}
-                                  </option>
-                                ))}
-                            </>
-                          )}
-                        </select>
-                      </div>
-                    </label>
-                    <label className="flex flex-col gap-1">
-                      <span className="text-[10px] text-[#6E685C]">Direction</span>
-                      <div className="select-wrap">
-                        <select
-                          value={selectedWidget.config.sortDir || "ASC"}
-                          onChange={(e) => updateWidgetConfig(selectedWidget.id, { sortDir: e.target.value })}
-                          style={{ fontSize: 11, padding: "5px 8px" }}
-                        >
-                          <option value="ASC">ASC ↑ (Terkecil / A-Z)</option>
-                          <option value="DESC">DESC ↓ (Terbesar / Z-A)</option>
-                        </select>
-                      </div>
-                    </label>
-                  </div>
-                </div>
-              )}
-
-              {/* Number Formatting (Paket 4) + Chart Variants & BI Controls (Paket 5 & 6) */}
-              {selectedWidget.type !== "TEXT" && selectedWidget.type !== "TABLE" && (
-                <div className="bg-[#FAF8F5] border border-[#EAE5DA] rounded-lg p-3 mb-2.5">
-                  <p className="text-[10px] uppercase tracking-[0.06em] text-[#0D5C46] font-semibold mb-2">
-                    Format Angka & Varian
-                  </p>
-                  <div className="grid grid-cols-2 gap-2 mb-2">
-                    <label className="flex flex-col gap-1">
-                      <span className="text-[10px] text-[#6E685C]">Format</span>
-                      <div className="select-wrap">
-                        <select
-                          value={selectedWidget.config.numberFormat || "standard"}
-                          onChange={(e) => updateWidgetConfig(selectedWidget.id, { numberFormat: e.target.value })}
-                          style={{ fontSize: 11, padding: "5px 8px" }}
-                        >
-                          <option value="standard">Standar (1.250)</option>
-                          <option value="compact">Ringkas (1,2 Jt / M)</option>
-                          <option value="currency_idr">Rupiah (Rp)</option>
-                          <option value="percent">Persentase (%)</option>
-                        </select>
-                      </div>
-                    </label>
-                    <label className="flex flex-col gap-1">
-                      <span className="text-[10px] text-[#6E685C]">Desimal</span>
-                      <input
-                        type="number"
-                        min={0}
-                        max={4}
-                        value={selectedWidget.config.decimals ?? ""}
-                        onChange={(e) =>
-                          updateWidgetConfig(selectedWidget.id, {
-                            decimals: e.target.value === "" ? undefined : Number(e.target.value),
-                          })
-                        }
-                        placeholder="Auto"
-                        className="input"
-                        style={{ fontSize: 11, padding: "5px 8px" }}
-                      />
-                    </label>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 mb-2">
-                    <label className="flex flex-col gap-1">
-                      <span className="text-[10px] text-[#6E685C]">Prefix</span>
-                      <input
-                        type="text"
-                        value={selectedWidget.config.prefix || ""}
-                        onChange={(e) => updateWidgetConfig(selectedWidget.id, { prefix: e.target.value })}
-                        placeholder="mis. IDR "
-                        className="input"
-                        style={{ fontSize: 11, padding: "5px 8px" }}
-                      />
-                    </label>
-                    <label className="flex flex-col gap-1">
-                      <span className="text-[10px] text-[#6E685C]">Suffix</span>
-                      <input
-                        type="text"
-                        value={selectedWidget.config.suffix || ""}
-                        onChange={(e) => updateWidgetConfig(selectedWidget.id, { suffix: e.target.value })}
-                        placeholder="mis. unit"
-                        className="input"
-                        style={{ fontSize: 11, padding: "5px 8px" }}
-                      />
-                    </label>
-                  </div>
-
-                  {/* Time-Series Granularity (Paket 5) */}
-                  {(selectedWidget.type === "LINE" || selectedWidget.type === "AREA" || selectedWidget.type === "BAR" || selectedWidget.type === "COMBO") && (
-                    <label className="flex flex-col gap-1 mb-2">
-                      <span className="text-[10px] text-[#6E685C]">Time Granularity (DATE_TRUNC)</span>
-                      <div className="select-wrap">
-                        <select
-                          value={selectedWidget.config.dateGranularity || "raw"}
-                          onChange={(e) => updateWidgetConfig(selectedWidget.id, { dateGranularity: e.target.value })}
-                          style={{ fontSize: 11, padding: "5px 8px" }}
-                        >
-                          <option value="raw">Asli (Tanpa Bucketing)</option>
-                          <option value="minute">Per Menit (YYYY-MM-DD HH:MM)</option>
-                          <option value="hour">Per Jam (YYYY-MM-DD HH:00)</option>
-                          <option value="day">Harian (YYYY-MM-DD)</option>
-                          <option value="week">Mingguan (ISO Week)</option>
-                          <option value="month">Bulanan (YYYY-MM)</option>
-                          <option value="quarter">Kuartalan (YYYY-Q)</option>
-                          <option value="year">Tahunan (YYYY)</option>
-                        </select>
-                      </div>
-                    </label>
-                  )}
-
-                  {/* KPI / Gauge Target Value */}
-                  {(selectedWidget.type === "KPI" || selectedWidget.type === "GAUGE") && (
-                    <label className="flex flex-col gap-1 mb-2">
-                      <span className="text-[10px] text-[#6E685C]">Target / Goal Value</span>
-                      <input
-                        type="number"
-                        value={selectedWidget.config.targetValue ?? ""}
-                        onChange={(e) =>
-                          updateWidgetConfig(selectedWidget.id, {
-                            targetValue: e.target.value === "" ? undefined : Number(e.target.value),
-                          })
-                        }
-                        placeholder="mis. 100000000"
-                        className="input"
-                        style={{ fontSize: 11, padding: "5px 8px" }}
-                      />
-                    </label>
-                  )}
-
-                  {/* Bar Orientation & Stacked toggles */}
-                  {selectedWidget.type === "BAR" && (
-                    <div className="flex items-center gap-3 pt-1">
-                      <label className="inline-flex items-center gap-1.5 text-[11px] text-[#57534A] cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={selectedWidget.config.orientation === "horizontal"}
-                          onChange={(e) =>
-                            updateWidgetConfig(selectedWidget.id, {
-                              orientation: e.target.checked ? "horizontal" : "vertical",
-                            })
-                          }
-                          style={{ accentColor: "#0D5C46" }}
-                        />
-                        <span>Horizontal</span>
-                      </label>
-                      <label className="inline-flex items-center gap-1.5 text-[11px] text-[#57534A] cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={Boolean(selectedWidget.config.stacked)}
-                          onChange={(e) => updateWidgetConfig(selectedWidget.id, { stacked: e.target.checked })}
-                          style={{ accentColor: "#0D5C46" }}
-                        />
-                        <span>Stacked</span>
-                      </label>
-                    </div>
-                  )}
-
-                  {selectedWidget.type === "PIE" && (
-                    <label className="inline-flex items-center gap-1.5 text-[11px] text-[#57534A] cursor-pointer pt-1">
-                      <input
-                        type="checkbox"
-                        checked={selectedWidget.config.donut !== false}
-                        onChange={(e) => updateWidgetConfig(selectedWidget.id, { donut: e.target.checked })}
-                        style={{ accentColor: "#0D5C46" }}
-                      />
-                      <span>Donut dengan Total Tengah</span>
-                    </label>
-                  )}
-                </div>
-              )}
-
-              {/* Color picker */}
-              <label style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 10 }}>
-                <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>
-                  <Palette style={{ width: 12, height: 12, display: "inline", marginRight: 4 }} /> Color
-                </span>
-                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <input type="color" value={selectedWidget.config.color} onChange={(e) => updateWidgetConfig(selectedWidget.id, { color: e.target.value })} style={{ width: 28, height: 28, borderRadius: "var(--radius-sm)", border: "1px solid var(--border-default)", cursor: "pointer", padding: 0, background: "transparent" }} />
-                  <input type="text" value={selectedWidget.config.color} onChange={(e) => updateWidgetConfig(selectedWidget.id, { color: e.target.value })} className="input" style={{ flex: 1, fontSize: 11, padding: "7px 10px", fontFamily: "monospace" }} />
-                </div>
-              </label>
-              {/* Resize presets */}
-              <div style={{ marginBottom: 10 }}>
-                <span style={{ fontSize: 11, color: "var(--text-secondary)", display: "block", marginBottom: 6 }}>
-                  <Maximize2 style={{ width: 12, height: 12, display: "inline", marginRight: 4 }} /> Size
-                </span>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 4 }}>
-                  {[{ w: 3, h: 2, label: "S" }, { w: 4, h: 3, label: "M" }, { w: 6, h: 4, label: "L" }, { w: 12, h: 4, label: "Wide" }].map(sz => (
-                    <button key={sz.label} onClick={() => resizeWidget(selectedWidget.id, sz.w, sz.h)}
-                      className="btn btn-ghost"
-                      style={{
-                        padding: "4px 6px", fontSize: 10, justifyContent: "center",
-                        ...(selectedWidget.gridW === sz.w && selectedWidget.gridH === sz.h 
-                          ? { borderColor: "#0D5C46", color: "#0D5C46", background: "#E6F2EE" } 
-                          : {})
-                    }}>{sz.label} {sz.w}×{sz.h}</button>
-                  ))}</div>
-              </div>
-              {/* Duplicate & Delete */}
-              <button
-                type="button"
-                onClick={() => duplicateWidget(selectedWidget.id)}
-                className="btn btn-secondary w-full justify-center text-xs mb-2"
-              >
-                <Copy style={{ width: 13, height: 13 }} /> Duplicate Widget
-              </button>
-              <button
-                type="button"
-                onClick={() => { removeWidget(selectedWidget.id); }}
-                className="btn btn-danger"
-                style={{ width: "100%", justifyContent: "center", fontSize: 12 }}
-              >
-                <Trash2 style={{ width: 13, height: 13 }} /> Remove Widget
-              </button>
-            </div>
-          </aside>
+          <WidgetConfigPanel
+            selectedWidget={selectedWidget}
+            updateWidget={updateWidget}
+            updateWidgetConfig={updateWidgetConfig}
+            tables={tables}
+            widgetColumns={widgetColumns}
+            distinctValues={distinctValues}
+            loadingDistinctValues={loadingDistinctValues}
+            resizeWidget={resizeWidget}
+            duplicateWidget={duplicateWidget}
+            removeWidget={removeWidget}
+          />
         )}
       </div>
 

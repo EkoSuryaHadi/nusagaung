@@ -11,6 +11,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { v4 as randomId } from "uuid";
 import { authFetch, getStoredAuth } from "@/lib/auth-client";
 import { useDraft } from "@/hooks/useDraft";
+import DraftBanner from "@/components/DraftBanner";
 import { StepIcon, GoalIcon, TemplateIcon } from "@/components/StepIcon";
 import { MEDALLION_BADGE_STYLES } from "@/lib/antd-theme";
 import { StudioHeaderBar } from "@/components/pipeline/StudioHeaderBar";
@@ -277,7 +278,7 @@ function NewPipelineContent() {
 
       if (!createRes.ok) {
         const errData = await createRes.json().catch(() => ({}));
-        throw new Error(errData.error || "Failed to create pipeline");
+        throw new Error(errData.error || "Gagal membuat pipeline");
       }
 
       const pipeline = await createRes.json();
@@ -297,7 +298,7 @@ function NewPipelineContent() {
       // 3. Redirect to detail with success
       router.push(`/pipelines/${pipeline.id}?success=true`);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Pipeline failed");
+      setError(err instanceof Error ? err.message : "Pipeline gagal");
       setSimpleRunning(false);
     }
   }, [selectedSource, selectedGoal, simplePipelineName, router, clearDraft]);
@@ -391,11 +392,11 @@ function NewPipelineContent() {
   // ── Save pipeline ──
   const handleSave = async () => {
     if (!name.trim()) {
-      setError("Pipeline name is required");
+      setError("Nama pipeline wajib diisi");
       return;
     }
     if (nodes.length === 0) {
-      setError("Add at least one step");
+      setError("Tambahkan minimal satu langkah");
       return;
     }
 
@@ -406,7 +407,7 @@ function NewPipelineContent() {
           (n) => (n.type === "AGGREGATE" || n.type === "JOIN" || n.type === "PIVOT") && n.order < node.order
         );
         if (!hasPrecedingTransform) {
-          setError("OUTPUT to GOLD layer requires a preceding AGGREGATE, JOIN, or PIVOT step. Add one before the OUTPUT step.");
+          setError("OUTPUT ke layer GOLD membutuhkan langkah AGGREGATE, JOIN, atau PIVOT sebelumnya. Tambahkan sebelum langkah OUTPUT.");
           setSaving(false);
           return;
         }
@@ -445,11 +446,11 @@ function NewPipelineContent() {
       }
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to save");
+      if (!res.ok) throw new Error(data.error || "Gagal menyimpan");
       clearDraft();
       router.push(`/pipelines/${data.id}`);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Save failed");
+      setError(err instanceof Error ? err.message : "Gagal menyimpan");
     } finally {
       setSaving(false);
     }
@@ -465,8 +466,8 @@ function NewPipelineContent() {
       {/* === STUDIO TOP BAR === */}
       <StudioHeaderBar
         onBack={() => router.push("/pipelines")}
-        backLabel="Back"
-        title="Pipeline Designer"
+        backLabel="Kembali"
+        title="Perancang Pipeline"
         centerSlot={
           <div className="inline-flex p-0.5 rounded-lg bg-[#F4F0E8] border border-[#EAE5DA]">
             <button
@@ -479,7 +480,7 @@ function NewPipelineContent() {
               }`}
             >
               <Compass size={13} />
-              <span>Simple</span>
+              <span>Sederhana</span>
             </button>
             <button
               type="button"
@@ -491,7 +492,7 @@ function NewPipelineContent() {
               }`}
             >
               <Settings size={13} />
-              <span>Advanced</span>
+              <span>Lanjutan</span>
             </button>
           </div>
         }
@@ -504,16 +505,16 @@ function NewPipelineContent() {
             )}
             {mode === "advanced" && (
               <>
-                <input
+                <input aria-label="Nama pipeline"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Pipeline name..."
+                  placeholder="Nama pipeline..."
                   className="w-48 px-3 py-1.5 rounded-lg bg-white border border-[#DDD6C7] text-[#1C1B18] text-sm placeholder:text-[#6E685C] focus:outline-none focus:border-[#0D5C46] transition-colors"
                 />
-                <input
+                <input aria-label="ID sumber data"
                   value={sourceId}
                   onChange={(e) => setSourceId(e.target.value)}
-                  placeholder="Source ID"
+                  placeholder="ID Sumber"
                   className="w-28 px-3 py-1.5 rounded-lg bg-white border border-[#DDD6C7] text-[#1C1B18] text-sm placeholder:text-[#6E685C] focus:outline-none focus:border-[#0D5C46] transition-colors"
                 />
                 <button
@@ -522,7 +523,7 @@ function NewPipelineContent() {
                   className="px-4 py-1.5 rounded-lg bg-[#0D5C46] text-white text-sm font-semibold hover:bg-[#127358] disabled:opacity-50 transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
                 >
                   <Save size={14} />
-                  <span>{saving ? "Saving..." : "Save Pipeline"}</span>
+                  <span>{saving ? "Menyimpan..." : "Simpan Pipeline"}</span>
                 </button>
               </>
             )}
@@ -532,20 +533,7 @@ function NewPipelineContent() {
 
       {/* === BODY === */}
       {draft.pending && (
-        <div
-          role="status"
-          className="shrink-0 flex flex-wrap items-center gap-3 px-4 py-2 bg-[#FDF6E3] border-b border-[#EAD9A8] text-xs text-[#1C1B18]"
-        >
-          <span className="flex-1 min-w-[200px]">
-            Ada draft belum disimpan dari {new Date(draft.pending.savedAt).toLocaleString("id-ID")}.
-          </span>
-          <button type="button" onClick={restoreDraft} className="px-3 py-2 rounded-lg bg-[#0D5C46] text-white font-semibold cursor-pointer">
-            Lanjutkan draft
-          </button>
-          <button type="button" onClick={draft.discard} className="px-3 py-2 rounded-lg border border-[#DDD6C7] bg-white text-[#57534A] cursor-pointer">
-            Buang
-          </button>
-        </div>
+        <DraftBanner savedAt={draft.pending.savedAt} onRestore={restoreDraft} onDiscard={draft.discard} />
       )}
 
       {mode === "simple" ? (
@@ -618,7 +606,7 @@ function NewPipelineContent() {
                 <div className="space-y-3">
                   <h3 className="text-xs font-semibold text-[#57534A] uppercase tracking-wider flex items-center gap-2">
                     <Database size={15} className="text-[#0D5C46]" />
-                    Data Sources
+                    Sumber Data
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {sources.map((src) => (
@@ -640,7 +628,7 @@ function NewPipelineContent() {
                           <span className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#E6F2EE] text-[#0D5C46]">
                             <FileText size={16} />
                           </span>
-                          <span className="bg-[#F4F0E8] text-[#57534A] border border-[#EAE5DA] text-[10px] font-semibold px-2 py-0.5 rounded-full">
+                          <span className="bg-[#F4F0E8] text-[#57534A] border border-[#EAE5DA] text-xs font-semibold px-2 py-0.5 rounded-full">
                             CSV
                           </span>
                         </div>
@@ -662,7 +650,7 @@ function NewPipelineContent() {
                 <div className="space-y-3">
                   <h3 className="text-xs font-semibold text-[#57534A] uppercase tracking-wider mt-6 flex items-center gap-2">
                     <Layers size={15} className="text-[#0D5C46]" />
-                    Lakehouse Tables
+                    Tabel Lakehouse
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {lakehouseTables.map((tbl) => {
@@ -690,7 +678,7 @@ function NewPipelineContent() {
                               <Database size={16} />
                             </span>
                             <span
-                              className="text-[10px] font-semibold px-2 py-0.5 rounded-full border"
+                              className="text-xs font-semibold px-2 py-0.5 rounded-full border"
                               style={{
                                 background: badge.bg,
                                 color: badge.text,
@@ -722,7 +710,7 @@ function NewPipelineContent() {
                   <p className="text-[#57534A] text-sm font-medium">Belum ada data tersedia.</p>
                   <p className="text-[#6E685C] text-xs">
                     Upload CSV terlebih dahulu di halaman{" "}
-                    <span className="text-[#0D5C46] font-semibold">Data Sources</span>.
+                    <span className="text-[#0D5C46] font-semibold">Sumber Data</span>.
                   </p>
                 </div>
               )}
@@ -772,7 +760,7 @@ function NewPipelineContent() {
                       &ldquo;{goal.question}&rdquo;
                     </p>
                     <div className="mt-3 p-2.5 bg-[#FAF8F5] border border-[#EAE5DA] rounded-lg">
-                      <p className="text-[10px] font-medium text-[#6E685C]">
+                      <p className="text-xs font-medium text-[#6E685C]">
                         {goal.previewLabel}
                       </p>
                       <div className="flex items-center gap-1 mt-1.5 flex-wrap">
@@ -780,8 +768,8 @@ function NewPipelineContent() {
                           const si = STEP_TYPES.find((s) => s.type === st);
                           return (
                             <span key={i} className="flex items-center gap-0.5">
-                              {i > 0 && <span className="text-[#6E685C] text-[9px]">→</span>}
-                              <span className="inline-flex items-center gap-1 bg-white text-[#57534A] text-[10px] px-1.5 py-0.5 rounded border border-[#EAE5DA]">
+                              {i > 0 && <span className="text-[#6E685C] text-xs">→</span>}
+                              <span className="inline-flex items-center gap-1 bg-white text-[#57534A] text-xs px-1.5 py-0.5 rounded border border-[#EAE5DA]">
                                 <StepIcon type={st} size={10} className="text-[#0D5C46]" />
                                 <span>{si?.label}</span>
                               </span>
@@ -878,7 +866,7 @@ function NewPipelineContent() {
                                 <span className="text-base">{si.icon}</span>
                                 <div className="flex-1 min-w-0">
                                   <p className="text-xs font-semibold text-[#1C1B18]">{si.label}</p>
-                                  <p className="text-[11px] text-[#6E685C] truncate">{desc}</p>
+                                  <p className="text-xs text-[#6E685C] truncate">{desc}</p>
                                 </div>
                               </div>
                             }
@@ -894,12 +882,12 @@ function NewPipelineContent() {
                   <label className="text-xs font-medium text-[#57534A]">
                     Nama Pipeline
                   </label>
-                  <input
+                  <input aria-label="Nama Pipeline"
                     value={simplePipelineName}
                     readOnly
                     className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#DDD6C7] text-[#1C1B18] text-sm"
                   />
-                  <p className="text-[11px] text-[#6E685C]">
+                  <p className="text-xs text-[#6E685C]">
                     Nama otomatis dari sumber data & tujuan. Bisa diedit di Advanced Mode.
                   </p>
                 </div>
@@ -953,10 +941,10 @@ function NewPipelineContent() {
         <aside className="w-56 shrink-0 border-r border-[#EAE5DA] bg-[#FAF8F5] overflow-y-auto p-4 space-y-2">
           <h3 className="text-xs font-bold uppercase tracking-widest text-[#1C1B18] mb-3 flex items-center gap-1.5">
             <Wrench size={13} className="text-[#0D5C46]" />
-            <span>Step Toolbox</span>
+            <span>Daftar Langkah</span>
           </h3>
-          <p className="text-[11px] text-[#6E685C] -mt-2 mb-3">
-            Click a step type to add it to your pipeline
+          <p className="text-xs text-[#6E685C] -mt-2 mb-3">
+            Klik jenis langkah untuk menambahkannya ke pipeline
           </p>
           {STEP_TYPES.map((step, i) => (
             <div key={step.type}>
@@ -995,18 +983,18 @@ function NewPipelineContent() {
                   Pilih Template Pipeline
                 </h2>
                 <p className="text-sm text-[#57534A] max-w-sm mx-auto">
-                  Pilih template di bawah atau klik <span className="text-[#0D5C46] font-semibold">Custom</span> untuk bikin dari nol
+                  Pilih template di bawah atau klik <span className="text-[#0D5C46] font-semibold">Kustom</span> untuk bikin dari nol
                 </p>
                 {prefilledSourceId && (
                   <p className="text-xs text-[#6E685C]">
-                    Source: <span className="font-mono text-[#1C1B18]">{prefilledSourceName}</span>
+                    Sumber: <span className="font-mono text-[#1C1B18]">{prefilledSourceName}</span>
                   </p>
                 )}
                 {hasLakehouseSource && (
                   <p className="text-xs text-[#6E685C]">
                     Lakehouse: <span className="font-mono text-[#1C1B18]">{prefilledSourceTable}</span>
                     <span
-                      className="ml-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded border"
+                      className="ml-1.5 text-xs font-bold px-1.5 py-0.5 rounded border"
                       style={
                         prefilledSourceLayer === "BRONZE"
                           ? { background: MEDALLION_BADGE_STYLES.BRONZE.bg, color: MEDALLION_BADGE_STYLES.BRONZE.text, borderColor: MEDALLION_BADGE_STYLES.BRONZE.border }
@@ -1021,7 +1009,7 @@ function NewPipelineContent() {
                       <span className="ml-1">
                         →{" "}
                         <span
-                          className="text-[10px] font-bold px-1.5 py-0.5 rounded border"
+                          className="text-xs font-bold px-1.5 py-0.5 rounded border"
                           style={
                             prefilledTargetLayer === "GOLD"
                               ? { background: MEDALLION_BADGE_STYLES.GOLD.bg, color: MEDALLION_BADGE_STYLES.GOLD.text, borderColor: MEDALLION_BADGE_STYLES.GOLD.border }
@@ -1051,15 +1039,15 @@ function NewPipelineContent() {
                         <p className="font-bold text-xs text-[#1C1B18] group-hover:text-[#0D5C46] transition-colors">
                           {tpl.label}
                         </p>
-                        <p className="text-[10px] uppercase tracking-wider text-[#6E685C]">
-                          {tpl.steps.length} steps
+                        <p className="text-xs uppercase tracking-wider text-[#6E685C]">
+                          {tpl.steps.length} langkah
                         </p>
                       </div>
                     </div>
-                    <p className="text-[11px] text-[#57534A] leading-relaxed line-clamp-2">{tpl.desc}</p>
+                    <p className="text-xs text-[#57534A] leading-relaxed line-clamp-2">{tpl.desc}</p>
                     <div className="mt-2.5 flex items-center gap-1 flex-wrap">
                       {tpl.steps.map((s, i) => (
-                        <span key={i} className="bg-[#F4F0E8] border border-[#EAE5DA] text-[#57534A] text-[9px] font-mono px-1.5 py-0.5 rounded">
+                        <span key={i} className="bg-[#F4F0E8] border border-[#EAE5DA] text-[#57534A] text-xs font-mono px-1.5 py-0.5 rounded">
                           {s.type}
                         </span>
                       ))}
@@ -1078,9 +1066,9 @@ function NewPipelineContent() {
                     </div>
                     <div>
                       <p className="font-bold text-xs text-[#1C1B18] group-hover:text-[#0D5C46] transition-colors">
-                        Custom Pipeline
+                        Pipeline Kustom
                       </p>
-                      <p className="text-[11px] text-[#6E685C]">
+                      <p className="text-xs text-[#6E685C]">
                         Mulai dari canvas kosong, tambah step manual dari toolbox
                       </p>
                     </div>
@@ -1096,15 +1084,15 @@ function NewPipelineContent() {
               <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-[#E6F2EE] border border-[#BCE3D6] text-[#0D5C46] mx-auto">
                 <LayoutGrid size={28} />
               </div>
-              <h3 className="text-lg font-semibold text-[#1C1B18]">Empty Canvas</h3>
+              <h3 className="text-lg font-semibold text-[#1C1B18]">Kanvas Kosong</h3>
               <p className="text-sm text-[#57534A] max-w-xs">
-                Click a step type from the toolbox <span className="text-[#0D5C46] font-medium">on the left</span> to start building your pipeline.
+                Klik jenis langkah dari daftar <span className="text-[#0D5C46] font-medium">di sebelah kiri</span> untuk mulai menyusun pipeline.
               </p>
               <button
                 onClick={() => setShowTemplates(true)}
                 className="px-4 py-2 rounded-xl text-sm bg-white border border-[#DDD6C7] text-[#57534A] hover:border-[#0D5C46] hover:text-[#0D5C46] transition-all cursor-pointer"
               >
-                ← Back to Templates
+                ← Kembali ke Template
               </button>
             </div>
           )}
@@ -1158,8 +1146,8 @@ function NewPipelineContent() {
                           </span>
                           <div className="min-w-0">
                             <p className="text-xs font-bold text-[#1C1B18] truncate">{info.label}</p>
-                            <p className="text-[10px] text-[#6E685C] font-mono">
-                              Step #{node.order}
+                            <p className="text-xs text-[#6E685C] font-mono">
+                              Langkah #{node.order}
                             </p>
                           </div>
                         </div>
@@ -1173,7 +1161,7 @@ function NewPipelineContent() {
                             }}
                             disabled={idx === 0}
                             className="p-1 rounded-md text-[#57534A] hover:text-[#1C1B18] hover:bg-[#F4F0E8] disabled:opacity-30 disabled:cursor-not-allowed text-xs cursor-pointer"
-                            title="Move up"
+                            title="Naikkan"
                           >
                             ▲
                           </button>
@@ -1184,7 +1172,7 @@ function NewPipelineContent() {
                             }}
                             disabled={idx === nodes.length - 1}
                             className="p-1 rounded-md text-[#57534A] hover:text-[#1C1B18] hover:bg-[#F4F0E8] disabled:opacity-30 disabled:cursor-not-allowed text-xs cursor-pointer"
-                            title="Move down"
+                            title="Turunkan"
                           >
                             ▼
                           </button>
@@ -1198,7 +1186,7 @@ function NewPipelineContent() {
                             return (
                               <span
                                 key={k}
-                                className="bg-[#F4F0E8] border border-[#EAE5DA] text-[#57534A] text-[10px] font-mono px-1.5 py-0.5 rounded truncate max-w-44"
+                                className="bg-[#F4F0E8] border border-[#EAE5DA] text-[#57534A] text-xs font-mono px-1.5 py-0.5 rounded truncate max-w-44"
                               >
                                 {display}
                               </span>
@@ -1206,7 +1194,7 @@ function NewPipelineContent() {
                           })}
                         </div>
                       ) : (
-                        <span className="text-[11px] text-[#6E685C]">Klik untuk konfigurasi langkah ini</span>
+                        <span className="text-xs text-[#6E685C]">Klik untuk konfigurasi langkah ini</span>
                       )}
                     </StudioStepCard>
                   </div>
@@ -1230,9 +1218,9 @@ function NewPipelineContent() {
             <div className="h-full flex flex-col items-center justify-center text-center space-y-4">
               <div className="text-3xl">⚙️</div>
               <div>
-                <h3 className="text-sm font-bold text-[#1C1B18]">Pipeline Builder</h3>
+                <h3 className="text-sm font-bold text-[#1C1B18]">Penyusun Pipeline</h3>
                 <p className="text-xs text-[#6E685C] mt-1">
-                  Click any step to edit its configuration here.
+                  Klik salah satu langkah untuk mengubah pengaturannya di sini.
                 </p>
               </div>
 
@@ -1240,14 +1228,14 @@ function NewPipelineContent() {
               {nodes.length > 0 && (
                 <div className="w-full rounded-xl p-4 space-y-3 bg-white border border-[#EAE5DA] shadow-xs text-left">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-medium text-[#6E685C]">Pipeline Steps</span>
+                    <span className="text-xs font-medium text-[#6E685C]">Langkah Pipeline</span>
                     <span className="text-lg font-bold text-[#0D5C46]">{nodes.length}</span>
                   </div>
 
                   {/* Layer summary — show all OUTPUT layers */}
                   {nodes.filter(n => n.type === "OUTPUT").length > 0 && (
                     <div className="space-y-1.5">
-                      <span className="text-[10px] uppercase tracking-wider text-[#6E685C]">Output Layers</span>
+                      <span className="text-xs uppercase tracking-wider text-[#6E685C]">Layer Output</span>
                       <div className="flex flex-wrap gap-1.5">
                         {nodes.filter(n => n.type === "OUTPUT").map((n, i) => {
                           const layer = ((n.config as ConfigState).outputLayer || "SILVER") as MedallionTier;
@@ -1259,10 +1247,10 @@ function NewPipelineContent() {
                               style={{ background: badge.bg, borderColor: badge.border }}
                               className="border rounded-lg px-2.5 py-1.5 min-w-0"
                             >
-                              <span style={{ color: badge.text }} className="text-[10px] font-bold uppercase tracking-wider">
+                              <span style={{ color: badge.text }} className="text-xs font-bold uppercase tracking-wider">
                                 {layer}
                               </span>
-                              {tbl && <span className="text-[10px] text-[#57534A] ml-1 truncate block font-mono">{tbl}</span>}
+                              {tbl && <span className="text-xs text-[#57534A] ml-1 truncate block font-mono">{tbl}</span>}
                             </div>
                           );
                         })}
@@ -1278,7 +1266,7 @@ function NewPipelineContent() {
                         <div key={n.id} className="flex items-center gap-2 text-xs">
                           <span>{info.icon}</span>
                           <span className="text-[#57534A] truncate flex-1">{info.label}</span>
-                          <span className="text-[#6E685C] font-mono text-[10px]">#{i + 1}</span>
+                          <span className="text-[#6E685C] font-mono text-xs">#{i + 1}</span>
                         </div>
                       );
                     })}
@@ -1296,7 +1284,7 @@ function NewPipelineContent() {
 
 export default function NewPipelinePage() {
   return (
-    <Suspense fallback={<div className="h-screen bg-[#FAF8F5] flex items-center justify-center"><div className="text-[#6E685C] text-sm">Loading...</div></div>}>
+    <Suspense fallback={<div className="h-screen bg-[#FAF8F5] flex items-center justify-center"><div className="text-[#6E685C] text-sm">Memuat...</div></div>}>
       <NewPipelineContent />
     </Suspense>
   );
