@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCanMutate } from "@/hooks/useCanMutate";
 import { Trash2 } from "lucide-react";
 import { authFetch } from "@/lib/auth-client";
+import { useConfirmDelete } from "@/hooks/useConfirmDelete";
 
 export default function LakehouseDeleteButton({
   layer,
@@ -19,28 +20,31 @@ export default function LakehouseDeleteButton({
   const router = useRouter();
 
   const canEdit = useCanMutate();
+  const { confirmDelete, holder } = useConfirmDelete();
 
-  async function handleDelete(e: React.MouseEvent) {
+  function handleDelete(e: React.MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
-    if (!confirm(`Hapus tabel "${displayName}" dari layer ${layer}?\n\nIni akan menghapus seluruh data tabel secara permanen.`)) return;
-    try {
-      const res = await authFetch(`/api/lakehouse/${layer.toLowerCase()}/${tableName}`, { method: "DELETE" });
-      if (res.ok) {
+    confirmDelete({
+      title: `Hapus tabel "${displayName}" dari layer ${layer}?`,
+      description: "Seluruh data tabel akan dihapus permanen.",
+      onDelete: async () => {
+        const res = await authFetch(`/api/lakehouse/${layer.toLowerCase()}/${tableName}`, { method: "DELETE" });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.error || "Gagal menghapus tabel");
+        }
         onDeleted?.(tableName);
         router.refresh();
-      } else {
-        const data = await res.json().catch(() => ({}));
-        alert(data.error || "Gagal menghapus tabel");
-      }
-    } catch {
-      alert("Gagal menghapus tabel");
-    }
+      },
+    });
   }
 
   if (!canEdit) return null;
 
   return (
+    <>
+    {holder}
     <button
       onClick={handleDelete}
       className="btn btn-ghost"
@@ -52,8 +56,10 @@ export default function LakehouseDeleteButton({
         zIndex: 2,
       }}
       title="Hapus tabel"
+      aria-label="Hapus tabel"
     >
       <Trash2 size={14} />
     </button>
+    </>
   );
 }
