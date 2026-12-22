@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { canWriteTable } from "@/lib/table-access";
 import { validateIdentifier } from "@/lib/queryGuard";
 import {
   computeQualityReportFromRows,
@@ -217,6 +218,10 @@ export async function promoteBronzeToSilver(
   const mode: PromoteMode = options.mode === "strict" ? "strict" : "clean_and_split";
   const minScore = options.minScore ?? 95;
   const dryRun = options.dryRun ?? false;
+
+  if (!(await canWriteTable("SILVER", targetTable, options.tenantId))) {
+    throw new TypeError(`Tabel silver.${targetTable} sudah dipakai tenant lain`);
+  }
 
   // 1. Inspect Bronze schema from PostgreSQL
   const colRows = (await prisma.$queryRawUnsafe(

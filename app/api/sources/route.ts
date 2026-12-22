@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
+import { resolveTableName } from "@/lib/table-access";
 import { prisma } from "@/lib/prisma";
 import { readScope, redactSource } from "@/lib/read-scope";
 import { writeFile, mkdir } from "fs/promises";
@@ -169,7 +170,11 @@ export async function POST(req: NextRequest) {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "_")
       .replace(/^_|_$/g, "");
-    const targetBronzeTable = sanitizedName ? `raw_${sanitizedName}` : `csv_${source.id}`;
+    const targetBronzeTable = await resolveTableName(
+      "BRONZE",
+      sanitizedName ? `raw_${sanitizedName}` : `csv_${source.id}`,
+      session.tenantId
+    );
 
     // Perform Bronze Ingestion
     const bronzeResult = await ingestToBronze(fileName, source.id, buffer.length, targetBronzeTable);

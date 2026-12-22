@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
+import { canReadTable } from "@/lib/table-access";
 import { prisma } from "@/lib/prisma";
 import { validateLayer, validateIdentifier } from "@/lib/queryGuard";
 import { assertSafeOutboundUrl, SsrfBlockedError } from "@/lib/ssrf-guard";
@@ -24,6 +25,10 @@ export async function POST(
 
   if (!destination) {
     return NextResponse.json({ error: "Destination not found" }, { status: 404 });
+  }
+
+  if (!(await canReadTable(destination.sourceLayer, destination.sourceTable, session.tenantId))) {
+    return NextResponse.json({ error: "Tabel sumber tidak ditemukan" }, { status: 404 });
   }
 
   const startTime = Date.now();

@@ -41,13 +41,13 @@ export async function POST(request: Request) {
 
     const resetUrl = `/reset-password?token=${token}`;
 
+    // The link goes to the server log only; returning it would let anyone who knows
+    // an email address take over the account.
     console.log(`[AUTH] Password reset requested for ${cleanEmail}. Reset URL: ${resetUrl}`);
 
     return NextResponse.json({
       success: true,
-      message: "Tautan reset kata sandi berhasil dibuat.",
-      resetUrl,
-      token,
+      message: "Jika email terdaftar, instruksi reset kata sandi telah dikirim.",
     });
   } catch (err: any) {
     console.error("[FORGOT PASSWORD ERROR]", err);

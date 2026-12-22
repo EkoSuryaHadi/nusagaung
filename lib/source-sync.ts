@@ -4,6 +4,7 @@ import { mkdir, writeFile } from "fs/promises";
 import { prisma } from "@/lib/prisma";
 import { fetchRemoteDbTableRows, sanitizeSqlIdent } from "@/lib/remote-db";
 import { ingestToBronze } from "@/lib/bronze-ingest";
+import { resolveTableName } from "@/lib/table-access";
 
 function getEncryptionKey(): Buffer {
   const secret = process.env.GAUNG_ENCRYPTION_KEY || process.env.SESSION_SECRET || "";
@@ -136,6 +137,7 @@ export async function syncRemoteDbSource(
         ? cfg.bronzeTable
         : `bronze_db_${source.name.toLowerCase().replace(/[^a-z0-9]/g, "_")}`;
     if (/^[0-9]/.test(bronzeTable)) bronzeTable = `t_${bronzeTable}`;
+    bronzeTable = await resolveTableName("BRONZE", bronzeTable, source.tenantId);
 
     const bronzeResult = await ingestToBronze(
       filePath,

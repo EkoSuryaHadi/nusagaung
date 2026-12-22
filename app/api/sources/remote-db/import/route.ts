@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
+import { resolveTableName } from "@/lib/table-access";
 import { prisma } from "@/lib/prisma";
 import { writeFile, mkdir } from "fs/promises";
 import path from "path";
@@ -92,6 +93,7 @@ export async function POST(req: NextRequest) {
 
     let bronzeTable = `bronze_db_${baseName.toLowerCase().replace(/[^a-z0-9]/g, "_")}`;
     if (/^[0-9]/.test(bronzeTable)) bronzeTable = "t_" + bronzeTable;
+    bronzeTable = await resolveTableName("BRONZE", bronzeTable, session.tenantId);
 
     const { encryptDbSecret } = await import("@/lib/source-sync");
     let encryptedPassword: string | undefined;

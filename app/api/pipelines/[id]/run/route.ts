@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession, type SessionData } from "@/lib/auth";
+import { findForbiddenTable } from "@/lib/table-access";
 import { prisma } from "@/lib/prisma";
 import { jobQueue } from "@/lib/queue";
 import { broadcastStreamEvent } from "@/lib/stream-bus";
@@ -293,6 +294,23 @@ export async function POST(
     } catch {
       // Empty or non-JSON body is valid for default sync-queued execution
     }
+  }
+
+  const sourceStep = pipeline.steps.find((s: any) => s.type === "SOURCE");
+  let lakehouseSource: { layer: string; table: string } | null = null;
+  if (!pipeline.source && sourceStep) {
+    const cfg = typeof sourceStep.config === "string" ? JSON.parse(sourceStep.config) : (sourceStep.config as any);
+    lakehouseSource = {
+      layer: cfg?.sourceLayer || "BRONZE",
+      table: String(cfg?.sourceTable || cfg?.sourceId || "unknown"),
+    };
+  }
+  const forbidden =
+    pipeline.source && pipeline.source.tenantId && pipeline.source.tenantId !== session.tenantId
+      ? "data source"
+      : await findForbiddenTable(pipeline.steps, lakehouseSource, session.tenantId);
+  if (forbidden) {
+    return NextResponse.json({ error: `Akses ditolak ke ${forbidden}` }, { status: 403 });
   }
 
   // Create run record in PENDING state

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
+import { canReadTable } from "@/lib/table-access";
 import { prisma } from "@/lib/prisma";
 
 export async function GET() {
@@ -49,6 +50,10 @@ export async function POST(req: NextRequest) {
         { error: "Nama, Sumber Tabel, dan Target URL wajib diisi" },
         { status: 400 }
       );
+    }
+
+    if (!(await canReadTable(sourceLayer, sourceTable, session.tenantId))) {
+      return NextResponse.json({ error: "Tabel sumber tidak ditemukan" }, { status: 404 });
     }
 
     const destination = await prisma.reverseEtlDestination.create({

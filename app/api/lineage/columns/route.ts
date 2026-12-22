@@ -62,8 +62,8 @@ export async function GET(request: NextRequest) {
     // 2. Find pipeline that produced this table
     let pipeline = null;
     if (targetTable.pipelineId) {
-      pipeline = await prisma.pipeline.findUnique({
-        where: { id: targetTable.pipelineId },
+      pipeline = await prisma.pipeline.findFirst({
+        where: { id: targetTable.pipelineId, tenantId: session.tenantId ?? -1 },
         include: { steps: { orderBy: { order: "asc" } }, source: true },
       });
     }
@@ -75,6 +75,7 @@ export async function GET(request: NextRequest) {
           type: "OUTPUT",
           outputLayer: safeLayer,
           outputTable: safeTable,
+          pipeline: { tenantId: session.tenantId ?? -1 },
         },
         include: {
           pipeline: {

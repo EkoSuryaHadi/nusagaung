@@ -26,6 +26,15 @@ async function ensureQuarantineTable(): Promise<void> {
   `);
 }
 
+async function tenantBronzeTables(tenantId?: number): Promise<string[]> {
+  if (!tenantId) return [];
+  const tables = await prisma.lakehouseTable.findMany({
+    where: { layer: "BRONZE", OR: [{ tenantId }, { tenantId: null }] },
+    select: { tableName: true },
+  });
+  return tables.map((t) => t.tableName);
+}
+
 export async function GET(req: NextRequest) {
   const session = await getSession();
   if (!session) {
@@ -46,9 +55,8 @@ export async function GET(req: NextRequest) {
     }
 
     // Resolve Bronze tables belonging to the caller's tenant for isolation
-    const isAdmin = session.role === "ADMIN";
     let allowedTables: string[] | null = null;
-    if (!isAdmin && session.tenantId) {
+    if (session.tenantId) {
       const tenantTables = await prisma.lakehouseTable.findMany({
         where: {
           layer: "BRONZE",
@@ -152,13 +160,21 @@ export async function DELETE(req: NextRequest) {
       if (!Number.isInteger(id) || id <= 0) {
         return NextResponse.json({ error: "ID baris karantina tidak valid" }, { status: 400 });
       }
+      const [row] = await prisma.$queryRawUnsafe<{ source_table: string | null }[]>(
+        `SELECT source_table FROM silver._quarantine_rows WHERE id = $1`,
+        id
+      );
+      const owned = await tenantBronzeTables(session.tenantId);
+      if (!row?.source_table || !owned.includes(row.source_table)) {
+        return NextResponse.json({ error: "Baris karantina tidak ditemukan" }, { status: 404 });
+      }
       await prisma.$executeRawUnsafe(`DELETE FROM silver._quarantine_rows WHERE id = $1`, id);
       return NextResponse.json({ success: true, deletedId: id });
     }
 
     if (rawSourceTable) {
       const safeSourceTable = validateIdentifier(rawSourceTable, "sourceTable");
-      if (session.role !== "ADMIN" && session.tenantId) {
+      if (session.tenantId) {
         const owns = await prisma.lakehouseTable.findFirst({
           where: {
             layer: "BRONZE",
@@ -185,7 +201,13 @@ export async function DELETE(req: NextRequest) {
       );
     }
 
-    await prisma.$executeRawUnsafe(`DELETE FROM silver._quarantine_rows`);
+    const owned = await tenantBronzeTables(session.tenantId);
+    if (owned.length > 0) {
+      await prisma.$executeRawUnsafe(
+        `DELETE FROM silver._quarantine_rows WHERE source_table IN (${owned.map((_, i) => `$${i + 1}`).join(", ")})`,
+        ...owned
+      );
+    }
     return NextResponse.json({ success: true, clearedAll: true });
   } catch (err: unknown) {
     if (err instanceof TypeError) {
