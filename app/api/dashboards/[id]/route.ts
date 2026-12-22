@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { readScope } from "@/lib/read-scope";
 
 export async function GET(
   _req: NextRequest,
@@ -11,12 +12,17 @@ export async function GET(
 
   const { id } = await params;
   const dashboard = await prisma.dashboard.findFirst({
-    where: { id: parseInt(id), userId: session.userId, ...(session.tenantId ? { tenantId: session.tenantId } : {}) },
+    where: { id: parseInt(id), ...readScope(session) },
     include: { widgets: { orderBy: { createdAt: "asc" } } },
   });
 
   if (!dashboard) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  return NextResponse.json(dashboard);
+  const isOwner = dashboard.userId === session.userId;
+  return NextResponse.json({
+    ...dashboard,
+    shareToken: isOwner ? dashboard.shareToken : null,
+    isOwner,
+  });
 }
 
 export async function PUT(

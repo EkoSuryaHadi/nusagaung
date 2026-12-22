@@ -25,6 +25,7 @@ interface Widget {
 }
 
 interface Dashboard {
+  isOwner?: boolean;
   id: number;
   name: string;
   description: string | null;
@@ -665,7 +666,7 @@ export default function DashboardViewPage() {
               Print / PDF
             </Link>
 
-            <CanMutate><button
+            <CanMutate owner={dashboard.isOwner}><button
               type="button"
               onClick={() => setShareModalOpen(true)}
               className={`btn btn-secondary text-xs ${
@@ -676,7 +677,7 @@ export default function DashboardViewPage() {
               {isShared ? "Bagikan (Aktif)" : "Bagikan"}
             </button></CanMutate>
 
-            <CanMutate><Link
+            <CanMutate owner={dashboard.isOwner}><Link
               href={`/dashboards/new?edit=${dashboard.id}`}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0D5C46] hover:bg-[#127358] text-white text-xs font-medium shadow-xs transition-colors"
             >

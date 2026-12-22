@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { readScope, redactSource } from "@/lib/read-scope";
 import { writeFile, mkdir } from "fs/promises";
 import path from "path";
 import { parse } from "csv-parse/sync";
@@ -84,14 +85,13 @@ export async function GET() {
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const sources = await prisma.dataSource.findMany({
-    where: {
-      userId: session.userId,
-      ...(session.tenantId ? { tenantId: session.tenantId } : {}),
-    },
+    where: readScope(session),
     orderBy: { createdAt: "desc" },
   });
 
-  return NextResponse.json(sources);
+  return NextResponse.json(
+    sources.map((s) => ({ ...redactSource(s, session.userId), isOwner: s.userId === session.userId }))
+  );
 }
 
 export async function POST(req: NextRequest) {

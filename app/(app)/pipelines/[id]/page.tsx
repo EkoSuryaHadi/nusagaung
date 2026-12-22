@@ -51,6 +51,7 @@ interface PipelineStep {
 }
 
 interface Pipeline {
+  isOwner?: boolean;
   id: number;
   name: string;
   description: string | null;
@@ -242,7 +243,7 @@ export default function PipelineDetailPage() {
               New Variant
             </Link></CanMutate>
 
-            <CanMutate><button
+            <CanMutate owner={pipeline.isOwner}><button
               onClick={handleRun}
               disabled={running}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0D5C46] hover:bg-[#127358] disabled:opacity-60 text-white text-xs uppercase tracking-wider font-semibold shadow-xs transition-colors cursor-pointer"

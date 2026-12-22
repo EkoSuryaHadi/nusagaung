@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { readScope, redactSource } from "@/lib/read-scope";
 import fs from "fs";
 import { mkdir, writeFile } from "fs/promises";
 import path from "path";
 import { parse } from "csv-parse/sync";
 import * as XLSX from "xlsx";
+import { applyRoleMasking } from "@/lib/masking";
 
 export async function GET(
   _req: NextRequest,
@@ -16,8 +18,8 @@ export async function GET(
 
   const { id } = await params;
   const source = await prisma.dataSource.findFirst({
-    where: { id: parseInt(id), userId: session.userId, ...(session.tenantId ? { tenantId: session.tenantId } : {}) },
-    include: { pipelines: { include: { steps: true } } },
+    where: { id: parseInt(id), ...readScope(session) },
+    include: { pipelines: { where: readScope(session), include: { steps: true } } },
   });
 
   if (!source) return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -67,13 +69,17 @@ export async function GET(
             relax_quotes: true,
           }) as Record<string, any>[];
           const columns = records.length > 0 ? Object.keys(records[0]) : [];
-          preview = { columns, rows: records };
+          preview = { columns, rows: applyRoleMasking(records, session.role).rows };
         }
       }
     } catch (e) { /* ignore parse errors */ }
   }
 
-  return NextResponse.json({ ...source, preview });
+  return NextResponse.json({
+    ...redactSource(source, session.userId),
+    isOwner: source.userId === session.userId,
+    preview,
+  });
 }
 
 export async function DELETE(

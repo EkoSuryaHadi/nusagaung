@@ -26,6 +26,7 @@ import { authFetch } from "@/lib/auth-client";
 import CanMutate from "@/components/CanMutate";
 
 interface DataSource {
+  isOwner?: boolean;
   id: number;
   name: string;
   type: string; // CSV | EXCEL | JSON | API | DATABASE
@@ -209,11 +210,11 @@ export default function SourcesPage() {
               Pipeline
             </Button>
           </Link></CanMutate>
-          <DeleteSourceButton
+          <CanMutate owner={record.isOwner}><DeleteSourceButton
             sourceId={record.id}
             sourceName={record.name}
             onDeleted={handleSourceDeleted}
-          />
+          /></CanMutate>
         </Space>
       ),
     },

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { readScopeWithLegacy } from "@/lib/read-scope";
 import {
   executeSafeWidgetQuery,
   validateFilterOperator,
@@ -91,8 +92,7 @@ export async function POST(
     const dashboard = await prisma.dashboard.findFirst({
       where: {
         id: parsedId,
-        userId: session.userId,
-        ...(session.tenantId ? { OR: [{ tenantId: session.tenantId }, { tenantId: null }] } : {}),
+        ...readScopeWithLegacy(session),
       },
       select: { id: true },
     });

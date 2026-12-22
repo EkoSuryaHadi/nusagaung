@@ -13,6 +13,7 @@ import CanMutate from "@/components/CanMutate";
 // ---------------------------------------------------------------------------
 
 interface Dashboard {
+  isOwner?: boolean;
   id: number;
   name: string;
   description: string | null;
@@ -452,18 +453,18 @@ export default function DashboardsPage() {
 
                   {/* Quick actions — reveal on hover */}
                   <div className="dash-actions">
-                    <CanMutate><Link
+                    <CanMutate owner={dashboard.isOwner}><Link
                       href={`/dashboards/new?edit=${dashboard.id}`}
                       className="dash-action"
                       data-tooltip="Edit"
                     >
                       <Pencil size={14} />
                     </Link></CanMutate>
-                    <DeleteButton
+                    <CanMutate owner={dashboard.isOwner}><DeleteButton
                       dashboardId={dashboard.id}
                       dashboardName={dashboard.name}
                       onDeleted={handleDashboardDeleted}
-                    />
+                    /></CanMutate>
                   </div>
 
                   {/* Title */}

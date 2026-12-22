@@ -20,7 +20,7 @@ export async function POST(
     const source = await prisma.dataSource.findFirst({
       where: {
         id: sourceId,
-        ...(session.tenantId && session.role !== "ADMIN"
+        ...(session.tenantId
           ? { tenantId: session.tenantId }
           : {}),
       },
@@ -65,7 +65,7 @@ export async function PATCH(
     const source = await prisma.dataSource.findFirst({
       where: {
         id: sourceId,
-        ...(session.tenantId && session.role !== "ADMIN"
+        ...(session.tenantId
           ? { tenantId: session.tenantId }
           : {}),
       },

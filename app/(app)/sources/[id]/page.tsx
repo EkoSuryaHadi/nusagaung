@@ -8,6 +8,7 @@ import DeleteSourceButton from "../delete-button";
 import CanMutate from "@/components/CanMutate";
 
 interface DataSource {
+  isOwner?: boolean;
   id: number;
   name: string;
   type: string;
@@ -228,7 +229,7 @@ export default function SourceDetailPage() {
         {/* Actions */}
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
           {source.type === "DATABASE" && (
-            <CanMutate><button
+            <CanMutate owner={source.isOwner}><button
               type="button"
               onClick={handleSyncNow}
               disabled={syncing}
@@ -246,15 +247,15 @@ export default function SourceDetailPage() {
             <FileSpreadsheet size={15} />
             Create Pipeline
           </Link></CanMutate>
-          <CanMutate><Link href={`/sources/${source.id}/edit`} className="btn btn-secondary">
+          <CanMutate owner={source.isOwner}><Link href={`/sources/${source.id}/edit`} className="btn btn-secondary">
             <Pencil size={15} />
             Edit
           </Link></CanMutate>
-          <DeleteSourceButton
+          <CanMutate owner={source.isOwner}><DeleteSourceButton
             sourceId={source.id}
             sourceName={source.name}
             onDeleted={() => router.push("/sources")}
-          />
+          /></CanMutate>
         </div>
       </div>
 

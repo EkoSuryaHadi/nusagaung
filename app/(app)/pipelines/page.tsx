@@ -54,6 +54,7 @@ interface PipelineRun {
 }
 
 interface Pipeline {
+  isOwner?: boolean;
   id: number;
   name: string;
   description: string | null;
@@ -249,17 +250,17 @@ export default function PipelinesPage() {
       width: 220,
       render: (_, record) => (
         <Space size="small">
-          <RunPipelineButton pipelineId={record.id} pipelineName={record.name} />
-          <CanMutate><Link href={`/pipelines/${record.id}`}>
+          <CanMutate owner={record.isOwner}><RunPipelineButton pipelineId={record.id} pipelineName={record.name} /></CanMutate>
+          <CanMutate owner={record.isOwner}><Link href={`/pipelines/${record.id}`}>
             <Button size="small" icon={<EditOutlined />}>
               Edit
             </Button>
           </Link></CanMutate>
-          <DeletePipelineButton
+          <CanMutate owner={record.isOwner}><DeletePipelineButton
             pipelineId={record.id}
             pipelineName={record.name}
             onDeleted={handlePipelineDeleted}
-          />
+          /></CanMutate>
         </Space>
       ),
     },

@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { readScope } from "@/lib/read-scope";
 
 export async function GET() {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const pipelines = await prisma.pipeline.findMany({
-    where: { userId: session.userId },
+    where: readScope(session),
     include: {
       steps: { orderBy: { order: "asc" } },
       runs: { orderBy: { createdAt: "desc" }, take: 1 },
@@ -16,7 +17,9 @@ export async function GET() {
     orderBy: { updatedAt: "desc" },
   });
 
-  return NextResponse.json({ pipelines });
+  return NextResponse.json({
+    pipelines: pipelines.map((p) => ({ ...p, isOwner: p.userId === session.userId })),
+  });
 }
 
 export async function POST(req: NextRequest) {
@@ -47,6 +50,14 @@ export async function POST(req: NextRequest) {
           { status: 400 }
         );
       }
+    }
+
+    if (typeof sourceId === "number") {
+      const source = await prisma.dataSource.findFirst({
+        where: { id: sourceId, ...readScope(session) },
+        select: { id: true },
+      });
+      if (!source) return NextResponse.json({ error: "Data source not found" }, { status: 404 });
     }
 
     const pipeline = await prisma.pipeline.create({

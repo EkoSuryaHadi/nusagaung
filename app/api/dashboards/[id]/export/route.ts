@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { readScopeWithLegacy } from "@/lib/read-scope";
 import { executeSafeWidgetQuery, type WidgetQueryConfig } from "@/lib/dashboard-query";
+import { applyRoleMasking } from "@/lib/masking";
 
 export async function GET(
   _req: NextRequest,
@@ -19,8 +21,7 @@ export async function GET(
   const dashboard = await prisma.dashboard.findFirst({
     where: {
       id: parsedId,
-      userId: session.userId,
-      ...(session.tenantId ? { OR: [{ tenantId: session.tenantId }, { tenantId: null }] } : {}),
+      ...readScopeWithLegacy(session),
     },
     include: { widgets: true },
   });
@@ -39,10 +40,11 @@ export async function GET(
     rows.push(`--- ${widget.type}: ${widget.title} ---`);
 
     try {
-      const { rows: data, sql } = await executeSafeWidgetQuery(widget.type, cfg, {
+      const { rows: raw, sql } = await executeSafeWidgetQuery(widget.type, cfg, {
         tenantId: session.tenantId ?? undefined,
         verifyTenantTable: true,
       });
+      const { rows: data } = applyRoleMasking(raw, session.role);
 
       if (!sql) {
         rows.push(`Type: ${widget.type}, Config: ${widget.config}`);
