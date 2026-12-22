@@ -294,15 +294,8 @@ function LoginForm() {
               )}
             </button>
 
-            {/* Register link */}
             <div className="mt-6 text-center text-[13px] text-[#6E685C]">
-              Belum memiliki akun?{" "}
-              <Link
-                href="/register"
-                className="text-[#0D5C46] hover:underline no-underline font-medium"
-              >
-                Buat Akun Baru
-              </Link>
+              Belum memiliki akun? Hubungi administrator workspace Anda.
             </div>
           </form>
         </div>

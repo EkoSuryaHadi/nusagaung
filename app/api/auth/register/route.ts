@@ -1,10 +1,19 @@
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
+import { isRegistrationOpen, REGISTRATION_CLOSED_MESSAGE } from "@/lib/registration";
 import { signSession, getSessionCookieOptions, COOKIE_NAME, type SessionData } from "@/lib/auth";
+
+export async function GET() {
+  return NextResponse.json({ open: await isRegistrationOpen() });
+}
 
 export async function POST(request: Request) {
   try {
+    if (!(await isRegistrationOpen())) {
+      return NextResponse.json({ error: REGISTRATION_CLOSED_MESSAGE }, { status: 403 });
+    }
+
     const { name, email, password } = await request.json();
     if (!email || !password) {
       return NextResponse.json({ error: "Email dan password wajib diisi." }, { status: 400 });
@@ -32,8 +41,6 @@ export async function POST(request: Request) {
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
-    const totalUsers = await prisma.user.count();
-    const assignedRole = totalUsers === 0 ? "ADMIN" : "ANALYST";
 
     // Create new user record
     const user = await prisma.user.create({
@@ -41,7 +48,7 @@ export async function POST(request: Request) {
         name: name?.trim() || cleanEmail.split("@")[0],
         email: cleanEmail,
         password: hashedPassword,
-        role: assignedRole,
+        role: "ADMIN",
         tenantId: tenant.id,
       },
       include: { tenant: true },

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { UserPlus, Eye, EyeOff } from "lucide-react";
@@ -17,6 +17,16 @@ export default function RegisterPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  // Registration only serves the first account; otherwise send visitors to login.
+  useEffect(() => {
+    fetch("/api/auth/register")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.open === false) router.replace("/login");
+      })
+      .catch(() => {});
+  }, [router]);
 
   // Compute simple password strength
   function getPasswordStrength(p: string): { label: string; color: string; percent: number } {

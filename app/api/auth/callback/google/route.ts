@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import prisma from "@/lib/prisma";
+import { isRegistrationOpen, REGISTRATION_CLOSED_MESSAGE } from "@/lib/registration";
 import { signSession, getSessionCookieOptions, COOKIE_NAME, type SessionData } from "@/lib/auth";
 
 function parseCookieValue(cookieHeader: string | null, name: string): string | null {
@@ -127,6 +128,12 @@ export async function GET(request: Request) {
     });
 
     if (!user) {
+      if (!(await isRegistrationOpen())) {
+        return NextResponse.redirect(
+          new URL(`/login?error=${encodeURIComponent(REGISTRATION_CLOSED_MESSAGE)}`, origin)
+        );
+      }
+
       // Find default tenant or create one
       let defaultTenant = await prisma.tenant.findFirst({
         where: { slug: "default-tenant" },
@@ -153,7 +160,7 @@ export async function GET(request: Request) {
         data: {
           email: userEmail,
           name: userName,
-          role: "ANALYST",
+          role: "ADMIN",
           password: hashedPassword,
           tenantId: defaultTenant.id,
         },
