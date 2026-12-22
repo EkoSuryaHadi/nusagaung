@@ -182,7 +182,7 @@ export async function GET(request: Request) {
 
     const token = await signSession(session);
 
-    // Render an automated transition page that synchronizes localStorage and cookies seamlessly
+    // Render an automated transition page that stores display data for the UI; the token travels only in the cookie
     const html = `<!DOCTYPE html>
 <html lang="id">
 <head>
@@ -232,9 +232,8 @@ export async function GET(request: Request) {
   </div>
   <script>
     try {
-      const token = ${JSON.stringify(token)};
-      const session = ${JSON.stringify(session)};
-      localStorage.setItem("gaung_auth", JSON.stringify({ token: token, session: session, ts: Date.now() }));
+      const session = ${JSON.stringify(session).replace(/</g, "\\u003c")};
+      localStorage.setItem("gaung_auth", JSON.stringify({ session: session, ts: Date.now() }));
     } catch (e) {
       console.error("Storage error:", e);
     }

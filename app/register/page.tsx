@@ -70,7 +70,7 @@ export default function RegisterPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Pendaftaran gagal");
 
-      storeAuth(data.token, data.session);
+      storeAuth(data.session);
       window.location.href = data.redirectTo || "/dashboard";
     } catch (err: any) {
       setError(err.message || "Gagal membuat akun");

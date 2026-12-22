@@ -41,8 +41,8 @@ function LoginForm() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
 
-      // Store auth in localStorage and cookie
-      storeAuth(data.token, data.session);
+      // The cookie is already set; keep only display data for the UI
+      storeAuth(data.session);
 
       window.location.href = data.redirectTo || "/dashboard";
     } catch (err: any) {

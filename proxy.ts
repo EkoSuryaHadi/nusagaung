@@ -96,6 +96,16 @@ export async function proxy(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  // The cookie is sent automatically, so a write relying on it must come from our own
+  // pages. Browsers set Sec-Fetch-Site themselves; scripts and API clients use Bearer.
+  const fetchSite = request.headers.get("sec-fetch-site");
+  if (!bearerToken && MUTATING_METHODS.has(request.method) && fetchSite && fetchSite !== "same-origin" && fetchSite !== "none") {
+    return NextResponse.json(
+      { error: "FORBIDDEN", message: "Permintaan lintas situs ditolak." },
+      { status: 403 }
+    );
+  }
+
   // Fail-closed tenant isolation: route handlers scope queries with
   // `session.tenantId ? { tenantId } : {}`, which would expose every tenant's data
   // to a tenant-less user. Reject such sessions for all protected API routes.
