@@ -13,6 +13,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { authFetch, getStoredAuth } from "@/lib/auth-client";
+import { MIN_PASSWORD_LENGTH } from "@/lib/password-policy";
 
 interface UserItem {
   id: number;
@@ -376,7 +377,7 @@ export default function SettingsPage() {
 
               <div>
                 <label className="block text-[#57534A] font-medium mb-1.5">
-                  Kata Sandi Sementara (min. 6 karakter)
+                  Kata Sandi Sementara (min. {MIN_PASSWORD_LENGTH} karakter)
                 </label>
                 <input
                   type="password"

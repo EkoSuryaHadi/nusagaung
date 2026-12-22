@@ -5,6 +5,7 @@
 
 import { Client as PgClient } from "pg";
 import mysql from "mysql2/promise";
+import { assertSafeDbHost } from "@/lib/ssrf-guard";
 
 export type RemoteDbEngine = "postgresql" | "mysql" | "clickhouse";
 
@@ -90,6 +91,7 @@ async function queryClickHouseJson(
     method: "POST",
     headers,
     body: `${sql.trim().replace(/;$/, "")} FORMAT JSON`,
+    redirect: "error",
     signal: AbortSignal.timeout(timeoutMs),
   });
 
@@ -108,6 +110,7 @@ async function queryClickHouseJson(
 export async function testRemoteDbConnection(
   cfg: RemoteDbConfig
 ): Promise<{ latencyMs: number; serverVersion: string; engine: RemoteDbEngine }> {
+  await assertSafeDbHost(cfg.host);
   const engine = normalizeDbEngine(cfg.dbType || cfg.type);
   const startTime = Date.now();
   const port = resolvePort(cfg, engine);
@@ -174,6 +177,7 @@ export async function testRemoteDbConnection(
 export async function introspectRemoteDb(
   cfg: RemoteDbConfig
 ): Promise<IntrospectedTable[]> {
+  await assertSafeDbHost(cfg.host);
   const engine = normalizeDbEngine(cfg.dbType || cfg.type);
   const port = resolvePort(cfg, engine);
 
@@ -352,6 +356,7 @@ export async function fetchRemoteDbTableRows(
   table: string,
   limit = 50000
 ): Promise<{ rows: Record<string, unknown>[]; columns: string[]; engine: RemoteDbEngine }> {
+  await assertSafeDbHost(cfg.host);
   const engine = normalizeDbEngine(cfg.dbType || cfg.type);
   const port = resolvePort(cfg, engine);
   const safeSchema = sanitizeSqlIdent(

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { UserPlus, Eye, EyeOff } from "lucide-react";
 import { storeAuth } from "@/lib/auth-client";
 import { MEDALLION_BADGE_STYLES } from "@/lib/antd-theme";
+import { isPasswordTooShort, PASSWORD_TOO_SHORT_MESSAGE, MIN_PASSWORD_LENGTH } from "@/lib/password-policy";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -49,8 +50,8 @@ export default function RegisterPage() {
     e.preventDefault();
     setError("");
 
-    if (password.length < 6) {
-      setError("Kata sandi minimal harus terdiri dari 6 karakter.");
+    if (isPasswordTooShort(password)) {
+      setError(PASSWORD_TOO_SHORT_MESSAGE);
       return;
     }
 
@@ -259,7 +260,7 @@ export default function RegisterPage() {
             {/* Password field */}
             <div className="mb-3.5">
               <label className="block text-[13px] font-medium text-[#57534A] mb-1.5">
-                Kata sandi (min. 6 karakter)
+                Kata sandi (min. {MIN_PASSWORD_LENGTH} karakter)
               </label>
               <div className="relative">
                 <input

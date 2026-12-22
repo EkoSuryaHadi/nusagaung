@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import prisma from "@/lib/prisma";
+import { hashResetToken } from "@/lib/reset-token";
+import { isPasswordTooShort, PASSWORD_TOO_SHORT_MESSAGE } from "@/lib/password-policy";
 
 export async function POST(request: Request) {
   try {
@@ -13,9 +15,9 @@ export async function POST(request: Request) {
       );
     }
 
-    if (password.length < 6) {
+    if (isPasswordTooShort(password)) {
       return NextResponse.json(
-        { error: "Kata sandi minimal harus terdiri dari 6 karakter." },
+        { error: PASSWORD_TOO_SHORT_MESSAGE },
         { status: 400 }
       );
     }
@@ -23,7 +25,7 @@ export async function POST(request: Request) {
     // Find user with matching unexpired token
     const user = await prisma.user.findFirst({
       where: {
-        resetToken: token,
+        resetToken: hashResetToken(String(token)),
         resetTokenExpiry: {
           gt: new Date(),
         },

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 import { isRegistrationOpen, REGISTRATION_CLOSED_MESSAGE } from "@/lib/registration";
 import { signSession, getSessionCookieOptions, COOKIE_NAME, type SessionData } from "@/lib/auth";
+import { isPasswordTooShort, PASSWORD_TOO_SHORT_MESSAGE } from "@/lib/password-policy";
 
 export async function GET() {
   return NextResponse.json({ open: await isRegistrationOpen() });
@@ -17,6 +18,10 @@ export async function POST(request: Request) {
     const { name, email, password } = await request.json();
     if (!email || !password) {
       return NextResponse.json({ error: "Email dan password wajib diisi." }, { status: 400 });
+    }
+
+    if (isPasswordTooShort(password)) {
+      return NextResponse.json({ error: PASSWORD_TOO_SHORT_MESSAGE }, { status: 400 });
     }
 
     const cleanEmail = email.toLowerCase().trim();

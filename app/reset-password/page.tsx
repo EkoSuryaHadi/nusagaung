@@ -4,6 +4,7 @@ import { useState, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Lock, CheckCircle2, ArrowRight, ArrowLeft, Eye, EyeOff } from "lucide-react";
+import { isPasswordTooShort, PASSWORD_TOO_SHORT_MESSAGE, MIN_PASSWORD_LENGTH } from "@/lib/password-policy";
 
 function ResetPasswordContent() {
   const router = useRouter();
@@ -43,8 +44,8 @@ function ResetPasswordContent() {
       return;
     }
 
-    if (password.length < 6) {
-      setError("Kata sandi baru minimal harus 6 karakter.");
+    if (isPasswordTooShort(password)) {
+      setError(PASSWORD_TOO_SHORT_MESSAGE);
       return;
     }
 
@@ -146,7 +147,7 @@ function ResetPasswordContent() {
             <form onSubmit={handleReset}>
               <div className="mb-4">
                 <label className="block text-[13px] font-medium text-[#57534A] mb-1.5">
-                  Kata Sandi Baru (min. 6 karakter)
+                  Kata Sandi Baru (min. {MIN_PASSWORD_LENGTH} karakter)
                 </label>
                 <div className="relative">
                   <input
