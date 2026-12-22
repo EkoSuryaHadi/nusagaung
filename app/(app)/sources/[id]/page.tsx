@@ -280,7 +280,7 @@ export default function SourceDetailPage() {
         <div className="p-6 border-b sm:border-b-0 sm:border-r border-[#EAE5DA]">
           <p
             style={{
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: 600,
               letterSpacing: "0.04em",
               textTransform: "uppercase",
@@ -300,7 +300,7 @@ export default function SourceDetailPage() {
         <div className="p-6 border-b sm:border-b-0 lg:border-r border-[#EAE5DA]">
           <p
             style={{
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: 600,
               letterSpacing: "0.04em",
               textTransform: "uppercase",
@@ -329,7 +329,7 @@ export default function SourceDetailPage() {
         <div className="p-6 border-b sm:border-b-0 sm:border-r border-[#EAE5DA]">
           <p
             style={{
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: 600,
               letterSpacing: "0.04em",
               textTransform: "uppercase",
@@ -358,7 +358,7 @@ export default function SourceDetailPage() {
         <div className="p-6">
           <p
             style={{
-              fontSize: 11,
+              fontSize: 12,
               fontWeight: 600,
               letterSpacing: "0.04em",
               textTransform: "uppercase",
@@ -435,7 +435,7 @@ export default function SourceDetailPage() {
                       background: "#F4F0E8",
                       color: "#57534A",
                       fontWeight: 600,
-                      fontSize: 11,
+                      fontSize: 12,
                       textTransform: "uppercase",
                       letterSpacing: "0.04em",
                       textAlign: "left",
@@ -454,7 +454,7 @@ export default function SourceDetailPage() {
                         background: "#F4F0E8",
                         color: "#57534A",
                         fontWeight: 600,
-                        fontSize: 11,
+                        fontSize: 12,
                         textTransform: "uppercase",
                         letterSpacing: "0.04em",
                         textAlign: "left",
@@ -487,7 +487,7 @@ export default function SourceDetailPage() {
                         color: "#6E685C",
                         borderBottom: "1px solid #EAE5DA",
                         borderRight: "1px solid #EAE5DA",
-                        fontSize: 11,
+                        fontSize: 12,
                         fontFamily: "var(--font-mono)",
                       }}
                     >

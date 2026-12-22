@@ -200,22 +200,22 @@ export default function SettingsPage() {
       {/* KPI Stats Strip */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div className="bg-[#FFFFFF] border border-[#EAE5DA] rounded-xl p-4 space-y-1 shadow-xs">
-          <span className="text-[11px] font-mono text-[#6E685C] uppercase font-medium">TOTAL PENGGUNA</span>
+          <span className="text-xs font-mono text-[#6E685C] uppercase font-medium">TOTAL PENGGUNA</span>
           <div className="text-2xl font-mono font-semibold text-[#1C1B18]">{users.length}</div>
           <p className="text-xs text-[#6E685C]">Semua peran aktif</p>
         </div>
         <div className="bg-[#FFFFFF] border border-[#EAE5DA] border-t-2 border-t-[#8F5B14] rounded-xl p-4 space-y-1 shadow-xs">
-          <span className="text-[11px] font-mono text-[#8F5B14] uppercase font-medium">ADMINISTRATOR</span>
+          <span className="text-xs font-mono text-[#8F5B14] uppercase font-medium">ADMINISTRATOR</span>
           <div className="text-2xl font-mono font-semibold text-[#8F5B14]">{totalAdmin}</div>
           <p className="text-xs text-[#6E685C]">Hak akses penuh</p>
         </div>
         <div className="bg-[#FFFFFF] border border-[#EAE5DA] border-t-2 border-t-[#0D5C46] rounded-xl p-4 space-y-1 shadow-xs">
-          <span className="text-[11px] font-mono text-[#0D5C46] uppercase font-medium">DATA ANALYST</span>
+          <span className="text-xs font-mono text-[#0D5C46] uppercase font-medium">DATA ANALYST</span>
           <div className="text-2xl font-mono font-semibold text-[#0D5C46]">{totalAnalyst}</div>
           <p className="text-xs text-[#6E685C]">ETL &amp; visualisasi</p>
         </div>
         <div className="bg-[#FFFFFF] border border-[#EAE5DA] border-t-2 border-t-[#3F4E63] rounded-xl p-4 space-y-1 shadow-xs">
-          <span className="text-[11px] font-mono text-[#3F4E63] uppercase font-medium">VIEWER</span>
+          <span className="text-xs font-mono text-[#3F4E63] uppercase font-medium">VIEWER</span>
           <div className="text-2xl font-mono font-semibold text-[#3F4E63]">{totalViewer}</div>
           <p className="text-xs text-[#6E685C]">Hanya membaca laporan</p>
         </div>
@@ -225,7 +225,7 @@ export default function SettingsPage() {
       <div className="bg-[#FFFFFF] border border-[#EAE5DA] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
         <div className="relative flex-1 max-w-sm">
           <Search size={14} className="absolute left-3 top-2.5 text-[#6E685C]" />
-          <input
+          <input aria-label="Cari pengguna"
             type="text"
             placeholder="Cari berdasarkan nama, email, atau peran..."
             value={search}
@@ -269,22 +269,22 @@ export default function SettingsPage() {
                   <tr key={user.id} className="hover:bg-[#FAF8F5] transition-colors">
                     <td className="p-3.5">
                       <div className="font-medium text-[#1C1B18]">{user.name}</div>
-                      <div className="text-[11px] font-mono text-[#6E685C]">ID: #{user.id}</div>
+                      <div className="text-xs font-mono text-[#6E685C]">ID: #{user.id}</div>
                     </td>
                     <td className="p-3.5 font-mono text-xs text-[#1C1B18]">{user.email}</td>
                     <td className="p-3.5">
                       {user.role === "ADMIN" ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-[#FCF5E3] text-[#8F5B14] border border-[#EAD096]">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-[#FCF5E3] text-[#8F5B14] border border-[#EAD096]">
                           <Shield size={11} />
                           ADMIN
                         </span>
                       ) : user.role === "ANALYST" ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-[#E6F2EE] text-[#0D5C46] border border-[#BCE3D6]">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-[#E6F2EE] text-[#0D5C46] border border-[#BCE3D6]">
                           <Users size={11} />
                           ANALYST
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-[#EEF2F6] text-[#3F4E63] border border-[#CFD8E3]">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-[#EEF2F6] text-[#3F4E63] border border-[#CFD8E3]">
                           VIEWER
                         </span>
                       )}
@@ -297,7 +297,7 @@ export default function SettingsPage() {
                       })}
                     </td>
                     <td className="p-3.5 text-right">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-[#E6F2EE] text-[#0D5C46] border border-[#BCE3D6]">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-[#E6F2EE] text-[#0D5C46] border border-[#BCE3D6]">
                         <span className="w-1.5 h-1.5 rounded-full bg-[#0D5C46]" />
                         Aktif
                       </span>
@@ -330,7 +330,7 @@ export default function SettingsPage() {
                   Tambah Pengguna Baru
                 </h3>
               </div>
-              <button
+              <button aria-label="Tutup"
                 type="button"
                 onClick={() => setIsModalOpen(false)}
                 className="text-[#6E685C] hover:text-[#1C1B18] transition-colors p-1"
@@ -351,7 +351,7 @@ export default function SettingsPage() {
                 <label className="block text-[#57534A] font-medium mb-1.5">
                   Nama Lengkap
                 </label>
-                <input
+                <input aria-label="Nama Lengkap"
                   type="text"
                   required
                   placeholder="Contoh: Rian Pratama"
@@ -365,7 +365,7 @@ export default function SettingsPage() {
                 <label className="block text-[#57534A] font-medium mb-1.5">
                   Alamat Email
                 </label>
-                <input
+                <input aria-label="Alamat Email"
                   type="email"
                   required
                   placeholder="rian@perusahaan.com"
@@ -379,7 +379,7 @@ export default function SettingsPage() {
                 <label className="block text-[#57534A] font-medium mb-1.5">
                   Kata Sandi Sementara (min. {MIN_PASSWORD_LENGTH} karakter)
                 </label>
-                <input
+                <input aria-label="Kata Sandi Sementara"
                   type="password"
                   required
                   placeholder="••••••••"
@@ -393,7 +393,7 @@ export default function SettingsPage() {
                 <label className="block text-[#57534A] font-medium mb-1.5">
                   Peran Akses (Role)
                 </label>
-                <select
+                <select aria-label="Peran Akses"
                   value={newRole}
                   onChange={(e) => setNewRole(e.target.value as any)}
                   className="input text-xs w-full py-2 font-mono"
@@ -402,7 +402,7 @@ export default function SettingsPage() {
                   <option value="ADMIN">ADMIN — Pengaturan Penuh &amp; Tim</option>
                   <option value="VIEWER">VIEWER — Hanya Melihat Laporan</option>
                 </select>
-                <p className="text-[11px] text-[#6E685C] mt-1 leading-normal">
+                <p className="text-xs text-[#6E685C] mt-1 leading-normal">
                   Peran menentukan hak akses kueri lakehouse dan konfigurasi pipeline data.
                 </p>
               </div>

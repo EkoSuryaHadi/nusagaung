@@ -213,7 +213,7 @@ export default function PrintDashboardPage() {
             <p className="text-xs text-[#6E685C] mt-1 mb-0">{dashboard.description}</p>
           )}
         </div>
-        <div className="text-right text-[11px] text-[#6E685C]">
+        <div className="text-right text-xs text-[#6E685C]">
           <div>GaungNusa Data Lakehouse</div>
           <div>Dicetak: {new Date().toLocaleString("id-ID")}</div>
         </div>
@@ -245,7 +245,7 @@ export default function PrintDashboardPage() {
             >
               <div className="px-3.5 py-2 border-b border-[#EAE5DA] flex items-center justify-between gap-2 bg-[#FAF8F5] shrink-0">
                 <h3 className="text-xs font-semibold text-[#1C1B18] m-0 truncate">{w.title}</h3>
-                <span className="text-[9px] font-medium uppercase tracking-wider text-[#6E685C]">
+                <span className="text-xs font-medium uppercase tracking-wider text-[#6E685C]">
                   {w.type}
                 </span>
               </div>

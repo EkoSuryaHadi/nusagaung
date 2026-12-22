@@ -44,14 +44,14 @@ export function ConfigPanel({
         </button>
       </div>
 
-      <div className="text-[10px] uppercase tracking-wider font-medium text-[#6E685C]">
+      <div className="text-xs uppercase tracking-wider font-medium text-[#6E685C]">
         Step #{node.order}
       </div>
 
       {/* ── SOURCE ── */}
       {node.type === "SOURCE" && (
         <Field label="Source ID" helper="Data source ID to load from">
-          <input
+          <input aria-label="ID sumber data"
             value={config.sourceId ?? ""}
             onChange={(e) => set("sourceId", e.target.value)}
             placeholder="e.g. 1"
@@ -92,7 +92,7 @@ export function ConfigPanel({
           </label>
           {config.fillNulls && (
             <Field label="Nilai Pengganti Null">
-              <input
+              <input aria-label="Nilai pengganti data kosong"
                 value={config.fillNullsValue ?? ""}
                 onChange={(e) => set("fillNullsValue", e.target.value)}
                 placeholder="e.g. 0 atau N/A"
@@ -107,7 +107,7 @@ export function ConfigPanel({
       {node.type === "VALIDATE" && (
         <div className="space-y-3">
           <Field label="Aturan Validasi" helper="Format: kolom:tipe (misal: age:int, email:string)">
-            <textarea
+            <textarea aria-label="Aturan validasi"
               value={config.validationRules ?? ""}
               onChange={(e) => set("validationRules", e.target.value)}
               rows={3}
@@ -116,7 +116,7 @@ export function ConfigPanel({
             />
           </Field>
           <Field label="Mode Penanganan">
-            <select
+            <select aria-label="Mode validasi"
               value={config.validationMode ?? "flag"}
               onChange={(e) => set("validationMode", e.target.value)}
               className="input"
@@ -149,7 +149,7 @@ export function ConfigPanel({
       {/* ── FILTER ── */}
       {node.type === "FILTER" && (
         <Field label="Filter Condition" helper="SQL-like WHERE clause (e.g. status = 'active' AND age > 18)">
-          <textarea
+          <textarea aria-label="Kondisi filter"
             value={config.filterCondition ?? ""}
             onChange={(e) => set("filterCondition", e.target.value)}
             rows={3}
@@ -163,7 +163,7 @@ export function ConfigPanel({
       {node.type === "CATEGORIZE" && (
         <div className="space-y-3">
           <Field label="Field to Categorize" helper="Column name">
-            <input
+            <input aria-label="Kolom kategorisasi"
               value={config.categorizeField ?? ""}
               onChange={(e) => set("categorizeField", e.target.value)}
               placeholder="e.g. amount"
@@ -171,7 +171,7 @@ export function ConfigPanel({
             />
           </Field>
           <Field label="Categories" helper="One per line: label: condition (e.g. Low: amount < 100)">
-            <textarea
+            <textarea aria-label="Aturan kategori"
               value={config.categories ?? ""}
               onChange={(e) => set("categories", e.target.value)}
               rows={4}
@@ -186,7 +186,7 @@ export function ConfigPanel({
       {node.type === "AGGREGATE" && (
         <div className="space-y-3">
           <Field label="Group By" helper="Comma-separated columns">
-            <input
+            <input aria-label="Kolom pengelompokan"
               value={config.groupBy ?? ""}
               onChange={(e) => set("groupBy", e.target.value)}
               placeholder="e.g. region, category"
@@ -194,7 +194,7 @@ export function ConfigPanel({
             />
           </Field>
           <Field label="Aggregations" helper="One per line: alias = FUNCTION(column) (e.g. total = SUM(amount))">
-            <textarea
+            <textarea aria-label="Agregasi"
               value={config.aggregations ?? ""}
               onChange={(e) => set("aggregations", e.target.value)}
               rows={4}
@@ -209,7 +209,7 @@ export function ConfigPanel({
       {node.type === "SORT" && (
         <div className="space-y-3">
           <Field label="Sort Field">
-            <input
+            <input aria-label="Kolom urutan"
               value={config.sortField ?? ""}
               onChange={(e) => set("sortField", e.target.value)}
               placeholder="e.g. created_at"
@@ -217,7 +217,7 @@ export function ConfigPanel({
             />
           </Field>
           <Field label="Direction">
-            <select
+            <select aria-label="Arah urutan"
               value={config.sortDirection ?? "ASC"}
               onChange={(e) => set("sortDirection", e.target.value)}
               className="input"
@@ -233,7 +233,7 @@ export function ConfigPanel({
       {node.type === "PIVOT" && (
         <div className="space-y-3">
           <Field label="Row Field" helper="Column for pivot rows">
-            <input
+            <input aria-label="Baris pivot"
               value={config.pivotRows ?? ""}
               onChange={(e) => set("pivotRows", e.target.value)}
               placeholder="e.g. product"
@@ -241,7 +241,7 @@ export function ConfigPanel({
             />
           </Field>
           <Field label="Column Field" helper="Column for pivot columns">
-            <input
+            <input aria-label="Kolom pivot"
               value={config.pivotColumns ?? ""}
               onChange={(e) => set("pivotColumns", e.target.value)}
               placeholder="e.g. month"
@@ -249,7 +249,7 @@ export function ConfigPanel({
             />
           </Field>
           <Field label="Value Field" helper="Column for pivot values">
-            <input
+            <input aria-label="Nilai pivot"
               value={config.pivotValues ?? ""}
               onChange={(e) => set("pivotValues", e.target.value)}
               placeholder="e.g. revenue"
@@ -263,7 +263,7 @@ export function ConfigPanel({
       {node.type === "ANOMALY_DETECT" && (
         <div className="space-y-3">
           <Field label="Target Columns" helper="Comma-separated numeric columns (leave empty for all numeric columns)">
-            <input
+            <input aria-label="Kolom deteksi anomali"
               value={config.anomalyColumns ?? ""}
               onChange={(e) => set("anomalyColumns", e.target.value)}
               placeholder="e.g. amount, price, quantity"
@@ -271,7 +271,7 @@ export function ConfigPanel({
             />
           </Field>
           <Field label="Contamination Threshold" helper="Expected anomaly ratio (0.01 = 1%, 0.05 = 5%)">
-            <input
+            <input aria-label="Tingkat kontaminasi anomali"
               type="number"
               step="0.01"
               min="0.01"
@@ -281,7 +281,7 @@ export function ConfigPanel({
               className="input"
             />
           </Field>
-          <div className="p-2.5 rounded-lg bg-[#FCF5E3] border border-[#EAD096] text-[11px] text-[#8F5B14]">
+          <div className="p-2.5 rounded-lg bg-[#FCF5E3] border border-[#EAD096] text-xs text-[#8F5B14]">
             ℹ️ Disematkan kolom <code className="font-mono">_anomaly_score</code> (0-1) dan <code className="font-mono">_anomaly_label</code> (NORMAL/ANOMALY) menggunakan algoritma <strong>IsolationForest</strong> ML.
           </div>
         </div>
@@ -291,7 +291,7 @@ export function ConfigPanel({
       {node.type === "OUTPUT" && (
         <div className="space-y-3">
           <Field label="Output Layer">
-            <select
+            <select aria-label="Layer output"
               value={config.outputLayer ?? "SILVER"}
               onChange={(e) => set("outputLayer", e.target.value)}
               className="input"
@@ -304,13 +304,13 @@ export function ConfigPanel({
           {(config.outputLayer ?? "SILVER") === "GOLD" && (
             <div className="bg-[#FCF5E3] border border-[#EAD096] rounded-lg px-3 py-2 flex items-start gap-2">
               <span className="text-sm shrink-0 leading-4">⚠️</span>
-              <span className="text-[11px] text-[#8F5B14] leading-relaxed">
+              <span className="text-xs text-[#8F5B14] leading-relaxed">
                 Output ke GOLD memerlukan AGGREGATE, JOIN, atau PIVOT step sebelumnya. Pastikan sudah ditambahkan!
               </span>
             </div>
           )}
           <Field label="Output Table Name" helper="Name for the resulting lakehouse table">
-            <input
+            <input aria-label="Nama tabel output"
               value={config.outputTable ?? ""}
               onChange={(e) => set("outputTable", e.target.value)}
               placeholder="e.g. clean_orders"

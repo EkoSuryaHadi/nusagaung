@@ -81,7 +81,7 @@ export default function SuccessScreen({ success, onReset }: { success: ImportedS
                 <span style={{ fontSize: "12px", fontFamily: "var(--font-mono)", color: "#9E472A", fontWeight: 600 }}>
                   bronze.{success.bronzeTable}
                 </span>
-                <span style={{ fontSize: "11px", color: "#6E685C" }}>Tabel Bronze</span>
+                <span style={{ fontSize: "12px", color: "#6E685C" }}>Tabel Bronze</span>
               </div>
               <div style={{ width: "1px", height: "24px", background: "#EAE5DA" }} />
             </>
@@ -90,14 +90,14 @@ export default function SuccessScreen({ success, onReset }: { success: ImportedS
             <span style={{ fontSize: "16px", fontWeight: 600, color: "#0D5C46" }}>
               {success.rows.toLocaleString()}
             </span>
-            <span style={{ fontSize: "11px", color: "#6E685C" }}>Baris</span>
+            <span style={{ fontSize: "12px", color: "#6E685C" }}>Baris</span>
           </div>
           <div style={{ width: "1px", height: "24px", background: "#EAE5DA" }} />
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "2px" }}>
             <span style={{ fontSize: "16px", fontWeight: 600, color: "#0D5C46" }}>
               {success.columns}
             </span>
-            <span style={{ fontSize: "11px", color: "#6E685C" }}>Kolom</span>
+            <span style={{ fontSize: "12px", color: "#6E685C" }}>Kolom</span>
           </div>
         </div>
       </div>

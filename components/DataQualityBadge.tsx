@@ -67,7 +67,7 @@ export default function DataQualityBadge({ score = 100, details }: DataQualityBa
         <span>/ 100</span>
         <span className="font-normal">({label})</span>
         {domainLabel && (
-          <span className="px-1.5 py-0.5 rounded bg-white/70 text-[10px] font-semibold uppercase tracking-wide">
+          <span className="px-1.5 py-0.5 rounded bg-white/70 text-xs font-semibold uppercase tracking-wide">
             {domainLabel}
           </span>
         )}
@@ -82,7 +82,7 @@ export default function DataQualityBadge({ score = 100, details }: DataQualityBa
             <span className="font-mono text-sm text-[#1C1B18]">{numScore.toFixed(1)}%</span>
           </div>
           {issuesCount > 0 && (
-            <div className="mb-2 px-2 py-1 rounded bg-[#FCF5E3] text-[#8F5B14] text-[11px] font-medium">
+            <div className="mb-2 px-2 py-1 rounded bg-[#FCF5E3] text-[#8F5B14] text-xs font-medium">
               {issuesCount} temuan kualitas — klik untuk detail
             </div>
           )}

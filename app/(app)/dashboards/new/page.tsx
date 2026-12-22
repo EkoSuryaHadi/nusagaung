@@ -879,7 +879,7 @@ export default function NewDashboardPage() {
                 <Redo2 size={15} />
               </button>
             </div>
-            <input
+            <input aria-label="Nama dashboard"
               type="text"
               value={name}
               onChange={(e) => {
@@ -941,7 +941,7 @@ export default function NewDashboardPage() {
           <button
             type="button"
             onClick={() => setAiNotice(null)}
-            className="text-[11px] underline bg-transparent border-0 cursor-pointer text-inherit"
+            className="text-xs underline bg-transparent border-0 cursor-pointer text-inherit"
           >
             Tutup
           </button>
@@ -971,7 +971,7 @@ export default function NewDashboardPage() {
             <Sparkles size={14} />
             <span>Saran Visual AI</span>
           </button>
-          <h2 className="text-[10px] uppercase tracking-widest text-[#6E685C] font-semibold mb-3">
+          <h2 className="text-xs uppercase tracking-widest text-[#6E685C] font-semibold mb-3">
             Widget Palette
           </h2>
           <div className="flex flex-col gap-1.5">
@@ -996,24 +996,24 @@ export default function NewDashboardPage() {
           </div>
           {widgets.length > 1 && (
             <div className="mt-5 pt-4 border-t border-[#EAE5DA]">
-              <h2 className="text-[10px] uppercase tracking-widest text-[#6E685C] font-semibold mb-2">
+              <h2 className="text-xs uppercase tracking-widest text-[#6E685C] font-semibold mb-2">
                 Arrange
               </h2>
               <div className="flex gap-1.5">
                 <button
                   onClick={autoArrange}
-                  className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-md text-[11px] font-medium bg-white border border-[#EAE5DA] text-[#57534A] hover:border-[#0D5C46] hover:text-[#0D5C46] cursor-pointer"
+                  className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-md text-xs font-medium bg-white border border-[#EAE5DA] text-[#57534A] hover:border-[#0D5C46] hover:text-[#0D5C46] cursor-pointer"
                 >
                   <Grid3X3 style={{ width: 12, height: 12 }} /> Grid
                 </button>
                 <button
                   onClick={stackVertical}
-                  className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-md text-[11px] font-medium bg-white border border-[#EAE5DA] text-[#57534A] hover:border-[#0D5C46] hover:text-[#0D5C46] cursor-pointer"
+                  className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-md text-xs font-medium bg-white border border-[#EAE5DA] text-[#57534A] hover:border-[#0D5C46] hover:text-[#0D5C46] cursor-pointer"
                 >
                   <AlignJustify style={{ width: 12, height: 12 }} /> Stack
                 </button>
               </div>
-              <p className="text-[10px] text-[#6E685C] mt-2 text-center">{widgets.length} widgets</p>
+              <p className="text-xs text-[#6E685C] mt-2 text-center">{widgets.length} widgets</p>
             </div>
           )}
         </aside>
@@ -1076,7 +1076,7 @@ export default function NewDashboardPage() {
                       >
                         <span className="text-xs font-medium text-[#1C1B18] truncate">{w.title}</span>
                         <div className="flex items-center gap-2 shrink-0">
-                          <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-[#F4F0E8] text-[#57534A] border border-[#EAE5DA]">
+                          <span className="px-2 py-0.5 rounded text-xs font-medium bg-[#F4F0E8] text-[#57534A] border border-[#EAE5DA]">
                             {WIDGET_TYPE_LABELS[w.type]}
                           </span>
                           <button

@@ -359,7 +359,7 @@ export default function ReverseEtlPage() {
         >
           {syncResult.success ? <CheckCircle2 size={18} /> : <XCircle size={18} />}
           <div style={{ flex: 1 }}>{syncResult.message}</div>
-          <button
+          <button aria-label="Tutup"
             type="button"
             onClick={() => setSyncResult(null)}
             style={{ background: "transparent", border: "none", color: "inherit", cursor: "pointer", fontSize: 18 }}
@@ -446,7 +446,7 @@ export default function ReverseEtlPage() {
                           gap: 6,
                           padding: "3px 10px",
                           borderRadius: "12px",
-                          fontSize: 11,
+                          fontSize: 12,
                           fontWeight: 600,
                           letterSpacing: "0.04em",
                           background:
@@ -482,7 +482,7 @@ export default function ReverseEtlPage() {
 
                       <span
                         style={{
-                          fontSize: 11,
+                          fontSize: 12,
                           padding: "2px 8px",
                           borderRadius: "8px",
                           background: "#F4F0E8",
@@ -709,7 +709,7 @@ export default function ReverseEtlPage() {
                   Destinasi Reverse ETL Baru
                 </h2>
               </div>
-              <button
+              <button aria-label="Tutup"
                 type="button"
                 onClick={() => setShowModal(false)}
                 style={{ background: "transparent", border: "none", color: "#6E685C", fontSize: 20, cursor: "pointer" }}
@@ -740,7 +740,7 @@ export default function ReverseEtlPage() {
                 <label style={{ display: "block", fontSize: 13, color: "#57534A", marginBottom: 6, fontWeight: 500 }}>
                   Nama Destinasi *
                 </label>
-                <input
+                <input aria-label="Nama Destinasi"
                   type="text"
                   placeholder="Contoh: Webhook CRM Hubspot / ERP Sales"
                   value={formName}
@@ -756,7 +756,7 @@ export default function ReverseEtlPage() {
                   <label style={{ display: "block", fontSize: 13, color: "#57534A", marginBottom: 6, fontWeight: 500 }}>
                     Tipe Destinasi
                   </label>
-                  <select
+                  <select aria-label="Tipe Destinasi"
                     value={formType}
                     onChange={(e) => setFormType(e.target.value)}
                     className="input"
@@ -771,7 +771,7 @@ export default function ReverseEtlPage() {
                   <label style={{ display: "block", fontSize: 13, color: "#57534A", marginBottom: 6, fontWeight: 500 }}>
                     Mode Jadwal
                   </label>
-                  <select
+                  <select aria-label="Mode Jadwal"
                     value={formSchedule}
                     onChange={(e) => setFormSchedule(e.target.value)}
                     className="input"
@@ -788,7 +788,7 @@ export default function ReverseEtlPage() {
                   <label style={{ display: "block", fontSize: 13, color: "#57534A", marginBottom: 6, fontWeight: 500 }}>
                     Layer
                   </label>
-                  <select
+                  <select aria-label="Layer"
                     value={formLayer}
                     onChange={(e) => setFormLayer(e.target.value)}
                     className="input"
@@ -803,7 +803,7 @@ export default function ReverseEtlPage() {
                   <label style={{ display: "block", fontSize: 13, color: "#57534A", marginBottom: 6, fontWeight: 500 }}>
                     Pilih Tabel Lakehouse *
                   </label>
-                  <select
+                  <select aria-label="Pilih Tabel Lakehouse"
                     value={formTable}
                     onChange={(e) => setFormTable(e.target.value)}
                     className="input"
@@ -826,7 +826,7 @@ export default function ReverseEtlPage() {
                 <label style={{ display: "block", fontSize: 13, color: "#57534A", marginBottom: 6, fontWeight: 500 }}>
                   Target Endpoint URL *
                 </label>
-                <input
+                <input aria-label="Target Endpoint URL"
                   type="url"
                   placeholder="https://webhook.site/... atau https://api.crm.com/v1/leads"
                   value={formUrl}
@@ -842,7 +842,7 @@ export default function ReverseEtlPage() {
                 <label style={{ display: "block", fontSize: 13, color: "#57534A", marginBottom: 6, fontWeight: 500 }}>
                   Custom HTTP Headers (JSON, opsional)
                 </label>
-                <textarea
+                <textarea aria-label="Custom HTTP Headers"
                   value={formHeaders}
                   onChange={(e) => setFormHeaders(e.target.value)}
                   className="input"
@@ -856,7 +856,7 @@ export default function ReverseEtlPage() {
                 <label style={{ display: "block", fontSize: 13, color: "#57534A", marginBottom: 6, fontWeight: 500 }}>
                   Pemetaan Kolom / Mapping (JSON, opsional)
                 </label>
-                <textarea
+                <textarea aria-label="Pemetaan Kolom / Mapping"
                   value={formMapping}
                   onChange={(e) => setFormMapping(e.target.value)}
                   className="input"
@@ -936,7 +936,7 @@ export default function ReverseEtlPage() {
                   {selectedLogsDest.name} · {selectedLogsDest.sourceLayer}.{selectedLogsDest.sourceTable}
                 </p>
               </div>
-              <button
+              <button aria-label="Tutup"
                 type="button"
                 onClick={() => setSelectedLogsDest(null)}
                 style={{ background: "transparent", border: "none", color: "#6E685C", fontSize: 20, cursor: "pointer" }}
@@ -979,7 +979,7 @@ export default function ReverseEtlPage() {
                           <span style={{ color: "#6E685C" }}>·</span>
                           <span style={{ color: "#57534A" }}>{log.durationMs}ms</span>
                         </div>
-                        <span style={{ fontSize: 11, color: "#6E685C" }}>
+                        <span style={{ fontSize: 12, color: "#6E685C" }}>
                           {new Date(log.createdAt).toLocaleString("id-ID")}
                         </span>
                       </div>
@@ -990,7 +990,7 @@ export default function ReverseEtlPage() {
                       </div>
 
                       {log.errorMessage && (
-                        <div style={{ marginTop: 8, color: "#B42318", fontSize: 11, fontFamily: "var(--font-mono)" }}>
+                        <div style={{ marginTop: 8, color: "#B42318", fontSize: 12, fontFamily: "var(--font-mono)" }}>
                           Error: {log.errorMessage}
                         </div>
                       )}

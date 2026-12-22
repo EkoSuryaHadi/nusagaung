@@ -147,7 +147,7 @@ export default function Sidebar() {
                 <span
                   style={{
                     fontFamily: "var(--font-mono)",
-                    fontSize: "9px",
+                    fontSize: "12px",
                     color: "var(--text-muted)",
                     letterSpacing: "0.1em",
                     textTransform: "uppercase",
@@ -279,7 +279,7 @@ export default function Sidebar() {
             >
               <span
                 style={{
-                  fontSize: "11px",
+                  fontSize: "12px",
                   color: "var(--text-muted)",
                   fontFamily: "var(--font-body)",
                   fontWeight: 500,

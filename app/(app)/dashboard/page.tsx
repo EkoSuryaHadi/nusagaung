@@ -129,7 +129,7 @@ export default function DashboardPage() {
         <div>
           <div className="flex items-center gap-2.5 mb-2">
             <span
-              className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wider"
+              className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wider"
               style={{
                 background: "#E6F2EE",
                 color: "#0D5C46",
@@ -139,7 +139,7 @@ export default function DashboardPage() {
               Ringkasan Eksekutif
             </span>
             <span
-              className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium uppercase tracking-wider"
+              className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium uppercase tracking-wider"
               style={{
                 background: "#FCF5E3",
                 color: "#8F5B14",
@@ -224,7 +224,7 @@ export default function DashboardPage() {
             >
               <div className="flex items-center justify-between">
                 <span
-                  className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold tracking-wide"
+                  className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold tracking-wide"
                   style={{
                     background: tier.style.bg,
                     color: tier.style.text,
@@ -420,7 +420,7 @@ export default function DashboardPage() {
                       </div>
                     </div>
                     <span
-                      className="inline-flex items-center px-2.5 py-0.5 rounded-md text-[11px] font-semibold uppercase tracking-wide"
+                      className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold uppercase tracking-wide"
                       style={{
                         background: "#F4F0E8",
                         color: "#57534A",
@@ -456,7 +456,7 @@ export default function DashboardPage() {
               </div>
               <div>
                 <span
-                  className="text-[11px] font-semibold uppercase tracking-wider block"
+                  className="text-xs font-semibold uppercase tracking-wider block"
                   style={{ color: "#0D5C46" }}
                 >
                   Analitik Generatif

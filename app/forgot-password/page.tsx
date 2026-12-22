@@ -76,7 +76,7 @@ export default function ForgotPasswordPage() {
                 >
                   Permintaan Berhasil
                 </h2>
-                <p className="text-[11px] text-[#6E685C] font-mono mt-0.5 m-0">
+                <p className="text-xs text-[#6E685C] font-mono mt-0.5 m-0">
                   TOKEN KATA SANDI AKTIF (1 JAM)
                 </p>
               </div>
@@ -86,11 +86,11 @@ export default function ForgotPasswordPage() {
               <p className="m-0">{resetData.message}</p>
               {resetData.resetUrl && (
                 <div className="pt-3 border-t border-[#EAE5DA] space-y-3">
-                  <p className="text-[11px] text-[#6E685C] m-0">
+                  <p className="text-xs text-[#6E685C] m-0">
                     Pada sistem mandiri (Self-Hosted), Anda dapat langsung membuka tautan verifikasi reset di bawah ini:
                   </p>
                   <div className="flex items-center gap-2">
-                    <input
+                    <input aria-label="Tautan reset kata sandi"
                       type="text"
                       readOnly
                       value={
@@ -152,7 +152,7 @@ export default function ForgotPasswordPage() {
                 <label className="block text-[13px] font-medium text-[#57534A] mb-1.5">
                   Email Akun
                 </label>
-                <input
+                <input aria-label="Email Akun"
                   type="email"
                   placeholder="nama@perusahaan.com"
                   value={email}

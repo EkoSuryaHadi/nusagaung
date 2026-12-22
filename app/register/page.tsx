@@ -117,7 +117,7 @@ export default function RegisterPage() {
               GAUNG NUSA
             </span>
           </Link>
-          <span className="text-[10px] font-mono uppercase tracking-widest text-[#6E685C]">
+          <span className="text-xs font-mono uppercase tracking-widest text-[#6E685C]">
             Workspace Baru
           </span>
         </div>
@@ -143,7 +143,7 @@ export default function RegisterPage() {
 
         {/* Bottom Medallion 3-Tier Highlights */}
         <div className="relative z-10 space-y-2.5">
-          <p className="text-[10px] font-mono uppercase tracking-widest text-[#6E685C] text-center lg:text-left">
+          <p className="text-xs font-mono uppercase tracking-widest text-[#6E685C] text-center lg:text-left">
             Arsitektur Medallion 3-Tier
           </p>
           <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2">
@@ -152,7 +152,7 @@ export default function RegisterPage() {
               return (
                 <span
                   key={tier}
-                  className="text-[11px] font-mono font-medium px-2.5 py-1 rounded-full"
+                  className="text-xs font-mono font-medium px-2.5 py-1 rounded-full"
                   style={{
                     background: style.bg,
                     color: style.text,
@@ -213,7 +213,7 @@ export default function RegisterPage() {
           {/* ════════ Divider ════════ */}
           <div className="relative text-center my-4">
             <div className="absolute top-1/2 left-0 right-0 border-t border-[#EAE5DA]" />
-            <span className="relative px-3 bg-white text-[11px] font-mono text-[#6E685C] tracking-wider uppercase">
+            <span className="relative px-3 bg-white text-xs font-mono text-[#6E685C] tracking-wider uppercase">
               atau pendaftaran email
             </span>
           </div>
@@ -224,7 +224,7 @@ export default function RegisterPage() {
               <label className="block text-[13px] font-medium text-[#57534A] mb-1.5">
                 Nama Lengkap
               </label>
-              <input
+              <input aria-label="Nama Lengkap"
                 type="text"
                 placeholder="Nama Anda"
                 value={name}
@@ -243,7 +243,7 @@ export default function RegisterPage() {
               <label className="block text-[13px] font-medium text-[#57534A] mb-1.5">
                 Email
               </label>
-              <input
+              <input aria-label="Email"
                 type="email"
                 placeholder="nama@perusahaan.com"
                 value={email}
@@ -263,7 +263,7 @@ export default function RegisterPage() {
                 Kata sandi (min. {MIN_PASSWORD_LENGTH} karakter)
               </label>
               <div className="relative">
-                <input
+                <input aria-label="Kata sandi"
                   type={showPassword ? "text" : "password"}
                   placeholder="••••••••"
                   value={password}
@@ -301,7 +301,7 @@ export default function RegisterPage() {
                     />
                   </div>
                   <span
-                    className="text-[11px] font-medium mt-1 inline-block"
+                    className="text-xs font-medium mt-1 inline-block"
                     style={{ color: strength.color }}
                   >
                     Kekuatan: {strength.label}
@@ -316,7 +316,7 @@ export default function RegisterPage() {
                 Konfirmasi Kata sandi
               </label>
               <div className="relative">
-                <input
+                <input aria-label="Konfirmasi Kata sandi"
                   type={showConfirmPassword ? "text" : "password"}
                   placeholder="••••••••"
                   value={confirmPassword}

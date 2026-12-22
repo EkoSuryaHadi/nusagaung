@@ -76,7 +76,7 @@ export function SaveTemplateModal({
               Simpan sebagai Template
             </h3>
           </div>
-          <button
+          <button aria-label="Tutup"
             type="button"
             onClick={onClose}
             className="p-1 text-[#6E685C] hover:text-[#1C1B18] bg-transparent border-0 cursor-pointer"
@@ -86,7 +86,7 @@ export function SaveTemplateModal({
         </div>
 
         <div className="p-5 space-y-3.5">
-          <p className="text-[11px] text-[#6E685C] m-0">
+          <p className="text-xs text-[#6E685C] m-0">
             Referensi tabel sumber tidak disimpan agar aman dipakai ulang &amp; dibagikan ke tim dalam satu tenant.
           </p>
           <label className="flex flex-col gap-1">

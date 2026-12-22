@@ -301,7 +301,7 @@ export default function StreamingMonitorPage() {
                 status="processing"
                 color="#0D5C46"
                 text={
-                  <span style={{ color: "#0D5C46", fontWeight: 600, fontSize: 11, letterSpacing: "0.04em" }}>
+                  <span style={{ color: "#0D5C46", fontWeight: 600, fontSize: 12, letterSpacing: "0.04em" }}>
                     LIVE INGEST BUS
                   </span>
                 }

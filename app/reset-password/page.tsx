@@ -103,7 +103,7 @@ function ResetPasswordContent() {
                 >
                   Kata Sandi Diperbarui
                 </h2>
-                <p className="text-[11px] text-[#6E685C] font-mono mt-0.5 m-0">
+                <p className="text-xs text-[#6E685C] font-mono mt-0.5 m-0">
                   AKUN SIAP DIGUNAKAN
                 </p>
               </div>
@@ -150,7 +150,7 @@ function ResetPasswordContent() {
                   Kata Sandi Baru (min. {MIN_PASSWORD_LENGTH} karakter)
                 </label>
                 <div className="relative">
-                  <input
+                  <input aria-label="Kata Sandi Baru"
                     type={showPassword ? "text" : "password"}
                     placeholder="••••••••"
                     value={password}
@@ -185,7 +185,7 @@ function ResetPasswordContent() {
                       />
                     </div>
                     <span
-                      className="text-[11px] font-medium mt-1 inline-block"
+                      className="text-xs font-medium mt-1 inline-block"
                       style={{ color: strength.color }}
                     >
                       Kekuatan: {strength.label}
@@ -199,7 +199,7 @@ function ResetPasswordContent() {
                   Konfirmasi Kata Sandi Baru
                 </label>
                 <div className="relative">
-                  <input
+                  <input aria-label="Konfirmasi Kata Sandi Baru"
                     type={showConfirmPassword ? "text" : "password"}
                     placeholder="••••••••"
                     value={confirmPassword}

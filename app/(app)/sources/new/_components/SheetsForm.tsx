@@ -56,7 +56,7 @@ export default function SheetsForm({ state }: { state: ReturnType<typeof useShee
           <label style={{ fontSize: "13px", fontWeight: 500, color: "#57534A" }}>
             Google Sheets Share URL <span style={{ color: "#B42318" }}>*</span>
           </label>
-          <input
+          <input aria-label="Google Sheets Share URL"
             type="url"
             placeholder="https://docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/edit#gid=0"
             value={sheetsUrl}
@@ -86,14 +86,14 @@ export default function SheetsForm({ state }: { state: ReturnType<typeof useShee
           <label style={{ fontSize: "13px", fontWeight: 500, color: "#57534A" }}>
             Nama Sumber Data (Opsional)
           </label>
-          <input
+          <input aria-label="Nama Sumber Data"
             type="text"
             placeholder="Contoh: Laporan Penjualan Q4"
             value={sheetsName}
             onChange={(e) => setSheetsName(e.target.value)}
             className="input"
           />
-          <span style={{ fontSize: "11px", color: "#6E685C" }}>
+          <span style={{ fontSize: "12px", color: "#6E685C" }}>
             Jika dikosongkan, nama akan otomatis diambil dari judul spreadsheet.
           </span>
         </div>

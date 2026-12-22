@@ -56,7 +56,7 @@ export function StudioStepCard({
           <div className="flex items-center gap-2 shrink-0">
             {tierStyle && (
               <span
-                className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border"
+                className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border"
                 style={{
                   backgroundColor: tierStyle.bg,
                   color: tierStyle.text,

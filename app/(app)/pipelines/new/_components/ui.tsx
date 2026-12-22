@@ -9,7 +9,7 @@ export function Field({ label, helper, children }: { label: string; helper?: str
     <div className="space-y-1.5">
       <label className="block text-xs font-medium text-[#57534A]">{label}</label>
       {children}
-      {helper && <p className="text-[10px] text-[#6E685C]">{helper}</p>}
+      {helper && <p className="text-xs text-[#6E685C]">{helper}</p>}
     </div>
   );
 }

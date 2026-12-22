@@ -340,7 +340,7 @@ export default function LakehousePage() {
           >
             {name}
           </Link>
-          <div style={{ color: "#6E685C", fontSize: 11, fontFamily: "var(--font-mono)" }}>
+          <div style={{ color: "#6E685C", fontSize: 12, fontFamily: "var(--font-mono)" }}>
             {record.tableName}
           </div>
         </div>
@@ -623,7 +623,7 @@ export default function LakehousePage() {
                 dataIndex: "raw_payload",
                 key: "raw_payload",
                 render: (v: Record<string, unknown> | null) => (
-                  <code style={{ fontSize: 11, color: "#57534A", wordBreak: "break-all" }}>
+                  <code style={{ fontSize: 12, color: "#57534A", wordBreak: "break-all" }}>
                     {v ? JSON.stringify(v).slice(0, 180) : "{}"}
                   </code>
                 ),
@@ -784,7 +784,7 @@ export default function LakehousePage() {
               }}
             >
               <div>
-                <div style={{ fontSize: 11, color: "#6E685C", textTransform: "uppercase", fontWeight: 600 }}>
+                <div style={{ fontSize: 12, color: "#6E685C", textTransform: "uppercase", fontWeight: 600 }}>
                   Skor Kepercayaan Data (Overall Trust)
                 </div>
                 <div
@@ -883,7 +883,7 @@ export default function LakehousePage() {
                           trailColor="#EFECE4"
                           size="small"
                         />
-                        <div style={{ fontSize: 11, color: "#6E685C", marginTop: 2 }}>{d.desc}</div>
+                        <div style={{ fontSize: 12, color: "#6E685C", marginTop: 2 }}>{d.desc}</div>
                       </div>
                     );
                   })}
@@ -1016,19 +1016,19 @@ export default function LakehousePage() {
                 )}
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
                   <div style={{ padding: 12, borderRadius: 10, background: "#FAF8F5", border: "1px solid #EAE5DA" }}>
-                    <div style={{ fontSize: 11, color: "#6E685C" }}>Total Baris Bronze</div>
+                    <div style={{ fontSize: 12, color: "#6E685C" }}>Total Baris Bronze</div>
                     <div style={{ fontSize: 20, fontWeight: 700, color: "#1C1B18" }}>
                       {formatNumber(promotePreview.totalRows)}
                     </div>
                   </div>
                   <div style={{ padding: 12, borderRadius: 10, background: "#E6F2EE", border: "1px solid #BCE3D6" }}>
-                    <div style={{ fontSize: 11, color: "#0D5C46" }}>Masuk Silver (Bersih)</div>
+                    <div style={{ fontSize: 12, color: "#0D5C46" }}>Masuk Silver (Bersih)</div>
                     <div style={{ fontSize: 20, fontWeight: 700, color: "#0D5C46" }}>
                       {formatNumber(promotePreview.cleanRowsCount)}
                     </div>
                   </div>
                   <div style={{ padding: 12, borderRadius: 10, background: "#FCF5E3", border: "1px solid #EAD096" }}>
-                    <div style={{ fontSize: 11, color: "#8F5B14" }}>Masuk Quarantine</div>
+                    <div style={{ fontSize: 12, color: "#8F5B14" }}>Masuk Quarantine</div>
                     <div style={{ fontSize: 20, fontWeight: 700, color: "#8F5B14" }}>
                       {formatNumber(promotePreview.quarantinedRowsCount)}
                     </div>

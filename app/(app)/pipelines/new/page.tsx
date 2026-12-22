@@ -505,13 +505,13 @@ function NewPipelineContent() {
             )}
             {mode === "advanced" && (
               <>
-                <input
+                <input aria-label="Nama pipeline"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Pipeline name..."
                   className="w-48 px-3 py-1.5 rounded-lg bg-white border border-[#DDD6C7] text-[#1C1B18] text-sm placeholder:text-[#6E685C] focus:outline-none focus:border-[#0D5C46] transition-colors"
                 />
-                <input
+                <input aria-label="ID sumber data"
                   value={sourceId}
                   onChange={(e) => setSourceId(e.target.value)}
                   placeholder="Source ID"
@@ -628,7 +628,7 @@ function NewPipelineContent() {
                           <span className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#E6F2EE] text-[#0D5C46]">
                             <FileText size={16} />
                           </span>
-                          <span className="bg-[#F4F0E8] text-[#57534A] border border-[#EAE5DA] text-[10px] font-semibold px-2 py-0.5 rounded-full">
+                          <span className="bg-[#F4F0E8] text-[#57534A] border border-[#EAE5DA] text-xs font-semibold px-2 py-0.5 rounded-full">
                             CSV
                           </span>
                         </div>
@@ -678,7 +678,7 @@ function NewPipelineContent() {
                               <Database size={16} />
                             </span>
                             <span
-                              className="text-[10px] font-semibold px-2 py-0.5 rounded-full border"
+                              className="text-xs font-semibold px-2 py-0.5 rounded-full border"
                               style={{
                                 background: badge.bg,
                                 color: badge.text,
@@ -760,7 +760,7 @@ function NewPipelineContent() {
                       &ldquo;{goal.question}&rdquo;
                     </p>
                     <div className="mt-3 p-2.5 bg-[#FAF8F5] border border-[#EAE5DA] rounded-lg">
-                      <p className="text-[10px] font-medium text-[#6E685C]">
+                      <p className="text-xs font-medium text-[#6E685C]">
                         {goal.previewLabel}
                       </p>
                       <div className="flex items-center gap-1 mt-1.5 flex-wrap">
@@ -768,8 +768,8 @@ function NewPipelineContent() {
                           const si = STEP_TYPES.find((s) => s.type === st);
                           return (
                             <span key={i} className="flex items-center gap-0.5">
-                              {i > 0 && <span className="text-[#6E685C] text-[9px]">→</span>}
-                              <span className="inline-flex items-center gap-1 bg-white text-[#57534A] text-[10px] px-1.5 py-0.5 rounded border border-[#EAE5DA]">
+                              {i > 0 && <span className="text-[#6E685C] text-xs">→</span>}
+                              <span className="inline-flex items-center gap-1 bg-white text-[#57534A] text-xs px-1.5 py-0.5 rounded border border-[#EAE5DA]">
                                 <StepIcon type={st} size={10} className="text-[#0D5C46]" />
                                 <span>{si?.label}</span>
                               </span>
@@ -866,7 +866,7 @@ function NewPipelineContent() {
                                 <span className="text-base">{si.icon}</span>
                                 <div className="flex-1 min-w-0">
                                   <p className="text-xs font-semibold text-[#1C1B18]">{si.label}</p>
-                                  <p className="text-[11px] text-[#6E685C] truncate">{desc}</p>
+                                  <p className="text-xs text-[#6E685C] truncate">{desc}</p>
                                 </div>
                               </div>
                             }
@@ -882,12 +882,12 @@ function NewPipelineContent() {
                   <label className="text-xs font-medium text-[#57534A]">
                     Nama Pipeline
                   </label>
-                  <input
+                  <input aria-label="Nama Pipeline"
                     value={simplePipelineName}
                     readOnly
                     className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#DDD6C7] text-[#1C1B18] text-sm"
                   />
-                  <p className="text-[11px] text-[#6E685C]">
+                  <p className="text-xs text-[#6E685C]">
                     Nama otomatis dari sumber data & tujuan. Bisa diedit di Advanced Mode.
                   </p>
                 </div>
@@ -943,7 +943,7 @@ function NewPipelineContent() {
             <Wrench size={13} className="text-[#0D5C46]" />
             <span>Step Toolbox</span>
           </h3>
-          <p className="text-[11px] text-[#6E685C] -mt-2 mb-3">
+          <p className="text-xs text-[#6E685C] -mt-2 mb-3">
             Click a step type to add it to your pipeline
           </p>
           {STEP_TYPES.map((step, i) => (
@@ -994,7 +994,7 @@ function NewPipelineContent() {
                   <p className="text-xs text-[#6E685C]">
                     Lakehouse: <span className="font-mono text-[#1C1B18]">{prefilledSourceTable}</span>
                     <span
-                      className="ml-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded border"
+                      className="ml-1.5 text-xs font-bold px-1.5 py-0.5 rounded border"
                       style={
                         prefilledSourceLayer === "BRONZE"
                           ? { background: MEDALLION_BADGE_STYLES.BRONZE.bg, color: MEDALLION_BADGE_STYLES.BRONZE.text, borderColor: MEDALLION_BADGE_STYLES.BRONZE.border }
@@ -1009,7 +1009,7 @@ function NewPipelineContent() {
                       <span className="ml-1">
                         →{" "}
                         <span
-                          className="text-[10px] font-bold px-1.5 py-0.5 rounded border"
+                          className="text-xs font-bold px-1.5 py-0.5 rounded border"
                           style={
                             prefilledTargetLayer === "GOLD"
                               ? { background: MEDALLION_BADGE_STYLES.GOLD.bg, color: MEDALLION_BADGE_STYLES.GOLD.text, borderColor: MEDALLION_BADGE_STYLES.GOLD.border }
@@ -1039,15 +1039,15 @@ function NewPipelineContent() {
                         <p className="font-bold text-xs text-[#1C1B18] group-hover:text-[#0D5C46] transition-colors">
                           {tpl.label}
                         </p>
-                        <p className="text-[10px] uppercase tracking-wider text-[#6E685C]">
+                        <p className="text-xs uppercase tracking-wider text-[#6E685C]">
                           {tpl.steps.length} steps
                         </p>
                       </div>
                     </div>
-                    <p className="text-[11px] text-[#57534A] leading-relaxed line-clamp-2">{tpl.desc}</p>
+                    <p className="text-xs text-[#57534A] leading-relaxed line-clamp-2">{tpl.desc}</p>
                     <div className="mt-2.5 flex items-center gap-1 flex-wrap">
                       {tpl.steps.map((s, i) => (
-                        <span key={i} className="bg-[#F4F0E8] border border-[#EAE5DA] text-[#57534A] text-[9px] font-mono px-1.5 py-0.5 rounded">
+                        <span key={i} className="bg-[#F4F0E8] border border-[#EAE5DA] text-[#57534A] text-xs font-mono px-1.5 py-0.5 rounded">
                           {s.type}
                         </span>
                       ))}
@@ -1068,7 +1068,7 @@ function NewPipelineContent() {
                       <p className="font-bold text-xs text-[#1C1B18] group-hover:text-[#0D5C46] transition-colors">
                         Custom Pipeline
                       </p>
-                      <p className="text-[11px] text-[#6E685C]">
+                      <p className="text-xs text-[#6E685C]">
                         Mulai dari canvas kosong, tambah step manual dari toolbox
                       </p>
                     </div>
@@ -1146,7 +1146,7 @@ function NewPipelineContent() {
                           </span>
                           <div className="min-w-0">
                             <p className="text-xs font-bold text-[#1C1B18] truncate">{info.label}</p>
-                            <p className="text-[10px] text-[#6E685C] font-mono">
+                            <p className="text-xs text-[#6E685C] font-mono">
                               Step #{node.order}
                             </p>
                           </div>
@@ -1186,7 +1186,7 @@ function NewPipelineContent() {
                             return (
                               <span
                                 key={k}
-                                className="bg-[#F4F0E8] border border-[#EAE5DA] text-[#57534A] text-[10px] font-mono px-1.5 py-0.5 rounded truncate max-w-44"
+                                className="bg-[#F4F0E8] border border-[#EAE5DA] text-[#57534A] text-xs font-mono px-1.5 py-0.5 rounded truncate max-w-44"
                               >
                                 {display}
                               </span>
@@ -1194,7 +1194,7 @@ function NewPipelineContent() {
                           })}
                         </div>
                       ) : (
-                        <span className="text-[11px] text-[#6E685C]">Klik untuk konfigurasi langkah ini</span>
+                        <span className="text-xs text-[#6E685C]">Klik untuk konfigurasi langkah ini</span>
                       )}
                     </StudioStepCard>
                   </div>
@@ -1228,14 +1228,14 @@ function NewPipelineContent() {
               {nodes.length > 0 && (
                 <div className="w-full rounded-xl p-4 space-y-3 bg-white border border-[#EAE5DA] shadow-xs text-left">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-medium text-[#6E685C]">Pipeline Steps</span>
+                    <span className="text-xs font-medium text-[#6E685C]">Pipeline Steps</span>
                     <span className="text-lg font-bold text-[#0D5C46]">{nodes.length}</span>
                   </div>
 
                   {/* Layer summary — show all OUTPUT layers */}
                   {nodes.filter(n => n.type === "OUTPUT").length > 0 && (
                     <div className="space-y-1.5">
-                      <span className="text-[10px] uppercase tracking-wider text-[#6E685C]">Output Layers</span>
+                      <span className="text-xs uppercase tracking-wider text-[#6E685C]">Output Layers</span>
                       <div className="flex flex-wrap gap-1.5">
                         {nodes.filter(n => n.type === "OUTPUT").map((n, i) => {
                           const layer = ((n.config as ConfigState).outputLayer || "SILVER") as MedallionTier;
@@ -1247,10 +1247,10 @@ function NewPipelineContent() {
                               style={{ background: badge.bg, borderColor: badge.border }}
                               className="border rounded-lg px-2.5 py-1.5 min-w-0"
                             >
-                              <span style={{ color: badge.text }} className="text-[10px] font-bold uppercase tracking-wider">
+                              <span style={{ color: badge.text }} className="text-xs font-bold uppercase tracking-wider">
                                 {layer}
                               </span>
-                              {tbl && <span className="text-[10px] text-[#57534A] ml-1 truncate block font-mono">{tbl}</span>}
+                              {tbl && <span className="text-xs text-[#57534A] ml-1 truncate block font-mono">{tbl}</span>}
                             </div>
                           );
                         })}
@@ -1266,7 +1266,7 @@ function NewPipelineContent() {
                         <div key={n.id} className="flex items-center gap-2 text-xs">
                           <span>{info.icon}</span>
                           <span className="text-[#57534A] truncate flex-1">{info.label}</span>
-                          <span className="text-[#6E685C] font-mono text-[10px]">#{i + 1}</span>
+                          <span className="text-[#6E685C] font-mono text-xs">#{i + 1}</span>
                         </div>
                       );
                     })}

@@ -248,7 +248,7 @@ export default function LineagePage() {
             <label className="text-xs text-[#57534A] font-medium">
               Pilih Tabel Target:
             </label>
-            <select
+            <select aria-label="Pilih Tabel Target"
               value={selectedColumnTable}
               onChange={(e) => fetchColumnLineage(e.target.value)}
               className="input select text-xs bg-white border-[#DDD6C7] text-[#1C1B18]"
@@ -290,7 +290,7 @@ export default function LineagePage() {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
                     <span
-                      className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold tracking-wider border"
+                      className="px-2.5 py-0.5 rounded-full text-xs font-semibold tracking-wider border"
                       style={{
                         background: cfg.badgeBg,
                         color: cfg.badgeColor,
@@ -338,14 +338,14 @@ export default function LineagePage() {
                             {node.displayName || node.tableName}
                           </span>
                           {node.qualityScore != null && (
-                            <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#E6F2EE] text-[#0D5C46] border border-[#BCE3D6]">
+                            <span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-[#E6F2EE] text-[#0D5C46] border border-[#BCE3D6]">
                               {node.qualityScore.toFixed(0)}%
                             </span>
                           )}
                         </div>
                         <div className="flex items-center justify-between text-xs text-[#6E685C]">
                           <span>{node.rowsCount.toLocaleString("id-ID")} baris</span>
-                          <span className="text-[11px] font-medium text-[#0D5C46]">Analisis →</span>
+                          <span className="text-xs font-medium text-[#0D5C46]">Analisis →</span>
                         </div>
                       </button>
                     );
@@ -406,7 +406,7 @@ export default function LineagePage() {
                       {edge.pipelineId && (
                         <Link
                           href={`/pipelines/${edge.pipelineId}`}
-                          className="text-[11px] px-2 py-0.5 rounded bg-[#E6F2EE] text-[#0D5C46] border border-[#BCE3D6] hover:bg-[#D5EBE3] inline-flex items-center gap-1 shrink-0 font-medium"
+                          className="text-xs px-2 py-0.5 rounded bg-[#E6F2EE] text-[#0D5C46] border border-[#BCE3D6] hover:bg-[#D5EBE3] inline-flex items-center gap-1 shrink-0 font-medium"
                         >
                           Pipeline #{edge.pipelineId}
                           <ExternalLink size={10} />
@@ -447,7 +447,7 @@ export default function LineagePage() {
               <div className="flex flex-col gap-5">
                 {/* Selected Table Card */}
                 <div className="p-4 rounded-xl bg-white border border-[#DDD6C7]">
-                  <p className="text-[11px] text-[#6E685C] uppercase tracking-wider m-0 mb-1">
+                  <p className="text-xs text-[#6E685C] uppercase tracking-wider m-0 mb-1">
                     Tabel Terpilih
                   </p>
                   <p className="text-base font-semibold text-[#0D5C46] m-0">
@@ -484,7 +484,7 @@ export default function LineagePage() {
                           <div className="font-medium text-[#1C1B18]">
                             {d.tableName}
                           </div>
-                          <div className="text-[11px] text-[#6E685C] mt-0.5">
+                          <div className="text-xs text-[#6E685C] mt-0.5">
                             {d.layer} · Alur: {d.path?.join(" → ")}
                           </div>
                         </div>
@@ -512,7 +512,7 @@ export default function LineagePage() {
                           <div className="font-medium text-[#1C1B18]">
                             {u.tableName}
                           </div>
-                          <div className="text-[11px] text-[#6E685C] mt-0.5">
+                          <div className="text-xs text-[#6E685C] mt-0.5">
                             Layer: {u.layer}
                           </div>
                         </div>
@@ -570,31 +570,31 @@ export default function LineagePage() {
               {/* Summary Stats Banner */}
               <div className="card grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 px-6 py-4 bg-white border-[#EAE5DA]">
                 <div>
-                  <span className="text-[11px] text-[#6E685C] uppercase">Tabel Target</span>
+                  <span className="text-xs text-[#6E685C] uppercase">Tabel Target</span>
                   <div className="text-sm font-semibold text-[#0D5C46] mt-0.5 truncate">
                     {columnLineageData.targetTable.layer}.{columnLineageData.targetTable.tableName}
                   </div>
                 </div>
                 <div>
-                  <span className="text-[11px] text-[#6E685C] uppercase">Sumber Asal (Upstream)</span>
+                  <span className="text-xs text-[#6E685C] uppercase">Sumber Asal (Upstream)</span>
                   <div className="text-sm font-medium text-[#1C1B18] mt-0.5 truncate">
                     {columnLineageData.upstreamSource.layer}.{columnLineageData.upstreamSource.table}
                   </div>
                 </div>
                 <div>
-                  <span className="text-[11px] text-[#6E685C] uppercase">Pipeline Pembangkit</span>
+                  <span className="text-xs text-[#6E685C] uppercase">Pipeline Pembangkit</span>
                   <div className="text-sm font-medium text-[#0D5C46] mt-0.5 truncate">
                     {columnLineageData.pipeline?.name || "Direct / External"}
                   </div>
                 </div>
                 <div>
-                  <span className="text-[11px] text-[#6E685C] uppercase">Total Kolom</span>
+                  <span className="text-xs text-[#6E685C] uppercase">Total Kolom</span>
                   <div className="text-sm font-semibold text-[#1C1B18] mt-0.5">
                     {columnLineageData.summary.totalColumns} kolom
                   </div>
                 </div>
                 <div>
-                  <span className="text-[11px] text-[#6E685C] uppercase">Rumus &amp; Transform</span>
+                  <span className="text-xs text-[#6E685C] uppercase">Rumus &amp; Transform</span>
                   <div className="text-sm font-medium text-[#8F5B14] mt-0.5">
                     {columnLineageData.summary.formulasCount} formula, {columnLineageData.summary.safeCastsCount} casts
                   </div>
@@ -617,7 +617,7 @@ export default function LineagePage() {
                       size={14}
                       className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#6E685C]"
                     />
-                    <input
+                    <input aria-label="Cari kolom"
                       type="text"
                       value={columnSearchQuery}
                       onChange={(e) => setColumnSearchQuery(e.target.value)}
@@ -647,14 +647,14 @@ export default function LineagePage() {
                               <span className={`text-xs truncate ${isSelected ? "font-semibold text-[#0D5C46]" : "font-medium text-[#1C1B18]"}`}>
                                 {trace.targetColumn}
                               </span>
-                              <span className="text-[11px] text-[#6E685C] font-mono">
+                              <span className="text-xs text-[#6E685C] font-mono">
                                 {trace.dataType}
                               </span>
                             </div>
 
                             {/* Badge */}
                             <span
-                              className="text-[10px] px-1.5 py-0.5 rounded font-semibold uppercase shrink-0"
+                              className="text-xs px-1.5 py-0.5 rounded font-semibold uppercase shrink-0"
                               style={{
                                 background:
                                   trace.transformationType === "FORMULA"
@@ -700,7 +700,7 @@ export default function LineagePage() {
                         {/* Header */}
                         <div className="flex items-center justify-between border-b border-[#EAE5DA] px-6 py-4 bg-[#FAF8F5]">
                           <div>
-                            <span className="text-[11px] text-[#6E685C] uppercase tracking-wider">
+                            <span className="text-xs text-[#6E685C] uppercase tracking-wider">
                               Analisis Silsilah Kolom
                             </span>
                             <h2 className="mt-1 mb-0 text-lg font-semibold text-[#1C1B18] font-mono">
@@ -717,7 +717,7 @@ export default function LineagePage() {
                         <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr_auto_1fr] items-center gap-3">
                           {/* 1. Source Columns Node */}
                           <div className="bg-white rounded-xl p-4 border border-[#F3CEBF] shadow-xs flex flex-col gap-2">
-                            <span className="text-[11px] font-semibold text-[#9E472A] uppercase">
+                            <span className="text-xs font-semibold text-[#9E472A] uppercase">
                               1. Kolom Sumber ({activeTrace.sourceLayer})
                             </span>
                             <span className="text-xs text-[#57534A] font-medium">
@@ -727,7 +727,7 @@ export default function LineagePage() {
                               {activeTrace.sourceColumns.map((sc: string) => (
                                 <span
                                   key={sc}
-                                  className="text-[11px] font-mono px-2 py-0.5 rounded bg-[#FDF0EB] text-[#9E472A] border border-[#F3CEBF]"
+                                  className="text-xs font-mono px-2 py-0.5 rounded bg-[#FDF0EB] text-[#9E472A] border border-[#F3CEBF]"
                                 >
                                   {sc}
                                 </span>
@@ -744,7 +744,7 @@ export default function LineagePage() {
                           <div className="bg-white rounded-xl p-4 border border-[#EAD096] shadow-xs flex flex-col gap-2">
                             <div className="flex items-center gap-1.5">
                               <Code2 size={15} className="text-[#8F5B14]" />
-                              <span className="text-[11px] font-semibold text-[#8F5B14] uppercase">
+                              <span className="text-xs font-semibold text-[#8F5B14] uppercase">
                                 2. Transformasi / Rumus
                               </span>
                             </div>
@@ -752,7 +752,7 @@ export default function LineagePage() {
                               {activeTrace.expression}
                             </div>
                             {activeTrace.pipelineName && (
-                              <span className="text-[11px] text-[#6E685C]">
+                              <span className="text-xs text-[#6E685C]">
                                 Pipeline: {activeTrace.pipelineName}
                               </span>
                             )}
@@ -765,7 +765,7 @@ export default function LineagePage() {
 
                           {/* 3. Target Output Column Node */}
                           <div className="bg-white rounded-xl p-4 border border-[#BCE3D6] shadow-xs flex flex-col gap-2">
-                            <span className="text-[11px] font-semibold text-[#0D5C46] uppercase">
+                            <span className="text-xs font-semibold text-[#0D5C46] uppercase">
                               3. Kolom Akhir ({columnLineageData.targetTable.layer})
                             </span>
                             <span className="text-xs text-[#57534A] font-medium">
@@ -775,7 +775,7 @@ export default function LineagePage() {
                               <span className="text-xs font-mono font-semibold text-[#0D5C46]">
                                 {activeTrace.targetColumn}
                               </span>
-                              <span className="text-[10px] text-[#6E685C]">
+                              <span className="text-xs text-[#6E685C]">
                                 ({activeTrace.dataType})
                               </span>
                             </div>

@@ -335,7 +335,7 @@ export default function HealthMonitorPage() {
                         color: "#1C1B18",
                         border: "1px solid #EAE5DA",
                         fontFamily: "var(--font-mono)",
-                        fontSize: 11,
+                        fontSize: 12,
                       }}
                     >
                       {b}

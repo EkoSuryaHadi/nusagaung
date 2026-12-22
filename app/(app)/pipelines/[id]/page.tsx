@@ -276,7 +276,7 @@ export default function PipelineDetailPage() {
           <div className="text-base font-medium text-[#1C1B18] truncate">
             {pipeline.source?.name || "Inline Source"}
           </div>
-          <div className="text-[11px] text-[#6E685C] font-mono">
+          <div className="text-xs text-[#6E685C] font-mono">
             Type: {pipeline.source?.type || "FILE"}
           </div>
         </div>
@@ -290,7 +290,7 @@ export default function PipelineDetailPage() {
           <div className="text-xl font-medium text-[#1C1B18] font-mono tabular-nums">
             {pipeline.steps.length}
           </div>
-          <div className="text-[11px] text-[#6E685C] font-mono">
+          <div className="text-xs text-[#6E685C] font-mono">
             Output: {pipeline.steps[pipeline.steps.length - 1]?.outputLayer || "SILVER"}
           </div>
         </div>
@@ -321,7 +321,7 @@ export default function PipelineDetailPage() {
               <span className="text-xs text-[#6E685C] font-mono">NEVER RUN</span>
             )}
           </div>
-          <div className="text-[11px] text-[#6E685C]">
+          <div className="text-xs text-[#6E685C]">
             {latestRun?.startedAt ? timeAgo(latestRun.startedAt) : "No execution history"}
           </div>
         </div>
@@ -337,7 +337,7 @@ export default function PipelineDetailPage() {
               ? Number(latestRun.rowsOutput).toLocaleString("id-ID")
               : "—"}
           </div>
-          <div className="text-[11px] text-[#6E685C] font-mono">
+          <div className="text-xs text-[#6E685C] font-mono">
             Duration: {latestRun ? formatDuration(latestRun.startedAt, latestRun.finishedAt) : "—"}
           </div>
         </div>
@@ -483,7 +483,7 @@ export default function PipelineDetailPage() {
                 <div key={step.id} className="relative flex items-start gap-4 group">
                   {/* Step Order Node on the line */}
                   <div
-                    className="absolute -left-6.75 md:-left-8.75 top-3.5 w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-mono font-bold bg-white border-2 border-[#C7BFA9] text-[#57534A] group-hover:border-[#0D5C46] group-hover:text-[#0D5C46] transition-colors"
+                    className="absolute -left-6.75 md:-left-8.75 top-3.5 w-5 h-5 rounded-full flex items-center justify-center text-xs font-mono font-bold bg-white border-2 border-[#C7BFA9] text-[#57534A] group-hover:border-[#0D5C46] group-hover:text-[#0D5C46] transition-colors"
                   >
                     {index + 1}
                   </div>
@@ -522,7 +522,7 @@ export default function PipelineDetailPage() {
                           return (
                             <span
                               key={key}
-                              className="px-2 py-0.5 rounded text-[11px] font-mono bg-[#F4F0E8] border border-[#EAE5DA] text-[#57534A]"
+                              className="px-2 py-0.5 rounded text-xs font-mono bg-[#F4F0E8] border border-[#EAE5DA] text-[#57534A]"
                               title={`${key}: ${tooltip}`}
                             >
                               <span className="text-[#6E685C]">{key}:</span>{" "}
@@ -531,7 +531,7 @@ export default function PipelineDetailPage() {
                           );
                         })}
                         {paramEntries.length > 6 && (
-                          <span className="text-[11px] text-[#6E685C] font-mono">
+                          <span className="text-xs text-[#6E685C] font-mono">
                             +{paramEntries.length - 6} more
                           </span>
                         )}
@@ -584,7 +584,7 @@ export default function PipelineDetailPage() {
                     <div className="flex items-center gap-3">
                       {/* Status badge */}
                       <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[11px] font-mono font-semibold border ${
+                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-mono font-semibold border ${
                           run.status === "SUCCESS"
                             ? "bg-[#E6F2EE] text-[#0D5C46] border-[#BCE3D6]"
                             : run.status === "FAILED"
@@ -630,7 +630,7 @@ export default function PipelineDetailPage() {
                           download
                           target="_blank"
                           rel="noreferrer"
-                          className="flex items-center gap-1 px-2 py-1 rounded bg-[#FDF0EB] border border-[#F3CEBF] text-[#9E472A] hover:bg-[#FCE5DC] text-[11px] font-mono transition-colors"
+                          className="flex items-center gap-1 px-2 py-1 rounded bg-[#FDF0EB] border border-[#F3CEBF] text-[#9E472A] hover:bg-[#FCE5DC] text-xs font-mono transition-colors"
                           title="Unduh baris yang terisolasi ke karantina (CSV)"
                         >
                           <ShieldAlert size={12} className="text-[#9E472A]" />

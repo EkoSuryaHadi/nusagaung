@@ -36,6 +36,7 @@ import { isStudioPathname, resolveBreadcrumbs } from "@/lib/antd-theme";
 import CommandPalette from "./CommandPalette";
 import NotificationCenter from "./NotificationCenter";
 import { getStoredAuth, logoutClient } from "@/lib/auth-client";
+import { pageTitle } from "@/lib/page-titles";
 import TenantSelector from "./TenantSelector";
 
 const { Header, Sider, Content } = Layout;
@@ -62,6 +63,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
 
   useEffect(() => {
     setMobileOpen(false);
+    document.title = pageTitle(pathname);
   }, [pathname]);
 
   useEffect(() => {
@@ -264,6 +266,9 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
 
   return (
     <Layout style={{ minHeight: "100vh", background: "#FAF8F5" }}>
+      <a href="#konten-utama" className="skip-link">
+        Lewati ke konten utama
+      </a>
       {isMobile && mobileOpen && (
         <div
           aria-hidden="true"
@@ -332,7 +337,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
               <span
                 style={{
                   color: "#6E685C",
-                  fontSize: 9,
+                  fontSize: 12,
                   letterSpacing: "0.1em",
                   textTransform: "uppercase",
                   fontWeight: 500,
@@ -381,7 +386,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
           {!collapsed && (
             <span
               style={{
-                fontSize: 11,
+                fontSize: 12,
                 color: "#6E685C",
                 textTransform: "uppercase",
                 letterSpacing: "0.06em",
@@ -505,7 +510,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
                   border: "1px solid #DDD6C7",
                   padding: "1px 6px",
                   borderRadius: 4,
-                  fontSize: 11,
+                  fontSize: 12,
                   fontFamily: "var(--font-mono)",
                 }}
               >
@@ -601,6 +606,8 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
         {/* Hybrid Page Body: Studio Canvas vs Editorial Canvas */}
         {isStudio ? (
           <Content
+            id="konten-utama"
+            tabIndex={-1}
             className="studio-canvas"
             style={{
               padding: 0,
@@ -612,6 +619,8 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
           </Content>
         ) : (
           <Content
+            id="konten-utama"
+            tabIndex={-1}
             style={{
               padding: isMobile ? "16px 12px" : "28px 36px",
               background: "#FAF8F5",

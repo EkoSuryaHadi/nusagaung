@@ -116,7 +116,7 @@ export default function DatabaseForm({ state }: { state: ReturnType<typeof useDb
             <label style={{ fontSize: "12px", fontWeight: 500, color: "#57534A" }}>
               Database Host
             </label>
-            <input
+            <input aria-label="Database Host"
               type="text"
               placeholder="localhost atau db.company.com"
               value={dbConfig.host}
@@ -129,7 +129,7 @@ export default function DatabaseForm({ state }: { state: ReturnType<typeof useDb
             <label style={{ fontSize: "12px", fontWeight: 500, color: "#57534A" }}>
               Port
             </label>
-            <input
+            <input aria-label="Port"
               type="number"
               placeholder="5432"
               value={dbConfig.port}
@@ -142,7 +142,7 @@ export default function DatabaseForm({ state }: { state: ReturnType<typeof useDb
             <label style={{ fontSize: "12px", fontWeight: 500, color: "#57534A" }}>
               Database Name
             </label>
-            <input
+            <input aria-label="Database Name"
               type="text"
               placeholder="e.g. production_db"
               value={dbConfig.database}
@@ -155,7 +155,7 @@ export default function DatabaseForm({ state }: { state: ReturnType<typeof useDb
             <label style={{ fontSize: "12px", fontWeight: 500, color: "#57534A" }}>
               Username
             </label>
-            <input
+            <input aria-label="Username"
               type="text"
               placeholder={
                 dbConfig.type === "clickhouse"
@@ -174,7 +174,7 @@ export default function DatabaseForm({ state }: { state: ReturnType<typeof useDb
             <label style={{ fontSize: "12px", fontWeight: 500, color: "#57534A" }}>
               Password
             </label>
-            <input
+            <input aria-label="Password"
               type="password"
               placeholder="••••••••"
               value={dbConfig.password}
@@ -301,7 +301,7 @@ export default function DatabaseForm({ state }: { state: ReturnType<typeof useDb
               <label style={{ fontSize: "12px", fontWeight: 500, color: "#57534A" }}>
                 Tabel Database ({dbTables.length} ditemukan)
               </label>
-              <select
+              <select aria-label="Tabel Database"
                 value={selectedDbTable}
                 onChange={(e) => {
                   const val = e.target.value;
@@ -328,7 +328,7 @@ export default function DatabaseForm({ state }: { state: ReturnType<typeof useDb
               <label style={{ fontSize: "12px", fontWeight: 500, color: "#57534A" }}>
                 Nama Sumber Data di Lakehouse
               </label>
-              <input
+              <input aria-label="Nama Sumber Data di Lakehouse"
                 type="text"
                 value={dbSourceName}
                 onChange={(e) => setDbSourceName(e.target.value)}
@@ -342,14 +342,14 @@ export default function DatabaseForm({ state }: { state: ReturnType<typeof useDb
               <label style={{ fontSize: "12px", fontWeight: 500, color: "#57534A" }}>
                 Batas Baris (Limit)
               </label>
-              <input
+              <input aria-label="Batas Baris"
                 type="number"
                 value={dbImportLimit}
                 onChange={(e) => setDbImportLimit(parseInt(e.target.value) || 0)}
                 placeholder="10000"
                 className="input"
               />
-              <span style={{ fontSize: "11px", color: "#6E685C" }}>
+              <span style={{ fontSize: "12px", color: "#6E685C" }}>
                 0 = Tanpa batas (semua baris)
               </span>
             </div>

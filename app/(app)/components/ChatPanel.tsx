@@ -413,7 +413,7 @@ export default function ChatPanel() {
             flexShrink: 0,
           }}
         >
-          <textarea
+          <textarea aria-label="Pesan untuk asisten"
             ref={textareaRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}

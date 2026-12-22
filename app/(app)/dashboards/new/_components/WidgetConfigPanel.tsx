@@ -29,16 +29,16 @@ export default function WidgetConfigPanel({
 }) {
   return (
     <aside className="w-76 shrink-0 bg-[#FAF8F5] border-l border-[#EAE5DA] p-4 overflow-y-auto">
-      <h2 className="text-[10px] uppercase tracking-widest text-[#6E685C] font-semibold mb-3">
+      <h2 className="text-xs uppercase tracking-widest text-[#6E685C] font-semibold mb-3">
         Widget Config
       </h2>
       <div className="bg-white rounded-xl border border-[#EAE5DA] p-3.5 max-h-[calc(100vh-160px)] overflow-y-auto">
         <label style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 10 }}>
-          <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>Title</span>
+          <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>Title</span>
           <input type="text" value={selectedWidget.title} onChange={(e) => updateWidget(selectedWidget.id, { title: e.target.value })} className="input" style={{ fontSize: 12, padding: "7px 10px" }} />
         </label>
         <label style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 10 }}>
-          <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>Type</span>
+          <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>Type</span>
           <div className="select-wrap">
             <select value={selectedWidget.type} onChange={(e) => updateWidget(selectedWidget.id, { type: e.target.value as WidgetType })} style={{ fontSize: 12, padding: "7px 10px" }}>
               {PALETTE_ITEMS.map(p => <option key={p.type} value={p.type}>{p.label}</option>)}
@@ -48,7 +48,7 @@ export default function WidgetConfigPanel({
         {/* Data Source (not required for TEXT) */}
         {selectedWidget.type !== "TEXT" && (
           <label style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 10 }}>
-            <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>Data Source</span>
+            <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>Data Source</span>
             <div className="select-wrap">
               <select value={selectedWidget.config.dataSource} onChange={(e) => updateWidgetConfig(selectedWidget.id, { dataSource: e.target.value })} style={{ fontSize: 12, padding: "7px 10px" }}>
                 <option value="">Pilih sumber…</option>
@@ -61,9 +61,9 @@ export default function WidgetConfigPanel({
         {/* TEXT-specific config */}
         {selectedWidget.type === "TEXT" && (
           <div style={{ padding: 12, marginBottom: 10, borderRadius: "var(--radius-md)", background: "var(--bg-root)", border: "1px solid var(--border-subtle)" }}>
-            <p style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.06em", color: "#0D5C46", fontWeight: 600, marginBottom: 8 }}>Text Content</p>
+            <p style={{ fontSize: 12, textTransform: "uppercase", letterSpacing: "0.06em", color: "#0D5C46", fontWeight: 600, marginBottom: 8 }}>Text Content</p>
             <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>Catatan / Narasi / Analisis</span>
+              <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>Catatan / Narasi / Analisis</span>
               <textarea
                 rows={6}
                 value={selectedWidget.config.content || ""}
@@ -73,7 +73,7 @@ export default function WidgetConfigPanel({
                 style={{ fontSize: 12, padding: "8px 10px", resize: "vertical", minHeight: 110, lineHeight: 1.5 }}
               />
             </label>
-            <p style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 6, marginBottom: 0 }}>
+            <p style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 6, marginBottom: 0 }}>
               💡 Tips: Paragraf dan baris baru akan dipertahankan pada tampilan dashboard.
             </p>
           </div>
@@ -82,9 +82,9 @@ export default function WidgetConfigPanel({
         {/* KPI-specific config */}
         {selectedWidget.type === "KPI" && widgetColumns.length > 0 && (
           <div style={{ padding: 12, marginBottom: 10, borderRadius: "var(--radius-md)", background: "var(--bg-root)", border: "1px solid var(--border-subtle)" }}>
-            <p style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.06em", color: "#0D5C46", fontWeight: 600, marginBottom: 10 }}>KPI Settings</p>
+            <p style={{ fontSize: 12, textTransform: "uppercase", letterSpacing: "0.06em", color: "#0D5C46", fontWeight: 600, marginBottom: 10 }}>KPI Settings</p>
             <label style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 8 }}>
-              <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>Value Column</span>
+              <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>Value Column</span>
               <div className="select-wrap">
                 <select value={selectedWidget.config.kpiField} onChange={(e) => updateWidgetConfig(selectedWidget.id, { kpiField: e.target.value, xField: e.target.value })} style={{ fontSize: 12, padding: "7px 10px" }}>
                   <option value="">Pilih kolom…</option>
@@ -94,7 +94,7 @@ export default function WidgetConfigPanel({
               </div>
             </label>
             <label style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 8 }}>
-              <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>Aggregation</span>
+              <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>Aggregation</span>
               <div className="select-wrap">
                 <select value={selectedWidget.config.aggregation} onChange={(e) => updateWidgetConfig(selectedWidget.id, { aggregation: e.target.value, yField: e.target.value })} style={{ fontSize: 12, padding: "7px 10px" }}>
                   <option value="SUM">SUM — Total</option>
@@ -106,7 +106,7 @@ export default function WidgetConfigPanel({
               </div>
             </label>
             <label style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 0 }}>
-              <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>Group By (optional)</span>
+              <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>Group By (optional)</span>
               <div className="select-wrap">
                 <select value={selectedWidget.config.groupBy} onChange={(e) => updateWidgetConfig(selectedWidget.id, { groupBy: e.target.value })} style={{ fontSize: 12, padding: "7px 10px" }}>
                   <option value="">Tanpa group</option>
@@ -119,11 +119,11 @@ export default function WidgetConfigPanel({
         {/* Chart axis fields */}
         {selectedWidget.type !== "KPI" && selectedWidget.type !== "TEXT" && widgetColumns.length > 0 && (
           <div style={{ padding: 12, marginBottom: 10, borderRadius: "var(--radius-md)", background: "var(--bg-root)", border: "1px solid var(--border-subtle)" }}>
-            <p style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.06em", color: "#0D5C46", fontWeight: 600, marginBottom: 10 }}>
+            <p style={{ fontSize: 12, textTransform: "uppercase", letterSpacing: "0.06em", color: "#0D5C46", fontWeight: 600, marginBottom: 10 }}>
               {selectedWidget.type === "TABLE" ? "Columns" : "Axis Fields"}
             </p>
             <label style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 8 }}>
-              <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>
+              <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>
                 {selectedWidget.type === "PIE" ? "Labels" : selectedWidget.type === "TABLE" ? "Show columns" : "X-axis"}
               </span>
               <div className="select-wrap">
@@ -138,7 +138,7 @@ export default function WidgetConfigPanel({
             {selectedWidget.type !== "TABLE" && (
               <>
                 <label style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 8 }}>
-                  <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>Aggregation</span>
+                  <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>Aggregation</span>
                   <div className="select-wrap">
                     <select
                       value={selectedWidget.config.aggregation}
@@ -156,16 +156,16 @@ export default function WidgetConfigPanel({
                 {selectedWidget.config.aggregation !== "COUNT" && (
                   <div>
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
-                      <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>
+                      <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>
                         {selectedWidget.type === "PIE" ? "Value (Y-axis)" : "Value / Multi-Series (Y-axis)"}
                       </span>
                       {selectedWidget.type !== "PIE" && (
-                        <span style={{ fontSize: 10, color: "#0D5C46" }}>Pilih ≥ 1 metrik</span>
+                        <span style={{ fontSize: 12, color: "#0D5C46" }}>Pilih ≥ 1 metrik</span>
                       )}
                     </div>
                     {selectedWidget.type === "PIE" ? (
                       <div className="select-wrap">
-                        <select
+                        <select aria-label="Kolom sumbu Y"
                           value={selectedWidget.config.yField}
                           onChange={(e) => updateWidgetConfig(selectedWidget.id, { yField: e.target.value, yFields: [e.target.value] })}
                           style={{ fontSize: 12, padding: "7px 10px" }}
@@ -216,34 +216,34 @@ export default function WidgetConfigPanel({
         {/* Universal Filter (WHERE) for ALL Data Widget Types */}
         {selectedWidget.type !== "TEXT" && widgetColumns.length > 0 && (
           <div style={{ padding: 12, marginBottom: 10, borderRadius: "var(--radius-md)", background: "var(--bg-root)", border: "1px solid var(--border-subtle)" }}>
-            <p style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.06em", color: "#0D5C46", fontWeight: 600, marginBottom: 8 }}>Filter (WHERE)</p>
+            <p style={{ fontSize: 12, textTransform: "uppercase", letterSpacing: "0.06em", color: "#0D5C46", fontWeight: 600, marginBottom: 8 }}>Filter (WHERE)</p>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
               <label style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-                <span style={{ fontSize: 10, color: "var(--text-muted)" }}>Column</span>
+                <span style={{ fontSize: 12, color: "var(--text-muted)" }}>Column</span>
                 <div className="select-wrap">
-                  <select value={selectedWidget.config.filterField} onChange={(e) => updateWidgetConfig(selectedWidget.id, { filterField: e.target.value, filterValue: "" })} style={{ fontSize: 11, padding: "5px 8px" }}>
+                  <select value={selectedWidget.config.filterField} onChange={(e) => updateWidgetConfig(selectedWidget.id, { filterField: e.target.value, filterValue: "" })} style={{ fontSize: 12, padding: "5px 8px" }}>
                     <option value="">All data</option>
                     {widgetColumns.map(c => <option key={c.name} value={c.name}>{c.name}</option>)}
                   </select>
                 </div>
               </label>
               <label style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-                <span style={{ fontSize: 10, color: "var(--text-muted)" }}>Value</span>
+                <span style={{ fontSize: 12, color: "var(--text-muted)" }}>Value</span>
                 {selectedWidget.config.filterField ? (
                   loadingDistinctValues ? (
-                    <span style={{ fontSize: 11, color: "var(--text-muted)", padding: "5px 8px" }}>Loading…</span>
+                    <span style={{ fontSize: 12, color: "var(--text-muted)", padding: "5px 8px" }}>Loading…</span>
                   ) : distinctValues.length > 0 ? (
                     <div className="select-wrap">
-                      <select value={selectedWidget.config.filterValue} onChange={(e) => updateWidgetConfig(selectedWidget.id, { filterValue: e.target.value })} style={{ fontSize: 11, padding: "5px 8px" }}>
+                      <select value={selectedWidget.config.filterValue} onChange={(e) => updateWidgetConfig(selectedWidget.id, { filterValue: e.target.value })} style={{ fontSize: 12, padding: "5px 8px" }}>
                         <option value="">All</option>
                         {distinctValues.map(v => <option key={v} value={String(v)}>{String(v)}</option>)}
                       </select>
                     </div>
                   ) : (
-                    <input type="text" value={selectedWidget.config.filterValue} onChange={(e) => updateWidgetConfig(selectedWidget.id, { filterValue: e.target.value })} placeholder="Type…" className="input" style={{ fontSize: 11, padding: "5px 8px" }} />
+                    <input type="text" value={selectedWidget.config.filterValue} onChange={(e) => updateWidgetConfig(selectedWidget.id, { filterValue: e.target.value })} placeholder="Type…" className="input" style={{ fontSize: 12, padding: "5px 8px" }} />
                   )
                 ) : (
-                  <input type="text" value="" placeholder="Select column first" disabled className="input" style={{ fontSize: 11, padding: "5px 8px", opacity: 0.4 }} />
+                  <input type="text" value="" placeholder="Select column first" disabled className="input" style={{ fontSize: 12, padding: "5px 8px", opacity: 0.4 }} />
                 )}
               </label>
             </div>
@@ -253,17 +253,17 @@ export default function WidgetConfigPanel({
         {/* Sort (ORDER BY) for Charts & Tables */}
         {selectedWidget.type !== "KPI" && selectedWidget.type !== "TEXT" && widgetColumns.length > 0 && (
           <div className="bg-[#FAF8F5] border border-[#EAE5DA] rounded-lg p-3 mb-2.5">
-            <p className="text-[10px] uppercase tracking-[0.06em] text-[#0D5C46] font-semibold mb-2">
+            <p className="text-xs uppercase tracking-[0.06em] text-[#0D5C46] font-semibold mb-2">
               Sort (ORDER BY)
             </p>
             <div className="grid grid-cols-2 gap-2">
               <label className="flex flex-col gap-1">
-                <span className="text-[10px] text-[#6E685C]">Sort By</span>
+                <span className="text-xs text-[#6E685C]">Sort By</span>
                 <div className="select-wrap">
                   <select
                     value={selectedWidget.config.sortField || ""}
                     onChange={(e) => updateWidgetConfig(selectedWidget.id, { sortField: e.target.value })}
-                    style={{ fontSize: 11, padding: "5px 8px" }}
+                    style={{ fontSize: 12, padding: "5px 8px" }}
                   >
                     <option value="">Default</option>
                     {selectedWidget.type === "TABLE" ? (
@@ -289,12 +289,12 @@ export default function WidgetConfigPanel({
                 </div>
               </label>
               <label className="flex flex-col gap-1">
-                <span className="text-[10px] text-[#6E685C]">Direction</span>
+                <span className="text-xs text-[#6E685C]">Direction</span>
                 <div className="select-wrap">
                   <select
                     value={selectedWidget.config.sortDir || "ASC"}
                     onChange={(e) => updateWidgetConfig(selectedWidget.id, { sortDir: e.target.value })}
-                    style={{ fontSize: 11, padding: "5px 8px" }}
+                    style={{ fontSize: 12, padding: "5px 8px" }}
                   >
                     <option value="ASC">ASC ↑ (Terkecil / A-Z)</option>
                     <option value="DESC">DESC ↓ (Terbesar / Z-A)</option>
@@ -308,17 +308,17 @@ export default function WidgetConfigPanel({
         {/* Number Formatting (Paket 4) + Chart Variants & BI Controls (Paket 5 & 6) */}
         {selectedWidget.type !== "TEXT" && selectedWidget.type !== "TABLE" && (
           <div className="bg-[#FAF8F5] border border-[#EAE5DA] rounded-lg p-3 mb-2.5">
-            <p className="text-[10px] uppercase tracking-[0.06em] text-[#0D5C46] font-semibold mb-2">
+            <p className="text-xs uppercase tracking-[0.06em] text-[#0D5C46] font-semibold mb-2">
               Format Angka & Varian
             </p>
             <div className="grid grid-cols-2 gap-2 mb-2">
               <label className="flex flex-col gap-1">
-                <span className="text-[10px] text-[#6E685C]">Format</span>
+                <span className="text-xs text-[#6E685C]">Format</span>
                 <div className="select-wrap">
                   <select
                     value={selectedWidget.config.numberFormat || "standard"}
                     onChange={(e) => updateWidgetConfig(selectedWidget.id, { numberFormat: e.target.value })}
-                    style={{ fontSize: 11, padding: "5px 8px" }}
+                    style={{ fontSize: 12, padding: "5px 8px" }}
                   >
                     <option value="standard">Standar (1.250)</option>
                     <option value="compact">Ringkas (1,2 Jt / M)</option>
@@ -328,7 +328,7 @@ export default function WidgetConfigPanel({
                 </div>
               </label>
               <label className="flex flex-col gap-1">
-                <span className="text-[10px] text-[#6E685C]">Desimal</span>
+                <span className="text-xs text-[#6E685C]">Desimal</span>
                 <input
                   type="number"
                   min={0}
@@ -341,31 +341,31 @@ export default function WidgetConfigPanel({
                   }
                   placeholder="Auto"
                   className="input"
-                  style={{ fontSize: 11, padding: "5px 8px" }}
+                  style={{ fontSize: 12, padding: "5px 8px" }}
                 />
               </label>
             </div>
             <div className="grid grid-cols-2 gap-2 mb-2">
               <label className="flex flex-col gap-1">
-                <span className="text-[10px] text-[#6E685C]">Prefix</span>
+                <span className="text-xs text-[#6E685C]">Prefix</span>
                 <input
                   type="text"
                   value={selectedWidget.config.prefix || ""}
                   onChange={(e) => updateWidgetConfig(selectedWidget.id, { prefix: e.target.value })}
                   placeholder="mis. IDR "
                   className="input"
-                  style={{ fontSize: 11, padding: "5px 8px" }}
+                  style={{ fontSize: 12, padding: "5px 8px" }}
                 />
               </label>
               <label className="flex flex-col gap-1">
-                <span className="text-[10px] text-[#6E685C]">Suffix</span>
+                <span className="text-xs text-[#6E685C]">Suffix</span>
                 <input
                   type="text"
                   value={selectedWidget.config.suffix || ""}
                   onChange={(e) => updateWidgetConfig(selectedWidget.id, { suffix: e.target.value })}
                   placeholder="mis. unit"
                   className="input"
-                  style={{ fontSize: 11, padding: "5px 8px" }}
+                  style={{ fontSize: 12, padding: "5px 8px" }}
                 />
               </label>
             </div>
@@ -373,12 +373,12 @@ export default function WidgetConfigPanel({
             {/* Time-Series Granularity (Paket 5) */}
             {(selectedWidget.type === "LINE" || selectedWidget.type === "AREA" || selectedWidget.type === "BAR" || selectedWidget.type === "COMBO") && (
               <label className="flex flex-col gap-1 mb-2">
-                <span className="text-[10px] text-[#6E685C]">Time Granularity (DATE_TRUNC)</span>
+                <span className="text-xs text-[#6E685C]">Time Granularity (DATE_TRUNC)</span>
                 <div className="select-wrap">
                   <select
                     value={selectedWidget.config.dateGranularity || "raw"}
                     onChange={(e) => updateWidgetConfig(selectedWidget.id, { dateGranularity: e.target.value })}
-                    style={{ fontSize: 11, padding: "5px 8px" }}
+                    style={{ fontSize: 12, padding: "5px 8px" }}
                   >
                     <option value="raw">Asli (Tanpa Bucketing)</option>
                     <option value="minute">Per Menit (YYYY-MM-DD HH:MM)</option>
@@ -396,7 +396,7 @@ export default function WidgetConfigPanel({
             {/* KPI / Gauge Target Value */}
             {(selectedWidget.type === "KPI" || selectedWidget.type === "GAUGE") && (
               <label className="flex flex-col gap-1 mb-2">
-                <span className="text-[10px] text-[#6E685C]">Target / Goal Value</span>
+                <span className="text-xs text-[#6E685C]">Target / Goal Value</span>
                 <input
                   type="number"
                   value={selectedWidget.config.targetValue ?? ""}
@@ -407,7 +407,7 @@ export default function WidgetConfigPanel({
                   }
                   placeholder="mis. 100000000"
                   className="input"
-                  style={{ fontSize: 11, padding: "5px 8px" }}
+                  style={{ fontSize: 12, padding: "5px 8px" }}
                 />
               </label>
             )}
@@ -415,7 +415,7 @@ export default function WidgetConfigPanel({
             {/* Bar Orientation & Stacked toggles */}
             {selectedWidget.type === "BAR" && (
               <div className="flex items-center gap-3 pt-1">
-                <label className="inline-flex items-center gap-1.5 text-[11px] text-[#57534A] cursor-pointer">
+                <label className="inline-flex items-center gap-1.5 text-xs text-[#57534A] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={selectedWidget.config.orientation === "horizontal"}
@@ -428,7 +428,7 @@ export default function WidgetConfigPanel({
                   />
                   <span>Horizontal</span>
                 </label>
-                <label className="inline-flex items-center gap-1.5 text-[11px] text-[#57534A] cursor-pointer">
+                <label className="inline-flex items-center gap-1.5 text-xs text-[#57534A] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={Boolean(selectedWidget.config.stacked)}
@@ -441,7 +441,7 @@ export default function WidgetConfigPanel({
             )}
 
             {selectedWidget.type === "PIE" && (
-              <label className="inline-flex items-center gap-1.5 text-[11px] text-[#57534A] cursor-pointer pt-1">
+              <label className="inline-flex items-center gap-1.5 text-xs text-[#57534A] cursor-pointer pt-1">
                 <input
                   type="checkbox"
                   checked={selectedWidget.config.donut !== false}
@@ -456,17 +456,17 @@ export default function WidgetConfigPanel({
 
         {/* Color picker */}
         <label style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 10 }}>
-          <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>
+          <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>
             <Palette style={{ width: 12, height: 12, display: "inline", marginRight: 4 }} /> Color
           </span>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <input type="color" value={selectedWidget.config.color} onChange={(e) => updateWidgetConfig(selectedWidget.id, { color: e.target.value })} style={{ width: 28, height: 28, borderRadius: "var(--radius-sm)", border: "1px solid var(--border-default)", cursor: "pointer", padding: 0, background: "transparent" }} />
-            <input type="text" value={selectedWidget.config.color} onChange={(e) => updateWidgetConfig(selectedWidget.id, { color: e.target.value })} className="input" style={{ flex: 1, fontSize: 11, padding: "7px 10px", fontFamily: "monospace" }} />
+            <input type="text" value={selectedWidget.config.color} onChange={(e) => updateWidgetConfig(selectedWidget.id, { color: e.target.value })} className="input" style={{ flex: 1, fontSize: 12, padding: "7px 10px", fontFamily: "monospace" }} />
           </div>
         </label>
         {/* Resize presets */}
         <div style={{ marginBottom: 10 }}>
-          <span style={{ fontSize: 11, color: "var(--text-secondary)", display: "block", marginBottom: 6 }}>
+          <span style={{ fontSize: 12, color: "var(--text-secondary)", display: "block", marginBottom: 6 }}>
             <Maximize2 style={{ width: 12, height: 12, display: "inline", marginRight: 4 }} /> Size
           </span>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 4 }}>
@@ -474,7 +474,7 @@ export default function WidgetConfigPanel({
               <button key={sz.label} onClick={() => resizeWidget(selectedWidget.id, sz.w, sz.h)}
                 className="btn btn-ghost"
                 style={{
-                  padding: "4px 6px", fontSize: 10, justifyContent: "center",
+                  padding: "4px 6px", fontSize: 12, justifyContent: "center",
                   ...(selectedWidget.gridW === sz.w && selectedWidget.gridH === sz.h 
                     ? { borderColor: "#0D5C46", color: "#0D5C46", background: "#E6F2EE" } 
                     : {})

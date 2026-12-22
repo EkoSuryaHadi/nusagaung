@@ -207,14 +207,14 @@ export default function NotificationCenter({
                     {item.title}
                   </span>
                 </div>
-                <Tag color={getTagColor(item.severity)} style={{ margin: 0, fontSize: 10 }}>
+                <Tag color={getTagColor(item.severity)} style={{ margin: 0, fontSize: 12 }}>
                   {item.severity}
                 </Tag>
               </div>
               <p style={{ margin: 0, fontSize: 12, color: "#57534A", lineHeight: 1.45 }}>
                 {item.message}
               </p>
-              <span style={{ fontSize: 11, color: "#6E685C", marginTop: 6, display: "block" }}>
+              <span style={{ fontSize: 12, color: "#6E685C", marginTop: 6, display: "block" }}>
                 {item.timestamp}
               </span>
             </div>

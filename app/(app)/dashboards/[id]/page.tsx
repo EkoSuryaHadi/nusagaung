@@ -610,7 +610,7 @@ export default function DashboardViewPage() {
         actions={
           <>
             {lastUpdatedAt && (
-              <span className="text-[11px] text-[#6E685C] tabular-nums hidden sm:inline">
+              <span className="text-xs text-[#6E685C] tabular-nums hidden sm:inline">
                 Diperbarui {lastUpdatedAt}
               </span>
             )}
@@ -777,7 +777,7 @@ export default function DashboardViewPage() {
                 />
               )
             ) : (
-              <input
+              <input aria-label="Nilai filter"
                 type="text"
                 disabled
                 value=""
@@ -906,7 +906,7 @@ export default function DashboardViewPage() {
           >
             <div className="px-6 py-4 border-b border-[#EAE5DA] bg-[#FAF8F5] flex items-center justify-between gap-3">
               <div>
-                <p className="text-[11px] uppercase tracking-wider text-[#0D5C46] font-semibold m-0">
+                <p className="text-xs uppercase tracking-wider text-[#0D5C46] font-semibold m-0">
                   Drill-Down Data Mentah
                 </p>
                 <h3 className="text-base font-semibold text-[#1C1B18] m-0 mt-0.5">
@@ -929,7 +929,7 @@ export default function DashboardViewPage() {
                     <Download size={13} /> Download CSV
                   </button>
                 )}
-                <button
+                <button aria-label="Tutup"
                   type="button"
                   onClick={() => setDrillDown((p) => ({ ...p, open: false }))}
                   className="p-1.5 rounded-lg text-[#6E685C] hover:text-[#1C1B18] hover:bg-[#EAE5DA]/50 bg-transparent border-0 cursor-pointer"
@@ -1031,7 +1031,7 @@ export default function DashboardViewPage() {
                   </p>
                 </div>
               </div>
-              <button
+              <button aria-label="Tutup"
                 type="button"
                 onClick={() => setShareModalOpen(false)}
                 style={{ background: "transparent", border: "none", color: "var(--text-muted)", cursor: "pointer", padding: 4 }}
@@ -1063,11 +1063,11 @@ export default function DashboardViewPage() {
 
               {isShared && shareUrl && (
                 <div>
-                  <label style={{ display: "block", fontSize: 11, fontWeight: 500, textTransform: "uppercase", letterSpacing: "0.04em", color: "var(--text-muted)", marginBottom: 6 }}>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 500, textTransform: "uppercase", letterSpacing: "0.04em", color: "var(--text-muted)", marginBottom: 6 }}>
                     Tautan Publik
                   </label>
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <input
+                    <input aria-label="Tautan Publik"
                       type="text"
                       readOnly
                       value={typeof window !== "undefined" ? window.location.origin + shareUrl : shareUrl}

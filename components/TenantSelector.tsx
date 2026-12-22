@@ -40,7 +40,7 @@ export default function TenantSelector() {
           {initial}
         </div>
         <div className="min-w-0">
-          <p className="text-[10px] text-[#6E685C] uppercase tracking-wider font-semibold">
+          <p className="text-xs text-[#6E685C] uppercase tracking-wider font-semibold">
             WORKSPACE
           </p>
           <p className="text-xs text-[#1C1B18] truncate font-semibold">

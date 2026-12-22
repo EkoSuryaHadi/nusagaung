@@ -132,7 +132,7 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
               </p>
             </div>
 
-            <input
+            <input aria-label="Pilih file data"
               ref={fileInputRef}
               type="file"
               accept=".csv,.xlsx,.xls,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
