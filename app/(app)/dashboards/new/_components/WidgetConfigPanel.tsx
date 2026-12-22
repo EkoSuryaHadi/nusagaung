@@ -1,0 +1,503 @@
+"use client";
+
+import { Trash2, Copy, Palette, Maximize2 } from "lucide-react";
+import type { WidgetType } from "@/components/dashboard/WidgetRenderer";
+import { WidgetConfig, Widget, TableOption, ColumnInfo, PALETTE_ITEMS } from "./constants";
+
+export default function WidgetConfigPanel({
+  selectedWidget,
+  updateWidget,
+  updateWidgetConfig,
+  tables,
+  widgetColumns,
+  distinctValues,
+  loadingDistinctValues,
+  resizeWidget,
+  duplicateWidget,
+  removeWidget,
+}: {
+  selectedWidget: Widget;
+  updateWidget: (id: string, patch: Partial<Widget>) => void;
+  updateWidgetConfig: (id: string, patch: Partial<WidgetConfig>) => void;
+  tables: TableOption[];
+  widgetColumns: ColumnInfo[];
+  distinctValues: string[];
+  loadingDistinctValues: boolean;
+  resizeWidget: (id: string, w: number, h: number) => void;
+  duplicateWidget: (id: string) => void;
+  removeWidget: (id: string) => void;
+}) {
+  return (
+    <aside className="w-76 shrink-0 bg-[#FAF8F5] border-l border-[#EAE5DA] p-4 overflow-y-auto">
+      <h2 className="text-[10px] uppercase tracking-widest text-[#6E685C] font-semibold mb-3">
+        Widget Config
+      </h2>
+      <div className="bg-white rounded-xl border border-[#EAE5DA] p-3.5 max-h-[calc(100vh-160px)] overflow-y-auto">
+        <label style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 10 }}>
+          <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>Title</span>
+          <input type="text" value={selectedWidget.title} onChange={(e) => updateWidget(selectedWidget.id, { title: e.target.value })} className="input" style={{ fontSize: 12, padding: "7px 10px" }} />
+        </label>
+        <label style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 10 }}>
+          <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>Type</span>
+          <div className="select-wrap">
+            <select value={selectedWidget.type} onChange={(e) => updateWidget(selectedWidget.id, { type: e.target.value as WidgetType })} style={{ fontSize: 12, padding: "7px 10px" }}>
+              {PALETTE_ITEMS.map(p => <option key={p.type} value={p.type}>{p.label}</option>)}
+            </select>
+          </div>
+        </label>
+        {/* Data Source (not required for TEXT) */}
+        {selectedWidget.type !== "TEXT" && (
+          <label style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 10 }}>
+            <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>Data Source</span>
+            <div className="select-wrap">
+              <select value={selectedWidget.config.dataSource} onChange={(e) => updateWidgetConfig(selectedWidget.id, { dataSource: e.target.value })} style={{ fontSize: 12, padding: "7px 10px" }}>
+                <option value="">Pilih sumber…</option>
+                {tables.map(t => <option key={t.layer + "/" + t.tableName} value={t.layer + "/" + t.tableName}>{t.displayName || t.tableName}</option>)}
+              </select>
+            </div>
+          </label>
+        )}
+
+        {/* TEXT-specific config */}
+        {selectedWidget.type === "TEXT" && (
+          <div style={{ padding: 12, marginBottom: 10, borderRadius: "var(--radius-md)", background: "var(--bg-root)", border: "1px solid var(--border-subtle)" }}>
+            <p style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.06em", color: "#0D5C46", fontWeight: 600, marginBottom: 8 }}>Text Content</p>
+            <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+              <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>Catatan / Narasi / Analisis</span>
+              <textarea
+                rows={6}
+                value={selectedWidget.config.content || ""}
+                onChange={(e) => updateWidgetConfig(selectedWidget.id, { content: e.target.value })}
+                placeholder="Tulis ringkasan data, petunjuk pembacaan, atau highlight kesimpulan di sini..."
+                className="input"
+                style={{ fontSize: 12, padding: "8px 10px", resize: "vertical", minHeight: 110, lineHeight: 1.5 }}
+              />
+            </label>
+            <p style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 6, marginBottom: 0 }}>
+              💡 Tips: Paragraf dan baris baru akan dipertahankan pada tampilan dashboard.
+            </p>
+          </div>
+        )}
+
+        {/* KPI-specific config */}
+        {selectedWidget.type === "KPI" && widgetColumns.length > 0 && (
+          <div style={{ padding: 12, marginBottom: 10, borderRadius: "var(--radius-md)", background: "var(--bg-root)", border: "1px solid var(--border-subtle)" }}>
+            <p style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.06em", color: "#0D5C46", fontWeight: 600, marginBottom: 10 }}>KPI Settings</p>
+            <label style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 8 }}>
+              <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>Value Column</span>
+              <div className="select-wrap">
+                <select value={selectedWidget.config.kpiField} onChange={(e) => updateWidgetConfig(selectedWidget.id, { kpiField: e.target.value, xField: e.target.value })} style={{ fontSize: 12, padding: "7px 10px" }}>
+                  <option value="">Pilih kolom…</option>
+                  {widgetColumns.filter(c => c.type === "numeric" || c.type === "date").map(c => <option key={c.name} value={c.name}>{c.name} ({c.type})</option>)}
+                  {widgetColumns.filter(c => c.type === "text" || c.type === "categorical").map(c => <option key={c.name} value={c.name}>{c.name} ({c.type})</option>)}
+                </select>
+              </div>
+            </label>
+            <label style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 8 }}>
+              <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>Aggregation</span>
+              <div className="select-wrap">
+                <select value={selectedWidget.config.aggregation} onChange={(e) => updateWidgetConfig(selectedWidget.id, { aggregation: e.target.value, yField: e.target.value })} style={{ fontSize: 12, padding: "7px 10px" }}>
+                  <option value="SUM">SUM — Total</option>
+                  <option value="AVG">AVG — Rata-rata</option>
+                  <option value="COUNT">COUNT — Jumlah baris</option>
+                  <option value="MIN">MIN — Minimum</option>
+                  <option value="MAX">MAX — Maksimum</option>
+                </select>
+              </div>
+            </label>
+            <label style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 0 }}>
+              <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>Group By (optional)</span>
+              <div className="select-wrap">
+                <select value={selectedWidget.config.groupBy} onChange={(e) => updateWidgetConfig(selectedWidget.id, { groupBy: e.target.value })} style={{ fontSize: 12, padding: "7px 10px" }}>
+                  <option value="">Tanpa group</option>
+                  {widgetColumns.filter(c => c.type === "categorical" || c.type === "text").map(c => <option key={c.name} value={c.name}>{c.name}</option>)}
+                </select>
+              </div>
+            </label>
+          </div>
+        )}
+        {/* Chart axis fields */}
+        {selectedWidget.type !== "KPI" && selectedWidget.type !== "TEXT" && widgetColumns.length > 0 && (
+          <div style={{ padding: 12, marginBottom: 10, borderRadius: "var(--radius-md)", background: "var(--bg-root)", border: "1px solid var(--border-subtle)" }}>
+            <p style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.06em", color: "#0D5C46", fontWeight: 600, marginBottom: 10 }}>
+              {selectedWidget.type === "TABLE" ? "Columns" : "Axis Fields"}
+            </p>
+            <label style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 8 }}>
+              <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>
+                {selectedWidget.type === "PIE" ? "Labels" : selectedWidget.type === "TABLE" ? "Show columns" : "X-axis"}
+              </span>
+              <div className="select-wrap">
+                <select value={selectedWidget.config.xField} onChange={(e) => updateWidgetConfig(selectedWidget.id, { xField: e.target.value })} style={{ fontSize: 12, padding: "7px 10px" }}>
+                  <option value="">Pilih kolom…</option>
+                  {selectedWidget.type === "LINE" || selectedWidget.type === "AREA" 
+                    ? widgetColumns.filter(c => c.type === "date" || c.type === "numeric").map(c => <option key={c.name} value={c.name}>{c.name}</option>)
+                    : widgetColumns.filter(c => c.type !== "date").map(c => <option key={c.name} value={c.name}>{c.name}</option>)}
+                </select>
+              </div>
+            </label>
+            {selectedWidget.type !== "TABLE" && (
+              <>
+                <label style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 8 }}>
+                  <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>Aggregation</span>
+                  <div className="select-wrap">
+                    <select
+                      value={selectedWidget.config.aggregation}
+                      onChange={(e) => updateWidgetConfig(selectedWidget.id, { aggregation: e.target.value })}
+                      style={{ fontSize: 12, padding: "7px 10px" }}
+                    >
+                      <option value="COUNT">COUNT — Jumlah baris</option>
+                      <option value="SUM">SUM — Total</option>
+                      <option value="AVG">AVG — Rata-rata</option>
+                      <option value="MIN">MIN — Minimum</option>
+                      <option value="MAX">MAX — Maksimum</option>
+                    </select>
+                  </div>
+                </label>
+                {selectedWidget.config.aggregation !== "COUNT" && (
+                  <div>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
+                      <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>
+                        {selectedWidget.type === "PIE" ? "Value (Y-axis)" : "Value / Multi-Series (Y-axis)"}
+                      </span>
+                      {selectedWidget.type !== "PIE" && (
+                        <span style={{ fontSize: 10, color: "#0D5C46" }}>Pilih ≥ 1 metrik</span>
+                      )}
+                    </div>
+                    {selectedWidget.type === "PIE" ? (
+                      <div className="select-wrap">
+                        <select
+                          value={selectedWidget.config.yField}
+                          onChange={(e) => updateWidgetConfig(selectedWidget.id, { yField: e.target.value, yFields: [e.target.value] })}
+                          style={{ fontSize: 12, padding: "7px 10px" }}
+                        >
+                          <option value="">Pilih kolom…</option>
+                          {widgetColumns.filter(c => c.type === "numeric").map(c => <option key={c.name} value={c.name}>{c.name}</option>)}
+                        </select>
+                      </div>
+                    ) : (
+                      <div style={{ display: "flex", flexDirection: "column", gap: 6, background: "var(--bg-surface)", padding: 8, borderRadius: "var(--radius-sm)", border: "1px solid var(--border-subtle)", maxHeight: 130, overflowY: "auto" }}>
+                        {widgetColumns.filter(c => c.type === "numeric").map((col) => {
+                          const activeList = Array.isArray(selectedWidget.config.yFields) && selectedWidget.config.yFields.length > 0
+                            ? selectedWidget.config.yFields
+                            : selectedWidget.config.yField ? [selectedWidget.config.yField] : [];
+                          const isChecked = activeList.includes(col.name);
+                          return (
+                            <label key={col.name} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, cursor: "pointer", color: isChecked ? "#0D5C46" : "var(--text-primary)" }}>
+                              <input
+                                type="checkbox"
+                                checked={isChecked}
+                                onChange={(e) => {
+                                  let updated: string[];
+                                  if (e.target.checked) {
+                                    updated = [...activeList, col.name];
+                                  } else {
+                                    updated = activeList.filter(k => k !== col.name);
+                                  }
+                                  updateWidgetConfig(selectedWidget.id, {
+                                    yFields: updated,
+                                    yField: updated[0] || "",
+                                  });
+                                }}
+                                style={{ accentColor: "#0D5C46", cursor: "pointer" }}
+                              />
+                              <span>{col.name}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        )}
+
+        {/* Universal Filter (WHERE) for ALL Data Widget Types */}
+        {selectedWidget.type !== "TEXT" && widgetColumns.length > 0 && (
+          <div style={{ padding: 12, marginBottom: 10, borderRadius: "var(--radius-md)", background: "var(--bg-root)", border: "1px solid var(--border-subtle)" }}>
+            <p style={{ fontSize: 10, textTransform: "uppercase", letterSpacing: "0.06em", color: "#0D5C46", fontWeight: 600, marginBottom: 8 }}>Filter (WHERE)</p>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+              <label style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+                <span style={{ fontSize: 10, color: "var(--text-muted)" }}>Column</span>
+                <div className="select-wrap">
+                  <select value={selectedWidget.config.filterField} onChange={(e) => updateWidgetConfig(selectedWidget.id, { filterField: e.target.value, filterValue: "" })} style={{ fontSize: 11, padding: "5px 8px" }}>
+                    <option value="">All data</option>
+                    {widgetColumns.map(c => <option key={c.name} value={c.name}>{c.name}</option>)}
+                  </select>
+                </div>
+              </label>
+              <label style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+                <span style={{ fontSize: 10, color: "var(--text-muted)" }}>Value</span>
+                {selectedWidget.config.filterField ? (
+                  loadingDistinctValues ? (
+                    <span style={{ fontSize: 11, color: "var(--text-muted)", padding: "5px 8px" }}>Loading…</span>
+                  ) : distinctValues.length > 0 ? (
+                    <div className="select-wrap">
+                      <select value={selectedWidget.config.filterValue} onChange={(e) => updateWidgetConfig(selectedWidget.id, { filterValue: e.target.value })} style={{ fontSize: 11, padding: "5px 8px" }}>
+                        <option value="">All</option>
+                        {distinctValues.map(v => <option key={v} value={String(v)}>{String(v)}</option>)}
+                      </select>
+                    </div>
+                  ) : (
+                    <input type="text" value={selectedWidget.config.filterValue} onChange={(e) => updateWidgetConfig(selectedWidget.id, { filterValue: e.target.value })} placeholder="Type…" className="input" style={{ fontSize: 11, padding: "5px 8px" }} />
+                  )
+                ) : (
+                  <input type="text" value="" placeholder="Select column first" disabled className="input" style={{ fontSize: 11, padding: "5px 8px", opacity: 0.4 }} />
+                )}
+              </label>
+            </div>
+          </div>
+        )}
+
+        {/* Sort (ORDER BY) for Charts & Tables */}
+        {selectedWidget.type !== "KPI" && selectedWidget.type !== "TEXT" && widgetColumns.length > 0 && (
+          <div className="bg-[#FAF8F5] border border-[#EAE5DA] rounded-lg p-3 mb-2.5">
+            <p className="text-[10px] uppercase tracking-[0.06em] text-[#0D5C46] font-semibold mb-2">
+              Sort (ORDER BY)
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <label className="flex flex-col gap-1">
+                <span className="text-[10px] text-[#6E685C]">Sort By</span>
+                <div className="select-wrap">
+                  <select
+                    value={selectedWidget.config.sortField || ""}
+                    onChange={(e) => updateWidgetConfig(selectedWidget.id, { sortField: e.target.value })}
+                    style={{ fontSize: 11, padding: "5px 8px" }}
+                  >
+                    <option value="">Default</option>
+                    {selectedWidget.type === "TABLE" ? (
+                      widgetColumns.map((c) => (
+                        <option key={c.name} value={c.name}>
+                          {c.name}
+                        </option>
+                      ))
+                    ) : (
+                      <>
+                        <option value="name">Label (X-axis)</option>
+                        <option value="value">Metric Value</option>
+                        {Array.isArray(selectedWidget.config.yFields) &&
+                          selectedWidget.config.yFields.length > 1 &&
+                          selectedWidget.config.yFields.map((yf) => (
+                            <option key={yf} value={yf}>
+                              {yf}
+                            </option>
+                          ))}
+                      </>
+                    )}
+                  </select>
+                </div>
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-[10px] text-[#6E685C]">Direction</span>
+                <div className="select-wrap">
+                  <select
+                    value={selectedWidget.config.sortDir || "ASC"}
+                    onChange={(e) => updateWidgetConfig(selectedWidget.id, { sortDir: e.target.value })}
+                    style={{ fontSize: 11, padding: "5px 8px" }}
+                  >
+                    <option value="ASC">ASC ↑ (Terkecil / A-Z)</option>
+                    <option value="DESC">DESC ↓ (Terbesar / Z-A)</option>
+                  </select>
+                </div>
+              </label>
+            </div>
+          </div>
+        )}
+
+        {/* Number Formatting (Paket 4) + Chart Variants & BI Controls (Paket 5 & 6) */}
+        {selectedWidget.type !== "TEXT" && selectedWidget.type !== "TABLE" && (
+          <div className="bg-[#FAF8F5] border border-[#EAE5DA] rounded-lg p-3 mb-2.5">
+            <p className="text-[10px] uppercase tracking-[0.06em] text-[#0D5C46] font-semibold mb-2">
+              Format Angka & Varian
+            </p>
+            <div className="grid grid-cols-2 gap-2 mb-2">
+              <label className="flex flex-col gap-1">
+                <span className="text-[10px] text-[#6E685C]">Format</span>
+                <div className="select-wrap">
+                  <select
+                    value={selectedWidget.config.numberFormat || "standard"}
+                    onChange={(e) => updateWidgetConfig(selectedWidget.id, { numberFormat: e.target.value })}
+                    style={{ fontSize: 11, padding: "5px 8px" }}
+                  >
+                    <option value="standard">Standar (1.250)</option>
+                    <option value="compact">Ringkas (1,2 Jt / M)</option>
+                    <option value="currency_idr">Rupiah (Rp)</option>
+                    <option value="percent">Persentase (%)</option>
+                  </select>
+                </div>
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-[10px] text-[#6E685C]">Desimal</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={4}
+                  value={selectedWidget.config.decimals ?? ""}
+                  onChange={(e) =>
+                    updateWidgetConfig(selectedWidget.id, {
+                      decimals: e.target.value === "" ? undefined : Number(e.target.value),
+                    })
+                  }
+                  placeholder="Auto"
+                  className="input"
+                  style={{ fontSize: 11, padding: "5px 8px" }}
+                />
+              </label>
+            </div>
+            <div className="grid grid-cols-2 gap-2 mb-2">
+              <label className="flex flex-col gap-1">
+                <span className="text-[10px] text-[#6E685C]">Prefix</span>
+                <input
+                  type="text"
+                  value={selectedWidget.config.prefix || ""}
+                  onChange={(e) => updateWidgetConfig(selectedWidget.id, { prefix: e.target.value })}
+                  placeholder="mis. IDR "
+                  className="input"
+                  style={{ fontSize: 11, padding: "5px 8px" }}
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-[10px] text-[#6E685C]">Suffix</span>
+                <input
+                  type="text"
+                  value={selectedWidget.config.suffix || ""}
+                  onChange={(e) => updateWidgetConfig(selectedWidget.id, { suffix: e.target.value })}
+                  placeholder="mis. unit"
+                  className="input"
+                  style={{ fontSize: 11, padding: "5px 8px" }}
+                />
+              </label>
+            </div>
+
+            {/* Time-Series Granularity (Paket 5) */}
+            {(selectedWidget.type === "LINE" || selectedWidget.type === "AREA" || selectedWidget.type === "BAR" || selectedWidget.type === "COMBO") && (
+              <label className="flex flex-col gap-1 mb-2">
+                <span className="text-[10px] text-[#6E685C]">Time Granularity (DATE_TRUNC)</span>
+                <div className="select-wrap">
+                  <select
+                    value={selectedWidget.config.dateGranularity || "raw"}
+                    onChange={(e) => updateWidgetConfig(selectedWidget.id, { dateGranularity: e.target.value })}
+                    style={{ fontSize: 11, padding: "5px 8px" }}
+                  >
+                    <option value="raw">Asli (Tanpa Bucketing)</option>
+                    <option value="minute">Per Menit (YYYY-MM-DD HH:MM)</option>
+                    <option value="hour">Per Jam (YYYY-MM-DD HH:00)</option>
+                    <option value="day">Harian (YYYY-MM-DD)</option>
+                    <option value="week">Mingguan (ISO Week)</option>
+                    <option value="month">Bulanan (YYYY-MM)</option>
+                    <option value="quarter">Kuartalan (YYYY-Q)</option>
+                    <option value="year">Tahunan (YYYY)</option>
+                  </select>
+                </div>
+              </label>
+            )}
+
+            {/* KPI / Gauge Target Value */}
+            {(selectedWidget.type === "KPI" || selectedWidget.type === "GAUGE") && (
+              <label className="flex flex-col gap-1 mb-2">
+                <span className="text-[10px] text-[#6E685C]">Target / Goal Value</span>
+                <input
+                  type="number"
+                  value={selectedWidget.config.targetValue ?? ""}
+                  onChange={(e) =>
+                    updateWidgetConfig(selectedWidget.id, {
+                      targetValue: e.target.value === "" ? undefined : Number(e.target.value),
+                    })
+                  }
+                  placeholder="mis. 100000000"
+                  className="input"
+                  style={{ fontSize: 11, padding: "5px 8px" }}
+                />
+              </label>
+            )}
+
+            {/* Bar Orientation & Stacked toggles */}
+            {selectedWidget.type === "BAR" && (
+              <div className="flex items-center gap-3 pt-1">
+                <label className="inline-flex items-center gap-1.5 text-[11px] text-[#57534A] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={selectedWidget.config.orientation === "horizontal"}
+                    onChange={(e) =>
+                      updateWidgetConfig(selectedWidget.id, {
+                        orientation: e.target.checked ? "horizontal" : "vertical",
+                      })
+                    }
+                    style={{ accentColor: "#0D5C46" }}
+                  />
+                  <span>Horizontal</span>
+                </label>
+                <label className="inline-flex items-center gap-1.5 text-[11px] text-[#57534A] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(selectedWidget.config.stacked)}
+                    onChange={(e) => updateWidgetConfig(selectedWidget.id, { stacked: e.target.checked })}
+                    style={{ accentColor: "#0D5C46" }}
+                  />
+                  <span>Stacked</span>
+                </label>
+              </div>
+            )}
+
+            {selectedWidget.type === "PIE" && (
+              <label className="inline-flex items-center gap-1.5 text-[11px] text-[#57534A] cursor-pointer pt-1">
+                <input
+                  type="checkbox"
+                  checked={selectedWidget.config.donut !== false}
+                  onChange={(e) => updateWidgetConfig(selectedWidget.id, { donut: e.target.checked })}
+                  style={{ accentColor: "#0D5C46" }}
+                />
+                <span>Donut dengan Total Tengah</span>
+              </label>
+            )}
+          </div>
+        )}
+
+        {/* Color picker */}
+        <label style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 10 }}>
+          <span style={{ fontSize: 11, color: "var(--text-secondary)" }}>
+            <Palette style={{ width: 12, height: 12, display: "inline", marginRight: 4 }} /> Color
+          </span>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <input type="color" value={selectedWidget.config.color} onChange={(e) => updateWidgetConfig(selectedWidget.id, { color: e.target.value })} style={{ width: 28, height: 28, borderRadius: "var(--radius-sm)", border: "1px solid var(--border-default)", cursor: "pointer", padding: 0, background: "transparent" }} />
+            <input type="text" value={selectedWidget.config.color} onChange={(e) => updateWidgetConfig(selectedWidget.id, { color: e.target.value })} className="input" style={{ flex: 1, fontSize: 11, padding: "7px 10px", fontFamily: "monospace" }} />
+          </div>
+        </label>
+        {/* Resize presets */}
+        <div style={{ marginBottom: 10 }}>
+          <span style={{ fontSize: 11, color: "var(--text-secondary)", display: "block", marginBottom: 6 }}>
+            <Maximize2 style={{ width: 12, height: 12, display: "inline", marginRight: 4 }} /> Size
+          </span>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 4 }}>
+            {[{ w: 3, h: 2, label: "S" }, { w: 4, h: 3, label: "M" }, { w: 6, h: 4, label: "L" }, { w: 12, h: 4, label: "Wide" }].map(sz => (
+              <button key={sz.label} onClick={() => resizeWidget(selectedWidget.id, sz.w, sz.h)}
+                className="btn btn-ghost"
+                style={{
+                  padding: "4px 6px", fontSize: 10, justifyContent: "center",
+                  ...(selectedWidget.gridW === sz.w && selectedWidget.gridH === sz.h 
+                    ? { borderColor: "#0D5C46", color: "#0D5C46", background: "#E6F2EE" } 
+                    : {})
+              }}>{sz.label} {sz.w}×{sz.h}</button>
+            ))}</div>
+        </div>
+        {/* Duplicate & Delete */}
+        <button
+          type="button"
+          onClick={() => duplicateWidget(selectedWidget.id)}
+          className="btn btn-secondary w-full justify-center text-xs mb-2"
+        >
+          <Copy style={{ width: 13, height: 13 }} /> Duplicate Widget
+        </button>
+        <button
+          type="button"
+          onClick={() => { removeWidget(selectedWidget.id); }}
+          className="btn btn-danger"
+          style={{ width: "100%", justifyContent: "center", fontSize: 12 }}
+        >
+          <Trash2 style={{ width: 13, height: 13 }} /> Remove Widget
+        </button>
+      </div>
+    </aside>
+  );
+}
