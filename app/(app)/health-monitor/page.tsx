@@ -58,10 +58,10 @@ export default function HealthMonitorPage() {
       });
       if (res.ok) {
         const data = await res.json();
-        message.success(data.message || "DuckDB temp spill directory cleared!");
+        message.success(data.message || "Direktori spill sementara DuckDB dikosongkan!");
         fetchHealth();
       } else {
-        message.error("Failed to clear spill directory");
+        message.error("Gagal mengosongkan direktori spill");
       }
     } catch (e: any) {
       message.error(e.message);
@@ -110,7 +110,7 @@ export default function HealthMonitorPage() {
                 lineHeight: 1.2,
               }}
             >
-              System & DuckDB Engine Health Monitor
+              Monitor Kesehatan Sistem & Mesin DuckDB
             </h1>
             <Tag
               style={{
@@ -120,11 +120,11 @@ export default function HealthMonitorPage() {
                 fontWeight: 600,
               }}
             >
-              {healthData?.status || "CHECKING..."}
+              {healthData?.status || "MEMERIKSA..."}
             </Tag>
           </div>
           <p style={{ color: "#57534A", margin: "6px 0 0 0", fontSize: 14 }}>
-            Real-time analytics engine telemetry, out-of-core spill capacity, and storage health.
+            Telemetri mesin analitik, kapasitas spill, dan kesehatan penyimpanan secara real-time.
           </p>
         </div>
 
@@ -139,7 +139,7 @@ export default function HealthMonitorPage() {
               color: "#1C1B18",
             }}
           >
-            Refresh
+            Muat Ulang
           </Button>
           <Button
             icon={<ClearOutlined />}
@@ -152,7 +152,7 @@ export default function HealthMonitorPage() {
               fontWeight: 600,
             }}
           >
-            Purge Temp Spill
+            Kosongkan Spill
           </Button>
         </Space>
       </div>
@@ -162,7 +162,7 @@ export default function HealthMonitorPage() {
         <Col xs={24} sm={12} lg={6}>
           <Card style={cardStyle}>
             <Statistic
-              title={<span style={{ color: "#57534A", fontSize: 13 }}>DuckDB Engine</span>}
+              title={<span style={{ color: "#57534A", fontSize: 13 }}>Mesin DuckDB</span>}
               value={duckdb.status === "UP" ? "ONLINE" : "OFFLINE"}
               valueStyle={{
                 color: duckdb.status === "UP" ? "#0D5C46" : "#B42318",
@@ -171,7 +171,7 @@ export default function HealthMonitorPage() {
               prefix={<DatabaseOutlined />}
             />
             <div style={{ marginTop: 8, fontSize: 12, color: "#6E685C" }}>
-              Latency: {duckdb.latencyMs || 0}ms (Query Guarded)
+              Latensi: {duckdb.latencyMs || 0}ms (Query Guarded)
             </div>
           </Card>
         </Col>
@@ -179,13 +179,13 @@ export default function HealthMonitorPage() {
         <Col xs={24} sm={12} lg={6}>
           <Card style={cardStyle}>
             <Statistic
-              title={<span style={{ color: "#57534A", fontSize: 13 }}>Memory Limit</span>}
+              title={<span style={{ color: "#57534A", fontSize: 13 }}>Batas Memori</span>}
               value={duckdb.maxMemory || "4GB"}
               valueStyle={{ color: "#1C1B18", fontWeight: 700 }}
               prefix={<HeartOutlined style={{ color: "#0D5C46" }} />}
             />
             <div style={{ marginTop: 8, fontSize: 12, color: "#6E685C" }}>
-              Threads allocated: {duckdb.threads || 4} cores
+              Thread dialokasikan: {duckdb.threads || 4} inti
             </div>
           </Card>
         </Col>
@@ -193,13 +193,13 @@ export default function HealthMonitorPage() {
         <Col xs={24} sm={12} lg={6}>
           <Card style={cardStyle}>
             <Statistic
-              title={<span style={{ color: "#57534A", fontSize: 13 }}>Out-of-Core Spill Size</span>}
+              title={<span style={{ color: "#57534A", fontSize: 13 }}>Ukuran Spill Disk</span>}
               value={duckdb.spillSizeFormatted || "0.00 MB"}
               valueStyle={{ color: "#8F5B14", fontWeight: 700 }}
               prefix={<HddOutlined />}
             />
             <div style={{ marginTop: 8, fontSize: 12, color: "#6E685C" }}>
-              Disk spill ready for 10GB+ scale
+              Spill disk siap untuk skala 10GB+
             </div>
           </Card>
         </Col>
@@ -207,7 +207,7 @@ export default function HealthMonitorPage() {
         <Col xs={24} sm={12} lg={6}>
           <Card style={cardStyle}>
             <Statistic
-              title={<span style={{ color: "#57534A", fontSize: 13 }}>Host Memory Usage</span>}
+              title={<span style={{ color: "#57534A", fontSize: 13 }}>Pemakaian Memori Host</span>}
               value={hostMemPct}
               suffix="%"
               valueStyle={{
@@ -232,14 +232,14 @@ export default function HealthMonitorPage() {
       <Row gutter={[16, 16]}>
         <Col xs={24} lg={12}>
           <Card
-            title={<span style={{ color: "#1C1B18", fontWeight: 600 }}>DuckDB Persistent Engine Config</span>}
+            title={<span style={{ color: "#1C1B18", fontWeight: 600 }}>Konfigurasi Mesin DuckDB</span>}
             style={{
               ...cardStyle,
               height: "100%",
             }}
           >
             <Descriptions column={1} bordered size="small">
-              <Descriptions.Item label={<span style={{ color: "#57534A", fontWeight: 500 }}>Database Storage Path</span>}>
+              <Descriptions.Item label={<span style={{ color: "#57534A", fontWeight: 500 }}>Lokasi Penyimpanan Database</span>}>
                 <code
                   style={{
                     fontFamily: "var(--font-mono)",
@@ -253,7 +253,7 @@ export default function HealthMonitorPage() {
                   {duckdb.dbPath || "./data/gaungnusa.duckdb"}
                 </code>
               </Descriptions.Item>
-              <Descriptions.Item label={<span style={{ color: "#57534A", fontWeight: 500 }}>Temp Disk Spill Directory</span>}>
+              <Descriptions.Item label={<span style={{ color: "#57534A", fontWeight: 500 }}>Direktori Spill Sementara</span>}>
                 <code
                   style={{
                     fontFamily: "var(--font-mono)",
@@ -267,12 +267,12 @@ export default function HealthMonitorPage() {
                   {duckdb.tempDir || "./data/duckdb_temp"}
                 </code>
               </Descriptions.Item>
-              <Descriptions.Item label={<span style={{ color: "#57534A", fontWeight: 500 }}>Out-of-Core Spill Limit</span>}>
+              <Descriptions.Item label={<span style={{ color: "#57534A", fontWeight: 500 }}>Batas Spill Disk</span>}>
                 <Tag style={{ background: "#FCF5E3", color: "#8F5B14", border: "1px solid #EAD096", fontWeight: 500 }}>
                   4GB Max Memory
                 </Tag>
               </Descriptions.Item>
-              <Descriptions.Item label={<span style={{ color: "#57534A", fontWeight: 500 }}>Query Guard Timeout</span>}>
+              <Descriptions.Item label={<span style={{ color: "#57534A", fontWeight: 500 }}>Batas Waktu Query</span>}>
                 <Tag style={{ background: "#EEF2F6", color: "#3F4E63", border: "1px solid #CFD8E3", fontWeight: 500 }}>
                   60,000 ms Default
                 </Tag>
@@ -288,7 +288,7 @@ export default function HealthMonitorPage() {
 
         <Col xs={24} lg={12}>
           <Card
-            title={<span style={{ color: "#1C1B18", fontWeight: 600 }}>Infrastructure & Lakehouse Services</span>}
+            title={<span style={{ color: "#1C1B18", fontWeight: 600 }}>Infrastruktur & Layanan Lakehouse</span>}
             style={{
               ...cardStyle,
               height: "100%",
@@ -304,10 +304,10 @@ export default function HealthMonitorPage() {
                     fontWeight: 600,
                   }}
                 >
-                  {postgres.status === "UP" ? "CONNECTED" : "DISCONNECTED"}
+                  {postgres.status === "UP" ? "TERHUBUNG" : "TERPUTUS"}
                 </Tag>
                 <span style={{ fontSize: 12, color: "#6E685C", marginLeft: 8 }}>
-                  Latency: {postgres.latencyMs || 0}ms
+                  Latensi: {postgres.latencyMs || 0}ms
                 </span>
               </Descriptions.Item>
               <Descriptions.Item label={<span style={{ color: "#57534A", fontWeight: 500 }}>MinIO Object Storage</span>}>
@@ -348,7 +348,7 @@ export default function HealthMonitorPage() {
                   {system.platform} ({system.cpus} Cores)
                 </span>
               </Descriptions.Item>
-              <Descriptions.Item label={<span style={{ color: "#57534A", fontWeight: 500 }}>System RAM Allocated</span>}>
+              <Descriptions.Item label={<span style={{ color: "#57534A", fontWeight: 500 }}>RAM Sistem</span>}>
                 <span style={{ color: "#1C1B18" }}>
                   {system.totalMemoryMb ? (system.totalMemoryMb / 1024).toFixed(1) + " GB Total" : "N/A"}
                 </span>

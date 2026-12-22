@@ -101,7 +101,7 @@ export function TransformConfigPanel({
               ? "bg-[#0D5C46] text-white font-semibold shadow-xs"
               : "text-[#57534A] hover:text-[#1C1B18]"
           }`}
-          title="Field Mapping & Safe Cast"
+          title="Pemetaan Kolom & Safe Cast"
         >
           <span>🔄 Cast</span>
           {fieldMappings.length > 0 && (
@@ -119,7 +119,7 @@ export function TransformConfigPanel({
               ? "bg-[#0D5C46] text-white font-semibold shadow-xs"
               : "text-[#57534A] hover:text-[#1C1B18]"
           }`}
-          title="String Operations"
+          title="Operasi Teks"
         >
           <span>🧹 Teks</span>
           {stringTransforms.length > 0 && (
@@ -137,7 +137,7 @@ export function TransformConfigPanel({
               ? "bg-[#0D5C46] text-white font-semibold shadow-xs"
               : "text-[#57534A] hover:text-[#1C1B18]"
           }`}
-          title="Null Handling / Coalesce"
+          title="Penanganan Null / Coalesce"
         >
           <span>🛡️ Null</span>
           {coalesceRules.length > 0 && (
@@ -155,7 +155,7 @@ export function TransformConfigPanel({
               ? "bg-[#0D5C46] text-white font-semibold shadow-xs"
               : "text-[#57534A] hover:text-[#1C1B18]"
           }`}
-          title="Calculated Formulas"
+          title="Rumus Terhitung"
         >
           <span>📐 Rumus</span>
           {config.calculatedColumns?.trim() && (
@@ -449,7 +449,7 @@ export function TransformConfigPanel({
             </div>
           </div>
 
-          <Field label="Formula Editor">
+          <Field label="Editor Rumus">
             <textarea aria-label="Kolom terhitung"
               value={config.calculatedColumns ?? ""}
               onChange={(e) => set("calculatedColumns", e.target.value)}

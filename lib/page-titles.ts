@@ -1,6 +1,6 @@
 /** Browser tab titles for the signed-in pages, most specific pattern first. */
 const TITLES: [RegExp, string][] = [
-  [/^\/dashboard$/, "Dasbor"],
+  [/^\/dashboard$/, "Dashboard"],
   [/^\/sources\/new$/, "Tambah Sumber Data"],
   [/^\/sources\/[^/]+\/edit$/, "Ubah Sumber Data"],
   [/^\/sources\/[^/]+$/, "Detail Sumber Data"],
@@ -13,9 +13,9 @@ const TITLES: [RegExp, string][] = [
   [/^\/lakehouse$/, "Lakehouse"],
   [/^\/lineage$/, "Silsilah Data"],
   [/^\/health-monitor$/, "Kesehatan Sistem"],
-  [/^\/dashboards\/new$/, "Penyusun Dasbor"],
-  [/^\/dashboards\/[^/]+$/, "Lihat Dasbor"],
-  [/^\/dashboards$/, "Dasbor Visual"],
+  [/^\/dashboards\/new$/, "Penyusun Dashboard"],
+  [/^\/dashboards\/[^/]+$/, "Lihat Dashboard"],
+  [/^\/dashboards$/, "Dashboard Visual"],
   [/^\/tanya-data$/, "Tanya Data"],
   [/^\/reverse-etl$/, "Reverse ETL"],
   [/^\/settings$/, "Pengaturan"],

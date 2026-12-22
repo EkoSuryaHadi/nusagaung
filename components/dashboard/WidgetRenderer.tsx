@@ -399,7 +399,7 @@ function WidgetTableBody({
               disabled={safePage <= 1}
               className="px-2.5 py-1 rounded-md border border-[#EAE5DA] bg-white text-[#1C1B18] disabled:opacity-45 disabled:cursor-not-allowed hover:bg-[#F4F0E8] cursor-pointer text-xs"
             >
-              Prev
+              Sebelumnya
             </button>
             <span className="px-2 text-xs font-medium text-[#57534A]">
               {safePage} / {totalPages}
@@ -410,7 +410,7 @@ function WidgetTableBody({
               disabled={safePage >= totalPages}
               className="px-2.5 py-1 rounded-md border border-[#EAE5DA] bg-white text-[#1C1B18] disabled:opacity-45 disabled:cursor-not-allowed hover:bg-[#F4F0E8] cursor-pointer text-xs"
             >
-              Next
+              Berikutnya
             </button>
           </div>
         </div>
@@ -1251,7 +1251,7 @@ function WidgetRendererInner({
             <button
               type="button"
               onClick={() => downloadRowsAsCsv(rows, title)}
-              title="Download CSV"
+              title="Unduh CSV"
               aria-label={`Download CSV ${title}`}
               className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[#EAE5DA] bg-white hover:bg-[#F4F0E8] text-xs text-[#57534A] hover:text-[#1C1B18] cursor-pointer transition-colors"
             >

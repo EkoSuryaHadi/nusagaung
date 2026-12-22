@@ -60,7 +60,7 @@ export default function LandingPage() {
               href="/login"
               className="text-xs font-medium text-[#57534A] hover:text-[#1C1B18] px-3 py-2 transition-colors hidden sm:block"
             >
-              Sign In
+              Masuk
             </Link>
             <Link
               href="/login"
@@ -541,7 +541,7 @@ export default function LandingPage() {
               GitHub Repository
             </a>
             <Link href="/login" className="hover:text-[#1C1B18] transition-colors">
-              Sign In
+              Masuk
             </Link>
           </div>
         </div>

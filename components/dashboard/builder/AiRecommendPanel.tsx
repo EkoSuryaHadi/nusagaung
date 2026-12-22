@@ -114,7 +114,7 @@ export function AiRecommendPanel({
             </div>
             <div>
               <h3 className="text-sm font-semibold text-[#1C1B18] m-0">
-                AI Visual Advisor
+                Penasihat Visual AI
               </h3>
               <p className="text-xs text-[#6E685C] m-0">
                 Rekomendasi chart otomatis berbasis profil data &amp; IoT

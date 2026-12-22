@@ -30,15 +30,15 @@ export default function WidgetConfigPanel({
   return (
     <aside className="w-76 shrink-0 bg-[#FAF8F5] border-l border-[#EAE5DA] p-4 overflow-y-auto">
       <h2 className="text-xs uppercase tracking-widest text-[#6E685C] font-semibold mb-3">
-        Widget Config
+        Pengaturan Widget
       </h2>
       <div className="bg-white rounded-xl border border-[#EAE5DA] p-3.5 max-h-[calc(100vh-160px)] overflow-y-auto">
         <label style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 10 }}>
-          <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>Title</span>
+          <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>Judul</span>
           <input type="text" value={selectedWidget.title} onChange={(e) => updateWidget(selectedWidget.id, { title: e.target.value })} className="input" style={{ fontSize: 12, padding: "7px 10px" }} />
         </label>
         <label style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 10 }}>
-          <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>Type</span>
+          <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>Tipe</span>
           <div className="select-wrap">
             <select value={selectedWidget.type} onChange={(e) => updateWidget(selectedWidget.id, { type: e.target.value as WidgetType })} style={{ fontSize: 12, padding: "7px 10px" }}>
               {PALETTE_ITEMS.map(p => <option key={p.type} value={p.type}>{p.label}</option>)}
@@ -48,7 +48,7 @@ export default function WidgetConfigPanel({
         {/* Data Source (not required for TEXT) */}
         {selectedWidget.type !== "TEXT" && (
           <label style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 10 }}>
-            <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>Data Source</span>
+            <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>Sumber Data</span>
             <div className="select-wrap">
               <select value={selectedWidget.config.dataSource} onChange={(e) => updateWidgetConfig(selectedWidget.id, { dataSource: e.target.value })} style={{ fontSize: 12, padding: "7px 10px" }}>
                 <option value="">Pilih sumber…</option>
@@ -61,7 +61,7 @@ export default function WidgetConfigPanel({
         {/* TEXT-specific config */}
         {selectedWidget.type === "TEXT" && (
           <div style={{ padding: 12, marginBottom: 10, borderRadius: "var(--radius-md)", background: "var(--bg-root)", border: "1px solid var(--border-subtle)" }}>
-            <p style={{ fontSize: 12, textTransform: "uppercase", letterSpacing: "0.06em", color: "#0D5C46", fontWeight: 600, marginBottom: 8 }}>Text Content</p>
+            <p style={{ fontSize: 12, textTransform: "uppercase", letterSpacing: "0.06em", color: "#0D5C46", fontWeight: 600, marginBottom: 8 }}>Isi Teks</p>
             <label style={{ display: "flex", flexDirection: "column", gap: 4 }}>
               <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>Catatan / Narasi / Analisis</span>
               <textarea
@@ -82,9 +82,9 @@ export default function WidgetConfigPanel({
         {/* KPI-specific config */}
         {selectedWidget.type === "KPI" && widgetColumns.length > 0 && (
           <div style={{ padding: 12, marginBottom: 10, borderRadius: "var(--radius-md)", background: "var(--bg-root)", border: "1px solid var(--border-subtle)" }}>
-            <p style={{ fontSize: 12, textTransform: "uppercase", letterSpacing: "0.06em", color: "#0D5C46", fontWeight: 600, marginBottom: 10 }}>KPI Settings</p>
+            <p style={{ fontSize: 12, textTransform: "uppercase", letterSpacing: "0.06em", color: "#0D5C46", fontWeight: 600, marginBottom: 10 }}>Pengaturan KPI</p>
             <label style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 8 }}>
-              <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>Value Column</span>
+              <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>Kolom Nilai</span>
               <div className="select-wrap">
                 <select value={selectedWidget.config.kpiField} onChange={(e) => updateWidgetConfig(selectedWidget.id, { kpiField: e.target.value, xField: e.target.value })} style={{ fontSize: 12, padding: "7px 10px" }}>
                   <option value="">Pilih kolom…</option>
@@ -94,7 +94,7 @@ export default function WidgetConfigPanel({
               </div>
             </label>
             <label style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 8 }}>
-              <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>Aggregation</span>
+              <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>Agregasi</span>
               <div className="select-wrap">
                 <select value={selectedWidget.config.aggregation} onChange={(e) => updateWidgetConfig(selectedWidget.id, { aggregation: e.target.value, yField: e.target.value })} style={{ fontSize: 12, padding: "7px 10px" }}>
                   <option value="SUM">SUM — Total</option>
@@ -106,10 +106,10 @@ export default function WidgetConfigPanel({
               </div>
             </label>
             <label style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 0 }}>
-              <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>Group By (optional)</span>
+              <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>Kelompokkan (opsional)</span>
               <div className="select-wrap">
                 <select value={selectedWidget.config.groupBy} onChange={(e) => updateWidgetConfig(selectedWidget.id, { groupBy: e.target.value })} style={{ fontSize: 12, padding: "7px 10px" }}>
-                  <option value="">Tanpa group</option>
+                  <option value="">Tanpa pengelompokan</option>
                   {widgetColumns.filter(c => c.type === "categorical" || c.type === "text").map(c => <option key={c.name} value={c.name}>{c.name}</option>)}
                 </select>
               </div>
@@ -120,11 +120,11 @@ export default function WidgetConfigPanel({
         {selectedWidget.type !== "KPI" && selectedWidget.type !== "TEXT" && widgetColumns.length > 0 && (
           <div style={{ padding: 12, marginBottom: 10, borderRadius: "var(--radius-md)", background: "var(--bg-root)", border: "1px solid var(--border-subtle)" }}>
             <p style={{ fontSize: 12, textTransform: "uppercase", letterSpacing: "0.06em", color: "#0D5C46", fontWeight: 600, marginBottom: 10 }}>
-              {selectedWidget.type === "TABLE" ? "Columns" : "Axis Fields"}
+              {selectedWidget.type === "TABLE" ? "Kolom" : "Kolom Sumbu"}
             </p>
             <label style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 8 }}>
               <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>
-                {selectedWidget.type === "PIE" ? "Labels" : selectedWidget.type === "TABLE" ? "Show columns" : "X-axis"}
+                {selectedWidget.type === "PIE" ? "Label" : selectedWidget.type === "TABLE" ? "Tampilkan kolom" : "Sumbu X"}
               </span>
               <div className="select-wrap">
                 <select value={selectedWidget.config.xField} onChange={(e) => updateWidgetConfig(selectedWidget.id, { xField: e.target.value })} style={{ fontSize: 12, padding: "7px 10px" }}>
@@ -138,7 +138,7 @@ export default function WidgetConfigPanel({
             {selectedWidget.type !== "TABLE" && (
               <>
                 <label style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 8 }}>
-                  <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>Aggregation</span>
+                  <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>Agregasi</span>
                   <div className="select-wrap">
                     <select
                       value={selectedWidget.config.aggregation}
@@ -157,7 +157,7 @@ export default function WidgetConfigPanel({
                   <div>
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
                       <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>
-                        {selectedWidget.type === "PIE" ? "Value (Y-axis)" : "Value / Multi-Series (Y-axis)"}
+                        {selectedWidget.type === "PIE" ? "Nilai (sumbu Y)" : "Nilai / Multi-Seri (sumbu Y)"}
                       </span>
                       {selectedWidget.type !== "PIE" && (
                         <span style={{ fontSize: 12, color: "#0D5C46" }}>Pilih ≥ 1 metrik</span>
@@ -219,7 +219,7 @@ export default function WidgetConfigPanel({
             <p style={{ fontSize: 12, textTransform: "uppercase", letterSpacing: "0.06em", color: "#0D5C46", fontWeight: 600, marginBottom: 8 }}>Filter (WHERE)</p>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
               <label style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-                <span style={{ fontSize: 12, color: "var(--text-muted)" }}>Column</span>
+                <span style={{ fontSize: 12, color: "var(--text-muted)" }}>Kolom</span>
                 <div className="select-wrap">
                   <select value={selectedWidget.config.filterField} onChange={(e) => updateWidgetConfig(selectedWidget.id, { filterField: e.target.value, filterValue: "" })} style={{ fontSize: 12, padding: "5px 8px" }}>
                     <option value="">All data</option>
@@ -228,22 +228,22 @@ export default function WidgetConfigPanel({
                 </div>
               </label>
               <label style={{ display: "flex", flexDirection: "column", gap: 3 }}>
-                <span style={{ fontSize: 12, color: "var(--text-muted)" }}>Value</span>
+                <span style={{ fontSize: 12, color: "var(--text-muted)" }}>Nilai</span>
                 {selectedWidget.config.filterField ? (
                   loadingDistinctValues ? (
-                    <span style={{ fontSize: 12, color: "var(--text-muted)", padding: "5px 8px" }}>Loading…</span>
+                    <span style={{ fontSize: 12, color: "var(--text-muted)", padding: "5px 8px" }}>Memuat…</span>
                   ) : distinctValues.length > 0 ? (
                     <div className="select-wrap">
                       <select value={selectedWidget.config.filterValue} onChange={(e) => updateWidgetConfig(selectedWidget.id, { filterValue: e.target.value })} style={{ fontSize: 12, padding: "5px 8px" }}>
-                        <option value="">All</option>
+                        <option value="">Semua</option>
                         {distinctValues.map(v => <option key={v} value={String(v)}>{String(v)}</option>)}
                       </select>
                     </div>
                   ) : (
-                    <input type="text" value={selectedWidget.config.filterValue} onChange={(e) => updateWidgetConfig(selectedWidget.id, { filterValue: e.target.value })} placeholder="Type…" className="input" style={{ fontSize: 12, padding: "5px 8px" }} />
+                    <input type="text" value={selectedWidget.config.filterValue} onChange={(e) => updateWidgetConfig(selectedWidget.id, { filterValue: e.target.value })} placeholder="Ketik…" className="input" style={{ fontSize: 12, padding: "5px 8px" }} />
                   )
                 ) : (
-                  <input type="text" value="" placeholder="Select column first" disabled className="input" style={{ fontSize: 12, padding: "5px 8px", opacity: 0.4 }} />
+                  <input type="text" value="" placeholder="Pilih kolom dulu" disabled className="input" style={{ fontSize: 12, padding: "5px 8px", opacity: 0.4 }} />
                 )}
               </label>
             </div>
@@ -258,14 +258,14 @@ export default function WidgetConfigPanel({
             </p>
             <div className="grid grid-cols-2 gap-2">
               <label className="flex flex-col gap-1">
-                <span className="text-xs text-[#6E685C]">Sort By</span>
+                <span className="text-xs text-[#6E685C]">Urutkan Menurut</span>
                 <div className="select-wrap">
                   <select
                     value={selectedWidget.config.sortField || ""}
                     onChange={(e) => updateWidgetConfig(selectedWidget.id, { sortField: e.target.value })}
                     style={{ fontSize: 12, padding: "5px 8px" }}
                   >
-                    <option value="">Default</option>
+                    <option value="">Bawaan</option>
                     {selectedWidget.type === "TABLE" ? (
                       widgetColumns.map((c) => (
                         <option key={c.name} value={c.name}>
@@ -274,8 +274,8 @@ export default function WidgetConfigPanel({
                       ))
                     ) : (
                       <>
-                        <option value="name">Label (X-axis)</option>
-                        <option value="value">Metric Value</option>
+                        <option value="name">Label (sumbu X)</option>
+                        <option value="value">Nilai Metrik</option>
                         {Array.isArray(selectedWidget.config.yFields) &&
                           selectedWidget.config.yFields.length > 1 &&
                           selectedWidget.config.yFields.map((yf) => (
@@ -289,7 +289,7 @@ export default function WidgetConfigPanel({
                 </div>
               </label>
               <label className="flex flex-col gap-1">
-                <span className="text-xs text-[#6E685C]">Direction</span>
+                <span className="text-xs text-[#6E685C]">Arah</span>
                 <div className="select-wrap">
                   <select
                     value={selectedWidget.config.sortDir || "ASC"}
@@ -339,7 +339,7 @@ export default function WidgetConfigPanel({
                       decimals: e.target.value === "" ? undefined : Number(e.target.value),
                     })
                   }
-                  placeholder="Auto"
+                  placeholder="Otomatis"
                   className="input"
                   style={{ fontSize: 12, padding: "5px 8px" }}
                 />
@@ -347,7 +347,7 @@ export default function WidgetConfigPanel({
             </div>
             <div className="grid grid-cols-2 gap-2 mb-2">
               <label className="flex flex-col gap-1">
-                <span className="text-xs text-[#6E685C]">Prefix</span>
+                <span className="text-xs text-[#6E685C]">Awalan</span>
                 <input
                   type="text"
                   value={selectedWidget.config.prefix || ""}
@@ -358,7 +358,7 @@ export default function WidgetConfigPanel({
                 />
               </label>
               <label className="flex flex-col gap-1">
-                <span className="text-xs text-[#6E685C]">Suffix</span>
+                <span className="text-xs text-[#6E685C]">Akhiran</span>
                 <input
                   type="text"
                   value={selectedWidget.config.suffix || ""}
@@ -373,7 +373,7 @@ export default function WidgetConfigPanel({
             {/* Time-Series Granularity (Paket 5) */}
             {(selectedWidget.type === "LINE" || selectedWidget.type === "AREA" || selectedWidget.type === "BAR" || selectedWidget.type === "COMBO") && (
               <label className="flex flex-col gap-1 mb-2">
-                <span className="text-xs text-[#6E685C]">Time Granularity (DATE_TRUNC)</span>
+                <span className="text-xs text-[#6E685C]">Rentang Waktu (DATE_TRUNC)</span>
                 <div className="select-wrap">
                   <select
                     value={selectedWidget.config.dateGranularity || "raw"}
@@ -396,7 +396,7 @@ export default function WidgetConfigPanel({
             {/* KPI / Gauge Target Value */}
             {(selectedWidget.type === "KPI" || selectedWidget.type === "GAUGE") && (
               <label className="flex flex-col gap-1 mb-2">
-                <span className="text-xs text-[#6E685C]">Target / Goal Value</span>
+                <span className="text-xs text-[#6E685C]">Nilai Target</span>
                 <input
                   type="number"
                   value={selectedWidget.config.targetValue ?? ""}
@@ -457,7 +457,7 @@ export default function WidgetConfigPanel({
         {/* Color picker */}
         <label style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 10 }}>
           <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>
-            <Palette style={{ width: 12, height: 12, display: "inline", marginRight: 4 }} /> Color
+            <Palette style={{ width: 12, height: 12, display: "inline", marginRight: 4 }} /> Warna
           </span>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <input type="color" value={selectedWidget.config.color} onChange={(e) => updateWidgetConfig(selectedWidget.id, { color: e.target.value })} style={{ width: 28, height: 28, borderRadius: "var(--radius-sm)", border: "1px solid var(--border-default)", cursor: "pointer", padding: 0, background: "transparent" }} />
@@ -467,10 +467,10 @@ export default function WidgetConfigPanel({
         {/* Resize presets */}
         <div style={{ marginBottom: 10 }}>
           <span style={{ fontSize: 12, color: "var(--text-secondary)", display: "block", marginBottom: 6 }}>
-            <Maximize2 style={{ width: 12, height: 12, display: "inline", marginRight: 4 }} /> Size
+            <Maximize2 style={{ width: 12, height: 12, display: "inline", marginRight: 4 }} /> Ukuran
           </span>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 4 }}>
-            {[{ w: 3, h: 2, label: "S" }, { w: 4, h: 3, label: "M" }, { w: 6, h: 4, label: "L" }, { w: 12, h: 4, label: "Wide" }].map(sz => (
+            {[{ w: 3, h: 2, label: "S" }, { w: 4, h: 3, label: "M" }, { w: 6, h: 4, label: "L" }, { w: 12, h: 4, label: "Lebar" }].map(sz => (
               <button key={sz.label} onClick={() => resizeWidget(selectedWidget.id, sz.w, sz.h)}
                 className="btn btn-ghost"
                 style={{
@@ -487,7 +487,7 @@ export default function WidgetConfigPanel({
           onClick={() => duplicateWidget(selectedWidget.id)}
           className="btn btn-secondary w-full justify-center text-xs mb-2"
         >
-          <Copy style={{ width: 13, height: 13 }} /> Duplicate Widget
+          <Copy style={{ width: 13, height: 13 }} /> Duplikat Widget
         </button>
         <button
           type="button"
@@ -495,7 +495,7 @@ export default function WidgetConfigPanel({
           className="btn btn-danger"
           style={{ width: "100%", justifyContent: "center", fontSize: 12 }}
         >
-          <Trash2 style={{ width: 13, height: 13 }} /> Remove Widget
+          <Trash2 style={{ width: 13, height: 13 }} /> Hapus Widget
         </button>
       </div>
     </aside>

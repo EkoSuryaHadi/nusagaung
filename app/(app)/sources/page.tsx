@@ -89,7 +89,7 @@ export default function SourcesPage() {
       const data = await res.json();
       setSources(data.sources ?? data ?? []);
     } catch (err: any) {
-      message.error(err.message || "Failed to load sources");
+      message.error(err.message || "Gagal memuat sumber data");
     } finally {
       setLoading(false);
     }
@@ -101,7 +101,7 @@ export default function SourcesPage() {
 
   const handleSourceDeleted = useCallback((id: number) => {
     setSources((prev) => prev.filter((s) => s.id !== id));
-    message.success("Source successfully removed");
+    message.success("Sumber data berhasil dihapus");
   }, []);
 
   const filteredSources = useMemo(() => {
@@ -114,7 +114,7 @@ export default function SourcesPage() {
 
   const columns: ColumnsType<DataSource> = [
     {
-      title: "Data Source Name",
+      title: "Nama Sumber Data",
       dataIndex: "name",
       key: "name",
       sorter: (a, b) => a.name.localeCompare(b.name),
@@ -128,7 +128,7 @@ export default function SourcesPage() {
       ),
     },
     {
-      title: "Source Type",
+      title: "Tipe Sumber",
       dataIndex: "type",
       key: "type",
       width: 140,
@@ -155,7 +155,7 @@ export default function SourcesPage() {
       },
     },
     {
-      title: "Row Count",
+      title: "Jumlah Baris",
       dataIndex: "rowsCount",
       key: "rowsCount",
       width: 130,
@@ -167,7 +167,7 @@ export default function SourcesPage() {
       ),
     },
     {
-      title: "File Size",
+      title: "Ukuran File",
       dataIndex: "fileSize",
       key: "fileSize",
       width: 120,
@@ -179,7 +179,7 @@ export default function SourcesPage() {
       ),
     },
     {
-      title: "Created At",
+      title: "Dibuat",
       dataIndex: "createdAt",
       key: "createdAt",
       width: 170,
@@ -191,14 +191,14 @@ export default function SourcesPage() {
       ),
     },
     {
-      title: "Actions",
+      title: "Aksi",
       key: "actions",
       width: 230,
       render: (_, record) => (
         <Space size="small">
           <Link href={`/sources/${record.id}`}>
             <Button size="small" icon={<EyeOutlined />}>
-              View
+              Lihat
             </Button>
           </Link>
           <CanMutate><Link href={`/pipelines/new?sourceId=${record.id}&sourceName=${encodeURIComponent(record.name)}`}>
@@ -244,7 +244,7 @@ export default function SourcesPage() {
               lineHeight: 1.2,
             }}
           >
-            Data Sources
+            Sumber Data
           </h1>
           <p style={{ color: "#57534A", margin: "6px 0 0 0", fontSize: 14 }}>
             Manage raw data sources, file uploads, API endpoints, and direct database feeds.
@@ -257,14 +257,14 @@ export default function SourcesPage() {
             onClick={fetchSources}
             loading={loading}
           >
-            Refresh
+            Muat Ulang
           </Button>
           <CanMutate><Link href="/sources/new">
             <Button
               type="primary"
               icon={<UploadOutlined />}
             >
-              Upload New
+              Unggah Baru
             </Button>
           </Link></CanMutate>
         </Space>
@@ -284,7 +284,7 @@ export default function SourcesPage() {
           <Space wrap size="middle">
             <Input
               prefix={<SearchOutlined style={{ color: "#6E685C" }} />}
-              placeholder="Search source by name..."
+              placeholder="Cari sumber berdasarkan nama..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               style={{ width: 280 }}
@@ -295,17 +295,17 @@ export default function SourcesPage() {
               onChange={(val) => setSelectedType(val)}
               style={{ width: 160 }}
               options={[
-                { value: "ALL", label: "All Types" },
-                { value: "CSV", label: "CSV Files" },
+                { value: "ALL", label: "Semua Tipe" },
+                { value: "CSV", label: "File CSV" },
                 { value: "EXCEL", label: "Excel (.xlsx)" },
-                { value: "JSON", label: "JSON Documents" },
-                { value: "API", label: "REST API Feeds" },
-                { value: "DATABASE", label: "Direct Database" },
+                { value: "JSON", label: "Dokumen JSON" },
+                { value: "API", label: "Feed REST API" },
+                { value: "DATABASE", label: "Database Langsung" },
               ]}
             />
           </Space>
           <span style={{ fontSize: 13, color: "#6E685C" }}>
-            Showing {filteredSources.length} of {sources.length} sources
+            Menampilkan {filteredSources.length} of {sources.length} sumber
           </span>
         </Space>
       </Card>

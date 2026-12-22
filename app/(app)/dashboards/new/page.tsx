@@ -136,7 +136,7 @@ export default function NewDashboardPage() {
     setLoadingColumns(true);
     try {
       const res = await authFetch(`/api/lakehouse/${layer}/${tableName}/schema`);
-      if (!res.ok) throw new Error("Schema fetch failed");
+      if (!res.ok) throw new Error("Gagal memuat skema");
       const data = await res.json();
       const columns: ColumnInfo[] = (data.columns || []).map((c: any) => ({
         name: c.name,
@@ -164,7 +164,7 @@ export default function NewDashboardPage() {
     setLoadingWidgetColumns(true);
     try {
       const res = await authFetch(`/api/lakehouse/${layer}/${tableName}/schema`);
-      if (!res.ok) throw new Error("Schema fetch failed");
+      if (!res.ok) throw new Error("Gagal memuat skema");
       const data = await res.json();
       const columns: ColumnInfo[] = (data.columns || []).map((c: any) => ({
         name: c.name,
@@ -202,7 +202,7 @@ export default function NewDashboardPage() {
     setLoadingDistinctValues(true);
     try {
       const res = await authFetch(`/api/lakehouse/${layer}/${tableName}/distinct?column=${encodeURIComponent(column)}&limit=100`);
-      if (!res.ok) throw new Error("Fetch failed");
+      if (!res.ok) throw new Error("Gagal memuat data");
       const data = await res.json();
       setDistinctValues(data.values || []);
     } catch {
@@ -342,7 +342,7 @@ export default function NewDashboardPage() {
         widgets.push({
           id: generateWidgetId(),
           type: "KPI",
-          title: "Total Rows",
+          title: "Total Baris",
           gridX: 0, gridY: 0, gridW: 3, gridH: 2,
           config: { ...DEFAULT_CONFIG, dataSource, xField: "COUNT(*)", yField: "", kpiField: "*", aggregation: "COUNT", color: GAUNG_CHART_COLORS[0] },
         });
@@ -752,7 +752,7 @@ export default function NewDashboardPage() {
   /* ── Save ── */
   const handleSave = async () => {
     if (!name.trim()) {
-      setSaveMessage("Please enter a dashboard name");
+      setSaveMessage("Isi nama dashboard terlebih dahulu");
       return;
     }
     setSaving(true);
@@ -780,9 +780,9 @@ export default function NewDashboardPage() {
         });
         if (!putRes.ok) {
           const err = await putRes.json();
-          throw new Error(err.error || "Failed to update dashboard");
+          throw new Error(err.error || "Gagal memperbarui dashboard");
         }
-        setSaveMessage("✅ Dashboard updated!");
+        setSaveMessage("✅ Dashboard diperbarui!");
       } else {
         const createRes = await authFetch("/api/dashboards", {
           method: "POST",
@@ -791,7 +791,7 @@ export default function NewDashboardPage() {
         });
         if (!createRes.ok) {
           const err = await createRes.json();
-          throw new Error(err.error || "Failed to create dashboard");
+          throw new Error(err.error || "Gagal membuat dashboard");
         }
         const created = await createRes.json();
         id = created.id;
@@ -814,9 +814,9 @@ export default function NewDashboardPage() {
         });
         if (!putRes.ok) {
           const err = await putRes.json();
-          throw new Error(err.error || "Failed to save widgets");
+          throw new Error(err.error || "Gagal menyimpan widget");
         }
-        setSaveMessage("✅ Dashboard saved!");
+        setSaveMessage("✅ Dashboard tersimpan!");
       }
       setSavedId(id);
       // A second click must update this dashboard, not create another one.
@@ -846,12 +846,12 @@ export default function NewDashboardPage() {
       {/* ── Studio Top Toolbar ── */}
       <StudioHeaderBar
         backHref="/dashboards"
-        backLabel="Dashboards"
-        title="Dashboard Builder"
+        backLabel="Dashboard"
+        title="Penyusun Dashboard"
         badges={
           editingId ? (
             <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-[#E6F2EE] text-[#0D5C46] border border-[#BCE3D6]">
-              Editing #{editingId}
+              Mengubah #{editingId}
             </span>
           ) : undefined
         }
@@ -862,8 +862,8 @@ export default function NewDashboardPage() {
                 type="button"
                 onClick={undo}
                 disabled={!canUndo}
-                title="Undo (Ctrl+Z)"
-                aria-label="Undo"
+                title="Urungkan (Ctrl+Z)"
+                aria-label="Urungkan"
                 className="p-2 text-[#57534A] hover:bg-[#FAF8F5] hover:text-[#1C1B18] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer border-0 bg-transparent"
               >
                 <Undo2 size={15} />
@@ -872,8 +872,8 @@ export default function NewDashboardPage() {
                 type="button"
                 onClick={redo}
                 disabled={!canRedo}
-                title="Redo (Ctrl+Y)"
-                aria-label="Redo"
+                title="Ulangi (Ctrl+Y)"
+                aria-label="Ulangi"
                 className="p-2 text-[#57534A] hover:bg-[#FAF8F5] hover:text-[#1C1B18] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer border-0 border-l border-[#EAE5DA] bg-transparent"
               >
                 <Redo2 size={15} />
@@ -886,7 +886,7 @@ export default function NewDashboardPage() {
                 setName(e.target.value);
                 setIsDirty(true);
               }}
-              placeholder="Dashboard name…"
+              placeholder="Nama dashboard…"
               className="input bg-white border-[#DDD6C7] text-[#1C1B18] text-sm"
               style={{ width: 240 }}
             />
@@ -906,12 +906,12 @@ export default function NewDashboardPage() {
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0D5C46] hover:bg-[#127358] disabled:opacity-60 text-white text-sm font-medium shadow-xs transition-colors cursor-pointer"
             >
               <Save style={{ width: 15, height: 15 }} />
-              {saving ? "Saving…" : editingId ? "Update" : "Save"}
+              {saving ? "Menyimpan…" : editingId ? "Perbarui" : "Simpan"}
             </button>
             {savedId && (
               <a href={"/dashboards/" + savedId} className="btn btn-secondary">
                 <Eye style={{ width: 14, height: 14 }} />
-                View
+                Lihat
               </a>
             )}
           </div>
@@ -972,7 +972,7 @@ export default function NewDashboardPage() {
             <span>Saran Visual AI</span>
           </button>
           <h2 className="text-xs uppercase tracking-widest text-[#6E685C] font-semibold mb-3">
-            Widget Palette
+            Daftar Widget
           </h2>
           <div className="flex flex-col gap-1.5">
             {PALETTE_ITEMS.map((item) => (
@@ -997,7 +997,7 @@ export default function NewDashboardPage() {
           {widgets.length > 1 && (
             <div className="mt-5 pt-4 border-t border-[#EAE5DA]">
               <h2 className="text-xs uppercase tracking-widest text-[#6E685C] font-semibold mb-2">
-                Arrange
+                Atur
               </h2>
               <div className="flex gap-1.5">
                 <button
@@ -1010,7 +1010,7 @@ export default function NewDashboardPage() {
                   onClick={stackVertical}
                   className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-md text-xs font-medium bg-white border border-[#EAE5DA] text-[#57534A] hover:border-[#0D5C46] hover:text-[#0D5C46] cursor-pointer"
                 >
-                  <AlignJustify style={{ width: 12, height: 12 }} /> Stack
+                  <AlignJustify style={{ width: 12, height: 12 }} /> Tumpuk
                 </button>
               </div>
               <p className="text-xs text-[#6E685C] mt-2 text-center">{widgets.length} widgets</p>
@@ -1082,8 +1082,8 @@ export default function NewDashboardPage() {
                           <button
                             type="button"
                             onClick={(e) => { e.stopPropagation(); duplicateWidget(w.id); }}
-                            title="Duplicate widget"
-                            aria-label="Duplicate widget"
+                            title="Duplikat widget"
+                            aria-label="Duplikat widget"
                             className="text-[#6E685C] hover:text-[#0D5C46] bg-transparent border-0 cursor-pointer p-0"
                           >
                             <Copy style={{ width: 12, height: 12 }} />
@@ -1091,8 +1091,8 @@ export default function NewDashboardPage() {
                           <button
                             type="button"
                             onClick={(e) => { e.stopPropagation(); removeWidget(w.id); }}
-                            title="Remove widget"
-                            aria-label="Remove widget"
+                            title="Hapus widget"
+                            aria-label="Hapus widget"
                             className="text-[#6E685C] hover:text-[#B42318] bg-transparent border-0 cursor-pointer p-0"
                           >
                             <Trash2 style={{ width: 12, height: 12 }} />

@@ -53,8 +53,8 @@ describe("Visual Builder & Viewer Parity (Paket 2B)", () => {
       const src = readBuilder();
       expect(src).toMatch(/const\s+duplicateWidget\s*=/);
       expect(src).toContain("(Copy)");
-      expect(src).toContain('aria-label="Duplicate widget"');
-      expect(src).toContain("Duplicate Widget");
+      expect(src).toContain('aria-label="Duplikat widget"');
+      expect(src).toContain("Duplikat Widget");
     });
 
     it("provides Sort (ORDER BY) controls (sortField & sortDir) and includes them in buildPreviewSignature (Paket 3B)", () => {
@@ -97,7 +97,7 @@ describe("Visual Builder & Viewer Parity (Paket 2B)", () => {
 
     it("implements Global Filter Bar forwarding globalFilters to /api/dashboards/${d.id}/data (Paket 3B)", () => {
       const src = fs.readFileSync(VIEW_DASHBOARD_PATH, "utf-8");
-      expect(src).toContain("Global Filter");
+      expect(src).toContain("Filter Global");
       expect(src).toMatch(/globalFilters:\s*\w+/);
       expect(src).toMatch(/\/api\/lakehouse\/\$\{[^}]+\}\/\$\{[^}]+\}\/schema/);
       expect(src).toMatch(/\/api\/lakehouse\/\$\{[^}]+\}\/\$\{[^}]+\}\/distinct/);

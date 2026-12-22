@@ -143,7 +143,7 @@ export default function LakehousePage() {
     setLoading(true);
     try {
       const res = await authFetch(`/api/lakehouse/${layer}`);
-      if (!res.ok) throw new Error("Failed to load tables");
+      if (!res.ok) throw new Error("Gagal memuat tabel");
       const data = await res.json();
       setTables(data.tables || []);
       setLayerCounts((prev) => ({
@@ -151,7 +151,7 @@ export default function LakehousePage() {
         [layer]: (data.tables || []).length,
       }));
     } catch (err: any) {
-      message.error(err.message || "Failed to fetch tables");
+      message.error(err.message || "Gagal mengambil daftar tabel");
       setTables([]);
     } finally {
       setLoading(false);
@@ -328,7 +328,7 @@ export default function LakehousePage() {
 
   const columns: ColumnsType<LakehouseTableSummary> = [
     {
-      title: "Table Display Name",
+      title: "Nama Tabel",
       dataIndex: "displayName",
       key: "displayName",
       sorter: (a, b) => a.displayName.localeCompare(b.displayName),
@@ -366,7 +366,7 @@ export default function LakehousePage() {
       ),
     },
     {
-      title: "Row Count",
+      title: "Jumlah Baris",
       dataIndex: "rowsCount",
       key: "rowsCount",
       width: 140,
@@ -378,16 +378,16 @@ export default function LakehousePage() {
       ),
     },
     {
-      title: "Column Count",
+      title: "Jumlah Kolom",
       dataIndex: "columnsCount",
       key: "columnsCount",
       width: 130,
       render: (cols: number) => (
-        <span style={{ color: "#57534A" }}>{cols} columns</span>
+        <span style={{ color: "#57534A" }}>{cols} kolom</span>
       ),
     },
     {
-      title: "Storage Size",
+      title: "Ukuran Penyimpanan",
       dataIndex: "sizeBytes",
       key: "sizeBytes",
       width: 130,
@@ -397,12 +397,12 @@ export default function LakehousePage() {
       ),
     },
     {
-      title: "Quality Audit",
+      title: "Audit Kualitas",
       key: "qualityScore",
       width: 185,
       render: (_, record) => {
         if (record.qualityScore == null) {
-          return <span style={{ color: "#6E685C", fontSize: 12 }}>Not Audited</span>;
+          return <span style={{ color: "#6E685C", fontSize: 12 }}>Belum Diaudit</span>;
         }
         return (
           <div
@@ -420,7 +420,7 @@ export default function LakehousePage() {
       },
     },
     {
-      title: "Actions",
+      title: "Aksi",
       key: "actions",
       width: activeTab === "bronze" ? 270 : 170,
       render: (_, record) => (
@@ -438,7 +438,7 @@ export default function LakehousePage() {
           )}
           <Link href={`/lakehouse/${activeTab}/${record.tableName}`}>
             <Button size="small" icon={<EyeOutlined />}>
-              Preview
+              Pratinjau
             </Button>
           </Link>
           <LakehouseDeleteButton
@@ -477,7 +477,7 @@ export default function LakehousePage() {
                 lineHeight: 1.2,
               }}
             >
-              Lakehouse Explorer
+              Penjelajah Lakehouse
             </h1>
             <Tag
               style={{
@@ -488,11 +488,11 @@ export default function LakehousePage() {
                 borderRadius: 999,
               }}
             >
-              MEDALLION ARCHITECTURE
+              ARSITEKTUR MEDALLION
             </Tag>
           </div>
           <p style={{ color: "#57534A", margin: "6px 0 0 0", fontSize: 14 }}>
-            Inspect columnar Parquet storage and relational metadata across Bronze, Silver, and Gold layers.
+            Periksa penyimpanan Parquet dan metadata relasional di layer Bronze, Silver, dan Gold.
           </p>
         </div>
 
@@ -512,7 +512,7 @@ export default function LakehousePage() {
             onClick={() => (showQuarantine ? fetchQuarantine(quarantineFilter) : fetchTables(activeTab))}
             loading={showQuarantine ? quarantineLoading : loading}
           >
-            Refresh
+            Muat Ulang
           </Button>
           <CanMutate><Link href="/pipelines/new">
             <Button type="primary" icon={<ThunderboltOutlined />}>
@@ -729,7 +729,7 @@ export default function LakehousePage() {
             allowClear
           />
           <span style={{ fontSize: 13, color: "#6E685C" }}>
-            Showing {filteredTables.length} tables in {activeTab.toUpperCase()}
+            Menampilkan {filteredTables.length} tabel di {activeTab.toUpperCase()}
           </span>
         </Space>
       </Card>

@@ -148,7 +148,7 @@ export default function TableDetailPage() {
           setSchemaData(schema);
         }
       } catch (err: unknown) {
-        setError(err instanceof Error ? err.message : "Unknown error");
+        setError(err instanceof Error ? err.message : "Kesalahan tidak diketahui");
       } finally {
         setLoading(false);
       }
@@ -162,7 +162,7 @@ export default function TableDetailPage() {
     return (
       <div className="max-w-6xl mx-auto px-6 py-20 text-center">
         <RefreshCw className="w-8 h-8 animate-spin mx-auto mb-3" style={{ color: "#0D5C46" }} />
-        <p style={{ color: "#6E685C" }}>Loading table...</p>
+        <p style={{ color: "#6E685C" }}>Memuat tabel...</p>
       </div>
     );
   }
@@ -176,10 +176,10 @@ export default function TableDetailPage() {
           style={{ borderColor: "#FECDCA" }}
         >
           <p className="text-lg font-medium" style={{ color: "#B42318", fontFamily: "var(--font-display)" }}>
-            {error || "Table not found"}
+            {error || "Tabel tidak ditemukan"}
           </p>
           <Link href="/lakehouse" className="btn btn-secondary inline-flex items-center gap-1.5 text-sm">
-            <ArrowLeft className="w-4 h-4" /> Back to Lakehouse
+            <ArrowLeft className="w-4 h-4" /> Kembali ke Lakehouse
           </Link>
         </div>
       </div>
@@ -261,7 +261,7 @@ export default function TableDetailPage() {
                 className="btn btn-primary"
               >
                 <Layers className="w-4 h-4" />
-                Process to Silver
+                Proses ke Silver
               </Link></CanMutate>
             )}
             {meta.layer.toUpperCase() === "SILVER" && (
@@ -270,7 +270,7 @@ export default function TableDetailPage() {
                 className="btn btn-primary"
               >
                 <Layers className="w-4 h-4" />
-                Process to Gold
+                Proses ke Gold
               </Link></CanMutate>
             )}
             {/* Custom pipeline (all layers) */}
@@ -279,7 +279,7 @@ export default function TableDetailPage() {
               className="btn btn-secondary"
             >
               <Layers className="w-4 h-4" />
-              Custom Pipeline
+              Pipeline Kustom
             </Link></CanMutate>
             <CanMutate><Link
               href={`/dashboards/new?table=${meta.tableName}&layer=${meta.layer}`}
@@ -291,7 +291,7 @@ export default function TableDetailPage() {
               }}
             >
               <BarChart3 className="w-4 h-4" />
-              Create Dashboard
+              Buat Dashboard
             </Link></CanMutate>
           </div>
         </div>
@@ -306,7 +306,7 @@ export default function TableDetailPage() {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
           <div className="p-3.5 rounded-lg border border-[#EAE5DA]" style={{ background: "#FAF8F5" }}>
             <p className="text-xs mb-1 font-medium" style={{ color: "#6E685C" }}>
-              Total Rows
+              Total Baris
             </p>
             <div className="flex items-center gap-2">
               <Rows3 className="w-4 h-4" style={{ color: "#0D5C46" }} />
@@ -321,7 +321,7 @@ export default function TableDetailPage() {
 
           <div className="p-3.5 rounded-lg border border-[#EAE5DA]" style={{ background: "#FAF8F5" }}>
             <p className="text-xs mb-1 font-medium" style={{ color: "#6E685C" }}>
-              Columns
+              Kolom
             </p>
             <div className="flex items-center gap-2">
               <Table2 className="w-4 h-4" style={{ color: "#0D5C46" }} />
@@ -336,7 +336,7 @@ export default function TableDetailPage() {
 
           <div className="p-3.5 rounded-lg border border-[#EAE5DA]" style={{ background: "#FAF8F5" }}>
             <p className="text-xs mb-1 font-medium" style={{ color: "#6E685C" }}>
-              Size
+              Ukuran
             </p>
             <div className="flex items-center gap-2">
               <HardDrive className="w-4 h-4" style={{ color: "#8F5B14" }} />
@@ -377,24 +377,24 @@ export default function TableDetailPage() {
                 margin: 0,
               }}
             >
-              Schema
+              Skema
             </h2>
             <div className="flex items-center gap-4 text-xs" style={{ color: "#6E685C" }}>
               <span className="flex items-center gap-1">
                 <Calendar className="w-3.5 h-3.5" />
-                Created: {formatDate(schemaData.createdAt)}
+                Dibuat: {formatDate(schemaData.createdAt)}
               </span>
               <span className="flex items-center gap-1">
                 <Clock className="w-3.5 h-3.5" />
-                Updated: {formatDate(schemaData.updatedAt)}
+                Diperbarui: {formatDate(schemaData.updatedAt)}
               </span>
             </div>
           </div>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Column Name</TableHead>
-                <TableHead>Type</TableHead>
+                <TableHead>Nama Kolom</TableHead>
+                <TableHead>Tipe</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -434,7 +434,7 @@ export default function TableDetailPage() {
             Data
           </h2>
           <p className="text-xs m-0" style={{ color: "#6E685C" }}>
-            Showing {rows.length} of {formatNumber(totalRows)} rows
+            Menampilkan {rows.length} of {formatNumber(totalRows)} baris
           </p>
         </div>
 
@@ -494,14 +494,14 @@ export default function TableDetailPage() {
               No data available
             </p>
             <p className="text-xs mt-1 mb-4" style={{ color: "#6E685C" }}>
-              Run a pipeline to populate this table
+              Jalankan pipeline untuk mengisi tabel ini
             </p>
             <CanMutate><Link
               href={`/pipelines/new?sourceTable=${meta.tableName}&sourceLayer=${meta.layer.toUpperCase()}`}
               className="btn btn-primary inline-flex items-center gap-1.5 text-sm"
             >
               <Layers className="w-3.5 h-3.5" />
-              Create Pipeline
+              Buat Pipeline
             </Link></CanMutate>
           </div>
         )}
@@ -511,14 +511,14 @@ export default function TableDetailPage() {
       <div className="flex items-center gap-3">
         <Link href="/lakehouse" className="btn btn-secondary">
           <ArrowLeft className="w-4 h-4" />
-          Back to Explorer
+          Kembali ke Penjelajah
         </Link>
         <CanMutate><Link
           href={`/pipelines/new?sourceTable=${meta.tableName}&sourceLayer=${meta.layer.toUpperCase()}`}
           className="btn btn-primary"
         >
           <ExternalLink className="w-4 h-4" />
-          New Pipeline
+          Pipeline Baru
         </Link></CanMutate>
       </div>
     </div>

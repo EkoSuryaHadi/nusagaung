@@ -63,7 +63,18 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
 
   useEffect(() => {
     setMobileOpen(false);
-    document.title = pageTitle(pathname);
+  }, [pathname]);
+
+  // Next re-applies the root <title> after hydration and navigation, so keep ours in place.
+  useEffect(() => {
+    const title = pageTitle(pathname);
+    const apply = () => {
+      if (document.title !== title) document.title = title;
+    };
+    apply();
+    const observer = new MutationObserver(apply);
+    observer.observe(document.head, { childList: true, subtree: true, characterData: true });
+    return () => observer.disconnect();
   }, [pathname]);
 
   useEffect(() => {
@@ -111,19 +122,19 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
     {
       key: "/sources",
       icon: <DatabaseOutlined />,
-      label: <Link href="/sources">Data Sources</Link>,
+      label: <Link href="/sources">Sumber Data</Link>,
     },
     {
       key: "/pipelines",
       icon: <PartitionOutlined />,
-      label: <Link href="/pipelines">ETL Pipelines</Link>,
+      label: <Link href="/pipelines">Pipeline ETL</Link>,
     },
     {
       key: "/streaming",
       icon: <ThunderboltOutlined />,
       label: (
         <Link href="/streaming" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-          <span>Streaming Monitor</span>
+          <span>Monitor Streaming</span>
           <Badge status="processing" color="#0D5C46" />
         </Link>
       ),
@@ -134,17 +145,17 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
     {
       key: "/lakehouse",
       icon: <DatabaseOutlined />,
-      label: <Link href="/lakehouse">Lakehouse Explorer</Link>,
+      label: <Link href="/lakehouse">Penjelajah Lakehouse</Link>,
     },
     {
       key: "/lineage",
       icon: <BranchesOutlined />,
-      label: <Link href="/lineage">Data Lineage</Link>,
+      label: <Link href="/lineage">Silsilah Data</Link>,
     },
     {
       key: "/health-monitor",
       icon: <HeartOutlined />,
-      label: <Link href="/health-monitor">Engine Health</Link>,
+      label: <Link href="/health-monitor">Kesehatan Mesin</Link>,
     },
   ];
 
@@ -152,7 +163,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
     {
       key: "/dashboards",
       icon: <BarChartOutlined />,
-      label: <Link href="/dashboards">Visual Builder</Link>,
+      label: <Link href="/dashboards">Penyusun Visual</Link>,
     },
     {
       key: "/tanya-data",
@@ -172,7 +183,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
           {
             key: "/settings",
             icon: <SettingOutlined />,
-            label: <Link href="/settings">Settings</Link>,
+            label: <Link href="/settings">Pengaturan</Link>,
           },
         ]
       : [];
@@ -258,7 +269,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
         key: "logout",
         icon: <LogoutOutlined />,
         danger: true,
-        label: "Sign Out",
+        label: "Keluar",
         onClick: () => logoutClient(),
       },
     ],
@@ -447,7 +458,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
 
           {/* Left: Breadcrumb Trail */}
           <nav
-            aria-label="Breadcrumb"
+            aria-label="Jejak navigasi"
             style={{
               display: "flex",
               alignItems: "center",
@@ -519,7 +530,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
             </Button>
 
             {/* Status Engine Pill */}
-            {!isMobile && <Tooltip title="DuckDB Persistent Spill & Out-of-Core Engine Online">
+            {!isMobile && <Tooltip title="Mesin DuckDB (spill & out-of-core) aktif">
               <div
                 style={{
                   display: "flex",
@@ -555,7 +566,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
                 onClick={() =>
                   window.dispatchEvent(new CustomEvent("gaung:toggle-copilot"))
                 }
-                aria-label="Toggle Gaung AI Copilot"
+                aria-label="Buka/tutup Gaung AI Copilot"
                 style={{
                   display: "flex",
                   alignItems: "center",

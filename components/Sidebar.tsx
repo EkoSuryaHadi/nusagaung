@@ -23,14 +23,14 @@ import TenantSelector from "./TenantSelector";
 
 const NAV_ITEMS = [
   { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
-  { href: "/sources", icon: Database, label: "Data Sources" },
-  { href: "/pipelines", icon: GitBranch, label: "ETL Pipelines" },
+  { href: "/sources", icon: Database, label: "Sumber Data" },
+  { href: "/pipelines", icon: GitBranch, label: "Pipeline ETL" },
   { href: "/lakehouse", icon: Layers, label: "Lakehouse" },
-  { href: "/lineage", icon: Network, label: "Data Lineage" },
+  { href: "/lineage", icon: Network, label: "Silsilah Data" },
   { href: "/reverse-etl", icon: Send, label: "Reverse ETL" },
   { href: "/tanya-data", icon: Sparkles, label: "Tanya Data" },
-  { href: "/dashboards", icon: BarChart3, label: "Visual Builder" },
-  { href: "/settings", icon: Settings, label: "Settings", adminOnly: true },
+  { href: "/dashboards", icon: BarChart3, label: "Penyusun Visual" },
+  { href: "/settings", icon: Settings, label: "Pengaturan", adminOnly: true },
 ];
 
 export default function Sidebar() {
@@ -60,7 +60,7 @@ export default function Sidebar() {
           color: "var(--text-secondary)",
           borderRadius: "var(--radius-sm)",
         }}
-        aria-label="Toggle sidebar"
+        aria-label="Buka/tutup menu samping"
       >
         {collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
       </button>
@@ -153,7 +153,7 @@ export default function Sidebar() {
                     textTransform: "uppercase",
                   }}
                 >
-                  Lakehouse Platform
+                  Platform Lakehouse
                 </span>
               </div>
             </div>
@@ -264,7 +264,7 @@ export default function Sidebar() {
               onClick={logoutClient}
               className="btn btn-ghost"
               style={{ padding: "4px 6px", color: "var(--text-secondary)" }}
-              title="Sign out"
+              title="Keluar"
             >
               <LogOut size={13} />
             </button>
@@ -287,13 +287,13 @@ export default function Sidebar() {
                   textTransform: "uppercase",
                 }}
               >
-                Connected
+                Terhubung
               </span>
               <button
                 onClick={logoutClient}
                 className="btn btn-ghost"
                 style={{ padding: "4px 8px", color: "var(--text-secondary)" }}
-                title="Sign out"
+                title="Keluar"
               >
                 <LogOut size={14} />
               </button>

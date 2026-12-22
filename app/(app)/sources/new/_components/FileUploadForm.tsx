@@ -46,12 +46,12 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
             color: "#57534A",
           }}
         >
-          Source Name
+          Nama Sumber
         </label>
         <input
           id="name"
           type="text"
-          placeholder="e.g. Sales Q4 2025"
+          placeholder="misal: Penjualan Q4 2025"
           value={name}
           onChange={(e) => setName(e.target.value)}
           required
@@ -68,7 +68,7 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
             color: "#57534A",
           }}
         >
-          Data File
+          File Data
         </label>
 
         {!file ? (
@@ -119,7 +119,7 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
                   margin: 0,
                 }}
               >
-                Drag &amp; drop CSV or Excel file here
+                Tarik dan lepas file CSV atau Excel di sini
               </p>
               <p
                 style={{
@@ -128,7 +128,7 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
                   marginTop: "4px",
                 }}
               >
-                Supports .csv, .xlsx, .xls (max 50 MB)
+                Mendukung .csv, .xlsx, .xls (maks. 50 MB)
               </p>
             </div>
 
@@ -190,7 +190,7 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
                 onClick={clearFile}
                 className="btn btn-ghost"
                 style={{ padding: "6px", borderRadius: "var(--radius-md)" }}
-                title="Remove file"
+                title="Hapus file"
               >
                 <X size={18} style={{ color: "#6E685C" }} />
               </button>
@@ -210,11 +210,11 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
                 ) : (
                   <FileSpreadsheet size={14} />
                 )}
-                {showPreview ? "Refresh Preview" : "Preview Data"}
+                {showPreview ? "Muat Ulang Pratinjau" : "Preview Data"}
               </button>
               {previewTotalRows != null && (
                 <span style={{ fontSize: "12px", color: "#6E685C" }}>
-                  {previewTotalRows.toLocaleString()} rows, {previewHeaders.length} columns
+                  {previewTotalRows.toLocaleString()} baris, {previewHeaders.length} kolom
                 </span>
               )}
             </div>
@@ -305,10 +305,10 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
                 <FileSpreadsheet size={20} style={{ color: "#8F5B14" }} />
                 <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
                   <span style={{ fontSize: "13px", fontWeight: 600, color: "#1C1B18" }}>
-                    Excel file detected
+                    File Excel terdeteksi
                   </span>
                   <span style={{ fontSize: "12px", color: "#57534A" }}>
-                    Rows and columns will be parsed on upload
+                    Baris dan kolom dibaca saat diunggah
                   </span>
                 </div>
               </div>
@@ -316,7 +316,7 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
 
             {showPreview && !isExcel && previewHeaders.length === 0 && !previewing && (
               <p style={{ fontSize: "12px", color: "#6E685C" }}>
-                No columns detected in this file.
+                Tidak ada kolom terdeteksi di file ini.
               </p>
             )}
           </div>
@@ -377,7 +377,7 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
         }}
       >
         <Link href="/sources" className="btn btn-secondary">
-          Cancel
+          Batal
         </Link>
         <button
           type="submit"
@@ -387,12 +387,12 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
           {submitting ? (
             <>
               <Loader2 size={18} className="animate-spin" />
-              Uploading...
+              Mengunggah...
             </>
           ) : (
             <>
               <Check size={18} />
-              Upload &amp; Ingest
+              Unggah &amp; Ingest
             </>
           )}
         </button>

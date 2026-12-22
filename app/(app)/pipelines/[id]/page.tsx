@@ -192,12 +192,12 @@ export default function PipelineDetailPage() {
           <div className="w-12 h-12 rounded-full bg-[#FEF3F2] border border-[#FECDCA] text-[#B42318] mx-auto flex items-center justify-center">
             <AlertCircle size={24} />
           </div>
-          <h2 className="text-xl font-medium text-[#1C1B18]">Pipeline Not Found</h2>
+          <h2 className="text-xl font-medium text-[#1C1B18]">Pipeline Tidak Ditemukan</h2>
           <p className="text-sm text-[#6E685C]">
-            The pipeline you are looking for does not exist or has been removed.
+            Pipeline yang Anda cari tidak ada atau sudah dihapus.
           </p>
           <Link href="/pipelines" className="btn btn-secondary inline-flex">
-            ← Back to Pipelines
+            ← Kembali ke Pipeline
           </Link>
         </div>
       </div>
@@ -211,7 +211,7 @@ export default function PipelineDetailPage() {
       {/* ── Studio Top Header Bar ── */}
       <StudioHeaderBar
         backHref="/pipelines"
-        backLabel="Pipelines"
+        backLabel="Pipeline"
         title={pipeline.name}
         subtitle={
           pipeline.description ||
@@ -238,9 +238,9 @@ export default function PipelineDetailPage() {
             <CanMutate><Link
               href={`/pipelines/new?sourceId=${pipeline.sourceId}`}
               className="btn btn-secondary text-xs uppercase tracking-wider font-medium"
-              title="Clone or create new pipeline from this source"
+              title="Salin atau buat pipeline baru dari sumber ini"
             >
-              New Variant
+              Varian Baru
             </Link></CanMutate>
 
             <CanMutate owner={pipeline.isOwner}><button
@@ -251,12 +251,12 @@ export default function PipelineDetailPage() {
               {running ? (
                 <>
                   <Loader2 size={15} className="animate-spin" />
-                  <span>Executing Pipeline...</span>
+                  <span>Menjalankan Pipeline...</span>
                 </>
               ) : (
                 <>
                   <Play size={14} className="fill-current" />
-                  <span>Run Pipeline</span>
+                  <span>Jalankan Pipeline</span>
                 </>
               )}
             </button></CanMutate>
@@ -274,17 +274,17 @@ export default function PipelineDetailPage() {
             <Database size={14} className="text-[#8F5B14]" />
           </div>
           <div className="text-base font-medium text-[#1C1B18] truncate">
-            {pipeline.source?.name || "Inline Source"}
+            {pipeline.source?.name || "Sumber Langsung"}
           </div>
           <div className="text-xs text-[#6E685C] font-mono">
-            Type: {pipeline.source?.type || "FILE"}
+            Tipe: {pipeline.source?.type || "FILE"}
           </div>
         </div>
 
         {/* KPI 2: Total Steps */}
         <div className="card p-4 space-y-1">
           <div className="flex items-center justify-between text-xs text-[#6E685C]">
-            <span>PIPELINE STEPS</span>
+            <span>LANGKAH PIPELINE</span>
             <Layers size={14} className="text-[#3F4E63]" />
           </div>
           <div className="text-xl font-medium text-[#1C1B18] font-mono tabular-nums">
@@ -298,7 +298,7 @@ export default function PipelineDetailPage() {
         {/* KPI 3: Last Run Status */}
         <div className="card p-4 space-y-1">
           <div className="flex items-center justify-between text-xs text-[#6E685C]">
-            <span>LAST EXECUTION</span>
+            <span>EKSEKUSI TERAKHIR</span>
             <Clock size={14} className="text-[#6E685C]" />
           </div>
           <div className="flex items-center gap-2">
@@ -318,18 +318,18 @@ export default function PipelineDetailPage() {
               </span>
             )}
             {!latestRun && (
-              <span className="text-xs text-[#6E685C] font-mono">NEVER RUN</span>
+              <span className="text-xs text-[#6E685C] font-mono">BELUM DIJALANKAN</span>
             )}
           </div>
           <div className="text-xs text-[#6E685C]">
-            {latestRun?.startedAt ? timeAgo(latestRun.startedAt) : "No execution history"}
+            {latestRun?.startedAt ? timeAgo(latestRun.startedAt) : "Belum ada riwayat eksekusi"}
           </div>
         </div>
 
         {/* KPI 4: Output Rows */}
         <div className="card p-4 space-y-1">
           <div className="flex items-center justify-between text-xs text-[#6E685C]">
-            <span>PROCESSED ROWS</span>
+            <span>BARIS DIPROSES</span>
             <Sparkles size={14} className="text-[#0D5C46]" />
           </div>
           <div className="text-xl font-medium text-[#1C1B18] font-mono tabular-nums">
@@ -338,7 +338,7 @@ export default function PipelineDetailPage() {
               : "—"}
           </div>
           <div className="text-xs text-[#6E685C] font-mono">
-            Duration: {latestRun ? formatDuration(latestRun.startedAt, latestRun.finishedAt) : "—"}
+            Durasi: {latestRun ? formatDuration(latestRun.startedAt, latestRun.finishedAt) : "—"}
           </div>
         </div>
       </div>
@@ -362,7 +362,7 @@ export default function PipelineDetailPage() {
               <p className="text-sm font-medium">{runResult.message}</p>
               {runResult.success && (
                 <p className="text-xs text-[#127358] mt-0.5">
-                  Your dataset is now ready for querying in DuckDB Lakehouse or building interactive charts.
+                  Dataset siap di-query di DuckDB Lakehouse atau dibuat menjadi grafik interaktif.
                 </p>
               )}
             </div>
@@ -385,14 +385,14 @@ export default function PipelineDetailPage() {
                 href="/lakehouse"
                 className="btn btn-secondary text-xs flex items-center gap-1.5 py-1.5 px-3"
               >
-                <span>Lakehouse Explorer</span>
+                <span>Penjelajah Lakehouse</span>
                 <ArrowRight size={13} />
               </Link>
               <CanMutate><Link
                 href="/dashboards/new"
                 className="btn btn-primary text-xs flex items-center gap-1.5 py-1.5 px-3"
               >
-                <span>Create Dashboard</span>
+                <span>Buat Dashboard</span>
                 <ExternalLink size={13} />
               </Link></CanMutate>
             </div>
@@ -406,11 +406,11 @@ export default function PipelineDetailPage() {
           <div className="flex items-center gap-2.5">
             <Workflow size={18} className="text-[#0D5C46]" />
             <h2 className="text-base font-medium text-[#1C1B18]">
-              Transformation Flow ({pipeline.steps.length} Steps)
+              Alur Transformasi ({pipeline.steps.length} Langkah)
             </h2>
           </div>
           <span className="text-xs text-[#6E685C] font-mono">
-            Execution Order: Sequential
+            Urutan eksekusi: berurutan
           </span>
         </div>
 
@@ -418,9 +418,9 @@ export default function PipelineDetailPage() {
         {pipeline.steps.length === 0 ? (
           <div className="empty-state py-8">
             <Layers size={28} className="text-[#6E685C]" />
-            <h3>No steps defined</h3>
+            <h3>Belum ada langkah</h3>
             <p className="text-xs text-[#6E685C]">
-              This pipeline has no transformation steps configured.
+              Pipeline ini belum memiliki langkah transformasi.
             </p>
           </div>
         ) : (
@@ -509,7 +509,7 @@ export default function PipelineDetailPage() {
                             )}
                           </div>
                           <div className="text-xs text-[#6E685C] mt-0.5">
-                            Order {step.order} in execution sequence
+                            Urutan {step.order} dalam urutan eksekusi
                           </div>
                         </div>
                       </div>
@@ -532,12 +532,12 @@ export default function PipelineDetailPage() {
                         })}
                         {paramEntries.length > 6 && (
                           <span className="text-xs text-[#6E685C] font-mono">
-                            +{paramEntries.length - 6} more
+                            +{paramEntries.length - 6} lagi
                           </span>
                         )}
                       </div>
                     ) : (
-                      <div className="text-xs text-[#6E685C]">Default step configuration</div>
+                      <div className="text-xs text-[#6E685C]">Pengaturan langkah bawaan</div>
                     )}
                   </StudioStepCard>
                 </div>
@@ -553,19 +553,19 @@ export default function PipelineDetailPage() {
         <div className="flex items-center justify-between border-b border-[#EAE5DA] pb-4">
           <div className="flex items-center gap-2.5">
             <Terminal size={18} className="text-[#57534A]" />
-            <h2 className="text-base font-medium text-[#1C1B18]">Execution History</h2>
+            <h2 className="text-base font-medium text-[#1C1B18]">Riwayat Eksekusi</h2>
           </div>
           <span className="text-xs text-[#6E685C] font-mono">
-            {pipeline.runs.length} Recorded Run{pipeline.runs.length !== 1 ? "s" : ""}
+            {pipeline.runs.length} Eksekusi Tercatat{pipeline.runs.length !== 1 ? "s" : ""}
           </span>
         </div>
 
         {pipeline.runs.length === 0 ? (
           <div className="empty-state py-8">
             <Clock size={28} className="text-[#6E685C]" />
-            <h3>No execution history</h3>
+            <h3>Belum ada riwayat eksekusi</h3>
             <p className="text-xs text-[#6E685C]">
-              Click &quot;Run Pipeline&quot; to trigger the first transformation job.
+              Klik &quot;Jalankan Pipeline&quot; untuk menjalankan transformasi pertama.
             </p>
           </div>
         ) : (
@@ -619,7 +619,7 @@ export default function PipelineDetailPage() {
                       {run.rowsOutput != null && (
                         <div className="font-mono font-medium text-[#0D5C46]">
                           {Number(run.rowsOutput).toLocaleString("id-ID")}{" "}
-                          <span className="text-[#6E685C] font-normal">rows</span>
+                          <span className="text-[#6E685C] font-normal">baris</span>
                         </div>
                       )}
 
@@ -645,7 +645,7 @@ export default function PipelineDetailPage() {
                           className="flex items-center gap-1 px-2 py-1 rounded bg-[#FAF8F5] border border-[#EAE5DA] text-[#57534A] hover:text-[#1C1B18] transition-colors cursor-pointer"
                         >
                           <Terminal size={12} />
-                          <span>Logs</span>
+                          <span>Log</span>
                           {isExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
                         </button>
                       )}
@@ -663,16 +663,16 @@ export default function PipelineDetailPage() {
                         <button
                           onClick={() => copyLogToClipboard(run.logs || run.errorMessage || "")}
                           className="flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-[#DDD6C7] hover:text-[#1C1B18] text-[#57534A] transition-colors cursor-pointer"
-                          title="Copy logs to clipboard"
+                          title="Salin log"
                         >
                           {copiedLog ? <Check size={12} className="text-[#0D5C46]" /> : <Copy size={12} />}
-                          <span>{copiedLog ? "Copied" : "Copy"}</span>
+                          <span>{copiedLog ? "Tersalin" : "Salin"}</span>
                         </button>
                       </div>
 
                       {run.errorMessage && (
                         <div className="p-2 mb-2 rounded bg-[#FEF3F2] border border-[#FECDCA] text-[#B42318]">
-                          <strong>Error:</strong> {run.errorMessage}
+                          <strong>Kesalahan:</strong> {run.errorMessage}
                         </div>
                       )}
 
@@ -681,7 +681,7 @@ export default function PipelineDetailPage() {
                           {run.logs}
                         </pre>
                       ) : (
-                        <div className="text-[#6E685C] italic">No stdout logs captured.</div>
+                        <div className="text-[#6E685C] italic">Tidak ada log stdout.</div>
                       )}
                     </div>
                   )}

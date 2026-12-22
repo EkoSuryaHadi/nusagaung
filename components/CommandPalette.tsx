@@ -38,56 +38,56 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
   const commands: CommandItem[] = [
     {
       key: "nav-dashboard",
-      title: "Go to Dashboard",
+      title: "Ke Dashboard",
       category: "Navigation",
       icon: <DashboardOutlined style={{ color: "#0D5C46" }} />,
       action: () => router.push("/dashboard"),
     },
     {
       key: "nav-streaming",
-      title: "Real-Time Streaming Monitor",
+      title: "Monitor Streaming Real-Time",
       category: "Navigation",
       icon: <ThunderboltOutlined style={{ color: "#0D5C46" }} />,
       action: () => router.push("/streaming"),
     },
     {
       key: "nav-health",
-      title: "System & DuckDB Health Monitor",
+      title: "Monitor Kesehatan Sistem & DuckDB",
       category: "Navigation",
       icon: <HeartOutlined style={{ color: "#9E472A" }} />,
       action: () => router.push("/health-monitor"),
     },
     {
       key: "nav-sources",
-      title: "Data Sources & Ingestion",
+      title: "Sumber Data & Ingest",
       category: "Navigation",
       icon: <DatabaseOutlined style={{ color: "#3F4E63" }} />,
       action: () => router.push("/sources"),
     },
     {
       key: "nav-pipelines",
-      title: "ETL / ELT Pipelines",
+      title: "Pipeline ETL / ELT",
       category: "Navigation",
       icon: <PartitionOutlined style={{ color: "#8F5B14" }} />,
       action: () => router.push("/pipelines"),
     },
     {
       key: "nav-lakehouse",
-      title: "Lakehouse Storage (Bronze / Silver / Gold)",
+      title: "Penyimpanan Lakehouse (Bronze / Silver / Gold)",
       category: "Navigation",
       icon: <DatabaseOutlined style={{ color: "#0D5C46" }} />,
       action: () => router.push("/lakehouse"),
     },
     {
       key: "nav-lineage",
-      title: "Data Lineage Graph",
+      title: "Grafik Silsilah Data",
       category: "Navigation",
       icon: <BranchesOutlined style={{ color: "#3F4E63" }} />,
       action: () => router.push("/lineage"),
     },
     {
       key: "nav-reverse-etl",
-      title: "Reverse ETL Syncs",
+      title: "Sinkronisasi Reverse ETL",
       category: "Navigation",
       icon: <SendOutlined style={{ color: "#9E472A" }} />,
       action: () => router.push("/reverse-etl"),
@@ -102,7 +102,7 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
     // Quick Actions
     {
       key: "action-send-event",
-      title: "Send Test Stream Event to Gateway",
+      title: "Kirim Event Uji ke Gateway",
       category: "Action",
       icon: <PlayCircleOutlined style={{ color: "#0D5C46" }} />,
       action: async () => {
@@ -117,9 +117,9 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
             }),
           });
           if (res.ok) {
-            message.success("Test stream event sent to ingestion buffer!");
+            message.success("Event uji terkirim ke buffer ingest!");
           } else {
-            message.error("Failed to send test stream event");
+            message.error("Gagal mengirim event uji");
           }
         } catch (e: any) {
           message.error("Error: " + e.message);
@@ -128,12 +128,12 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
     },
     {
       key: "action-clear-cache",
-      title: "Purge DuckDB In-Memory Query Cache",
+      title: "Kosongkan Cache Query DuckDB",
       category: "Action",
       icon: <ClearOutlined style={{ color: "#8F5B14" }} />,
       action: async () => {
         try {
-          message.info("DuckDB query cache purged successfully");
+          message.info("Cache query DuckDB dikosongkan");
         } catch (e: any) {
           message.error(e.message);
         }
@@ -167,7 +167,7 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
     >
       <Input
         prefix={<SearchOutlined style={{ color: "#0D5C46", fontSize: 18, marginRight: 8 }} />}
-        placeholder="Type a command or jump to page... (ESC to close)"
+        placeholder="Ketik perintah atau buka halaman... (ESC untuk menutup)"
         value={searchTerm}
         onChange={(e) => setSearchTerm(e.target.value)}
         variant="borderless"
@@ -230,7 +230,7 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
         }}
       >
         <span>
-          Press{" "}
+          Tekan{" "}
           <kbd
             style={{
               background: "#EFECE4",
@@ -243,9 +243,9 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
           >
             Ctrl+K
           </kbd>{" "}
-          to toggle
+          untuk membuka/menutup
         </span>
-        <span>Navigation &amp; Real-Time Actions</span>
+        <span>Navigasi &amp; Aksi Langsung</span>
       </div>
     </Modal>
   );

@@ -114,9 +114,9 @@ export default function DatabaseForm({ state }: { state: ReturnType<typeof useDb
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
             <label style={{ fontSize: "12px", fontWeight: 500, color: "#57534A" }}>
-              Database Host
+              Host Database
             </label>
-            <input aria-label="Database Host"
+            <input aria-label="Host Database"
               type="text"
               placeholder="localhost atau db.company.com"
               value={dbConfig.host}
@@ -140,11 +140,11 @@ export default function DatabaseForm({ state }: { state: ReturnType<typeof useDb
 
           <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
             <label style={{ fontSize: "12px", fontWeight: 500, color: "#57534A" }}>
-              Database Name
+              Nama Database
             </label>
-            <input aria-label="Database Name"
+            <input aria-label="Nama Database"
               type="text"
-              placeholder="e.g. production_db"
+              placeholder="misal: production_db"
               value={dbConfig.database}
               onChange={(e) => setDbConfig({ ...dbConfig, database: e.target.value })}
               className="input"
@@ -153,9 +153,9 @@ export default function DatabaseForm({ state }: { state: ReturnType<typeof useDb
 
           <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
             <label style={{ fontSize: "12px", fontWeight: 500, color: "#57534A" }}>
-              Username
+              Nama Pengguna
             </label>
-            <input aria-label="Username"
+            <input aria-label="Nama Pengguna"
               type="text"
               placeholder={
                 dbConfig.type === "clickhouse"
@@ -172,9 +172,9 @@ export default function DatabaseForm({ state }: { state: ReturnType<typeof useDb
 
           <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
             <label style={{ fontSize: "12px", fontWeight: 500, color: "#57534A" }}>
-              Password
+              Kata Sandi
             </label>
-            <input aria-label="Password"
+            <input aria-label="Kata Sandi"
               type="password"
               placeholder="••••••••"
               value={dbConfig.password}

@@ -69,27 +69,27 @@ export interface TemplateOption {
 }
 
 export const WIDGET_TYPE_LABELS: Record<WidgetType, string> = {
-  LINE: "Line Chart",
-  BAR: "Bar Chart",
+  LINE: "Grafik Garis",
+  BAR: "Grafik Batang",
   PIE: "Pie / Donut",
-  AREA: "Area Chart",
-  COMBO: "Combo (Bar+Line)",
-  KPI: "KPI Card",
-  GAUGE: "Gauge Target",
-  TABLE: "Table",
-  TEXT: "Text (Markdown)",
+  AREA: "Grafik Area",
+  COMBO: "Kombinasi (Batang+Garis)",
+  KPI: "Kartu KPI",
+  GAUGE: "Target Gauge",
+  TABLE: "Tabel",
+  TEXT: "Teks (Markdown)",
 };
 
 export const PALETTE_ITEMS: { type: WidgetType; icon: string; label: string }[] = [
-  { type: "LINE", icon: "LineChart", label: "Line Chart" },
-  { type: "BAR", icon: "BarChart3", label: "Bar Chart" },
+  { type: "LINE", icon: "LineChart", label: "Grafik Garis" },
+  { type: "BAR", icon: "BarChart3", label: "Grafik Batang" },
   { type: "PIE", icon: "PieChart", label: "Pie / Donut" },
-  { type: "AREA", icon: "AreaChart", label: "Area Chart" },
-  { type: "COMBO", icon: "Layers", label: "Combo Chart" },
-  { type: "KPI", icon: "Gauge", label: "KPI Card" },
-  { type: "GAUGE", icon: "Gauge", label: "Gauge Target" },
-  { type: "TABLE", icon: "Table2", label: "Table" },
-  { type: "TEXT", icon: "Type", label: "Markdown Text" },
+  { type: "AREA", icon: "AreaChart", label: "Grafik Area" },
+  { type: "COMBO", icon: "Layers", label: "Grafik Kombinasi" },
+  { type: "KPI", icon: "Gauge", label: "Kartu KPI" },
+  { type: "GAUGE", icon: "Gauge", label: "Target Gauge" },
+  { type: "TABLE", icon: "Table2", label: "Tabel" },
+  { type: "TEXT", icon: "Type", label: "Teks Markdown" },
 ];
 
 export const DEFAULT_CONFIG: WidgetConfig = {

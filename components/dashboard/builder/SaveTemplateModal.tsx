@@ -116,10 +116,10 @@ export function SaveTemplateModal({
               onChange={(e) => setCategory(e.target.value as TemplateCategory)}
               className="h-9 rounded-lg border border-[#DDD6C7] bg-[#FAF8F5] px-3 text-xs text-[#1C1B18] focus:border-[#0D5C46] focus:outline-none"
             >
-              <option value="CUSTOM">Custom</option>
+              <option value="CUSTOM">Kustom</option>
               <option value="IOT">IoT Monitoring</option>
               <option value="SALES">Sales Executive</option>
-              <option value="QUALITY">Quality Audit</option>
+              <option value="QUALITY">Audit Kualitas</option>
             </select>
           </label>
           <label className="flex items-center gap-2 text-xs text-[#1C1B18] cursor-pointer">

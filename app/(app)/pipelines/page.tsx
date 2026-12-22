@@ -98,7 +98,7 @@ export default function PipelinesPage() {
       const data = await res.json();
       setPipelines(data.pipelines ?? []);
     } catch (err: any) {
-      message.error(err.message || "Failed to load pipelines");
+      message.error(err.message || "Gagal memuat pipeline");
     } finally {
       setLoading(false);
     }
@@ -110,7 +110,7 @@ export default function PipelinesPage() {
 
   const handlePipelineDeleted = useCallback((id: number) => {
     setPipelines((prev) => prev.filter((p) => p.id !== id));
-    message.success("Pipeline removed successfully");
+    message.success("Pipeline berhasil dihapus");
   }, []);
 
   const filteredPipelines = useMemo(() => {
@@ -126,7 +126,7 @@ export default function PipelinesPage() {
 
   const columns: ColumnsType<Pipeline> = [
     {
-      title: "Pipeline Name",
+      title: "Nama Pipeline",
       dataIndex: "name",
       key: "name",
       sorter: (a, b) => a.name.localeCompare(b.name),
@@ -185,17 +185,17 @@ export default function PipelinesPage() {
       },
     },
     {
-      title: "Workflow Steps",
+      title: "Langkah Alur",
       key: "steps",
       width: 150,
       render: (_, record) => (
         <span style={{ color: "#1C1B18", fontSize: 13 }}>
-          {record.steps?.length || 0} transformation{record.steps?.length !== 1 ? "s" : ""}
+          {record.steps?.length || 0} transformasi{record.steps?.length !== 1 ? "s" : ""}
         </span>
       ),
     },
     {
-      title: "Schedule Status",
+      title: "Status Jadwal",
       dataIndex: "status",
       key: "status",
       width: 130,
@@ -216,13 +216,13 @@ export default function PipelinesPage() {
       },
     },
     {
-      title: "Last Run Execution",
+      title: "Eksekusi Terakhir",
       key: "lastRun",
       width: 190,
       render: (_, record) => {
         const lastRun = record.runs?.[0];
         if (!lastRun) {
-          return <span style={{ color: "#6E685C", fontSize: 12 }}>Never run</span>;
+          return <span style={{ color: "#6E685C", fontSize: 12 }}>Belum pernah dijalankan</span>;
         }
 
         const isSuccess = lastRun.status === "SUCCESS";
@@ -245,7 +245,7 @@ export default function PipelinesPage() {
       },
     },
     {
-      title: "Actions",
+      title: "Aksi",
       key: "actions",
       width: 220,
       render: (_, record) => (
@@ -253,7 +253,7 @@ export default function PipelinesPage() {
           <CanMutate owner={record.isOwner}><RunPipelineButton pipelineId={record.id} pipelineName={record.name} /></CanMutate>
           <CanMutate owner={record.isOwner}><Link href={`/pipelines/${record.id}`}>
             <Button size="small" icon={<EditOutlined />}>
-              Edit
+              Ubah
             </Button>
           </Link></CanMutate>
           <CanMutate owner={record.isOwner}><DeletePipelineButton
@@ -297,7 +297,7 @@ export default function PipelinesPage() {
               lineHeight: 1.2,
             }}
           >
-            ETL / ELT Pipelines
+            Pipeline ETL / ELT
           </h1>
           <p style={{ color: "#57534A", margin: "6px 0 0 0", fontSize: 14 }}>
             Automated transformation workflows, Bronze-to-Gold aggregations, and data pipelines.
@@ -315,7 +315,7 @@ export default function PipelinesPage() {
               color: "#1C1B18",
             }}
           >
-            Refresh
+            Muat Ulang
           </Button>
           <CanMutate><Link href="/pipelines/new">
             <Button
@@ -328,7 +328,7 @@ export default function PipelinesPage() {
                 fontWeight: 600,
               }}
             >
-              New Pipeline
+              Pipeline Baru
             </Button>
           </Link></CanMutate>
         </Space>
@@ -346,7 +346,7 @@ export default function PipelinesPage() {
           <Space wrap size="middle">
             <Input
               prefix={<SearchOutlined style={{ color: "#6E685C" }} />}
-              placeholder="Search pipeline by name..."
+              placeholder="Cari pipeline berdasarkan nama..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               style={{ width: 280 }}
@@ -357,14 +357,14 @@ export default function PipelinesPage() {
               onChange={(val) => setStatusFilter(val)}
               style={{ width: 150 }}
               options={[
-                { value: "ALL", label: "All Statuses" },
-                { value: "ACTIVE", label: "Active" },
+                { value: "ALL", label: "Semua Status" },
+                { value: "ACTIVE", label: "Aktif" },
                 { value: "DRAFT", label: "Draft" },
               ]}
             />
           </Space>
           <span style={{ fontSize: 13, color: "#6E685C" }}>
-            Showing {filteredPipelines.length} of {pipelines.length} pipelines
+            Menampilkan {filteredPipelines.length} of {pipelines.length} pipelines
           </span>
         </Space>
       </Card>
@@ -378,7 +378,7 @@ export default function PipelinesPage() {
           loading={loading}
           pagination={{ pageSize: 10, showSizeChanger: true }}
           locale={{
-            emptyText: "No pipelines configured. Click 'New Pipeline' to build your first workflow.",
+            emptyText: "Belum ada pipeline. Klik 'Pipeline Baru' untuk membuat alur pertama.",
           }}
         />
       </Card>

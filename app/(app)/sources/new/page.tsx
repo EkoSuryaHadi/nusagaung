@@ -96,7 +96,7 @@ function SourceWizard({ onReset }: { onReset: () => void }) {
         style={{ padding: "6px 14px", fontSize: "13px" }}
       >
         <ArrowLeft size={16} style={{ color: "#57534A" }} />
-        <span style={{ color: "#57534A" }}>Back to Sources</span>
+        <span style={{ color: "#57534A" }}>Kembali ke Sumber Data</span>
       </Link>
 
       {/* ── Page header ── */}
@@ -165,7 +165,7 @@ function SourceWizard({ onReset }: { onReset: () => void }) {
               }}
             >
               <Upload size={16} />
-              Upload File
+              Unggah File
             </button>
             <button
               type="button"
@@ -211,7 +211,7 @@ function SourceWizard({ onReset }: { onReset: () => void }) {
               }}
             >
               <Server size={16} />
-              Remote DB
+              Database Eksternal
             </button>
           </div>
 

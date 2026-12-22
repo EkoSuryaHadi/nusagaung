@@ -160,12 +160,12 @@ export default function StreamingMonitorPage() {
 
       if (res.ok) {
         const data = await res.json();
-        message.success("Event ingested successfully!");
+        message.success("Event berhasil dikirim!");
         if (data.bufferStatus) setBufferStatus(data.bufferStatus);
         setIsTestModalOpen(false);
         form.resetFields();
       } else {
-        message.error("Failed to inject event");
+        message.error("Gagal mengirim event");
       }
     } catch (e: any) {
       message.error(e.message);
@@ -181,7 +181,7 @@ export default function StreamingMonitorPage() {
 
   const tableColumns = [
     {
-      title: "Timestamp",
+      title: "Waktu",
       dataIndex: "timestamp",
       key: "timestamp",
       width: 130,
@@ -192,7 +192,7 @@ export default function StreamingMonitorPage() {
       ),
     },
     {
-      title: "Event Type",
+      title: "Jenis Event",
       dataIndex: "event",
       key: "event",
       width: 220,
@@ -228,7 +228,7 @@ export default function StreamingMonitorPage() {
       ),
     },
     {
-      title: "Payload Preview",
+      title: "Pratinjau Payload",
       dataIndex: "payload",
       key: "payload",
       render: (payload: any) => (
@@ -284,7 +284,7 @@ export default function StreamingMonitorPage() {
                 lineHeight: 1.2,
               }}
             >
-              Real-Time Streaming Monitor
+              Monitor Streaming Real-Time
             </h1>
             <span
               style={{
@@ -302,14 +302,14 @@ export default function StreamingMonitorPage() {
                 color="#0D5C46"
                 text={
                   <span style={{ color: "#0D5C46", fontWeight: 600, fontSize: 12, letterSpacing: "0.04em" }}>
-                    LIVE INGEST BUS
+                    BUS INGEST LANGSUNG
                   </span>
                 }
               />
             </span>
           </div>
           <p style={{ color: "#57534A", margin: "6px 0 0 0", fontSize: 14 }}>
-            Micro-batching gateway to MinIO Bronze S3 with rolling WebSocket telemetry.
+            Gateway micro-batching ke MinIO Bronze S3 dengan telemetri WebSocket.
           </p>
         </div>
 
@@ -323,7 +323,7 @@ export default function StreamingMonitorPage() {
               color: "#1C1B18",
             }}
           >
-            {isPaused ? "Resume Ticker" : "Pause Ticker"}
+            {isPaused ? "Lanjutkan Ticker" : "Jeda Ticker"}
           </Button>
           <Button
             type="primary"
@@ -336,7 +336,7 @@ export default function StreamingMonitorPage() {
               fontWeight: 600,
             }}
           >
-            Send Test Event
+            Kirim Event Uji
           </Button>
         </Space>
       </div>
@@ -346,14 +346,14 @@ export default function StreamingMonitorPage() {
         <Col xs={24} sm={12} lg={6}>
           <Card style={cardStyle}>
             <Statistic
-              title={<span style={{ color: "#57534A", fontSize: 13 }}>Throughput (EPS)</span>}
+              title={<span style={{ color: "#57534A", fontSize: 13 }}>Laju (EPS)</span>}
               value={telemetry.eventsPerSecond}
               suffix={<span style={{ fontSize: 14, color: "#0D5C46" }}>evt/s</span>}
               valueStyle={{ color: "#0D5C46", fontWeight: 700 }}
               prefix={<ThunderboltOutlined />}
             />
             <div style={{ marginTop: 8, fontSize: 12, color: "#6E685C" }}>
-              Rolling 1s ingestion rate
+              Laju ingest per 1 detik
             </div>
           </Card>
         </Col>
@@ -361,14 +361,14 @@ export default function StreamingMonitorPage() {
         <Col xs={24} sm={12} lg={6}>
           <Card style={cardStyle}>
             <Statistic
-              title={<span style={{ color: "#57534A", fontSize: 13 }}>In-Memory Buffer</span>}
+              title={<span style={{ color: "#57534A", fontSize: 13 }}>Buffer Memori</span>}
               value={bufferStatus.queueLength}
               suffix={<span style={{ fontSize: 14, color: "#6E685C" }}>/ {bufferStatus.maxRecords}</span>}
               valueStyle={{ color: "#8F5B14", fontWeight: 700 }}
               prefix={<DashboardOutlined />}
             />
             <div style={{ marginTop: 8, fontSize: 12, color: "#6E685C" }}>
-              Flushes every 5,000ms or 5k records
+              Ditulis tiap 5.000 ms atau 5 ribu record
             </div>
           </Card>
         </Col>
@@ -376,13 +376,13 @@ export default function StreamingMonitorPage() {
         <Col xs={24} sm={12} lg={6}>
           <Card style={cardStyle}>
             <Statistic
-              title={<span style={{ color: "#57534A", fontSize: 13 }}>Total Records Flushed</span>}
+              title={<span style={{ color: "#57534A", fontSize: 13 }}>Total Record Tersimpan</span>}
               value={bufferStatus.totalFlushed}
               valueStyle={{ color: "#1C1B18", fontWeight: 700 }}
               prefix={<CloudUploadOutlined style={{ color: "#0D5C46" }} />}
             />
             <div style={{ marginTop: 8, fontSize: 12, color: "#6E685C" }}>
-              Archived to Parquet S3 Bronze
+              Diarsipkan ke Parquet S3 Bronze
             </div>
           </Card>
         </Col>
@@ -390,13 +390,13 @@ export default function StreamingMonitorPage() {
         <Col xs={24} sm={12} lg={6}>
           <Card style={cardStyle}>
             <Statistic
-              title={<span style={{ color: "#57534A", fontSize: 13 }}>Active Stream Listeners</span>}
+              title={<span style={{ color: "#57534A", fontSize: 13 }}>Pendengar Stream Aktif</span>}
               value={telemetry.activeSubscribers}
               valueStyle={{ color: "#3F4E63", fontWeight: 700 }}
               prefix={<SyncOutlined spin={!isPaused} style={{ color: "#0D5C46" }} />}
             />
             <div style={{ marginTop: 8, fontSize: 12, color: "#6E685C" }}>
-              WebSocket & SSE channels
+              Kanal WebSocket & SSE
             </div>
           </Card>
         </Col>
@@ -407,7 +407,7 @@ export default function StreamingMonitorPage() {
         title={
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <span style={{ color: "#1C1B18", fontSize: 15, fontWeight: 600 }}>
-              Live Ingestion Throughput Activity (Last 20 Intervals)
+              Aktivitas Laju Ingest (20 Interval Terakhir)
             </span>
             <Tag
               style={{
@@ -460,10 +460,10 @@ export default function StreamingMonitorPage() {
         title={
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <span style={{ color: "#1C1B18", fontSize: 15, fontWeight: 600 }}>
-              Live Streaming Event Ticker
+              Ticker Event Streaming
             </span>
             <span style={{ fontSize: 12, color: "#6E685C" }}>
-              Showing {events.length} latest events
+              Menampilkan {events.length} event terbaru
             </span>
           </div>
         }
@@ -483,7 +483,7 @@ export default function StreamingMonitorPage() {
       <Modal
         title={
           <span style={{ fontFamily: "var(--font-display)", fontSize: 20, color: "#1C1B18" }}>
-            Inject Simulated Stream Event
+            Kirim Event Simulasi
           </span>
         }
         open={isTestModalOpen}
@@ -513,26 +513,26 @@ export default function StreamingMonitorPage() {
         >
           <Form.Item
             name="event"
-            label={<span style={{ color: "#57534A", fontWeight: 500 }}>Event Name</span>}
-            rules={[{ required: true, message: "Please specify event name" }]}
+            label={<span style={{ color: "#57534A", fontWeight: 500 }}>Nama Event</span>}
+            rules={[{ required: true, message: "Isi nama event" }]}
           >
-            <Input placeholder="e.g. USER_LOGIN, SENSOR_READING" />
+            <Input placeholder="misal: USER_LOGIN, SENSOR_READING" />
           </Form.Item>
 
           <Form.Item
             name="source"
             label={<span style={{ color: "#57534A", fontWeight: 500 }}>Source</span>}
           >
-            <Input placeholder="e.g. mobile_app, iot_hub" />
+            <Input placeholder="misal: mobile_app, iot_hub" />
           </Form.Item>
 
           <Form.Item
             name="payload"
-            label={<span style={{ color: "#57534A", fontWeight: 500 }}>JSON Payload</span>}
+            label={<span style={{ color: "#57534A", fontWeight: 500 }}>Payload JSON</span>}
           >
             <Input.TextArea
               rows={4}
-              placeholder="Valid JSON payload"
+              placeholder="Payload JSON yang valid"
               style={{
                 fontFamily: "var(--font-mono)",
                 background: "#F4F0E8",
@@ -544,7 +544,7 @@ export default function StreamingMonitorPage() {
 
           <Form.Item style={{ marginBottom: 0, textAlign: "right" }}>
             <Space>
-              <Button onClick={() => setIsTestModalOpen(false)}>Cancel</Button>
+              <Button onClick={() => setIsTestModalOpen(false)}>Batal</Button>
               <Button
                 type="primary"
                 htmlType="submit"
@@ -556,7 +556,7 @@ export default function StreamingMonitorPage() {
                   fontWeight: 600,
                 }}
               >
-                Inject to Stream Buffer
+                Kirim ke Buffer Stream
               </Button>
             </Space>
           </Form.Item>

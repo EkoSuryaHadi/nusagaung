@@ -34,16 +34,16 @@ export default function NotificationCenter({
   const [notifications, setNotifications] = useState<StreamNotification[]>([
     {
       id: "init-1",
-      title: "DuckDB Engine Initialized",
-      message: "Persistent disk storage and out-of-core spill directory active (4GB limit).",
+      title: "Mesin DuckDB Siap",
+      message: "Penyimpanan disk dan direktori spill aktif (batas 4GB).",
       severity: "SUCCESS",
       timestamp: new Date().toLocaleTimeString(),
       read: false,
     },
     {
       id: "init-2",
-      title: "WebSocket Bus Ready",
-      message: "Streaming ingestion channel listening for events.",
+      title: "Bus WebSocket Siap",
+      message: "Kanal ingest streaming menunggu event.",
       severity: "INFO",
       timestamp: new Date().toLocaleTimeString(),
       read: false,
@@ -140,7 +140,7 @@ export default function NotificationCenter({
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <BellOutlined style={{ color: "#0D5C46" }} />
-            <span style={{ color: "#1C1B18", fontWeight: 600 }}>Notification Center</span>
+            <span style={{ color: "#1C1B18", fontWeight: 600 }}>Pusat Notifikasi</span>
           </div>
           <div style={{ display: "flex", gap: 6 }}>
             <Button
@@ -149,7 +149,7 @@ export default function NotificationCenter({
               onClick={markAllAsRead}
               style={{ color: "#0D5C46", fontSize: 12, fontWeight: 500 }}
             >
-              Mark Read
+              Tandai Dibaca
             </Button>
             <Button
               size="small"
@@ -159,7 +159,7 @@ export default function NotificationCenter({
               onClick={clearHistory}
               style={{ fontSize: 12 }}
             >
-              Clear
+              Bersihkan
             </Button>
           </div>
         </div>
@@ -174,7 +174,7 @@ export default function NotificationCenter({
       }}
     >
       {notifications.length === 0 ? (
-        <Empty description="No notifications" style={{ marginTop: 60 }} />
+        <Empty description="Tidak ada notifikasi" style={{ marginTop: 60 }} />
       ) : (
         <List
           itemLayout="vertical"

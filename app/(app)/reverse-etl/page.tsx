@@ -490,7 +490,7 @@ export default function ReverseEtlPage() {
                           border: "1px solid #EAE5DA",
                         }}
                       >
-                        {dest.schedule === "ON_PIPELINE_COMPLETE" ? "Auto-Trigger" : "Manual"}
+                        {dest.schedule === "ON_PIPELINE_COMPLETE" ? "Pemicu Otomatis" : "Manual"}
                       </span>
                     </div>
 
@@ -663,7 +663,7 @@ export default function ReverseEtlPage() {
                     }}
                   >
                     <RefreshCw size={13} className={isSyncing ? "animate-spin" : ""} />
-                    <span>{isSyncing ? "Mengirim..." : "Sync Sekarang"}</span>
+                    <span>{isSyncing ? "Mengirim..." : "Sinkronkan Sekarang"}</span>
                   </button></CanMutate>
                 </div>
               </div>
@@ -824,9 +824,9 @@ export default function ReverseEtlPage() {
               {/* Target URL */}
               <div>
                 <label style={{ display: "block", fontSize: 13, color: "#57534A", marginBottom: 6, fontWeight: 500 }}>
-                  Target Endpoint URL *
+                  URL Endpoint Tujuan *
                 </label>
-                <input aria-label="Target Endpoint URL"
+                <input aria-label="URL Endpoint Tujuan"
                   type="url"
                   placeholder="https://webhook.site/... atau https://api.crm.com/v1/leads"
                   value={formUrl}
@@ -840,9 +840,9 @@ export default function ReverseEtlPage() {
               {/* Custom Headers JSON */}
               <div>
                 <label style={{ display: "block", fontSize: 13, color: "#57534A", marginBottom: 6, fontWeight: 500 }}>
-                  Custom HTTP Headers (JSON, opsional)
+                  Header HTTP Kustom (JSON, opsional)
                 </label>
-                <textarea aria-label="Custom HTTP Headers"
+                <textarea aria-label="Header HTTP Kustom"
                   value={formHeaders}
                   onChange={(e) => setFormHeaders(e.target.value)}
                   className="input"
@@ -991,7 +991,7 @@ export default function ReverseEtlPage() {
 
                       {log.errorMessage && (
                         <div style={{ marginTop: 8, color: "#B42318", fontSize: 12, fontFamily: "var(--font-mono)" }}>
-                          Error: {log.errorMessage}
+                          Kesalahan: {log.errorMessage}
                         </div>
                       )}
                     </div>

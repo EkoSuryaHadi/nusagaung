@@ -98,25 +98,25 @@ export default function DashboardPage() {
   const governanceLinks = [
     {
       href: "/lineage",
-      title: "Data Lineage",
+      title: "Silsilah Data",
       desc: "Peta ketergantungan hulu-hilir tabel & pipeline.",
       icon: Network,
     },
     {
       href: "/streaming",
-      title: "Streaming Monitor",
+      title: "Monitor Streaming",
       desc: "Pantau aliran ingesti event secara real-time.",
       icon: Activity,
     },
     {
       href: "/health-monitor",
-      title: "Engine Health",
+      title: "Kesehatan Mesin",
       desc: "Status mesin DuckDB, memori, dan kesehatan sistem.",
       icon: HeartPulse,
     },
     {
       href: "/dashboards",
-      title: "Visual Builder",
+      title: "Penyusun Visual",
       desc: "Kelola & publikasikan laporan analitik interaktif.",
       icon: BarChart3,
     },
@@ -188,7 +188,7 @@ export default function DashboardPage() {
       </div>
 
       {/* ── Medallion 3-Tier Summary Strip ── */}
-      <section aria-label="Medallion Lakehouse Summary" className="space-y-3">
+      <section aria-label="Ringkasan Medallion Lakehouse" className="space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Layers size={16} style={{ color: "#0D5C46" }} />
@@ -209,7 +209,7 @@ export default function DashboardPage() {
             className="inline-flex items-center gap-1.5 text-[13px] font-medium transition-colors hover:underline"
             style={{ color: "#0D5C46" }}
           >
-            Buka Lakehouse Explorer
+            Buka Penjelajah Lakehouse
             <ArrowRight size={14} />
           </Link>
         </div>

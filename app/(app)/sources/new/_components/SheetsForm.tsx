@@ -128,7 +128,7 @@ export default function SheetsForm({ state }: { state: ReturnType<typeof useShee
         }}
       >
         <Link href="/sources" className="btn btn-secondary">
-          Cancel
+          Batal
         </Link>
         <button
           type="submit"

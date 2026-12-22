@@ -53,7 +53,7 @@ export function useFileUpload(onImported: (source: ImportedSource) => void) {
       f.type === "text/csv";
 
     if (!isCsvFile && !isExcelFile) {
-      setError("Only CSV and Excel (.xlsx, .xls) files are supported.");
+      setError("Hanya file CSV dan Excel (.xlsx, .xls) yang didukung.");
       return;
     }
 
@@ -135,7 +135,7 @@ export function useFileUpload(onImported: (source: ImportedSource) => void) {
       const full = Papa.parse<PreviewRow>(text, { header: true, skipEmptyLines: true });
       setPreviewTotalRows(full.data.length);
     } catch (err: any) {
-      setError(err.message || "Preview failed");
+      setError(err.message || "Pratinjau gagal");
     } finally {
       setPreviewing(false);
     }
@@ -188,7 +188,7 @@ export function useFileUpload(onImported: (source: ImportedSource) => void) {
       });
       setSubmitting(false);
     } catch (err: any) {
-      setError(err.message || "Something went wrong during upload.");
+      setError(err.message || "Terjadi kesalahan saat mengunggah.");
       setSubmitting(false);
     }
   };

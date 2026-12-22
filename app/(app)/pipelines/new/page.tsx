@@ -278,7 +278,7 @@ function NewPipelineContent() {
 
       if (!createRes.ok) {
         const errData = await createRes.json().catch(() => ({}));
-        throw new Error(errData.error || "Failed to create pipeline");
+        throw new Error(errData.error || "Gagal membuat pipeline");
       }
 
       const pipeline = await createRes.json();
@@ -298,7 +298,7 @@ function NewPipelineContent() {
       // 3. Redirect to detail with success
       router.push(`/pipelines/${pipeline.id}?success=true`);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Pipeline failed");
+      setError(err instanceof Error ? err.message : "Pipeline gagal");
       setSimpleRunning(false);
     }
   }, [selectedSource, selectedGoal, simplePipelineName, router, clearDraft]);
@@ -392,11 +392,11 @@ function NewPipelineContent() {
   // ── Save pipeline ──
   const handleSave = async () => {
     if (!name.trim()) {
-      setError("Pipeline name is required");
+      setError("Nama pipeline wajib diisi");
       return;
     }
     if (nodes.length === 0) {
-      setError("Add at least one step");
+      setError("Tambahkan minimal satu langkah");
       return;
     }
 
@@ -407,7 +407,7 @@ function NewPipelineContent() {
           (n) => (n.type === "AGGREGATE" || n.type === "JOIN" || n.type === "PIVOT") && n.order < node.order
         );
         if (!hasPrecedingTransform) {
-          setError("OUTPUT to GOLD layer requires a preceding AGGREGATE, JOIN, or PIVOT step. Add one before the OUTPUT step.");
+          setError("OUTPUT ke layer GOLD membutuhkan langkah AGGREGATE, JOIN, atau PIVOT sebelumnya. Tambahkan sebelum langkah OUTPUT.");
           setSaving(false);
           return;
         }
@@ -446,11 +446,11 @@ function NewPipelineContent() {
       }
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to save");
+      if (!res.ok) throw new Error(data.error || "Gagal menyimpan");
       clearDraft();
       router.push(`/pipelines/${data.id}`);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Save failed");
+      setError(err instanceof Error ? err.message : "Gagal menyimpan");
     } finally {
       setSaving(false);
     }
@@ -466,8 +466,8 @@ function NewPipelineContent() {
       {/* === STUDIO TOP BAR === */}
       <StudioHeaderBar
         onBack={() => router.push("/pipelines")}
-        backLabel="Back"
-        title="Pipeline Designer"
+        backLabel="Kembali"
+        title="Perancang Pipeline"
         centerSlot={
           <div className="inline-flex p-0.5 rounded-lg bg-[#F4F0E8] border border-[#EAE5DA]">
             <button
@@ -480,7 +480,7 @@ function NewPipelineContent() {
               }`}
             >
               <Compass size={13} />
-              <span>Simple</span>
+              <span>Sederhana</span>
             </button>
             <button
               type="button"
@@ -492,7 +492,7 @@ function NewPipelineContent() {
               }`}
             >
               <Settings size={13} />
-              <span>Advanced</span>
+              <span>Lanjutan</span>
             </button>
           </div>
         }
@@ -508,13 +508,13 @@ function NewPipelineContent() {
                 <input aria-label="Nama pipeline"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Pipeline name..."
+                  placeholder="Nama pipeline..."
                   className="w-48 px-3 py-1.5 rounded-lg bg-white border border-[#DDD6C7] text-[#1C1B18] text-sm placeholder:text-[#6E685C] focus:outline-none focus:border-[#0D5C46] transition-colors"
                 />
                 <input aria-label="ID sumber data"
                   value={sourceId}
                   onChange={(e) => setSourceId(e.target.value)}
-                  placeholder="Source ID"
+                  placeholder="ID Sumber"
                   className="w-28 px-3 py-1.5 rounded-lg bg-white border border-[#DDD6C7] text-[#1C1B18] text-sm placeholder:text-[#6E685C] focus:outline-none focus:border-[#0D5C46] transition-colors"
                 />
                 <button
@@ -523,7 +523,7 @@ function NewPipelineContent() {
                   className="px-4 py-1.5 rounded-lg bg-[#0D5C46] text-white text-sm font-semibold hover:bg-[#127358] disabled:opacity-50 transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
                 >
                   <Save size={14} />
-                  <span>{saving ? "Saving..." : "Save Pipeline"}</span>
+                  <span>{saving ? "Menyimpan..." : "Simpan Pipeline"}</span>
                 </button>
               </>
             )}
@@ -606,7 +606,7 @@ function NewPipelineContent() {
                 <div className="space-y-3">
                   <h3 className="text-xs font-semibold text-[#57534A] uppercase tracking-wider flex items-center gap-2">
                     <Database size={15} className="text-[#0D5C46]" />
-                    Data Sources
+                    Sumber Data
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {sources.map((src) => (
@@ -650,7 +650,7 @@ function NewPipelineContent() {
                 <div className="space-y-3">
                   <h3 className="text-xs font-semibold text-[#57534A] uppercase tracking-wider mt-6 flex items-center gap-2">
                     <Layers size={15} className="text-[#0D5C46]" />
-                    Lakehouse Tables
+                    Tabel Lakehouse
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {lakehouseTables.map((tbl) => {
@@ -710,7 +710,7 @@ function NewPipelineContent() {
                   <p className="text-[#57534A] text-sm font-medium">Belum ada data tersedia.</p>
                   <p className="text-[#6E685C] text-xs">
                     Upload CSV terlebih dahulu di halaman{" "}
-                    <span className="text-[#0D5C46] font-semibold">Data Sources</span>.
+                    <span className="text-[#0D5C46] font-semibold">Sumber Data</span>.
                   </p>
                 </div>
               )}
@@ -941,10 +941,10 @@ function NewPipelineContent() {
         <aside className="w-56 shrink-0 border-r border-[#EAE5DA] bg-[#FAF8F5] overflow-y-auto p-4 space-y-2">
           <h3 className="text-xs font-bold uppercase tracking-widest text-[#1C1B18] mb-3 flex items-center gap-1.5">
             <Wrench size={13} className="text-[#0D5C46]" />
-            <span>Step Toolbox</span>
+            <span>Daftar Langkah</span>
           </h3>
           <p className="text-xs text-[#6E685C] -mt-2 mb-3">
-            Click a step type to add it to your pipeline
+            Klik jenis langkah untuk menambahkannya ke pipeline
           </p>
           {STEP_TYPES.map((step, i) => (
             <div key={step.type}>
@@ -983,11 +983,11 @@ function NewPipelineContent() {
                   Pilih Template Pipeline
                 </h2>
                 <p className="text-sm text-[#57534A] max-w-sm mx-auto">
-                  Pilih template di bawah atau klik <span className="text-[#0D5C46] font-semibold">Custom</span> untuk bikin dari nol
+                  Pilih template di bawah atau klik <span className="text-[#0D5C46] font-semibold">Kustom</span> untuk bikin dari nol
                 </p>
                 {prefilledSourceId && (
                   <p className="text-xs text-[#6E685C]">
-                    Source: <span className="font-mono text-[#1C1B18]">{prefilledSourceName}</span>
+                    Sumber: <span className="font-mono text-[#1C1B18]">{prefilledSourceName}</span>
                   </p>
                 )}
                 {hasLakehouseSource && (
@@ -1040,7 +1040,7 @@ function NewPipelineContent() {
                           {tpl.label}
                         </p>
                         <p className="text-xs uppercase tracking-wider text-[#6E685C]">
-                          {tpl.steps.length} steps
+                          {tpl.steps.length} langkah
                         </p>
                       </div>
                     </div>
@@ -1066,7 +1066,7 @@ function NewPipelineContent() {
                     </div>
                     <div>
                       <p className="font-bold text-xs text-[#1C1B18] group-hover:text-[#0D5C46] transition-colors">
-                        Custom Pipeline
+                        Pipeline Kustom
                       </p>
                       <p className="text-xs text-[#6E685C]">
                         Mulai dari canvas kosong, tambah step manual dari toolbox
@@ -1084,15 +1084,15 @@ function NewPipelineContent() {
               <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-[#E6F2EE] border border-[#BCE3D6] text-[#0D5C46] mx-auto">
                 <LayoutGrid size={28} />
               </div>
-              <h3 className="text-lg font-semibold text-[#1C1B18]">Empty Canvas</h3>
+              <h3 className="text-lg font-semibold text-[#1C1B18]">Kanvas Kosong</h3>
               <p className="text-sm text-[#57534A] max-w-xs">
-                Click a step type from the toolbox <span className="text-[#0D5C46] font-medium">on the left</span> to start building your pipeline.
+                Klik jenis langkah dari daftar <span className="text-[#0D5C46] font-medium">di sebelah kiri</span> untuk mulai menyusun pipeline.
               </p>
               <button
                 onClick={() => setShowTemplates(true)}
                 className="px-4 py-2 rounded-xl text-sm bg-white border border-[#DDD6C7] text-[#57534A] hover:border-[#0D5C46] hover:text-[#0D5C46] transition-all cursor-pointer"
               >
-                ← Back to Templates
+                ← Kembali ke Template
               </button>
             </div>
           )}
@@ -1147,7 +1147,7 @@ function NewPipelineContent() {
                           <div className="min-w-0">
                             <p className="text-xs font-bold text-[#1C1B18] truncate">{info.label}</p>
                             <p className="text-xs text-[#6E685C] font-mono">
-                              Step #{node.order}
+                              Langkah #{node.order}
                             </p>
                           </div>
                         </div>
@@ -1161,7 +1161,7 @@ function NewPipelineContent() {
                             }}
                             disabled={idx === 0}
                             className="p-1 rounded-md text-[#57534A] hover:text-[#1C1B18] hover:bg-[#F4F0E8] disabled:opacity-30 disabled:cursor-not-allowed text-xs cursor-pointer"
-                            title="Move up"
+                            title="Naikkan"
                           >
                             ▲
                           </button>
@@ -1172,7 +1172,7 @@ function NewPipelineContent() {
                             }}
                             disabled={idx === nodes.length - 1}
                             className="p-1 rounded-md text-[#57534A] hover:text-[#1C1B18] hover:bg-[#F4F0E8] disabled:opacity-30 disabled:cursor-not-allowed text-xs cursor-pointer"
-                            title="Move down"
+                            title="Turunkan"
                           >
                             ▼
                           </button>
@@ -1218,9 +1218,9 @@ function NewPipelineContent() {
             <div className="h-full flex flex-col items-center justify-center text-center space-y-4">
               <div className="text-3xl">⚙️</div>
               <div>
-                <h3 className="text-sm font-bold text-[#1C1B18]">Pipeline Builder</h3>
+                <h3 className="text-sm font-bold text-[#1C1B18]">Penyusun Pipeline</h3>
                 <p className="text-xs text-[#6E685C] mt-1">
-                  Click any step to edit its configuration here.
+                  Klik salah satu langkah untuk mengubah pengaturannya di sini.
                 </p>
               </div>
 
@@ -1228,14 +1228,14 @@ function NewPipelineContent() {
               {nodes.length > 0 && (
                 <div className="w-full rounded-xl p-4 space-y-3 bg-white border border-[#EAE5DA] shadow-xs text-left">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-[#6E685C]">Pipeline Steps</span>
+                    <span className="text-xs font-medium text-[#6E685C]">Langkah Pipeline</span>
                     <span className="text-lg font-bold text-[#0D5C46]">{nodes.length}</span>
                   </div>
 
                   {/* Layer summary — show all OUTPUT layers */}
                   {nodes.filter(n => n.type === "OUTPUT").length > 0 && (
                     <div className="space-y-1.5">
-                      <span className="text-xs uppercase tracking-wider text-[#6E685C]">Output Layers</span>
+                      <span className="text-xs uppercase tracking-wider text-[#6E685C]">Layer Output</span>
                       <div className="flex flex-wrap gap-1.5">
                         {nodes.filter(n => n.type === "OUTPUT").map((n, i) => {
                           const layer = ((n.config as ConfigState).outputLayer || "SILVER") as MedallionTier;
@@ -1284,7 +1284,7 @@ function NewPipelineContent() {
 
 export default function NewPipelinePage() {
   return (
-    <Suspense fallback={<div className="h-screen bg-[#FAF8F5] flex items-center justify-center"><div className="text-[#6E685C] text-sm">Loading...</div></div>}>
+    <Suspense fallback={<div className="h-screen bg-[#FAF8F5] flex items-center justify-center"><div className="text-[#6E685C] text-sm">Memuat...</div></div>}>
       <NewPipelineContent />
     </Suspense>
   );

@@ -189,7 +189,7 @@ export default function LineagePage() {
     <div className="min-h-screen bg-[#FAF8F5] flex flex-col page-enter">
       {/* ── Studio Header Bar ── */}
       <StudioHeaderBar
-        title="Data Lineage & Hubungan"
+        title="Silsilah Data & Hubungan"
         subtitle="Visualisasi ketergantungan data end-to-end, alur transformasi Medallion, dan simulasi dampak perubahan tabel."
         centerSlot={
           <div className="inline-flex p-1 bg-[#F4F0E8] rounded-lg border border-[#EAE5DA] gap-1">
@@ -472,7 +472,7 @@ export default function LineagePage() {
                 {/* Downstream Tables */}
                 <div>
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-[#6E685C] mb-2.5">
-                    Downstream Dependencies ({impactAnalysis.downstream?.length || 0})
+                    Dependensi Hilir ({impactAnalysis.downstream?.length || 0})
                   </h3>
                   {impactAnalysis.downstream?.length > 0 ? (
                     <div className="flex flex-col gap-2">
@@ -500,7 +500,7 @@ export default function LineagePage() {
                 {/* Upstream Sources */}
                 <div>
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-[#6E685C] mb-2.5">
-                    Upstream Sources ({impactAnalysis.upstream?.length || 0})
+                    Sumber Hulu ({impactAnalysis.upstream?.length || 0})
                   </h3>
                   {impactAnalysis.upstream?.length > 0 ? (
                     <div className="flex flex-col gap-2">
@@ -584,7 +584,7 @@ export default function LineagePage() {
                 <div>
                   <span className="text-xs text-[#6E685C] uppercase">Pipeline Pembangkit</span>
                   <div className="text-sm font-medium text-[#0D5C46] mt-0.5 truncate">
-                    {columnLineageData.pipeline?.name || "Direct / External"}
+                    {columnLineageData.pipeline?.name || "Langsung / Eksternal"}
                   </div>
                 </div>
                 <div>
@@ -596,7 +596,7 @@ export default function LineagePage() {
                 <div>
                   <span className="text-xs text-[#6E685C] uppercase">Rumus &amp; Transform</span>
                   <div className="text-sm font-medium text-[#8F5B14] mt-0.5">
-                    {columnLineageData.summary.formulasCount} formula, {columnLineageData.summary.safeCastsCount} casts
+                    {columnLineageData.summary.formulasCount} formula, {columnLineageData.summary.safeCastsCount} konversi tipe
                   </div>
                 </div>
               </div>

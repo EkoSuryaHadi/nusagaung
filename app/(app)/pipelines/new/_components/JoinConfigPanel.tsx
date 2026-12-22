@@ -283,7 +283,7 @@ export function JoinConfigPanel({
                   list="join-left-cols"
                   value={config.fuzzyLeftKey ?? mappings[0]?.leftKey ?? ""}
                   onChange={(e) => set("fuzzyLeftKey", e.target.value)}
-                  placeholder="e.g. vendor_name"
+                  placeholder="misal: vendor_name"
                   className="input text-xs w-full py-1 px-2 font-mono"
                 />
               </div>
@@ -292,7 +292,7 @@ export function JoinConfigPanel({
                 <input aria-label="Kolom Teks Kanan"
                   value={config.fuzzyRightKey ?? mappings[0]?.rightKey ?? ""}
                   onChange={(e) => set("fuzzyRightKey", e.target.value)}
-                  placeholder="e.g. official_name"
+                  placeholder="misal: official_name"
                   className="input text-xs w-full py-1 px-2 font-mono"
                 />
               </div>

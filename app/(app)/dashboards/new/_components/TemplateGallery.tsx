@@ -8,10 +8,10 @@ import type { GeneratedWidgetSpec } from "@/lib/ai-dashboard-generator";
 import { TableOption, ColumnInfo, TemplateOption } from "./constants";
 
 const TEMPLATES: TemplateOption[] = [
-  { id: "overview", icon: "LayoutDashboard", label: "Quick Overview", desc: "KPI cards + 1 chart + table. Cocok untuk lihat data sekilas.", layout: "overview" },
-  { id: "deep", icon: "TrendingUp", label: "Deep Analysis", desc: "KPI + bar + pie + trend. Cocok untuk analisa mendalam.", layout: "deep" },
-  { id: "table", icon: "Table2", label: "Table Explorer", desc: "Full table + filter + row count. Cocok eksplorasi data.", layout: "table" },
-  { id: "custom", icon: "PenTool", label: "Custom", desc: "Mulai dari grid kosong, tambah widget manual.", layout: "custom" },
+  { id: "overview", icon: "LayoutDashboard", label: "Ringkasan Cepat", desc: "KPI cards + 1 chart + table. Cocok untuk lihat data sekilas.", layout: "overview" },
+  { id: "deep", icon: "TrendingUp", label: "Analisis Mendalam", desc: "KPI + bar + pie + trend. Cocok untuk analisa mendalam.", layout: "deep" },
+  { id: "table", icon: "Table2", label: "Penjelajah Tabel", desc: "Full table + filter + row count. Cocok eksplorasi data.", layout: "table" },
+  { id: "custom", icon: "PenTool", label: "Kustom", desc: "Mulai dari grid kosong, tambah widget manual.", layout: "custom" },
 ];
 
 export interface SavedTemplate {
@@ -68,14 +68,14 @@ export default function TemplateGallery({
       <div className="select-wrap" style={{ maxWidth: 420, marginBottom: 16 }}>
         <select aria-label="Tabel lakehouse" value={selectedTableKey} onChange={(e) => { onSelectTable(e.target.value); }}>
           <option value="">Pilih tabel lakehouse…</option>
-          {tables.map((t) => <option key={t.layer + "/" + t.tableName} value={t.layer + "/" + t.tableName}>{t.displayName || t.tableName} ({t.layer} · {t.rowsCount || 0} rows)</option>)}
+          {tables.map((t) => <option key={t.layer + "/" + t.tableName} value={t.layer + "/" + t.tableName}>{t.displayName || t.tableName} ({t.layer} · {t.rowsCount || 0} baris)</option>)}
         </select>
       </div>
       {loadingColumns && <div className="skeleton" style={{ width: 200, height: 16, borderRadius: "var(--radius-sm)" }} />}
       {!loadingColumns && tableColumns.length > 0 && (
         <div>
           <p className="text-xs text-[#6E685C] mb-3">
-            {tableColumns.length} columns · {tableColumns.filter(c => c.type === "numeric").length} numeric · {tableColumns.filter(c => c.type === "date").length} date
+            {tableColumns.length} kolom · {tableColumns.filter(c => c.type === "numeric").length} numerik · {tableColumns.filter(c => c.type === "date").length} tanggal
           </p>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {TEMPLATES.map((tmpl) => (

@@ -163,7 +163,7 @@ export default function SuccessScreen({ success, onReset }: { success: ImportedS
             style={{ fontSize: "13px", padding: "10px 20px", color: "#6E685C" }}
           >
             <Upload size={14} />
-            Upload File Lain
+            Unggah File Lain
           </button>
         </div>
       </div>
