@@ -4,6 +4,9 @@ import { useEffect, useState, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { authFetch } from "@/lib/auth-client";
+import { timeAgo } from "@/lib/relative-time";
+import { statusLabel } from "@/components/ui/StatusBadge";
+import ErrorState from "@/components/ui/ErrorState";
 import { StepIcon, MedallionLayerBadge, STEP_COLOR_MAP } from "@/components/StepIcon";
 import { StudioHeaderBar } from "@/components/pipeline/StudioHeaderBar";
 import { StudioStepCard, type MedallionTier } from "@/components/pipeline/StudioStepCard";
@@ -63,18 +66,6 @@ interface Pipeline {
   createdAt: string;
 }
 
-function timeAgo(dateString: string | null): string {
-  if (!dateString) return "Never";
-  const diff = Date.now() - new Date(dateString).getTime();
-  const mins = Math.floor(diff / 60_000);
-  if (mins < 1) return "Just now";
-  if (mins < 60) return `${mins}m ago`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  return `${days}d ago`;
-}
-
 function formatDuration(startedAt: string | null, finishedAt: string | null): string {
   if (!startedAt || !finishedAt) return "—";
   const diffMs = new Date(finishedAt).getTime() - new Date(startedAt).getTime();
@@ -88,6 +79,8 @@ export default function PipelineDetailPage() {
   const router = useRouter();
   const [pipeline, setPipeline] = useState<Pipeline | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [running, setRunning] = useState(false);
   const [runResult, setRunResult] = useState<{
     success: boolean;
@@ -106,13 +99,17 @@ export default function PipelineDetailPage() {
           router.push("/login");
           return null;
         }
+        // 404 berarti tidak ada; selain itu server bermasalah, jangan disebut "tidak ditemukan".
+        if (r.status === 404) return null;
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.json();
       })
       .then((d) => {
         if (d) setPipeline(d);
       })
+      .catch(() => setLoadError(true))
       .finally(() => setLoading(false));
-  }, [params.id, router]);
+  }, [params.id, router, reloadKey]);
 
   async function handleRun() {
     setRunning(true);
@@ -124,7 +121,7 @@ export default function PipelineDetailPage() {
         const hasQuarantine = Boolean(data.logs && data.logs.includes("[QUARANTINE]"));
         setRunResult({
           success: true,
-          message: `Pipeline executed successfully. ${data.rowsOutput || 0} rows written to Lakehouse.`,
+          message: `Pipeline berhasil. ${Number(data.rowsOutput || 0).toLocaleString("id-ID")} baris ditulis ke lakehouse.`,
           rows: data.rowsOutput || 0,
           runId: data.id,
           hasQuarantine,
@@ -185,6 +182,21 @@ export default function PipelineDetailPage() {
     );
   }
 
+  if (loadError) {
+    return (
+      <div className="max-w-xl mx-auto px-6 py-16">
+        <ErrorState
+          title="Pipeline gagal dimuat"
+          onRetry={() => {
+            setLoadError(false);
+            setLoading(true);
+            setReloadKey((k) => k + 1);
+          }}
+        />
+      </div>
+    );
+  }
+
   if (!pipeline) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center p-6 page-enter bg-[#FAF8F5]">
@@ -230,7 +242,7 @@ export default function PipelineDetailPage() {
                 isPipelineActive ? "bg-[#0D5C46] animate-pulse" : "bg-[#6E685C]"
               }`}
             />
-            {pipeline.status}
+            {statusLabel(pipeline.status)}
           </span>
         }
         actions={
@@ -270,7 +282,7 @@ export default function PipelineDetailPage() {
         {/* KPI 1: Source */}
         <div className="card p-4 space-y-1">
           <div className="flex items-center justify-between text-xs text-[#6E685C]">
-            <span>DATA SOURCE</span>
+            <span>Sumber data</span>
             <Database size={14} className="text-[#8F5B14]" />
           </div>
           <div className="text-base font-medium text-[#1C1B18] truncate">
@@ -284,7 +296,7 @@ export default function PipelineDetailPage() {
         {/* KPI 2: Total Steps */}
         <div className="card p-4 space-y-1">
           <div className="flex items-center justify-between text-xs text-[#6E685C]">
-            <span>LANGKAH PIPELINE</span>
+            <span>Langkah</span>
             <Layers size={14} className="text-[#3F4E63]" />
           </div>
           <div className="text-xl font-medium text-[#1C1B18] font-mono tabular-nums">
@@ -298,27 +310,27 @@ export default function PipelineDetailPage() {
         {/* KPI 3: Last Run Status */}
         <div className="card p-4 space-y-1">
           <div className="flex items-center justify-between text-xs text-[#6E685C]">
-            <span>EKSEKUSI TERAKHIR</span>
+            <span>Eksekusi terakhir</span>
             <Clock size={14} className="text-[#6E685C]" />
           </div>
           <div className="flex items-center gap-2">
             {latestRun?.status === "SUCCESS" && (
               <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#0D5C46] font-mono">
-                <CheckCircle2 size={14} /> SUCCESS
+                <CheckCircle2 size={14} /> Berhasil
               </span>
             )}
             {latestRun?.status === "FAILED" && (
               <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#B42318] font-mono">
-                <XCircle size={14} /> FAILED
+                <XCircle size={14} /> Gagal
               </span>
             )}
             {latestRun?.status === "RUNNING" && (
               <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#3F4E63] font-mono">
-                <Loader2 size={14} className="animate-spin" /> RUNNING
+                <Loader2 size={14} className="animate-spin" /> Berjalan
               </span>
             )}
             {!latestRun && (
-              <span className="text-xs text-[#6E685C] font-mono">BELUM DIJALANKAN</span>
+              <span className="text-xs text-[#6E685C] font-mono">Belum dijalankan</span>
             )}
           </div>
           <div className="text-xs text-[#6E685C]">
@@ -329,7 +341,7 @@ export default function PipelineDetailPage() {
         {/* KPI 4: Output Rows */}
         <div className="card p-4 space-y-1">
           <div className="flex items-center justify-between text-xs text-[#6E685C]">
-            <span>BARIS DIPROSES</span>
+            <span>Baris diproses</span>
             <Sparkles size={14} className="text-[#0D5C46]" />
           </div>
           <div className="text-xl font-medium text-[#1C1B18] font-mono tabular-nums">
@@ -597,7 +609,7 @@ export default function PipelineDetailPage() {
                         {run.status === "SUCCESS" && <CheckCircle2 size={12} />}
                         {run.status === "FAILED" && <XCircle size={12} />}
                         {run.status === "RUNNING" && <Loader2 size={12} className="animate-spin" />}
-                        {run.status}
+                        {statusLabel(run.status)}
                       </span>
 
                       {/* Run ID & Time */}

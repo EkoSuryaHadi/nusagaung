@@ -81,7 +81,7 @@ export default function SourceDetailPage() {
         if (data.preview) {
           setPreview({ columns: data.preview.columns, rows: data.preview.rows, totalRows: data.rowsCount || 0 });
         } else {
-          setPreview({ columns: [], rows: [], totalRows: 0, error: "No preview available" });
+          setPreview({ columns: [], rows: [], totalRows: 0, error: "Pratinjau tidak tersedia" });
         }
       } catch (e: any) {
         setError(e.message);
@@ -320,7 +320,7 @@ export default function SourceDetailPage() {
                 color: "#1C1B18",
               }}
             >
-              {source.rowsCount?.toLocaleString() ?? "—"}
+              {source.rowsCount?.toLocaleString("id-ID") ?? "—"}
             </span>
           </div>
         </div>
@@ -398,7 +398,7 @@ export default function SourceDetailPage() {
           </h2>
           {preview?.totalRows != null && (
             <p style={{ fontSize: 12, color: "#6E685C", margin: 0 }}>
-              Menampilkan pertama {Math.min(preview.rows.length, 100)} of {preview.totalRows.toLocaleString()} baris
+              Menampilkan pertama {Math.min(preview.rows.length, 100)} dari {preview.totalRows.toLocaleString("id-ID")} baris
             </p>
           )}
         </div>

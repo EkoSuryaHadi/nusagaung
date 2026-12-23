@@ -88,7 +88,7 @@ export default function SuccessScreen({ success, onReset }: { success: ImportedS
           )}
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "2px" }}>
             <span style={{ fontSize: "16px", fontWeight: 600, color: "#0D5C46" }}>
-              {success.rows.toLocaleString()}
+              {success.rows.toLocaleString("id-ID")}
             </span>
             <span style={{ fontSize: "12px", color: "#6E685C" }}>Baris</span>
           </div>

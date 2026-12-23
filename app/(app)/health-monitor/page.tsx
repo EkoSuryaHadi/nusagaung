@@ -15,6 +15,7 @@ import {
   message,
 } from "antd";
 import ErrorState from "@/components/ui/ErrorState";
+import PageHeader from "@/components/ui/PageHeader";
 import {
   HeartOutlined,
   DatabaseOutlined,
@@ -103,31 +104,10 @@ export default function HealthMonitorPage() {
 
   return (
     <div style={{ maxWidth: 1400, margin: "0 auto" }} className="page-enter">
-      {/* Header Bar */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: 24,
-          flexWrap: "wrap",
-          gap: 16,
-        }}
-      >
-        <div>
-          <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-            <h1
-              style={{
-                fontFamily: "var(--font-display)",
-                fontSize: 30,
-                fontWeight: 500,
-                color: "#1C1B18",
-                margin: 0,
-                lineHeight: 1.2,
-              }}
-            >
-              Monitor Kesehatan Sistem & Mesin DuckDB
-            </h1>
+      <PageHeader
+        title="Kesehatan Mesin"
+        description="Kondisi DuckDB, PostgreSQL, dan penyimpanan saat ini. Diperbarui setiap 10 detik."
+        badge={
             <Tag
               style={{
                 background: isHealthy ? "#E6F2EE" : "#FCF5E3",
@@ -138,41 +118,38 @@ export default function HealthMonitorPage() {
             >
               {healthData ? (isHealthy ? "Sehat" : "Perlu perhatian") : loadError ? "Tidak diketahui" : "Memeriksa…"}
             </Tag>
-          </div>
-          <p style={{ color: "#57534A", margin: "6px 0 0 0", fontSize: 14 }}>
-            Telemetri mesin analitik, kapasitas spill, dan kesehatan penyimpanan secara real-time.
-          </p>
-        </div>
-
-        <Space>
-          <Button
-            icon={<ReloadOutlined />}
-            onClick={fetchHealth}
-            loading={loading}
-            style={{
-              background: "#FFFFFF",
-              borderColor: "#DDD6C7",
-              color: "#1C1B18",
-            }}
-          >
-            Muat Ulang
-          </Button>
-          <Button
-            icon={<ClearOutlined />}
-            onClick={confirmClearSpill}
-            disabled={!healthData}
-            loading={cleaning}
-            style={{
-              background: "#FEF3F2",
-              borderColor: "#FECDCA",
-              color: "#B42318",
-              fontWeight: 600,
-            }}
-          >
-            Kosongkan Spill
-          </Button>
-        </Space>
-      </div>
+        }
+        actions={
+          <Space>
+            <Button
+              icon={<ReloadOutlined />}
+              onClick={fetchHealth}
+              loading={loading}
+              style={{
+                background: "#FFFFFF",
+                borderColor: "#DDD6C7",
+                color: "#1C1B18",
+              }}
+            >
+              Muat Ulang
+            </Button>
+            <Button
+              icon={<ClearOutlined />}
+              onClick={confirmClearSpill}
+              disabled={!healthData}
+              loading={cleaning}
+              style={{
+                background: "#FEF3F2",
+                borderColor: "#FECDCA",
+                color: "#B42318",
+                fontWeight: 600,
+              }}
+            >
+              Kosongkan Spill
+            </Button>
+          </Space>
+        }
+      />
 
       {modalHolder}
       {!healthData ? (
@@ -198,7 +175,7 @@ export default function HealthMonitorPage() {
           <Card style={cardStyle}>
             <Statistic
               title={<span style={{ color: "#57534A", fontSize: 13 }}>Mesin DuckDB</span>}
-              value={duckdb.status === "UP" ? "ONLINE" : "OFFLINE"}
+              value={duckdb.status === "UP" ? "Aktif" : "Mati"}
               valueStyle={{
                 color: duckdb.status === "UP" ? "#0D5C46" : "#B42318",
                 fontWeight: 700,
@@ -206,7 +183,7 @@ export default function HealthMonitorPage() {
               prefix={<DatabaseOutlined />}
             />
             <div style={{ marginTop: 8, fontSize: 12, color: "#6E685C" }}>
-              Latensi: {duckdb.latencyMs || 0}ms (Query Guarded)
+              Latensi: {duckdb.latencyMs ?? "—"} ms
             </div>
           </Card>
         </Col>
@@ -234,7 +211,7 @@ export default function HealthMonitorPage() {
               prefix={<HddOutlined />}
             />
             <div style={{ marginTop: 8, fontSize: 12, color: "#6E685C" }}>
-              Spill disk siap untuk skala 10GB+
+              File sementara untuk query besar
             </div>
           </Card>
         </Col>
@@ -325,10 +302,10 @@ export default function HealthMonitorPage() {
                     fontWeight: 600,
                   }}
                 >
-                  {postgres.status === "UP" ? "TERHUBUNG" : "TERPUTUS"}
+                  {postgres.status === "UP" ? "Terhubung" : "Terputus"}
                 </Tag>
                 <span style={{ fontSize: 12, color: "#6E685C", marginLeft: 8 }}>
-                  Latensi: {postgres.latencyMs || 0}ms
+                  Latensi: {postgres.latencyMs ?? "—"} ms
                 </span>
               </Descriptions.Item>
               <Descriptions.Item label={<span style={{ color: "#57534A", fontWeight: 500 }}>MinIO Object Storage</span>}>
@@ -340,13 +317,13 @@ export default function HealthMonitorPage() {
                     fontWeight: 600,
                   }}
                 >
-                  {minio.status === "UP" ? "TERHUBUNG" : "TERPUTUS"}
+                  {minio.status === "UP" ? "Terhubung" : "Terputus"}
                 </Tag>
                 <span style={{ fontSize: 12, color: "#6E685C", marginLeft: 8, fontFamily: "var(--font-mono)" }}>
                   {minio.endpoint}
                 </span>
               </Descriptions.Item>
-              <Descriptions.Item label={<span style={{ color: "#57534A", fontWeight: 500 }}>MinIO Lakehouse Buckets</span>}>
+              <Descriptions.Item label={<span style={{ color: "#57534A", fontWeight: 500 }}>Bucket MinIO</span>}>
                 <Space wrap direction="horizontal" size={[4, 4]}>
                   {minio.buckets?.map((b: string) => (
                     <Tag
@@ -364,14 +341,14 @@ export default function HealthMonitorPage() {
                   ))}
                 </Space>
               </Descriptions.Item>
-              <Descriptions.Item label={<span style={{ color: "#57534A", fontWeight: 500 }}>Host OS Platform</span>}>
+              <Descriptions.Item label={<span style={{ color: "#57534A", fontWeight: 500 }}>Sistem operasi</span>}>
                 <span style={{ color: "#1C1B18" }}>
-                  {system.platform} ({system.cpus} Cores)
+                  {system.platform} ({system.cpus} inti)
                 </span>
               </Descriptions.Item>
               <Descriptions.Item label={<span style={{ color: "#57534A", fontWeight: 500 }}>RAM Sistem</span>}>
                 <span style={{ color: "#1C1B18" }}>
-                  {system.totalMemoryMb ? (system.totalMemoryMb / 1024).toFixed(1) + " GB Total" : "N/A"}
+                  {system.totalMemoryMb ? (system.totalMemoryMb / 1024).toFixed(1) + " GB" : "—"}
                 </span>
               </Descriptions.Item>
             </Descriptions>

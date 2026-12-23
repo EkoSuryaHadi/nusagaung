@@ -4,7 +4,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "GaungNusa — Data Lakehouse Platform",
-  description: "Enterprise Data Lakehouse, ETL Pipelines, and AI Analytics Platform.",
+  description: "Platform data lakehouse: hubungkan sumber, olah dengan pipeline, lalu analisis dengan AI.",
   icons: {
     icon: "/icon.png",
     shortcut: "/icon.png",

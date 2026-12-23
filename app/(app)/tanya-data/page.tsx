@@ -34,6 +34,7 @@ import {
   CHART_GRID_STROKE,
 } from "@/components/charts";
 import { escapeHtml } from "@/lib/chat-markdown";
+import PageHeader from "@/components/ui/PageHeader";
 import { Table as AntTable } from "antd";
 
 interface QueryResult {
@@ -139,30 +140,12 @@ export default function TanyaDataPage() {
 
   return (
     <div
-      className="max-w-7xl mx-auto px-6 py-8 page-enter"
-      style={{ display: "flex", flexDirection: "column", gap: 28 }}
+      className="page-enter flex flex-col gap-5"
     >
-      {/* ── Page Header ── */}
-      <div>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
-          <Sparkles size={22} style={{ color: "#0D5C46" }} />
-          <h1
-            style={{
-              fontFamily: "var(--font-display)",
-              fontSize: "clamp(28px, 4vw, 38px)",
-              fontWeight: 500,
-              color: "#1C1B18",
-              lineHeight: 1.15,
-              margin: 0,
-            }}
-          >
-            Tanya Data
-          </h1>
-        </div>
-        <p style={{ color: "#57534A", fontSize: 15, margin: 0, maxWidth: 740, lineHeight: 1.6 }}>
-          Tulis pertanyaan dengan bahasa sehari-hari. Anda akan mendapat grafik, tabel, ringkasan, dan query SQL yang dipakai.
-        </p>
-      </div>
+      <PageHeader
+        title="Tanya Data"
+        description="Tulis pertanyaan dengan bahasa sehari-hari. Anda akan mendapat grafik, tabel, ringkasan, dan query SQL yang dipakai."
+      />
 
       {/* ── Search Bar & Prompt Input ── */}
       <div

@@ -544,7 +544,7 @@ function NewPipelineContent() {
             {[
               { num: 1, label: "Pilih Data" },
               { num: 2, label: "Pilih Tujuan" },
-              { num: 3, label: "Review & Jalan" },
+              { num: 3, label: "Tinjau & Jalankan" },
             ].map((s, idx) => (
               <div key={s.num} className="flex items-center gap-0">
                 <button
@@ -793,7 +793,7 @@ function NewPipelineContent() {
             </div>
           )}
 
-          {/* ── Step 3: Review & Jalan ── */}
+          {/* ── Step 3: Tinjau & Jalankan ── */}
           {simpleStep === 3 && selectedSource && selectedGoal && (() => {
             const goal = SIMPLE_GOALS.find(g => g.id === selectedGoal)!;
             const tblName = selectedSource.name.toLowerCase().replace(/[^a-z0-9]/g, "_") + "_result";
@@ -806,7 +806,7 @@ function NewPipelineContent() {
                     className="text-2xl font-medium text-[#1C1B18]"
                     style={{ fontFamily: "var(--font-display)" }}
                   >
-                    Review & Jalan
+                    Tinjau & Jalankan
                   </h2>
                   <p className="text-[#57534A] text-sm">
                     Tinjau pipeline yang akan otomatis dibuat. Klik <strong className="text-[#0D5C46]">Jalankan</strong> untuk langsung memproses data.
@@ -925,7 +925,7 @@ function NewPipelineContent() {
                       className="text-sm text-[#0D5C46] font-medium hover:underline transition-all flex items-center gap-1.5 cursor-pointer"
                     >
                       <Settings size={14} />
-                      <span>Buka di Advanced Mode</span>
+                      <span>Buka di mode lanjutan</span>
                     </button>
                   </div>
                 </div>

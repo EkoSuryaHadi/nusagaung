@@ -13,6 +13,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { authFetch, getStoredAuth } from "@/lib/auth-client";
+import PageHeader from "@/components/ui/PageHeader";
 import { MIN_PASSWORD_LENGTH } from "@/lib/password-policy";
 
 interface UserItem {
@@ -139,47 +140,30 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto py-8 px-6 space-y-8 page-enter">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#EAE5DA] pb-6">
-        <div>
-          <span className="text-xs font-mono uppercase tracking-widest text-[#0D5C46] font-semibold">
-            PENGATURAN PLATFORM &bull; RBAC
-          </span>
-          <h1
-            className="text-2xl sm:text-3xl font-medium text-[#1C1B18] mt-1"
-            style={{ fontFamily: "var(--font-display)" }}
-          >
-            Manajemen Pengguna
-          </h1>
-          <p className="text-sm text-[#57534A] mt-1">
-            Kelola hak akses akun tim organisasi, peran analis, dan konfigurasi keamanan tenant.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <button
-            onClick={loadUsers}
-            disabled={loading}
-            className="btn btn-secondary text-xs py-2 px-3 inline-flex items-center gap-1.5"
-            title="Muat Ulang"
-          >
-            <RefreshCw size={14} className={loading ? "animate-spin text-[#0D5C46]" : ""} />
-            <span>Segarkan</span>
-          </button>
-
-          <button
-            onClick={() => {
-              setModalError("");
-              setIsModalOpen(true);
-            }}
-            className="btn btn-primary text-xs uppercase tracking-wider font-semibold py-2 px-4 shadow-sm inline-flex items-center gap-2"
-          >
-            <UserPlus size={14} />
-            <span>Tambah Pengguna</span>
-          </button>
-        </div>
-      </div>
+    <div className="space-y-5 page-enter">
+      <PageHeader
+        title="Pengguna"
+        description="Atur siapa yang bisa melihat dan mengubah data di workspace ini."
+        actions={
+          <>
+            <button type="button" onClick={loadUsers} disabled={loading} className="btn btn-secondary">
+              <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
+              Muat Ulang
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setModalError("");
+                setIsModalOpen(true);
+              }}
+              className="btn btn-primary"
+            >
+              <UserPlus size={15} />
+              Tambah Pengguna
+            </button>
+          </>
+        }
+      />
 
       {/* Success Notification */}
       {successNotice && (
@@ -200,22 +184,22 @@ export default function SettingsPage() {
       {/* KPI Stats Strip */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div className="bg-[#FFFFFF] border border-[#EAE5DA] rounded-xl p-4 space-y-1 shadow-xs">
-          <span className="text-xs font-mono text-[#6E685C] uppercase font-medium">TOTAL PENGGUNA</span>
+          <span className="text-xs font-mono text-[#6E685C] uppercase font-medium">Total pengguna</span>
           <div className="text-2xl font-mono font-semibold text-[#1C1B18]">{users.length}</div>
           <p className="text-xs text-[#6E685C]">Semua peran aktif</p>
         </div>
         <div className="bg-[#FFFFFF] border border-[#EAE5DA] border-t-2 border-t-[#8F5B14] rounded-xl p-4 space-y-1 shadow-xs">
-          <span className="text-xs font-mono text-[#8F5B14] uppercase font-medium">ADMINISTRATOR</span>
+          <span className="text-xs font-mono text-[#8F5B14] uppercase font-medium">Administrator</span>
           <div className="text-2xl font-mono font-semibold text-[#8F5B14]">{totalAdmin}</div>
           <p className="text-xs text-[#6E685C]">Hak akses penuh</p>
         </div>
         <div className="bg-[#FFFFFF] border border-[#EAE5DA] border-t-2 border-t-[#0D5C46] rounded-xl p-4 space-y-1 shadow-xs">
-          <span className="text-xs font-mono text-[#0D5C46] uppercase font-medium">DATA ANALYST</span>
+          <span className="text-xs font-mono text-[#0D5C46] uppercase font-medium">Analis data</span>
           <div className="text-2xl font-mono font-semibold text-[#0D5C46]">{totalAnalyst}</div>
           <p className="text-xs text-[#6E685C]">ETL &amp; visualisasi</p>
         </div>
         <div className="bg-[#FFFFFF] border border-[#EAE5DA] border-t-2 border-t-[#3F4E63] rounded-xl p-4 space-y-1 shadow-xs">
-          <span className="text-xs font-mono text-[#3F4E63] uppercase font-medium">VIEWER</span>
+          <span className="text-xs font-mono text-[#3F4E63] uppercase font-medium">Pengamat</span>
           <div className="text-2xl font-mono font-semibold text-[#3F4E63]">{totalViewer}</div>
           <p className="text-xs text-[#6E685C]">Hanya membaca laporan</p>
         </div>
@@ -224,13 +208,14 @@ export default function SettingsPage() {
       {/* Search & Filter Bar */}
       <div className="bg-[#FFFFFF] border border-[#EAE5DA] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
         <div className="relative flex-1 max-w-sm">
-          <Search size={14} className="absolute left-3 top-2.5 text-[#6E685C]" />
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#6E685C]" aria-hidden="true" />
           <input aria-label="Cari pengguna"
             type="text"
             placeholder="Cari berdasarkan nama, email, atau peran..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="input text-xs pl-8 py-1.5 w-full bg-[#FFFFFF]"
+            className="input"
+            style={{ paddingLeft: 34 }}
           />
         </div>
         <div className="text-xs font-mono text-[#6E685C]">
@@ -244,11 +229,11 @@ export default function SettingsPage() {
           <table className="w-full text-left text-xs">
             <thead className="bg-[#F4F0E8] text-[#57534A] font-mono border-b border-[#EAE5DA]">
               <tr>
-                <th className="p-3.5 font-semibold">NAMA LENGKAP</th>
-                <th className="p-3.5 font-semibold">EMAIL</th>
-                <th className="p-3.5 font-semibold">PERAN (ROLE)</th>
-                <th className="p-3.5 font-semibold">TANGGAL BERGABUNG</th>
-                <th className="p-3.5 font-semibold text-right">STATUS</th>
+                <th className="p-3.5 font-semibold">Nama</th>
+                <th className="p-3.5 font-semibold">Email</th>
+                <th className="p-3.5 font-semibold">Peran</th>
+                <th className="p-3.5 font-semibold">Bergabung</th>
+                <th className="p-3.5 font-semibold text-right">Status</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#EAE5DA] text-[#57534A]">

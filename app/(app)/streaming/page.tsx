@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import PageHeader from "@/components/ui/PageHeader";
 import {
   Card,
   Row,
@@ -180,7 +181,7 @@ export default function StreamingMonitorPage() {
   };
 
   const chartData = throughputHistory.map((val, idx) => ({
-    interval: `T-${throughputHistory.length - idx}`,
+    interval: `-${(throughputHistory.length - 1 - idx) * 3} dtk`,
     eps: val,
   }));
 
@@ -215,7 +216,7 @@ export default function StreamingMonitorPage() {
       ),
     },
     {
-      title: "Source",
+      title: "Sumber",
       dataIndex: "source",
       key: "source",
       width: 160,
@@ -266,94 +267,47 @@ export default function StreamingMonitorPage() {
 
   return (
     <div style={{ maxWidth: 1400, margin: "0 auto" }} className="page-enter">
-      {/* Header Bar */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: 24,
-          flexWrap: "wrap",
-          gap: 16,
-        }}
-      >
-        <div>
-          <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-            <h1
+      <PageHeader
+        title="Monitor Streaming"
+        description="Event yang masuk dan ditulis ke Bronze secara berkala."
+        actions={
+          <Space>
+            <Button
+              icon={isPaused ? <PlayCircleOutlined /> : <PauseCircleOutlined />}
+              onClick={() => setIsPaused(!isPaused)}
               style={{
-                fontFamily: "var(--font-display)",
-                fontSize: 30,
-                fontWeight: 500,
+                background: "#FFFFFF",
+                borderColor: "#DDD6C7",
                 color: "#1C1B18",
-                margin: 0,
-                lineHeight: 1.2,
               }}
             >
-              Monitor Streaming Real-Time
-            </h1>
-            <span
+              {isPaused ? "Lanjutkan" : "Jeda"}
+            </Button>
+            <Button
+              type="primary"
+              icon={<SendOutlined />}
+              onClick={() => setIsTestModalOpen(true)}
               style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                padding: "3px 10px",
-                borderRadius: 999,
-                background: "#E6F2EE",
-                border: "1px solid #BCE3D6",
+                background: "#0D5C46",
+                borderColor: "#0D5C46",
+                color: "#FFFFFF",
+                fontWeight: 600,
               }}
             >
-              <Badge
-                status="processing"
-                color="#0D5C46"
-                text={
-                  <span style={{ color: "#0D5C46", fontWeight: 600, fontSize: 12, letterSpacing: "0.04em" }}>
-                    BUS INGEST LANGSUNG
-                  </span>
-                }
-              />
-            </span>
-          </div>
-          <p style={{ color: "#57534A", margin: "6px 0 0 0", fontSize: 14 }}>
-            Gateway micro-batching ke MinIO Bronze S3 dengan telemetri WebSocket.
-          </p>
-        </div>
-
-        <Space>
-          <Button
-            icon={isPaused ? <PlayCircleOutlined /> : <PauseCircleOutlined />}
-            onClick={() => setIsPaused(!isPaused)}
-            style={{
-              background: "#FFFFFF",
-              borderColor: "#DDD6C7",
-              color: "#1C1B18",
-            }}
-          >
-            {isPaused ? "Lanjutkan Ticker" : "Jeda Ticker"}
-          </Button>
-          <Button
-            type="primary"
-            icon={<SendOutlined />}
-            onClick={() => setIsTestModalOpen(true)}
-            style={{
-              background: "#0D5C46",
-              borderColor: "#0D5C46",
-              color: "#FFFFFF",
-              fontWeight: 600,
-            }}
-          >
-            Kirim Event Uji
-          </Button>
-        </Space>
-      </div>
+              Kirim Event Uji
+            </Button>
+          </Space>
+        }
+      />
 
       {/* KPI Cards */}
       <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
         <Col xs={24} sm={12} lg={6}>
           <Card style={cardStyle}>
             <Statistic
-              title={<span style={{ color: "#57534A", fontSize: 13 }}>Laju (EPS)</span>}
+              title={<span style={{ color: "#57534A", fontSize: 13 }}>Laju</span>}
               value={telemetry.eventsPerSecond}
-              suffix={<span style={{ fontSize: 14, color: "#0D5C46" }}>evt/s</span>}
+              suffix={<span style={{ fontSize: 14, color: "#0D5C46" }}>event/dtk</span>}
               valueStyle={{ color: "#0D5C46", fontWeight: 700 }}
               prefix={<ThunderboltOutlined />}
             />
@@ -373,7 +327,7 @@ export default function StreamingMonitorPage() {
               prefix={<DashboardOutlined />}
             />
             <div style={{ marginTop: 8, fontSize: 12, color: "#6E685C" }}>
-              Ditulis tiap 5.000 ms atau 5 ribu record
+              Ditulis tiap 5 detik atau 5.000 baris
             </div>
           </Card>
         </Col>
@@ -381,13 +335,13 @@ export default function StreamingMonitorPage() {
         <Col xs={24} sm={12} lg={6}>
           <Card style={cardStyle}>
             <Statistic
-              title={<span style={{ color: "#57534A", fontSize: 13 }}>Total Record Tersimpan</span>}
+              title={<span style={{ color: "#57534A", fontSize: 13 }}>Baris tersimpan</span>}
               value={bufferStatus.totalFlushed}
               valueStyle={{ color: "#1C1B18", fontWeight: 700 }}
               prefix={<CloudUploadOutlined style={{ color: "#0D5C46" }} />}
             />
             <div style={{ marginTop: 8, fontSize: 12, color: "#6E685C" }}>
-              Diarsipkan ke Parquet S3 Bronze
+              Tersimpan di Bronze
             </div>
           </Card>
         </Col>
@@ -395,7 +349,7 @@ export default function StreamingMonitorPage() {
         <Col xs={24} sm={12} lg={6}>
           <Card style={cardStyle}>
             <Statistic
-              title={<span style={{ color: "#57534A", fontSize: 13 }}>Pendengar Stream Aktif</span>}
+              title={<span style={{ color: "#57534A", fontSize: 13 }}>Klien terhubung</span>}
               value={telemetry.activeSubscribers}
               valueStyle={{ color: "#3F4E63", fontWeight: 700 }}
               prefix={<SyncOutlined spin={!isPaused} style={{ color: "#0D5C46" }} />}
@@ -412,7 +366,7 @@ export default function StreamingMonitorPage() {
         title={
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <span style={{ color: "#1C1B18", fontSize: 15, fontWeight: 600 }}>
-              Aktivitas Laju Ingest (20 Interval Terakhir)
+              Laju event, 1 menit terakhir
             </span>
             <Tag
               style={
@@ -444,7 +398,7 @@ export default function StreamingMonitorPage() {
               <YAxis tick={CHART_AXIS_TICK} stroke={CHART_GRID_STROKE} allowDecimals={false} />
               <RechartsTooltip
                 contentStyle={CHART_TOOLTIP_STYLE}
-                formatter={(val: any) => [`${val} events/sec`, "Throughput"]}
+                formatter={(val: any) => [`${val} event/dtk`, "Laju"]}
               />
               <Area
                 type="monotone"
@@ -464,10 +418,10 @@ export default function StreamingMonitorPage() {
         title={
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <span style={{ color: "#1C1B18", fontSize: 15, fontWeight: 600 }}>
-              Ticker Event Streaming
+              Event terbaru
             </span>
             <span style={{ fontSize: 12, color: "#6E685C" }}>
-              Menampilkan {events.length} event terbaru
+              {events.length} event
             </span>
           </div>
         }

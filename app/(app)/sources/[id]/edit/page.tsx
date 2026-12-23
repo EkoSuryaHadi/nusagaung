@@ -300,7 +300,7 @@ export default function EditSourcePage() {
                   {source?.fileName || "Berkas saat ini"}
                 </p>
                 <p style={{ margin: 0, fontSize: 12, color: "#6E685C" }}>
-                  {source?.type} · {source?.rowsCount?.toLocaleString() ?? 0} baris · {source?.columnsCount ?? 0} kolom
+                  {source?.type} · {source?.rowsCount?.toLocaleString("id-ID") ?? 0} baris · {source?.columnsCount ?? 0} kolom
                 </p>
               </div>
             </div>

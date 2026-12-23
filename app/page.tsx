@@ -22,15 +22,13 @@ export default function LandingPage() {
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
           {/* Brand Logo */}
           <Link href="/" className="flex items-center gap-3 group">
-            <div className="w-8 h-8 rounded-lg bg-[#E6F2EE] border border-[#BCE3D6] flex items-center justify-center text-[#0D5C46] group-hover:border-[#0D5C46] transition-colors">
-              <span className="font-serif font-bold text-base italic">G</span>
-            </div>
+            <img src="/logo-emblem.png" alt="" className="w-8 h-8 object-contain" />
             <div className="flex flex-col">
               <span
                 className="text-base font-medium tracking-wide text-[#1C1B18] group-hover:text-[#0D5C46] transition-colors"
                 style={{ fontFamily: "var(--font-display)" }}
               >
-                GAUNG NUSA
+                GaungNusa
               </span>
               <span className="text-xs font-mono tracking-widest text-[#6E685C] -mt-1 uppercase">
                 Data Lakehouse
@@ -79,7 +77,7 @@ export default function LandingPage() {
           {/* Subtle Top Status Badge */}
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#E6F2EE] border border-[#BCE3D6] text-[#0D5C46] text-xs font-mono tracking-wide">
             <span className="w-1.5 h-1.5 rounded-full bg-[#0D5C46] animate-pulse" />
-            <span>GAUNG DATA LAKEHOUSE &bull; MEDALLION 3-TIER</span>
+            <span>GAUNGNUSA DATA LAKEHOUSE &bull; MEDALLION 3-TIER</span>
           </div>
 
           {/* Editorial Display Heading */}
@@ -526,7 +524,7 @@ export default function LandingPage() {
               className="italic font-semibold text-[#0D5C46]"
               style={{ fontFamily: "var(--font-display)" }}
             >
-              GAUNG NUSA
+              GaungNusa
             </span>
             <span>&bull;</span>
             <span>Enterprise Data Lakehouse Platform</span>

@@ -77,14 +77,12 @@ function ResetPasswordContent() {
     <div className="min-h-screen bg-[#FAF8F5] text-[#1C1B18] flex flex-col items-center justify-center p-6">
       {/* Brand Header */}
       <Link href="/" className="inline-flex items-center gap-2.5 mb-8 group no-underline">
-        <div className="w-8 h-8 rounded-lg bg-[#E6F2EE] border border-[#BCE3D6] flex items-center justify-center text-[#0D5C46]">
-          <span className="font-serif font-bold text-base italic">G</span>
-        </div>
+        <img src="/logo-emblem.png" alt="" className="w-8 h-8 object-contain" />
         <span
           className="text-lg font-medium tracking-wide text-[#1C1B18] group-hover:text-[#0D5C46] transition-colors"
           style={{ fontFamily: "var(--font-display)" }}
         >
-          GAUNG NUSA
+          GaungNusa
         </span>
       </Link>
 

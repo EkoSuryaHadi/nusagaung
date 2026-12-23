@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { MEDALLION_BADGE_STYLES } from "@/lib/antd-theme";
 import CanMutate from "@/components/CanMutate";
+import PageHeader from "@/components/ui/PageHeader";
 import ErrorState from "@/components/ui/ErrorState";
 
 interface LakehouseTableItem {
@@ -234,43 +235,21 @@ export default function ReverseEtlPage() {
 
   return (
     <div
-      className="max-w-7xl mx-auto px-6 py-8 page-enter"
-      style={{ display: "flex", flexDirection: "column", gap: 28 }}
+      className="page-enter flex flex-col gap-5"
     >
       {holder}
-      {/* ── Header ── */}
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", flexWrap: "wrap", gap: 16 }}>
-        <div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
-            <Send size={22} style={{ color: "#0D5C46" }} />
-            <h1
-              style={{
-                fontFamily: "var(--font-display)",
-                fontSize: "clamp(28px, 4vw, 38px)",
-                fontWeight: 500,
-                color: "#1C1B18",
-                lineHeight: 1.15,
-                margin: 0,
-              }}
-            >
-              Reverse ETL Hub
-            </h1>
-          </div>
-          <p style={{ color: "#57534A", fontSize: 15, margin: 0, maxWidth: 680, lineHeight: 1.6 }}>
-            Kirim data terkurasi dari Lakehouse (Gold & Silver) langsung ke sistem operasional eksternal seperti Webhook REST API, ERP, CRM, dan Google Sheets.
-          </p>
-        </div>
-
-        <CanMutate><button
-          type="button"
-          onClick={() => setShowModal(true)}
-          className="btn btn-primary"
-          style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 18px", fontSize: 14 }}
-        >
-          <Plus size={16} />
-          <span>Tambah Destinasi</span>
-        </button></CanMutate>
-      </div>
+      <PageHeader
+        title="Reverse ETL"
+        description="Kirim tabel Gold dan Silver ke sistem lain, seperti webhook, ERP, CRM, dan Google Sheets."
+        actions={
+          <CanMutate>
+            <button type="button" onClick={() => setShowModal(true)} className="btn btn-primary">
+              <Plus size={16} />
+              Tambah Destinasi
+            </button>
+          </CanMutate>
+        }
+      />
 
       {/* ── Summary Cards ── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

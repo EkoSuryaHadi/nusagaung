@@ -143,7 +143,7 @@ export default function PublicDashboardPage({
           <div>
             <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0D5C46] bg-[#E6F2EE] border border-[#BCE3D6] rounded-full px-2.5 py-0.5 mb-1">
               <ShieldCheck size={12} />
-              <span>GaungNusa Public View (PII Protected)</span>
+              <span>Tampilan publik GaungNusa, data pribadi disamarkan</span>
             </div>
             <h1
               style={{

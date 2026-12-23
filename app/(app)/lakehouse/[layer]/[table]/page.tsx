@@ -137,7 +137,7 @@ export default function TableDetailPage() {
 
         if (!dataRes.ok) {
           const errData = await dataRes.json().catch(() => ({}));
-          throw new Error(errData.error || "Failed to load table data");
+          throw new Error(errData.error || "Data tabel gagal dimuat");
         }
 
         const data = await dataRes.json();
@@ -434,7 +434,7 @@ export default function TableDetailPage() {
             Data
           </h2>
           <p className="text-xs m-0" style={{ color: "#6E685C" }}>
-            Menampilkan {rows.length} of {formatNumber(totalRows)} baris
+            Menampilkan {rows.length} dari {formatNumber(totalRows)} baris
           </p>
         </div>
 

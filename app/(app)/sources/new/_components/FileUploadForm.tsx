@@ -214,7 +214,7 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
               </button>
               {previewTotalRows != null && (
                 <span style={{ fontSize: "12px", color: "#6E685C" }}>
-                  {previewTotalRows.toLocaleString()} baris, {previewHeaders.length} kolom
+                  {previewTotalRows.toLocaleString("id-ID")} baris, {previewHeaders.length} kolom
                 </span>
               )}
             </div>

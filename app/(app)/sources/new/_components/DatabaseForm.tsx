@@ -317,7 +317,7 @@ export default function DatabaseForm({ state }: { state: ReturnType<typeof useDb
                   const estRows = Number(t.estimatedRows ?? 0);
                   return (
                     <option key={fullId} value={fullId}>
-                      {fullId} ({t.columnCount ?? 0} kolom, ~{estRows.toLocaleString()} baris)
+                      {fullId} ({t.columnCount ?? 0} kolom, ~{estRows.toLocaleString("id-ID")} baris)
                     </option>
                   );
                 })}

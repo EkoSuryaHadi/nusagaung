@@ -5,6 +5,7 @@ import "@ant-design/v5-patch-for-react-19";
 import React from "react";
 import { AntdRegistry } from "@ant-design/nextjs-registry";
 import { ConfigProvider } from "antd";
+import idID from "antd/locale/id_ID";
 import { enterpriseLightTheme } from "@/lib/antd-theme";
 
 export default function StyledComponentsRegistry({
@@ -14,7 +15,7 @@ export default function StyledComponentsRegistry({
 }) {
   return (
     <AntdRegistry>
-      <ConfigProvider theme={enterpriseLightTheme}>{children}</ConfigProvider>
+      <ConfigProvider theme={enterpriseLightTheme} locale={idID}>{children}</ConfigProvider>
     </AntdRegistry>
   );
 }

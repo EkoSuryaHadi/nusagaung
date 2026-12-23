@@ -232,7 +232,7 @@ export default function LineagePage() {
             >
               {nodes.map((n) => (
                 <option key={n.id} value={n.id}>
-                  {n.layer} • {n.displayName || n.tableName} ({n.rowsCount.toLocaleString()} baris)
+                  {n.layer} • {n.displayName || n.tableName} ({n.rowsCount.toLocaleString("id-ID")} baris)
                 </option>
               ))}
             </select>
