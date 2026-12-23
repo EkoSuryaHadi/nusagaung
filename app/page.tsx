@@ -1,549 +1,321 @@
 import Link from "next/link";
-import {
-  ArrowRight,
-  Cpu,
-  Workflow,
-  BarChart3,
-  Sparkles,
-  ShieldCheck,
-  CheckCircle2,
-  Server,
-  Lock,
-  Boxes,
-  Activity,
-  ChevronRight,
-} from "lucide-react";
+import { ArrowRight } from "lucide-react";
+
+const PRIMARY =
+  "inline-flex items-center justify-center rounded-[14px] bg-(--emerald-700) px-7 py-4 text-[17px] font-bold text-white transition-colors hover:bg-(--emerald-600)";
+const TILE = "rounded-3xl p-6 sm:p-[30px]";
+const TILE_TITLE = "text-[25px] sm:text-[27px] font-extrabold leading-tight tracking-[-0.035em]";
+const SMALL_TITLE = "text-[22px] font-extrabold leading-tight tracking-[-0.03em]";
+
+/** Kelopak kawung mengikuti alur data searah jarum jam, mulai dari kiri atas. */
+const PETALS = [
+  { name: "Sumber", note: "file, API", x: 134, y: 134, rotate: 45, fill: "#FFFFFF", left: "26.5%", top: "27%" },
+  { name: "Bronze", note: "apa adanya", x: 346, y: 134, rotate: -45, fill: "var(--tile-bronze)", left: "73.5%", top: "27%" },
+  { name: "Silver", note: "sudah bersih", x: 346, y: 346, rotate: 45, fill: "var(--tile-silver)", left: "73.5%", top: "73%" },
+  { name: "Gold", note: "siap pakai", x: 134, y: 346, rotate: -45, fill: "var(--tile-gold)", left: "26.5%", top: "73%" },
+];
+
+/** Kelopak motif di sekelilingnya, terpotong oleh tepi kotak. */
+const NEIGHBOURS = [
+  [-78, 134, -45], [-78, 346, 45], [558, 134, 45], [558, 346, -45],
+  [134, -78, -45], [346, -78, 45], [134, 558, 45], [346, 558, -45],
+];
+
+const PIPELINE = ["Clean", "Validate", "Aggregate"];
+const QUALITY = [
+  { label: "Kelengkapan", value: 96 },
+  { label: "Keunikan", value: 88 },
+  { label: "Kesegaran", value: 61 },
+];
+const ANSWER = [
+  { label: "K-01", value: 412 },
+  { label: "K-02", value: 388 },
+  { label: "K-03", value: 301 },
+];
+
+function Connector() {
+  return <span aria-hidden="true" className="h-0.5 w-3 bg-(--text-primary)" />;
+}
+
+function KawungFlow() {
+  return (
+    <div className="relative aspect-square w-full max-w-[540px]">
+      <svg aria-hidden="true" viewBox="0 0 480 480" className="absolute inset-0 h-full w-full overflow-visible">
+        <g fill="var(--kawung-shade)">
+          {NEIGHBOURS.map(([x, y, rotate]) => (
+            <ellipse key={`${x}:${y}`} rx="138" ry="76" transform={`translate(${x} ${y}) rotate(${rotate})`} />
+          ))}
+        </g>
+        {PETALS.map((p) => (
+          <ellipse key={p.name} rx="138" ry="76" fill={p.fill} transform={`translate(${p.x} ${p.y}) rotate(${p.rotate})`} />
+        ))}
+        <circle cx="240" cy="240" r="50" fill="var(--text-primary)" stroke="var(--emerald-700)" strokeWidth="8" />
+        <path d="M221 256v-14M240 256v-32M259 256v-22" stroke="var(--tile-gold)" strokeWidth="6" strokeLinecap="round" />
+      </svg>
+      <ol aria-label="Alur data" className="m-0 list-none p-0">
+        {PETALS.map((p) => (
+          <li
+            key={p.name}
+            className="absolute -translate-x-1/2 -translate-y-1/2 text-center leading-tight"
+            style={{ left: p.left, top: p.top }}
+          >
+            <span className="block text-lg font-extrabold tracking-[-0.02em] sm:text-[21px]">{p.name}</span>
+            <span className="block text-sm font-medium">{p.note}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+function KawungPattern() {
+  return (
+    <svg aria-hidden="true" className="absolute inset-0 h-full w-full">
+      <defs>
+        <pattern id="kawung" width="132" height="132" patternUnits="userSpaceOnUse">
+          <g fill="var(--kawung-shade)">
+            <ellipse rx="43" ry="23" transform="translate(33 33) rotate(45)" />
+            <ellipse rx="43" ry="23" transform="translate(99 33) rotate(-45)" />
+            <ellipse rx="43" ry="23" transform="translate(33 99) rotate(-45)" />
+            <ellipse rx="43" ry="23" transform="translate(99 99) rotate(45)" />
+          </g>
+        </pattern>
+      </defs>
+      <rect width="100%" height="100%" fill="url(#kawung)" />
+    </svg>
+  );
+}
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-(--bg-root) text-(--text-primary) selection:bg-(--emerald-tint) selection:text-(--emerald-700)">
-      {/* ── Top Navigation Bar ── */}
-      <header className="sticky top-0 z-50 border-b border-(--border-subtle) bg-[rgba(250,248,245,0.92)] backdrop-blur-md">
-        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-          {/* Brand Logo */}
-          <Link href="/" className="flex items-center gap-3 group">
-            <img src="/logo-emblem.png" alt="" className="w-8 h-8 object-contain" />
-            <div className="flex flex-col">
-              <span
-                className="text-base font-medium tracking-wide text-(--text-primary) group-hover:text-(--emerald-700) transition-colors"
-                style={{ fontFamily: "var(--font-display)" }}
-              >
-                GaungNusa
-              </span>
-              <span className="text-xs font-mono tracking-widest text-(--text-muted) -mt-1 uppercase">
-                Data Lakehouse
-              </span>
-            </div>
+    <div
+      className="min-h-screen bg-(--emerald-tint) text-(--text-primary)"
+      style={{ fontFamily: "'Plus Jakarta Sans', var(--font-body)" }}
+    >
+      <div className="mx-auto flex max-w-[1240px] flex-col gap-4 p-4">
+        <header className="flex items-center justify-between gap-4 px-2 py-1">
+          <Link href="/" className="flex min-h-11 items-center gap-2.5 text-(--text-primary)">
+            <img src="/logo-emblem.png" alt="" className="h-[30px] w-9 object-contain" />
+            <span className="text-xl font-extrabold tracking-[-0.03em]">GaungNusa</span>
           </Link>
-
-          {/* Navigation Links */}
-          <nav className="hidden md:flex items-center gap-8 text-xs font-medium text-(--text-secondary)">
-            <a href="#architecture" className="hover:text-(--emerald-700) transition-colors">
-              Arsitektur Medallion
+          <nav aria-label="Navigasi utama" className="flex items-center gap-6 text-[15px] font-semibold">
+            <a href="#fitur" className="hidden py-2.5 text-(--text-primary) hover:text-(--emerald-700) sm:block">
+              Fitur
             </a>
-            <a href="#features" className="hover:text-(--emerald-700) transition-colors">
-              Fitur Platform
+            <a href="#instalasi" className="hidden py-2.5 text-(--text-primary) hover:text-(--emerald-700) sm:block">
+              Instalasi
             </a>
-            <a href="#performance" className="hover:text-(--emerald-700) transition-colors">
-              Performa DuckDB
-            </a>
-            <Link href="/login" className="hover:text-(--emerald-700) transition-colors">
-              Dokumentasi
+            <Link
+              href="/login"
+              className="rounded-xl bg-(--emerald-700) px-[22px] py-[11px] text-white transition-colors hover:bg-(--emerald-600)"
+            >
+              Masuk
             </Link>
           </nav>
+        </header>
 
-          {/* Action Button */}
-          <div className="flex items-center gap-3">
-            <Link
-              href="/login"
-              className="text-xs font-medium text-(--text-secondary) hover:text-(--text-primary) px-3 py-2 transition-colors hidden sm:block"
-            >
-              Masuk
-            </Link>
-            <Link
-              href="/login"
-              className="btn btn-primary text-xs font-semibold py-2 px-4 shadow-sm"
-            >
-              <span>Buka Platform</span>
-              <ArrowRight size={13} />
-            </Link>
+        <main className="flex flex-col gap-4">
+          <div className="grid gap-4 lg:grid-cols-[1.25fr_1fr]">
+            <section className="flex flex-col justify-between gap-10 rounded-3xl bg-white p-7 sm:p-12">
+              <h1 className="m-0 text-balance text-[clamp(2.5rem,5.6vw,4.5rem)] font-extrabold leading-[1.02] tracking-[-0.035em] [word-spacing:0.06em]">
+                Data dari mana saja, rapi di satu tempat.
+              </h1>
+              <div className="flex flex-col items-start gap-6">
+                <p className="m-0 max-w-[470px] text-[19px] text-(--text-secondary)">
+                  GaungNusa mengumpulkan, membersihkan, dan menyajikan data tim Anda. Berjalan di server sendiri.
+                </p>
+                <div className="flex flex-wrap gap-3">
+                  <Link href="/login" className={PRIMARY}>
+                    Buka platform
+                  </Link>
+                  <a
+                    href="#fitur"
+                    className="inline-flex items-center rounded-[14px] bg-(--emerald-tint) px-7 py-4 text-[17px] font-bold text-(--text-primary) transition-colors hover:bg-(--emerald-border)"
+                  >
+                    Lihat fiturnya
+                  </a>
+                </div>
+              </div>
+            </section>
+            <div className="flex items-center justify-center overflow-hidden rounded-3xl bg-(--emerald-700)">
+              <KawungFlow />
+            </div>
           </div>
-        </div>
-      </header>
 
-      {/* ── Hero Section ── */}
-      <section className="relative pt-20 pb-16 md:pt-28 md:pb-24 px-6 overflow-hidden">
-        <div className="max-w-4xl mx-auto text-center space-y-6">
-          {/* Subtle Top Status Badge */}
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-(--emerald-tint) border border-(--emerald-border) text-(--emerald-700) text-xs font-mono tracking-wide">
-            <span className="w-1.5 h-1.5 rounded-full bg-(--emerald-700) animate-pulse" />
-            <span>GAUNGNUSA DATA LAKEHOUSE &bull; MEDALLION 3-TIER</span>
+          <div id="fitur" className="grid scroll-mt-4 gap-4 lg:grid-cols-[1.7fr_1fr]">
+            <section className={`${TILE} flex flex-col justify-between gap-8 bg-white`}>
+              <div>
+                <h2 className={`${TILE_TITLE} mb-1.5`}>Susun pipeline secara visual</h2>
+                <p className="m-0 text-[17px] text-(--text-secondary)">
+                  Atur langkahnya sekali, lalu jalankan lagi saat data baru masuk.
+                </p>
+              </div>
+              <ol
+                aria-label="Contoh langkah pipeline"
+                className="m-0 flex list-none flex-wrap items-center gap-x-[7px] gap-y-3 p-0 text-[15px] font-bold"
+              >
+                <li className="rounded-xl px-[18px] py-[15px] shadow-[inset_0_0_0_2px_var(--text-primary)]">produksi.csv</li>
+                {PIPELINE.map((step) => (
+                  <li key={step} className="flex items-center gap-[7px]">
+                    <Connector />
+                    <span className="rounded-xl bg-(--emerald-tint) px-[18px] py-[15px]">{step}</span>
+                  </li>
+                ))}
+                <li className="flex items-center gap-[7px]">
+                  <Connector />
+                  <span className="rounded-xl bg-(--tile-gold) px-[18px] py-[15px]">agg_produksi</span>
+                </li>
+              </ol>
+            </section>
+
+            <section className={`${TILE} flex flex-col justify-between gap-4 bg-(--tile-gold)`}>
+              <p className="m-0 text-[92px] font-extrabold leading-[0.9] tracking-[-0.07em]">
+                87<span className="text-[26px] font-bold tracking-[-0.02em]"> dari 100</span>
+              </p>
+              <dl className="m-0 flex flex-col gap-[7px] text-[15px] font-semibold">
+                {QUALITY.map((q) => (
+                  <div key={q.label} className="flex items-center gap-2.5">
+                    <dt className="w-[100px] shrink-0">{q.label}</dt>
+                    <dd className="m-0 flex flex-1 items-center gap-2.5">
+                      <span aria-hidden="true" className="h-2.5 flex-1 overflow-hidden rounded-full bg-black/15">
+                        <span className="block h-full rounded-full bg-(--text-primary)" style={{ width: `${q.value}%` }} />
+                      </span>
+                      <span className="w-6 text-right">{q.value}</span>
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              <div>
+                <h2 className={`${SMALL_TITLE} mb-1`}>Kualitas tabel terlihat</h2>
+                <p className="m-0 text-base">Yang diaudit punya skor. Yang belum, ditandai.</p>
+              </div>
+            </section>
           </div>
 
-          {/* Editorial Display Heading */}
-          <h1
-            className="text-4xl sm:text-6xl md:text-7xl font-normal tracking-tight text-(--text-primary) leading-[1.12]"
-            style={{ fontFamily: "var(--font-display)" }}
+          <div className="grid gap-4 lg:grid-cols-[5fr_3.4fr_4.3fr]">
+            <section className={`${TILE} flex flex-col gap-6 bg-(--emerald-700) text-white`}>
+              <div>
+                <h2 className={`${TILE_TITLE} mb-1.5`}>Tanya, lalu periksa jawabannya</h2>
+                <p className="m-0 text-[17px] text-(--emerald-border)">SQL yang dipakai selalu disertakan.</p>
+              </div>
+              <p className="m-0 self-end rounded-2xl rounded-br bg-(--tile-gold) px-[18px] py-3 text-base font-semibold text-(--text-primary)">
+                Sumur mana paling tinggi?
+              </p>
+              <div className="flex flex-1 flex-col justify-center gap-2.5 rounded-2xl bg-white p-5 text-[15px] font-bold text-(--text-primary)">
+                {ANSWER.map((row, i) => (
+                  <div key={row.label} className="flex items-center gap-3">
+                    <span className="w-11 shrink-0">{row.label}</span>
+                    <span aria-hidden="true" className="flex-1">
+                      <span
+                        className={`block h-5 rounded-md ${i === 0 ? "bg-(--emerald-700)" : "bg-(--emerald-border)"}`}
+                        style={{ width: `${Math.round((row.value / ANSWER[0].value) * 100)}%` }}
+                      />
+                    </span>
+                    <span className="w-8 text-right">{row.value}</span>
+                  </div>
+                ))}
+                <code className="mt-2 font-mono text-[13px] font-normal text-(--text-secondary) wrap-anywhere">
+                  SELECT sumur, SUM(bbl) FROM gold.agg_produksi GROUP BY sumur
+                </code>
+              </div>
+            </section>
+
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+              <section className="flex flex-col justify-between gap-4 rounded-3xl bg-(--tile-silver) p-[26px]">
+                <svg aria-hidden="true" viewBox="0 0 220 84" className="h-auto w-full max-w-60">
+                  <g fill="none" stroke="var(--text-primary)" strokeWidth="3">
+                    <path d="M22 18C66 18 66 42 110 42M22 66C66 66 66 42 110 42M110 42H198" />
+                    <circle cx="110" cy="42" r="13" fill="#FFFFFF" />
+                    <circle cx="198" cy="42" r="15" fill="var(--tile-gold)" />
+                  </g>
+                  <circle cx="22" cy="18" r="13" fill="var(--clay-500)" />
+                  <circle cx="22" cy="66" r="13" fill="var(--clay-500)" />
+                </svg>
+                <div>
+                  <h2 className={`${SMALL_TITLE} mb-1`}>Telusuri asalnya</h2>
+                  <p className="m-0 text-base">Lihat tabel mana yang membentuk sebuah angka.</p>
+                </div>
+              </section>
+              <section className="flex flex-col justify-between gap-4 rounded-3xl bg-(--tile-bronze) p-[26px]">
+                <p className="m-0 flex flex-wrap justify-between gap-x-3 rounded-[14px] bg-white px-4 py-3 text-[15px] font-bold">
+                  Google Sheets <span className="text-(--emerald-700)">Terkirim</span>
+                </p>
+                <div>
+                  <h2 className={`${SMALL_TITLE} mb-1`}>Kirim ke sistem lain</h2>
+                  <p className="m-0 text-base">Atau ke webhook, ERP, dan CRM.</p>
+                </div>
+              </section>
+            </div>
+
+            <section className={`${TILE} flex flex-col justify-between gap-6 bg-white`}>
+              <div>
+                <h2 className={`${TILE_TITLE} mb-1.5`}>Dashboard yang Anda atur sendiri</h2>
+                <p className="m-0 text-[17px] text-(--text-secondary)">Grafik, KPI, dan tabel.</p>
+              </div>
+              <div>
+                <p className="m-0 text-[15px] font-semibold text-(--text-secondary)">Produksi harian</p>
+                <p className="m-0 text-[44px] font-extrabold leading-tight tracking-[-0.035em] [word-spacing:0.06em]">
+                  1.271 <span className="text-lg font-bold tracking-normal">bbl</span>
+                </p>
+                <svg viewBox="0 0 326 130" role="img" aria-label="Contoh grafik produksi harian" className="mt-3 h-auto w-full">
+                  <path
+                    d="M4 86L32 92L61 76L90 70L119 90L148 118L177 98L206 78L235 64L264 68L290 58L312 40"
+                    fill="none"
+                    stroke="var(--emerald-700)"
+                    strokeWidth="5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <circle cx="312" cy="40" r="8" fill="var(--tile-gold)" stroke="var(--emerald-700)" strokeWidth="4" />
+                </svg>
+              </div>
+            </section>
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-[1fr_1.3fr]">
+            <section id="instalasi" className={`${TILE} flex scroll-mt-4 flex-col justify-between gap-7 bg-white`}>
+              <div>
+                <h2 className={`${TILE_TITLE} mb-1.5`}>Datanya tetap di tempat Anda</h2>
+                <p className="m-0 text-[17px] text-(--text-secondary)">
+                  Dipasang dengan Docker. Akses diatur untuk Admin, Analis, dan Viewer.
+                </p>
+              </div>
+              <ul className="m-0 flex list-none flex-wrap gap-x-[22px] gap-y-2 p-0 text-[17px] font-extrabold tracking-[-0.02em]">
+                <li>DuckDB</li>
+                <li>PostgreSQL</li>
+                <li>MinIO</li>
+                <li>Parquet</li>
+              </ul>
+            </section>
+            <section className="relative overflow-hidden rounded-3xl bg-(--emerald-700) p-8 text-white sm:p-12">
+              <KawungPattern />
+              <div className="relative flex flex-col items-start gap-6">
+                <h2 className="m-0 text-[clamp(2.125rem,4.6vw,3.625rem)] font-extrabold leading-[1.04] tracking-[-0.035em] [word-spacing:0.06em]">
+                  Mulai dari satu file.
+                </h2>
+                <Link
+                  href="/login"
+                  className="inline-flex items-center gap-2 rounded-[14px] bg-(--tile-gold) px-[30px] py-4 text-[17px] font-extrabold text-(--text-primary) transition-colors hover:bg-white"
+                >
+                  Buka platform <ArrowRight size={18} aria-hidden="true" />
+                </Link>
+              </div>
+            </section>
+          </div>
+        </main>
+
+        <footer className="flex flex-wrap justify-between gap-x-6 gap-y-1 px-2 pb-3.5 pt-2.5 text-sm text-(--text-secondary)">
+          <span>Angka di halaman ini adalah contoh.</span>
+          <a
+            href="https://github.com/EkoSuryaHadi/nusagaung"
+            target="_blank"
+            rel="noreferrer"
+            className="font-bold text-(--emerald-700) hover:underline"
           >
-            Data Mengalir,<br />
-            <span className="italic text-(--emerald-700)">Insight Bergema.</span>
-          </h1>
-
-          {/* Value Proposition */}
-          <p className="text-base sm:text-lg text-(--text-secondary) max-w-2xl mx-auto leading-relaxed">
-            Platform data engineering &amp; lakehouse modern yang mengorkestrasi alur data dari berbagai
-            sumber mentah ke dalam arsitektur Medallion terstruktur. Dioptimalkan dengan mesin analitik
-            kolumnar DuckDB berkecepatan tinggi.
-          </p>
-
-          {/* CTA Buttons */}
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-4">
-            <Link
-              href="/login"
-              className="btn btn-primary text-xs font-semibold py-3 px-6 w-full sm:w-auto shadow-sm"
-            >
-              <span>Mulai Bangun Pipeline</span>
-              <ArrowRight size={14} />
-            </Link>
-            <a
-              href="#architecture"
-              className="btn btn-secondary text-xs font-medium py-3 px-6 w-full sm:w-auto"
-            >
-              <span>Pelajari Arsitektur</span>
-              <ChevronRight size={14} />
-            </a>
-          </div>
-
-          {/* Social Proof / Metrics Mini Strip */}
-          <div className="pt-10 flex flex-wrap items-center justify-center gap-8 text-xs font-mono text-(--text-muted)">
-            <div className="flex items-center gap-2">
-              <CheckCircle2 size={14} className="text-(--emerald-700)" />
-              <span>Embedded DuckDB Engine</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <CheckCircle2 size={14} className="text-(--emerald-700)" />
-              <span>Apache Parquet Storage</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <CheckCircle2 size={14} className="text-(--emerald-700)" />
-              <span>Zero Cloud Lock-in</span>
-            </div>
-          </div>
-        </div>
-
-        {/* ── High-Fidelity Console Mockup ── */}
-        <div className="max-w-5xl mx-auto mt-14">
-          <div className="rounded-xl border border-(--border-default) bg-white shadow-[0_12px_32px_rgba(28,27,24,0.08)] overflow-hidden">
-            {/* Window Top Bar */}
-            <div className="h-10 bg-(--bg-sidebar) border-b border-(--border-subtle) px-4 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-(--clay-500)/70" />
-                <span className="w-2.5 h-2.5 rounded-full bg-(--gold-500)/70" />
-                <span className="w-2.5 h-2.5 rounded-full bg-(--emerald-700)/70" />
-                <span className="ml-3 text-xs font-mono text-(--text-muted)">
-                  gaungnusa://lakehouse/production/v_sales_monthly_gold
-                </span>
-              </div>
-              <div className="flex items-center gap-2 text-xs font-mono text-(--emerald-700)">
-                <span className="w-2 h-2 rounded-full bg-(--emerald-700)" />
-                <span>ACTIVE SESSION</span>
-              </div>
-            </div>
-
-            {/* Console Content Area */}
-            <div className="p-5 md:p-6 grid grid-cols-1 lg:grid-cols-3 gap-5 bg-(--bg-root)">
-              {/* Left Column: Live DAG Flow */}
-              <div className="bg-white border border-(--border-subtle) rounded-xl p-4 space-y-4 shadow-xs">
-                <div className="flex items-center justify-between text-xs font-mono border-b border-(--border-subtle) pb-2 text-(--text-secondary)">
-                  <span>PIPELINE ORCHESTRATION</span>
-                  <span className="text-(--emerald-700) font-semibold">RUNNING</span>
-                </div>
-
-                <div className="space-y-3 relative before:absolute before:left-3 before:top-3 before:bottom-3 before:w-0.5 before:bg-(--border-default) pl-7">
-                  <div className="relative text-xs">
-                    <span className="absolute -left-7 top-1 w-2.5 h-2.5 rounded-full bg-(--bronze-700)" />
-                    <p className="font-medium text-(--text-primary)">Source Ingest</p>
-                    <p className="text-xs font-mono text-(--text-muted)">PostgreSQL &bull; 1.2M rows</p>
-                  </div>
-                  <div className="relative text-xs">
-                    <span className="absolute -left-7 top-1 w-2.5 h-2.5 rounded-full bg-(--silver-700)" />
-                    <p className="font-medium text-(--text-primary)">Clean &amp; Validate</p>
-                    <p className="text-xs font-mono text-(--text-muted)">Deduplicate &bull; 0 nulls</p>
-                  </div>
-                  <div className="relative text-xs">
-                    <span className="absolute -left-7 top-1 w-2.5 h-2.5 rounded-full bg-(--gold-700)" />
-                    <p className="font-medium text-(--text-primary)">DuckDB Aggregation</p>
-                    <p className="text-xs font-mono text-(--text-muted)">Gold Layer &bull; Parquet</p>
-                  </div>
-                </div>
-
-                <div className="pt-2 border-t border-(--border-subtle) grid grid-cols-2 gap-2 text-xs font-mono">
-                  <div className="p-2 rounded bg-(--bg-root) border border-(--border-subtle)">
-                    <span className="text-(--text-muted) block">DURATION</span>
-                    <span className="text-(--text-primary) font-semibold">14.2s</span>
-                  </div>
-                  <div className="p-2 rounded bg-(--bg-root) border border-(--border-subtle)">
-                    <span className="text-(--text-muted) block">THROUGHPUT</span>
-                    <span className="text-(--emerald-700) font-semibold">88k rows/s</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Right Column (2 cols): SQL Query & Data Preview */}
-              <div className="lg:col-span-2 bg-white border border-(--border-subtle) rounded-xl p-4 space-y-3 font-mono text-xs shadow-xs">
-                <div className="flex items-center justify-between text-xs border-b border-(--border-subtle) pb-2">
-                  <span className="text-(--text-secondary)">DUCKDB VECTORIZED QUERY</span>
-                  <span className="text-(--gold-700) font-semibold">EXECUTION: 42ms</span>
-                </div>
-
-                {/* Simulated Query */}
-                <div className="p-3 rounded bg-(--bg-root) border border-(--border-subtle) text-(--text-secondary) text-xs overflow-x-auto leading-relaxed">
-                  <span className="text-(--emerald-700) font-semibold">SELECT</span> category,{" "}
-                  <span className="text-(--silver-700) font-semibold">COUNT</span>(*){" "}
-                  <span className="text-(--emerald-700) font-semibold">AS</span> total_orders,{" "}
-                  <span className="text-(--silver-700) font-semibold">SUM</span>(revenue){" "}
-                  <span className="text-(--emerald-700) font-semibold">AS</span> total_rev
-                  <br />
-                  <span className="text-(--emerald-700) font-semibold">FROM</span>{" "}
-                  <span className="text-(--gold-700) font-semibold">read_parquet</span>(
-                  <span className="text-(--bronze-700)">&apos;lakehouse/gold/sales/*.parquet&apos;</span>)
-                  <br />
-                  <span className="text-(--emerald-700) font-semibold">GROUP BY</span> category{" "}
-                  <span className="text-(--emerald-700) font-semibold">ORDER BY</span> total_rev{" "}
-                  <span className="text-(--emerald-700) font-semibold">DESC</span>;
-                </div>
-
-                {/* Simulated Result Table */}
-                <div className="overflow-x-auto rounded border border-(--border-subtle)">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-(--bg-sidebar) text-(--text-secondary) border-b border-(--border-subtle)">
-                      <tr>
-                        <th className="p-2 font-semibold">CATEGORY</th>
-                        <th className="p-2 font-semibold">TOTAL_ORDERS</th>
-                        <th className="p-2 font-semibold text-right">TOTAL_REVENUE</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-(--border-subtle) text-(--text-secondary) bg-white">
-                      <tr>
-                        <td className="p-2 text-(--text-primary) font-medium">Electronics &amp; Gadgets</td>
-                        <td className="p-2 tabular-nums">142,500</td>
-                        <td className="p-2 text-right tabular-nums text-(--emerald-700) font-semibold">
-                          Rp 12.480.000.000
-                        </td>
-                      </tr>
-                      <tr className="bg-(--bg-root)">
-                        <td className="p-2 text-(--text-primary) font-medium">Home &amp; Living</td>
-                        <td className="p-2 tabular-nums">98,200</td>
-                        <td className="p-2 text-right tabular-nums text-(--emerald-700) font-semibold">
-                          Rp 5.120.000.000
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="p-2 text-(--text-primary) font-medium">Fashion &amp; Apparel</td>
-                        <td className="p-2 tabular-nums">76,430</td>
-                        <td className="p-2 text-right tabular-nums text-(--emerald-700) font-semibold">
-                          Rp 3.890.000.000
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── Medallion Architecture Section ── */}
-      <section id="architecture" className="py-20 px-6 border-t border-(--border-subtle) bg-(--bg-sidebar)">
-        <div className="max-w-6xl mx-auto space-y-12">
-          <div className="text-center space-y-3 max-w-2xl mx-auto">
-            <span className="text-xs font-mono uppercase tracking-widest text-(--gold-700) font-semibold">
-              STANDAR ARSITEKTUR INDUSTRI
-            </span>
-            <h2
-              className="text-3xl sm:text-4xl font-normal text-(--text-primary)"
-              style={{ fontFamily: "var(--font-display)" }}
-            >
-              Medallion Lakehouse 3-Tier
-            </h2>
-            <p className="text-sm text-(--text-secondary) leading-relaxed">
-              Struktur data berjenjang yang menjamin integritas data mentah sekaligus menghasilkan
-              tabel agregasi siap pakai tanpa rekalkulasi berulang.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {/* Bronze Tier */}
-            <div className="bg-white border border-(--border-subtle) border-t-2 border-t-(--bronze-700) rounded-xl p-6 space-y-4 shadow-xs">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-mono px-2.5 py-0.5 rounded bg-(--bronze-tint) text-(--bronze-700) font-semibold border border-(--bronze-border)">
-                  BRONZE TIER
-                </span>
-                <Boxes size={18} className="text-(--bronze-700)" />
-              </div>
-              <h3
-                className="text-lg font-medium text-(--text-primary)"
-                style={{ fontFamily: "var(--font-display)" }}
-              >
-                Raw Landing Storage
-              </h3>
-              <p className="text-xs text-(--text-muted) leading-relaxed">
-                Menyimpan seluruh payload data mentah dari upload CSV, API, atau sync database persis
-                sebagaimana aslinya untuk audit trail dan penelusuran histori.
-              </p>
-              <ul className="text-xs text-(--text-secondary) space-y-2 pt-2 border-t border-(--border-subtle) font-mono">
-                <li className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-(--bronze-700)" />
-                  <span>Immutable raw ingest</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-(--bronze-700)" />
-                  <span>Full source auditability</span>
-                </li>
-              </ul>
-            </div>
-
-            {/* Silver Tier */}
-            <div className="bg-white border border-(--border-subtle) border-t-2 border-t-(--silver-700) rounded-xl p-6 space-y-4 shadow-xs">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-mono px-2.5 py-0.5 rounded bg-(--silver-tint) text-(--silver-700) font-semibold border border-(--silver-border)">
-                  SILVER TIER
-                </span>
-                <ShieldCheck size={18} className="text-(--silver-700)" />
-              </div>
-              <h3
-                className="text-lg font-medium text-(--text-primary)"
-                style={{ fontFamily: "var(--font-display)" }}
-              >
-                Validated &amp; Enriched
-              </h3>
-              <p className="text-xs text-(--text-muted) leading-relaxed">
-                Tahap standardisasi skema, dedup duplikasi data, filtering outlier, dan validasi tipe.
-                Disimpan dalam format kolumnar Apache Parquet yang terkompresi.
-              </p>
-              <ul className="text-xs text-(--text-secondary) space-y-2 pt-2 border-t border-(--border-subtle) font-mono">
-                <li className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-(--silver-700)" />
-                  <span>Zero duplicate guarantee</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-(--silver-700)" />
-                  <span>Standardized data schema</span>
-                </li>
-              </ul>
-            </div>
-
-            {/* Gold Tier */}
-            <div className="bg-white border border-(--border-subtle) border-t-2 border-t-(--gold-700) rounded-xl p-6 space-y-4 shadow-xs">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-mono px-2.5 py-0.5 rounded bg-(--gold-tint) text-(--gold-700) font-semibold border border-(--gold-border)">
-                  GOLD TIER
-                </span>
-                <Sparkles size={18} className="text-(--gold-700)" />
-              </div>
-              <h3
-                className="text-lg font-medium text-(--text-primary)"
-                style={{ fontFamily: "var(--font-display)" }}
-              >
-                Business Aggregates
-              </h3>
-              <p className="text-xs text-(--text-muted) leading-relaxed">
-                Tabel siap konsumsi untuk visualisasi dashboard, pelaporan eksekutif, dan kueri BI.
-                Dioptimalkan untuk performa agregasi sub-detik tanpa latensi.
-              </p>
-              <ul className="text-xs text-(--text-secondary) space-y-2 pt-2 border-t border-(--border-subtle) font-mono">
-                <li className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-(--gold-700)" />
-                  <span>Sub-second BI dashboard</span>
-                </li>
-                <li className="flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-(--gold-700)" />
-                  <span>Pre-aggregated star schema</span>
-                </li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── Key Features Grid ── */}
-      <section id="features" className="py-20 px-6 bg-(--bg-root)">
-        <div className="max-w-6xl mx-auto space-y-12">
-          <div className="text-center space-y-3 max-w-2xl mx-auto">
-            <span className="text-xs font-mono uppercase tracking-widest text-(--emerald-700) font-semibold">
-              KEMAMPUAN UTAMA
-            </span>
-            <h2
-              className="text-3xl sm:text-4xl font-normal text-(--text-primary)"
-              style={{ fontFamily: "var(--font-display)" }}
-            >
-              Dirancang untuk Data Engineer &amp; Analis
-            </h2>
-            <p className="text-sm text-(--text-secondary) leading-relaxed">
-              Mulai dari ingestion multi-format hingga builder visual dashboard terintegrasi dalam satu platform mandiri.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {/* Feature 1 */}
-            <div className="bg-white border border-(--border-subtle) rounded-xl p-6 space-y-3 hover:border-(--border-default) hover:shadow-sm transition-all">
-              <div className="w-10 h-10 rounded-lg bg-(--gold-tint) border border-(--gold-border) flex items-center justify-center text-(--gold-700)">
-                <Workflow size={20} />
-              </div>
-              <h3 className="text-base font-semibold text-(--text-primary)">
-                Visual ETL DAG Builder
-              </h3>
-              <p className="text-xs text-(--text-muted) leading-relaxed">
-                Susun transformasi data dengan node interaktif: Clean, Deduplicate, Validate, Join, GroupBy, Sort, dan Pivot tanpa harus menulis kode ETL dari awal.
-              </p>
-            </div>
-
-            {/* Feature 2 */}
-            <div className="bg-white border border-(--border-subtle) rounded-xl p-6 space-y-3 hover:border-(--border-default) hover:shadow-sm transition-all">
-              <div className="w-10 h-10 rounded-lg bg-(--emerald-tint) border border-(--emerald-border) flex items-center justify-center text-(--emerald-700)">
-                <Cpu size={20} />
-              </div>
-              <h3 className="text-base font-semibold text-(--text-primary)">
-                Vectorized DuckDB Engine
-              </h3>
-              <p className="text-xs text-(--text-muted) leading-relaxed">
-                Jalankan kueri analitik SQL langsung di atas file Parquet dengan eksekusi vektor C++ mandiri. Jauh lebih cepat dari basis data relasional biasa.
-              </p>
-            </div>
-
-            {/* Feature 3 */}
-            <div className="bg-white border border-(--border-subtle) rounded-xl p-6 space-y-3 hover:border-(--border-default) hover:shadow-sm transition-all">
-              <div className="w-10 h-10 rounded-lg bg-(--silver-tint) border border-(--silver-border) flex items-center justify-center text-(--silver-700)">
-                <BarChart3 size={20} />
-              </div>
-              <h3 className="text-base font-semibold text-(--text-primary)">
-                Visual Dashboard Builder
-              </h3>
-              <p className="text-xs text-(--text-muted) leading-relaxed">
-                Bangun visualisasi data interaktif dengan drag-and-drop grid: Line Chart, Bar Breakdown, Pie, Table Explorer, dan KPI metrics card.
-              </p>
-            </div>
-
-            {/* Feature 4 */}
-            <div className="bg-white border border-(--border-subtle) rounded-xl p-6 space-y-3 hover:border-(--border-default) hover:shadow-sm transition-all">
-              <div className="w-10 h-10 rounded-lg bg-(--emerald-tint) border border-(--emerald-border) flex items-center justify-center text-(--emerald-700)">
-                <Activity size={20} />
-              </div>
-              <h3 className="text-base font-semibold text-(--text-primary)">
-                End-to-End Data Lineage
-              </h3>
-              <p className="text-xs text-(--text-muted) leading-relaxed">
-                Lacak jejak silsilah data secara visual dari file awal, transformasi yang dilalui, layer lakehouse tujuan, hingga grafik dashboard yang terpengaruh.
-              </p>
-            </div>
-
-            {/* Feature 5 */}
-            <div className="bg-white border border-(--border-subtle) rounded-xl p-6 space-y-3 hover:border-(--border-default) hover:shadow-sm transition-all">
-              <div className="w-10 h-10 rounded-lg bg-(--bronze-tint) border border-(--bronze-border) flex items-center justify-center text-(--bronze-700)">
-                <Server size={20} />
-              </div>
-              <h3 className="text-base font-semibold text-(--text-primary)">
-                Multi-Source Ingestion
-              </h3>
-              <p className="text-xs text-(--text-muted) leading-relaxed">
-                Dukungan upload berkas CSV, Excel (.xlsx), file JSON, dan sinkronisasi berkala dari database PostgreSQL maupun REST API eksternal.
-              </p>
-            </div>
-
-            {/* Feature 6 */}
-            <div className="bg-white border border-(--border-subtle) rounded-xl p-6 space-y-3 hover:border-(--border-default) hover:shadow-sm transition-all">
-              <div className="w-10 h-10 rounded-lg bg-(--danger-tint) border border-(--danger-border) flex items-center justify-center text-(--danger-700)">
-                <Lock size={20} />
-              </div>
-              <h3 className="text-base font-semibold text-(--text-primary)">
-                Multi-Tenant &amp; RBAC
-              </h3>
-              <p className="text-xs text-(--text-muted) leading-relaxed">
-                Isolasi data antar tenant organisasi dan hak akses berbasis peran (Admin, Editor, Viewer) dengan proteksi query injection berlapis.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── Performance & Spec Strip ── */}
-      <section id="performance" className="py-16 px-6 border-t border-(--border-subtle) bg-white">
-        <div className="max-w-6xl mx-auto">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
-            <div className="space-y-1">
-              <div className="text-3xl sm:text-4xl font-mono font-medium text-(--gold-700)">10x+</div>
-              <p className="text-xs text-(--text-muted) uppercase tracking-wider">Kecepatan Kueri OLAP</p>
-            </div>
-            <div className="space-y-1">
-              <div className="text-3xl sm:text-4xl font-mono font-medium text-(--text-primary)">&lt; 50ms</div>
-              <p className="text-xs text-(--text-muted) uppercase tracking-wider">Latensi Agregasi Parquet</p>
-            </div>
-            <div className="space-y-1">
-              <div className="text-3xl sm:text-4xl font-mono font-medium text-(--emerald-700)">100%</div>
-              <p className="text-xs text-(--text-muted) uppercase tracking-wider">Mandiri (Self-Hosted)</p>
-            </div>
-            <div className="space-y-1">
-              <div className="text-3xl sm:text-4xl font-mono font-medium text-(--silver-700)">3-Tier</div>
-              <p className="text-xs text-(--text-muted) uppercase tracking-wider">Medallion Structure</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── Bottom Call to Action ── */}
-      <section className="py-20 px-6 border-t border-(--border-subtle) bg-(--bg-root) text-center relative">
-        <div className="max-w-2xl mx-auto space-y-6">
-          <h2
-            className="text-3xl sm:text-4xl font-normal text-(--text-primary)"
-            style={{ fontFamily: "var(--font-display)" }}
-          >
-            Siap Mengorkestrasi Data Anda?
-          </h2>
-          <p className="text-sm text-(--text-secondary) leading-relaxed">
-            Mulai dari satu file CSV atau database operasional Anda. Rasakan kecepatan analisis data
-            lakehouse berbasis DuckDB hari ini.
-          </p>
-          <div className="pt-2">
-            <Link
-              href="/login"
-              className="btn btn-primary text-xs font-semibold py-3.5 px-8 inline-flex shadow-sm"
-            >
-              <span>Masuk ke Konsol Gaung</span>
-              <ArrowRight size={14} />
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* ── Footer ── */}
-      <footer className="border-t border-(--border-subtle) py-8 px-6 bg-(--bg-sidebar) text-xs text-(--text-muted)">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <span
-              className="italic font-semibold text-(--emerald-700)"
-              style={{ fontFamily: "var(--font-display)" }}
-            >
-              GaungNusa
-            </span>
-            <span>&bull;</span>
-            <span>Enterprise Data Lakehouse Platform</span>
-          </div>
-          <div className="flex items-center gap-6 font-mono text-xs">
-            <a
-              href="https://github.com/EkoSuryaHadi/nusagaung"
-              target="_blank"
-              rel="noreferrer"
-              className="hover:text-(--text-primary) transition-colors"
-            >
-              GitHub Repository
-            </a>
-            <Link href="/login" className="hover:text-(--text-primary) transition-colors">
-              Masuk
-            </Link>
-          </div>
-        </div>
-      </footer>
+            Kode sumber di GitHub
+          </a>
+        </footer>
+      </div>
     </div>
   );
 }
