@@ -5,10 +5,10 @@ import { Modal, message } from "antd";
 import type { InputRef } from "antd";
 import { Input } from "antd";
 import { useRouter } from "next/navigation";
-import { authFetch } from "@/lib/auth-client";
+import { authFetch, logoutClient } from "@/lib/auth-client";
 import { useCanMutate } from "@/hooks/useCanMutate";
 import type { SearchResult } from "@/app/api/search/route";
-import { ChartColumn, GitBranch, Gauge as GaugeIcon, Database as DatabaseIcon, Heart as HeartIcon, Workflow as WorkflowIcon, CirclePlay, Plus as PlusIcon, Bot as BotIcon, Search as SearchIcon, Send as SendIcon, Table2, Zap as ZapIcon } from "lucide-react";
+import { ChartColumn, GitBranch, Gauge as GaugeIcon, Database as DatabaseIcon, Heart as HeartIcon, Workflow as WorkflowIcon, CirclePlay, Plus as PlusIcon, Bot as BotIcon, Search as SearchIcon, Send as SendIcon, Table2, Zap as ZapIcon, LogOut } from "lucide-react";
 
 interface CommandItem {
   key: string;
@@ -116,6 +116,14 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
           { key: "test-event", title: "Kirim event uji streaming", icon: <CirclePlay size="1em" className="anticon" />, action: sendTestEvent },
         ].map((c) => ({ ...c, group: "Aksi" as const }))
       : []),
+    {
+      key: "logout",
+      title: "Keluar dari akun",
+      keywords: "logout log out sign out",
+      group: "Aksi" as const,
+      icon: <LogOut size="1em" className="anticon" />,
+      action: logoutClient,
+    },
   ];
 
   const needle = query.toLowerCase();

@@ -356,7 +356,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
             marginTop: 8,
             paddingBottom: 60,
             overflowY: "auto",
-            maxHeight: "calc(100vh - 152px)",
+            maxHeight: collapsed ? "calc(100vh - 160px)" : "calc(100vh - 152px)",
           }}
         />
 
@@ -367,15 +367,26 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
             bottom: 0,
             left: 0,
             right: 0,
-            height: 48,
+            height: collapsed ? 88 : 48,
             borderTop: "1px solid var(--border-subtle)",
             display: "flex",
+            flexDirection: collapsed ? "column" : "row",
             alignItems: "center",
-            justifyContent: collapsed ? "center" : "flex-end",
-            padding: collapsed ? "0" : "0 16px",
+            justifyContent: collapsed ? "center" : "space-between",
+            padding: collapsed ? "0" : "0 12px",
             background: "var(--bg-sidebar)",
           }}
         >
+          <Button
+            type="text"
+            danger
+            icon={<LogOut size="1em" className="anticon" />}
+            onClick={() => logoutClient()}
+            aria-label="Keluar dari akun"
+            title="Keluar dari akun"
+          >
+            {collapsed ? null : "Keluar"}
+          </Button>
           <Button
             type="text"
             icon={collapsed ? <PanelLeftOpen size="1em" className="anticon" /> : <PanelLeftClose size="1em" className="anticon" />}
