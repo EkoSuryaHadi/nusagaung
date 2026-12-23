@@ -156,11 +156,11 @@ export default function TanyaDataPage() {
               margin: 0,
             }}
           >
-            Tanya Data Studio (AI Copilot)
+            Tanya Data
           </h1>
         </div>
         <p style={{ color: "#57534A", fontSize: 15, margin: 0, maxWidth: 740, lineHeight: 1.6 }}>
-          Ajukan pertanyaan analitik dalam bahasa alami. Sistem otomatis menganalisis skema Lakehouse, menyusun query SQL tervalidasi, me-render grafik interaktif, dan menghasilkan ringkasan narasi eksekutif.
+          Tulis pertanyaan dengan bahasa sehari-hari. Anda akan mendapat grafik, tabel, ringkasan, dan query SQL yang dipakai.
         </p>
       </div>
 
@@ -174,14 +174,14 @@ export default function TanyaDataPage() {
             e.preventDefault();
             handleAsk();
           }}
-          style={{ display: "flex", gap: 12, alignItems: "center" }}
+          style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}
         >
-          <div style={{ position: "relative", flex: 1 }}>
+          <div style={{ position: "relative", flex: "1 1 260px" }}>
             <input aria-label="Pertanyaan tentang data"
               type="text"
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
-              placeholder="Tanya apa saja tentang data Anda... (contoh: 'Tampilkan tren suhu harian', 'Distribusi status kualitas')"
+              placeholder="Contoh: tampilkan tren produksi harian"
               className="input focus:border-[#0D5C46]"
               style={{
                 width: "100%",
@@ -203,6 +203,7 @@ export default function TanyaDataPage() {
             style={{
               display: "flex",
               alignItems: "center",
+              flexGrow: 0,
               gap: 8,
               padding: "13px 24px",
               fontSize: 14,
@@ -280,10 +281,10 @@ export default function TanyaDataPage() {
         >
           <RefreshCw size={28} className="animate-spin" style={{ margin: "0 auto 16px", color: "#0D5C46" }} />
           <h3 style={{ fontSize: 17, fontWeight: 500, color: "#1C1B18", margin: "0 0 6px" }}>
-            Menganalisis Kueri & Mengekstrak Data
+            Menyiapkan jawaban
           </h3>
           <p style={{ color: "#6E685C", fontSize: 13, margin: 0 }}>
-            Mencocokkan skema Lakehouse, memvalidasi keamanan query SELECT, dan menyusun visualisasi interaktif...
+            Mencari tabel yang sesuai, menjalankan query, lalu membuat grafiknya.
           </p>
         </div>
       )}
@@ -291,6 +292,36 @@ export default function TanyaDataPage() {
       {/* ── Results Area ── */}
       {!loading && result && (
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+          {/* ── NARRATIVE EXECUTIVE INSIGHT ── */}
+          {result.narrative && (
+            <div
+              className="bg-[#E6F2EE]/60 border-l-4 border-[#0D5C46] text-[#1C1B18]"
+              style={{
+                padding: "18px 22px",
+                borderRadius: "0 var(--radius-md) var(--radius-md) 0",
+                borderTop: "1px solid #BCE3D6",
+                borderRight: "1px solid #BCE3D6",
+                borderBottom: "1px solid #BCE3D6",
+                display: "flex",
+                alignItems: "flex-start",
+                gap: 14,
+              }}
+            >
+              <Lightbulb size={20} style={{ color: "#0D5C46", flexShrink: 0, marginTop: 2 }} />
+              <div>
+                <div style={{ fontSize: 12, fontWeight: 600, color: "#0D5C46", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 4 }}>
+                  Ringkasan
+                </div>
+                <div
+                  style={{ fontSize: 14, color: "#1C1B18", lineHeight: 1.6 }}
+                  dangerouslySetInnerHTML={{
+                    __html: escapeHtml(result.narrative).replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>"),
+                  }}
+                />
+              </div>
+            </div>
+          )}
+
           {/* Top Bar: View Tabs + Actions */}
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
             <div
@@ -400,7 +431,7 @@ export default function TanyaDataPage() {
                     {result.prompt || "Visualisasi Data"}
                   </h3>
                   <span style={{ fontSize: 12, color: "#6E685C" }}>
-                    Rekomendasi model: {result.visualization.type.replace(/_/g, " ")} ({result.rowCount} data points)
+                    {result.rowCount.toLocaleString("id-ID")} baris data
                   </span>
                 </div>
               </div>
@@ -632,35 +663,6 @@ export default function TanyaDataPage() {
             </div>
           )}
 
-          {/* ── NARRATIVE EXECUTIVE INSIGHT ── */}
-          {result.narrative && (
-            <div
-              className="bg-[#E6F2EE]/60 border-l-4 border-[#0D5C46] text-[#1C1B18]"
-              style={{
-                padding: "18px 22px",
-                borderRadius: "0 var(--radius-md) var(--radius-md) 0",
-                borderTop: "1px solid #BCE3D6",
-                borderRight: "1px solid #BCE3D6",
-                borderBottom: "1px solid #BCE3D6",
-                display: "flex",
-                alignItems: "flex-start",
-                gap: 14,
-              }}
-            >
-              <Lightbulb size={20} style={{ color: "#0D5C46", flexShrink: 0, marginTop: 2 }} />
-              <div>
-                <div style={{ fontSize: 12, fontWeight: 600, color: "#0D5C46", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 4 }}>
-                  Ringkasan Insight Analitik
-                </div>
-                <div
-                  style={{ fontSize: 14, color: "#1C1B18", lineHeight: 1.6 }}
-                  dangerouslySetInnerHTML={{
-                    __html: escapeHtml(result.narrative).replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>"),
-                  }}
-                />
-              </div>
-            </div>
-          )}
         </div>
       )}
     </div>

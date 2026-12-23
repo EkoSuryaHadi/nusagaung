@@ -947,9 +947,9 @@ export default function NewDashboardPage() {
         <DraftBanner savedAt={draft.pending.savedAt} onRestore={restoreDraft} onDiscard={draft.discard} />
       )}
 
-      <div className="flex flex-1 min-h-0">
+      <div className="flex flex-col md:flex-row flex-1 min-h-0">
         {/* ── Left Sidebar: Widget Palette (#FAF8F5) ── */}
-        <aside className="w-48 shrink-0 bg-[#FAF8F5] border-r border-[#EAE5DA] p-4">
+        <aside className="w-full md:w-48 shrink-0 bg-[#FAF8F5] border-b md:border-b-0 md:border-r border-[#EAE5DA] p-4">
           <button
             type="button"
             onClick={() => setAiModalOpen(true)}
@@ -969,12 +969,12 @@ export default function NewDashboardPage() {
           <h2 className="text-xs uppercase tracking-widest text-[#6E685C] font-semibold mb-3">
             Daftar Widget
           </h2>
-          <div className="flex flex-col gap-1.5">
+          <div className="flex md:flex-col gap-1.5 overflow-x-auto pb-1 md:pb-0">
             {PALETTE_ITEMS.map((item) => (
               <button
                 key={item.type}
                 onClick={() => addWidget(item.type)}
-                className="flex items-center gap-2.5 w-full px-3 py-2 rounded-lg text-xs font-medium text-[#57534A] bg-white border border-[#EAE5DA] hover:border-[#0D5C46] hover:text-[#0D5C46] transition-all cursor-pointer"
+                className="flex items-center gap-2.5 shrink-0 md:w-full px-3 py-2 rounded-lg text-xs font-medium text-[#57534A] bg-white border border-[#EAE5DA] hover:border-[#0D5C46] hover:text-[#0D5C46] transition-all cursor-pointer"
               >
                 <span className="text-[#0D5C46]">
                   {item.icon === "LineChart" ? <LineChart style={{ width: 15, height: 15 }} /> : 
@@ -1008,13 +1008,13 @@ export default function NewDashboardPage() {
                   <AlignJustify style={{ width: 12, height: 12 }} /> Tumpuk
                 </button>
               </div>
-              <p className="text-xs text-[#6E685C] mt-2 text-center">{widgets.length} widgets</p>
+              <p className="text-xs text-[#6E685C] mt-2 text-center">{widgets.length} widget</p>
             </div>
           )}
         </aside>
 
         {/* ── Center Workspace: Dotted Light Studio Canvas ── */}
-        <div ref={containerRef} className="flex-1 min-w-0 studio-canvas p-6 overflow-auto">
+        <div ref={containerRef} className="flex-1 min-w-0 studio-canvas p-3 md:p-6 overflow-auto">
           {showTemplates && (
             <TemplateGallery
               selectedTableKey={selectedTableKey}
@@ -1039,7 +1039,7 @@ export default function NewDashboardPage() {
               {widgets.length === 0 ? (
                 <div className="empty-state bg-white/80 rounded-xl border border-dashed border-[#DDD6C7] p-12">
                   <h3 className="text-[#1C1B18]">Tambahkan widget</h3>
-                  <p className="text-[#6E685C] text-xs">Pilih widget dari palette atau kembali ke template</p>
+                  <p className="text-[#6E685C] text-xs">Pilih widget dari daftar atau kembali ke template</p>
                   <button onClick={() => setShowTemplates(true)} className="btn btn-secondary text-xs">← Kembali ke template</button>
                 </div>
               ) : (

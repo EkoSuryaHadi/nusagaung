@@ -25,6 +25,7 @@ vi.mock("@ant-design/icons", () =>
   new Proxy(
     {},
     {
+      has: () => true,
       get: (_target, prop) => {
         if (prop === "then") return undefined;
         if (prop === "__esModule") return true;

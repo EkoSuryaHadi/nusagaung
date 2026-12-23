@@ -39,7 +39,7 @@ export default function DataQualityBadge({ score = 100, details }: DataQualityBa
 
   let badgeColor = "bg-[#E6F2EE] text-[#0D5C46] border-[#BCE3D6]";
   let dotColor = "bg-[#0D5C46]";
-  let label = "Clean";
+  let label = "Bersih";
 
   const statusOverride = typeof parsedDetails.status === "string" ? parsedDetails.status.toUpperCase() : "";
   if (statusOverride === "DIRTY" || (!statusOverride && numScore < 70)) {
@@ -49,7 +49,7 @@ export default function DataQualityBadge({ score = 100, details }: DataQualityBa
   } else if (statusOverride === "WARNING" || (!statusOverride && numScore < 95)) {
     badgeColor = "bg-[#FCF5E3] text-[#8F5B14] border-[#EAD096]";
     dotColor = "bg-[#C4841D]";
-    label = "Perlu Bersihkan";
+    label = "Perlu dibersihkan";
   }
 
   const issuesCount = Array.isArray(parsedDetails.issues) ? parsedDetails.issues.length : 0;
@@ -60,12 +60,11 @@ export default function DataQualityBadge({ score = 100, details }: DataQualityBa
       <div
         onMouseEnter={() => setShowTooltip(true)}
         onMouseLeave={() => setShowTooltip(false)}
-        className={`flex items-center gap-2 px-2.5 py-1 rounded-full border text-xs font-medium cursor-pointer transition-all ${badgeColor}`}
+        className={`flex items-center gap-2 whitespace-nowrap px-2.5 py-1 rounded-full border text-xs font-medium cursor-pointer transition-all ${badgeColor}`}
       >
-        <span className={`w-2 h-2 rounded-full animate-pulse ${dotColor}`} />
-        <span className="font-mono font-bold">{numScore.toFixed(1)}</span>
-        <span>/ 100</span>
-        <span className="font-normal">({label})</span>
+        <span className={`w-2 h-2 rounded-full ${dotColor}`} />
+        <span className="font-mono font-bold">{numScore.toLocaleString("id-ID", { maximumFractionDigits: 1 })}</span>
+        <span className="font-normal">{label}</span>
         {domainLabel && (
           <span className="px-1.5 py-0.5 rounded bg-white/70 text-xs font-semibold uppercase tracking-wide">
             {domainLabel}
@@ -77,7 +76,7 @@ export default function DataQualityBadge({ score = 100, details }: DataQualityBa
         <div className="absolute z-50 bottom-full mb-2 left-0 w-64 p-3 rounded-xl bg-white border border-[#DDD6C7] shadow-lg text-xs text-[#1C1B18]">
           <div className="flex items-center justify-between font-semibold border-b border-[#EAE5DA] pb-2 mb-2">
             <span className="flex items-center gap-1.5 text-[#0D5C46]">
-              <ShieldCheck className="w-4 h-4" /> Data Quality Score
+              <ShieldCheck className="w-4 h-4" /> Skor kualitas data
             </span>
             <span className="font-mono text-sm text-[#1C1B18]">{numScore.toFixed(1)}%</span>
           </div>
@@ -89,23 +88,23 @@ export default function DataQualityBadge({ score = 100, details }: DataQualityBa
 
           <div className="space-y-1.5 font-mono">
             <div className="flex justify-between">
-              <span className="text-[#57534A]">Completeness:</span>
+              <span className="text-[#57534A]">Kelengkapan:</span>
               <span className="text-[#1C1B18] font-semibold">{parsedDetails.completeness ?? 100}%</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-[#57534A]">Uniqueness:</span>
+              <span className="text-[#57534A]">Keunikan:</span>
               <span className="text-[#1C1B18] font-semibold">{parsedDetails.uniqueness ?? 100}%</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-[#57534A]">Consistency:</span>
+              <span className="text-[#57534A]">Konsistensi:</span>
               <span className="text-[#1C1B18] font-semibold">{parsedDetails.consistency ?? 100}%</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-[#57534A]">Freshness:</span>
+              <span className="text-[#57534A]">Kesegaran:</span>
               <span className="text-[#1C1B18] font-semibold">{parsedDetails.freshness ?? 100}%</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-[#57534A]">Accuracy:</span>
+              <span className="text-[#57534A]">Akurasi:</span>
               <span className="text-[#1C1B18] font-semibold">{parsedDetails.accuracy ?? 100}%</span>
             </div>
           </div>

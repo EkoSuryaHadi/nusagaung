@@ -621,7 +621,7 @@ export default function DashboardViewPage() {
               title="Klik bar/slice untuk menyaring seluruh widget"
             >
               <MousePointerClick size={14} />
-              Cross-Filter: {crossFilterEnabled ? "ON" : "OFF"}
+              Filter silang: {crossFilterEnabled ? "aktif" : "mati"}
             </button>
 
             <select
@@ -660,7 +660,7 @@ export default function DashboardViewPage() {
               target="_blank"
             >
               <Printer size={14} className="text-[#8F5B14]" />
-              Print / PDF
+              Cetak / PDF
             </Link>
 
             <CanMutate owner={dashboard.isOwner}><button
@@ -676,7 +676,7 @@ export default function DashboardViewPage() {
 
             <CanMutate owner={dashboard.isOwner}><Link
               href={`/dashboards/new?edit=${dashboard.id}`}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0D5C46] hover:bg-[#127358] text-white text-xs font-medium shadow-xs transition-colors"
+              className="btn btn-primary text-xs"
             >
               <Pencil size={14} />
               Ubah

@@ -28,7 +28,7 @@ export default function WidgetConfigPanel({
   removeWidget: (id: string) => void;
 }) {
   return (
-    <aside className="w-76 shrink-0 bg-[#FAF8F5] border-l border-[#EAE5DA] p-4 overflow-y-auto">
+    <aside className="w-full md:w-76 shrink-0 bg-[#FAF8F5] border-t md:border-t-0 md:border-l border-[#EAE5DA] p-4 overflow-y-auto">
       <h2 className="text-xs uppercase tracking-widest text-[#6E685C] font-semibold mb-3">
         Pengaturan Widget
       </h2>

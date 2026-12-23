@@ -29,6 +29,7 @@ import {
   CHART_AXIS_TICK,
   CHART_GRID_STROKE,
 } from "@/components/charts";
+import { axisFractionDigits } from "@/lib/chart-axis";
 import { SafeMarkdown } from "@/components/dashboard/SafeMarkdown";
 
 export type WidgetType =
@@ -108,7 +109,7 @@ export function formatKpiValue(
     return formatMetricValue(val, opts);
   }
   if (typeof val === "number") {
-    return Number.isNaN(val) ? "—" : val.toLocaleString("en-US");
+    return Number.isNaN(val) ? "—" : val.toLocaleString("id-ID", { maximumFractionDigits: 2 });
   }
   return String(val);
 }
@@ -156,7 +157,7 @@ function extractKpiRawValue(
 }
 
 function formatTooltipValue(value: unknown): string {
-  if (typeof value === "number") return value.toLocaleString("en-US");
+  if (typeof value === "number") return value.toLocaleString("id-ID", { maximumFractionDigits: 2 });
   if (value === null || value === undefined) return "—";
   return String(value);
 }
@@ -316,7 +317,7 @@ function WidgetTableBody({
           />
         </div>
         <span className="text-xs text-[#6E685C] whitespace-nowrap">
-          {sorted.length.toLocaleString("en-US")} baris
+          {sorted.length.toLocaleString("id-ID")} baris
         </span>
       </div>
 
@@ -461,21 +462,6 @@ function WidgetRendererInner({
           suffix: config.suffix,
         })
       : formatTooltipValue(val);
-  const formatAxisTick = (val: unknown) =>
-    hasCustomFormat
-      ? formatMetricValue(val, {
-          numberFormat:
-            config.numberFormat === "currency_idr" || config.numberFormat === "compact"
-              ? config.numberFormat
-              : config.numberFormat,
-          decimals: config.decimals,
-          prefix: config.prefix,
-          suffix: config.suffix,
-        })
-      : typeof val === "number"
-      ? val.toLocaleString("id-ID", { notation: "compact", maximumFractionDigits: 1 })
-      : String(val ?? "");
-
   const { chartData, xKey, seriesKeys, isMultiSeries } = useMemo(() => {
     if (!rows || rows.length === 0) {
       return {
@@ -518,6 +504,22 @@ function WidgetRendererInner({
       isMultiSeries: effectiveSeriesKeys.length > 1,
     };
   }, [rows, config.groupBy, config.xField]);
+
+  const axisDecimals = useMemo(
+    () => axisFractionDigits(chartData.flatMap((row) => seriesKeys.map((key) => Number(row[key] ?? NaN)))),
+    [chartData, seriesKeys]
+  );
+  const formatAxisTick = (val: unknown) =>
+    hasCustomFormat
+      ? formatMetricValue(val, {
+          numberFormat: config.numberFormat,
+          decimals: config.decimals ?? (config.numberFormat === "compact" ? axisDecimals : undefined),
+          prefix: config.prefix,
+          suffix: config.suffix,
+        })
+      : typeof val === "number"
+      ? val.toLocaleString("id-ID", { notation: "compact", maximumFractionDigits: axisDecimals })
+      : String(val ?? "");
 
   const pieData = useMemo(() => {
     if (!rows || rows.length === 0) return [];
@@ -1148,6 +1150,7 @@ function WidgetRendererInner({
                 axisLine={false}
                 tickLine={false}
                 domain={["auto", "auto"]}
+                tickFormatter={formatAxisTick}
               />
               <Tooltip
                 contentStyle={{ ...CHART_TOOLTIP_STYLE, fontSize: 12 }}

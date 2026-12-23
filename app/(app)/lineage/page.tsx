@@ -2,46 +2,20 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import {
-  Network,
   GitFork,
   ArrowRight,
-  Database,
   Layers,
-  Sparkles,
   AlertTriangle,
-  Info,
-  CheckCircle2,
   RefreshCw,
-  ExternalLink,
   Code2,
-  ArrowDown,
-  Activity,
-  Check,
   Search,
 } from "lucide-react";
 import { authFetch } from "@/lib/auth-client";
 import ErrorState from "@/components/ui/ErrorState";
+import LineageCanvas, { type LineageEdge, type LineageNode } from "@/components/lineage/LineageCanvas";
 import { MEDALLION_BADGE_STYLES } from "@/lib/antd-theme";
 import { StudioHeaderBar } from "@/components/pipeline/StudioHeaderBar";
-
-interface LineageNode {
-  id: string;
-  layer: string;
-  tableName: string;
-  displayName: string;
-  rowsCount: number;
-  qualityScore: number | null;
-}
-
-interface LineageEdge {
-  id: string;
-  source: string;
-  target: string;
-  pipelineId: number | null;
-  transform: any;
-}
 
 const LAYER_CONFIG: Record<
   string,
@@ -187,17 +161,6 @@ export default function LineagePage() {
     );
   }
 
-  // Group nodes by layer
-  const nodesByLayer = nodes.reduce(
-    (acc, node) => {
-      const l = (node.layer || "BRONZE").toUpperCase();
-      if (!acc[l]) acc[l] = [];
-      acc[l].push(node);
-      return acc;
-    },
-    {} as Record<string, LineageNode[]>
-  );
-
   return (
     <div className="min-h-screen bg-[#FAF8F5] flex flex-col page-enter">
       {/* ── Studio Header Bar ── */}
@@ -216,7 +179,7 @@ export default function LineagePage() {
               }`}
             >
               <Layers size={14} />
-              Aliran Tabel (Table Flow)
+              Aliran tabel
             </button>
             <button
               type="button"
@@ -234,7 +197,7 @@ export default function LineagePage() {
               }`}
             >
               <GitFork size={14} />
-              Silsilah Kolom (Column Lineage)
+              Silsilah kolom
             </button>
           </div>
         }
@@ -291,152 +254,7 @@ export default function LineagePage() {
       {/* ═══════════════════════════════════════════════════════════════ */}
       {viewMode === "table" && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-0 items-stretch rounded-xl border border-[#EAE5DA] overflow-hidden bg-white shadow-xs">
-          {/* Left Column: Dotted Light Studio Canvas */}
-          <div className="lg:col-span-2 studio-canvas p-7 flex flex-col gap-7">
-          {["BRONZE", "SILVER", "GOLD"].map((layer, layerIdx) => {
-            const cfg = LAYER_CONFIG[layer];
-            const layerNodes = nodesByLayer[layer] || [];
-
-            return (
-              <div key={layer} className="flex flex-col gap-3.5">
-                {/* Layer Title */}
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2.5">
-                    <span
-                      className="px-2.5 py-0.5 rounded-full text-xs font-semibold tracking-wider border"
-                      style={{
-                        background: cfg.badgeBg,
-                        color: cfg.badgeColor,
-                        borderColor: cfg.border,
-                      }}
-                    >
-                      {layer} LAYER
-                    </span>
-                    <span className="text-xs text-[#6E685C]">
-                      {cfg.desc}
-                    </span>
-                  </div>
-                  <span className="text-xs text-[#6E685C] font-mono">
-                    {layerNodes.length} tabel
-                  </span>
-                </div>
-
-                {/* Nodes list */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {layerNodes.map((node) => {
-                    const isSelected = selectedNode?.id === node.id;
-
-                    return (
-                      <button
-                        key={node.id}
-                        type="button"
-                        onClick={() => analyzeImpact(node)}
-                        className={`bg-white rounded-xl p-4 text-left transition-all cursor-pointer relative ${
-                          isSelected
-                            ? "border-2 border-[#0D5C46] ring-2 ring-[#E6F2EE] shadow-md"
-                            : "border border-[#DDD6C7] hover:border-[#0D5C46] shadow-xs"
-                        }`}
-                        style={{
-                          borderLeftWidth: 4,
-                          borderLeftColor: isSelected ? "#0D5C46" : cfg.badgeColor,
-                        }}
-                      >
-                        <div className="flex items-center justify-between gap-2 mb-1.5">
-                          <span
-                            className={`text-sm font-medium truncate max-w-[170px] ${
-                              isSelected ? "text-[#0D5C46]" : "text-[#1C1B18]"
-                            }`}
-                            title={node.displayName || node.tableName}
-                          >
-                            {node.displayName || node.tableName}
-                          </span>
-                          {node.qualityScore != null && (
-                            <span className="text-xs font-semibold px-1.5 py-0.5 rounded bg-[#E6F2EE] text-[#0D5C46] border border-[#BCE3D6]">
-                              {node.qualityScore.toFixed(0)}%
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-center justify-between text-xs text-[#6E685C]">
-                          <span>{node.rowsCount.toLocaleString("id-ID")} baris</span>
-                          <span className="text-xs font-medium text-[#0D5C46]">Analisis →</span>
-                        </div>
-                      </button>
-                    );
-                  })}
-
-                  {layerNodes.length === 0 && (
-                    <div className="col-span-full py-5 px-5 rounded-xl bg-white/80 border border-dashed border-[#DDD6C7] text-[#6E685C] text-xs text-center">
-                      Belum ada tabel pada {cfg.name.toLowerCase()}
-                    </div>
-                  )}
-                </div>
-
-                {layerIdx < 2 && (
-                  <div className="flex justify-center py-1">
-                    <div className="w-0.5 h-5 bg-[#C7BFA9]" />
-                  </div>
-                )}
-              </div>
-            );
-          })}
-
-          {/* Connected Edges (Data Flows) */}
-          {edges.length > 0 && (
-            <div className="border-t border-[#EAE5DA] pt-5 mt-2">
-              <h3 className="text-xs font-semibold text-[#57534A] mb-3 uppercase tracking-wider">
-                Aliran Data Aktif ({edges.length})
-              </h3>
-              <div className="flex flex-col gap-2">
-                {edges.slice(0, 8).map((edge) => {
-                  const isEdgeActive =
-                    selectedNode != null &&
-                    (edge.source === selectedNode.id || edge.target === selectedNode.id);
-                  return (
-                    <div
-                      key={edge.id}
-                      className={`flex items-center justify-between px-3.5 py-2 rounded-lg text-xs border transition-colors ${
-                        isEdgeActive
-                          ? "bg-[#E6F2EE] border-[#0D5C46]"
-                          : "bg-white border-[#EAE5DA]"
-                      }`}
-                    >
-                      <div className="flex items-center gap-2 overflow-hidden">
-                        <span className="font-mono text-xs text-[#57534A] truncate">
-                          {edge.source}
-                        </span>
-                        <ArrowRight
-                          size={13}
-                          style={{ color: isEdgeActive ? "#0D5C46" : "#C7BFA9", flexShrink: 0 }}
-                        />
-                        <span
-                          className={`font-mono text-xs font-medium truncate ${
-                            isEdgeActive ? "text-[#0D5C46]" : "text-[#1C1B18]"
-                          }`}
-                        >
-                          {edge.target}
-                        </span>
-                      </div>
-                      {edge.pipelineId && (
-                        <Link
-                          href={`/pipelines/${edge.pipelineId}`}
-                          className="text-xs px-2 py-0.5 rounded bg-[#E6F2EE] text-[#0D5C46] border border-[#BCE3D6] hover:bg-[#D5EBE3] inline-flex items-center gap-1 shrink-0 font-medium"
-                        >
-                          Pipeline #{edge.pipelineId}
-                          <ExternalLink size={10} />
-                        </Link>
-                      )}
-                    </div>
-                  );
-                })}
-                {edges.length > 8 && (
-                  <p className="text-xs text-[#6E685C] mt-1">
-                    +{edges.length - 8} koneksi aliran lainnya
-                  </p>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
+          <LineageCanvas nodes={nodes} edges={edges} selectedId={selectedNode?.id ?? null} onSelect={analyzeImpact} />
 
         {/* Right Column: Impact Analysis Inspector Panel (#FAF8F5) */}
         <div className="bg-[#FAF8F5] border-t lg:border-t-0 lg:border-l border-[#EAE5DA] p-6">
@@ -446,7 +264,7 @@ export default function LineagePage() {
               className="text-xl font-normal text-[#1C1B18] m-0"
               style={{ fontFamily: "var(--font-display)" }}
             >
-              Analisis Dampak (Impact)
+              Analisis dampak
             </h2>
           </div>
 
@@ -545,10 +363,10 @@ export default function LineagePage() {
             <div className="py-10 px-4 text-center text-[#6E685C]">
               <Layers size={32} className="mx-auto mb-3 text-[#C7BFA9]" />
               <p className="text-sm font-medium mb-1.5 text-[#57534A]">
-                Pilih Tabel di Canvas
+                Belum ada tabel dipilih
               </p>
               <p className="text-xs text-[#6E685C]">
-                Klik salah satu tabel Medallion di sisi kiri untuk meninjau relasi upstream dan downstream.
+                Pilih tabel untuk melihat asal datanya dan apa saja yang ikut terdampak.
               </p>
             </div>
           )}

@@ -11,7 +11,6 @@ import {
   Badge,
   Avatar,
   Dropdown,
-  Tooltip,
 } from "antd";
 import type { MenuProps } from "antd";
 import {
@@ -23,6 +22,7 @@ import {
   BranchesOutlined,
   SendOutlined,
   RobotOutlined,
+  CommentOutlined,
   BarChartOutlined,
   SettingOutlined,
   SearchOutlined,
@@ -114,7 +114,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
     {
       key: "/dashboard",
       icon: <DashboardOutlined />,
-      label: <Link href="/dashboard">Dashboard</Link>,
+      label: <Link href="/dashboard">Beranda</Link>,
     },
   ];
 
@@ -163,12 +163,12 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
     {
       key: "/dashboards",
       icon: <BarChartOutlined />,
-      label: <Link href="/dashboards">Penyusun Visual</Link>,
+      label: <Link href="/dashboards">Dashboard</Link>,
     },
     {
       key: "/tanya-data",
       icon: <RobotOutlined />,
-      label: <Link href="/tanya-data">Tanya Data AI</Link>,
+      label: <Link href="/tanya-data">Tanya Data</Link>,
     },
     {
       key: "/reverse-etl",
@@ -516,22 +516,16 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
               </kbd>}
             </Button>
 
-            {/* AI Copilot Trigger */}
-            <Tooltip title="Buka Gaung AI Copilot">
-              <Button
-                type="text"
-                icon={<RobotOutlined style={{ fontSize: 18, color: "#0D5C46" }} />}
-                onClick={() =>
-                  window.dispatchEvent(new CustomEvent("gaung:toggle-copilot"))
-                }
-                aria-label="Buka/tutup Gaung AI Copilot"
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              />
-            </Tooltip>
+            {/* Asisten: satu-satunya pintu masuk, supaya tidak ada tombol mengambang yang menutupi konten */}
+            <Button
+              type="text"
+              icon={<CommentOutlined style={{ fontSize: 18, color: "#0D5C46" }} />}
+              onClick={() => window.dispatchEvent(new CustomEvent("gaung:toggle-copilot"))}
+              aria-label="Buka/tutup Gaung AI Copilot"
+              style={{ color: "#0D5C46", fontWeight: 500 }}
+            >
+              {!isMobile && "Gaung AI"}
+            </Button>
 
             {/* Notification Bell */}
             <Badge count={unreadNotifs} size="small" offset={[-2, 4]}>
@@ -549,13 +543,18 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
             </Badge>
 
             {/* User Avatar */}
-            <Dropdown menu={userMenuItems} placement="bottomRight" arrow>
-              <div
+            <Dropdown menu={userMenuItems} trigger={["click"]} placement="bottomRight" arrow>
+              <button
+                type="button"
+                aria-label={`Menu akun ${userName}`}
                 style={{
                   cursor: "pointer",
                   display: "flex",
                   alignItems: "center",
                   gap: 8,
+                  background: "none",
+                  border: "none",
+                  padding: 0,
                 }}
               >
                 <Avatar
@@ -567,7 +566,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
                 >
                   {userName.charAt(0).toUpperCase()}
                 </Avatar>
-              </div>
+              </button>
             </Dropdown>
           </div>
         </Header>

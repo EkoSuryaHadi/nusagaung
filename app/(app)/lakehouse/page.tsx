@@ -33,11 +33,13 @@ import {
   ScanOutlined,
 } from "@ant-design/icons";
 import { authFetch } from "@/lib/auth-client";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import { MEDALLION_BADGE_STYLES } from "@/lib/antd-theme";
 import DataQualityBadge from "@/components/DataQualityBadge";
 import LakehouseDeleteButton from "./delete-button";
 import CanMutate from "@/components/CanMutate";
 import ErrorState from "@/components/ui/ErrorState";
+import PageHeader from "@/components/ui/PageHeader";
 
 type Layer = "bronze" | "silver" | "gold";
 
@@ -66,23 +68,15 @@ function formatNumber(n: number): string {
   return n ? n.toLocaleString("id-ID") : "0";
 }
 
-function getMedallionStyle(layer: Layer) {
-  if (layer === "gold") return MEDALLION_BADGE_STYLES.GOLD;
-  if (layer === "silver") return MEDALLION_BADGE_STYLES.SILVER;
-  return MEDALLION_BADGE_STYLES.BRONZE;
-}
-
 export default function LakehousePage() {
   const [activeTab, setActiveTab] = useState<Layer>("bronze");
   const [tables, setTables] = useState<LakehouseTableSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const isMobile = useIsMobile("(max-width: 767px)");
   const [searchQuery, setSearchQuery] = useState("");
-  const [layerCounts, setLayerCounts] = useState<Record<Layer, number>>({
-    bronze: 0,
-    silver: 0,
-    gold: 0,
-  });
+  // Kosong berarti belum diketahui, bukan nol.
+  const [layerCounts, setLayerCounts] = useState<Partial<Record<Layer, number>>>({});
   const [selectedQualityTable, setSelectedQualityTable] = useState<LakehouseTableSummary | null>(null);
   const [rescanning, setRescanning] = useState(false);
 
@@ -165,11 +159,17 @@ export default function LakehousePage() {
     fetchTables(activeTab);
   }, [activeTab, fetchTables]);
 
+  // Kartu di Beranda membuka layer tertentu lewat ?layer=
+  useEffect(() => {
+    const layer = new URLSearchParams(window.location.search).get("layer");
+    if (layer === "silver" || layer === "gold") setActiveTab(layer);
+  }, []);
+
   // Fetch counts for all layers on mount
   useEffect(() => {
     const fetchAllCounts = async () => {
       const layers: Layer[] = ["bronze", "silver", "gold"];
-      const counts: Record<Layer, number> = { bronze: 0, silver: 0, gold: 0 };
+      const counts: Partial<Record<Layer, number>> = {};
       for (const l of layers) {
         try {
           const res = await authFetch(`/api/lakehouse/${l}`);
@@ -189,9 +189,9 @@ export default function LakehousePage() {
       setTables((prev) => prev.filter((t) => t.tableName !== tableName));
       setLayerCounts((prev) => ({
         ...prev,
-        [activeTab]: Math.max(0, prev[activeTab] - 1),
+        [activeTab]: Math.max(0, (prev[activeTab] ?? 1) - 1),
       }));
-      message.success(`Table ${tableName} removed`);
+      message.success(`Tabel ${tableName} dihapus`);
     },
     [activeTab]
   );
@@ -327,8 +327,6 @@ export default function LakehousePage() {
     );
   }, [tables, searchQuery]);
 
-  const activeStyle = getMedallionStyle(activeTab);
-
   const columns: ColumnsType<LakehouseTableSummary> = [
     {
       title: "Nama Tabel",
@@ -350,26 +348,9 @@ export default function LakehousePage() {
       ),
     },
     {
-      title: "Layer",
-      key: "layer",
-      width: 150,
-      render: () => (
-        <Tag
-          style={{
-            background: activeStyle.bg,
-            color: activeStyle.text,
-            borderColor: activeStyle.border,
-            fontWeight: 600,
-            borderRadius: 999,
-            marginInlineEnd: 0,
-          }}
-        >
-          {activeStyle.label}
-        </Tag>
-      ),
-    },
-    {
-      title: "Jumlah Baris",
+      title: "Baris",
+      align: "right",
+      responsive: ["md"],
       dataIndex: "rowsCount",
       key: "rowsCount",
       width: 140,
@@ -381,16 +362,20 @@ export default function LakehousePage() {
       ),
     },
     {
-      title: "Jumlah Kolom",
+      title: "Kolom",
+      align: "right",
+      responsive: ["lg"],
       dataIndex: "columnsCount",
       key: "columnsCount",
       width: 130,
       render: (cols: number) => (
-        <span style={{ color: "#57534A" }}>{cols} kolom</span>
+        <span style={{ color: "#57534A" }}>{cols}</span>
       ),
     },
     {
-      title: "Ukuran Penyimpanan",
+      title: "Ukuran",
+      align: "right",
+      responsive: ["lg"],
       dataIndex: "sizeBytes",
       key: "sizeBytes",
       width: 130,
@@ -400,9 +385,10 @@ export default function LakehousePage() {
       ),
     },
     {
-      title: "Audit Kualitas",
+      title: "Kualitas",
+      responsive: ["md"],
       key: "qualityScore",
-      width: 185,
+      width: 240,
       render: (_, record) => {
         // Skor bawaan 100 tanpa detail berarti tabel belum pernah diaudit.
         if (record.qualityScore == null || !record.qualityDetails) {
@@ -426,25 +412,25 @@ export default function LakehousePage() {
     {
       title: "Aksi",
       key: "actions",
-      width: activeTab === "bronze" ? 270 : 170,
+      width: isMobile ? 150 : activeTab === "bronze" ? 290 : 190,
       render: (_, record) => (
         <Space size="small">
           {activeTab === "bronze" && (
             <CanMutate><Button
               size="small"
-              type="primary"
               icon={<ArrowUpOutlined />}
               onClick={() => openPromoteModal(record)}
-              style={{ background: "#0D5C46", borderColor: "#0D5C46" }}
             >
               Ke Silver
             </Button></CanMutate>
           )}
-          <Link href={`/lakehouse/${activeTab}/${record.tableName}`}>
-            <Button size="small" icon={<EyeOutlined />}>
-              Pratinjau
-            </Button>
-          </Link>
+          {!isMobile && (
+            <Link href={`/lakehouse/${activeTab}/${record.tableName}`}>
+              <Button size="small" icon={<EyeOutlined />}>
+                Pratinjau
+              </Button>
+            </Link>
+          )}
           <LakehouseDeleteButton
             layer={activeTab}
             tableName={record.tableName}
@@ -457,74 +443,37 @@ export default function LakehousePage() {
   ];
 
   return (
-    <div style={{ maxWidth: 1400, margin: "0 auto", padding: "8px 0" }}>
-      {/* Header Bar */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-end",
-          marginBottom: 24,
-          flexWrap: "wrap",
-          gap: 16,
-        }}
-      >
-        <div>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-            <h1
-              style={{
-                fontFamily: "var(--font-display)",
-                fontSize: "clamp(26px, 3vw, 32px)",
-                fontWeight: 500,
-                color: "#1C1B18",
-                margin: 0,
-                lineHeight: 1.2,
-              }}
+    <div style={{ maxWidth: 1400, margin: "0 auto", }}>
+      <PageHeader
+        title="Penjelajah Lakehouse"
+        description="Semua tabel Anda, dari data mentah (Bronze) sampai siap analitik (Gold)."
+        actions={
+          <Space wrap>
+            <Button
+              onClick={() => setShowQuarantine((v) => !v)}
+              style={
+                showQuarantine
+                  ? { background: "#FCF5E3", borderColor: "#EAD096", color: "#8F5B14", fontWeight: 600 }
+                  : undefined
+              }
             >
-              Penjelajah Lakehouse
-            </h1>
-            <Tag
-              style={{
-                background: MEDALLION_BADGE_STYLES.GOLD.bg,
-                color: MEDALLION_BADGE_STYLES.GOLD.text,
-                borderColor: MEDALLION_BADGE_STYLES.GOLD.border,
-                fontWeight: 600,
-                borderRadius: 999,
-              }}
-            >
-              ARSITEKTUR MEDALLION
-            </Tag>
-          </div>
-          <p style={{ color: "#57534A", margin: "6px 0 0 0", fontSize: 14 }}>
-            Periksa penyimpanan Parquet dan metadata relasional di layer Bronze, Silver, dan Gold.
-          </p>
-        </div>
-
-        <Space wrap>
-          <Button
-            onClick={() => setShowQuarantine((v) => !v)}
-            style={
-              showQuarantine
-                ? { background: "#FCF5E3", borderColor: "#EAD096", color: "#8F5B14", fontWeight: 600 }
-                : undefined
-            }
-          >
-            {showQuarantine ? "Tutup Karantina (DLQ)" : "Quarantine (DLQ)"}
-          </Button>
-          <Button
-            icon={<ReloadOutlined />}
-            onClick={() => (showQuarantine ? fetchQuarantine(quarantineFilter) : fetchTables(activeTab))}
-            loading={showQuarantine ? quarantineLoading : loading}
-          >
-            Muat Ulang
-          </Button>
-          <CanMutate><Link href="/pipelines/new">
-            <Button type="primary" icon={<ThunderboltOutlined />}>
-              Transform Pipeline
+              {showQuarantine ? "Tutup Karantina" : "Baris Karantina"}
             </Button>
-          </Link></CanMutate>
-        </Space>
-      </div>
+            <Button
+              icon={<ReloadOutlined />}
+              onClick={() => (showQuarantine ? fetchQuarantine(quarantineFilter) : fetchTables(activeTab))}
+              loading={showQuarantine ? quarantineLoading : loading}
+            >
+              Muat Ulang
+            </Button>
+            <CanMutate><Link href="/pipelines/new">
+              <Button type="primary" icon={<ThunderboltOutlined />}>
+                Buat Pipeline
+              </Button>
+            </Link></CanMutate>
+          </Space>
+        }
+      />
 
       {/* Layer Navigation Tabs */}
       {showQuarantine ? (
@@ -549,7 +498,7 @@ export default function LakehousePage() {
           >
             <div>
               <div style={{ fontWeight: 600, fontSize: 15, color: "#1C1B18" }}>
-                Quarantine / Dead Letter Queue (silver._quarantine_rows)
+                Baris karantina (silver._quarantine_rows)
               </div>
               <div style={{ fontSize: 12, color: "#6E685C" }}>
                 Menampilkan {quarantineRows.length} dari {formatNumber(quarantineTotal)} baris kotor/anomali yang dipisahkan saat promosi ke Silver.
@@ -657,7 +606,7 @@ export default function LakehousePage() {
                 <DatabaseOutlined style={{ color: MEDALLION_BADGE_STYLES.BRONZE.text }} />
                 <span>{MEDALLION_BADGE_STYLES.BRONZE.label}</span>
                 <Badge
-                  count={layerCounts.bronze}
+                  count={layerCounts.bronze ?? "–"}
                   showZero
                   style={{
                     backgroundColor: MEDALLION_BADGE_STYLES.BRONZE.bg,
@@ -677,7 +626,7 @@ export default function LakehousePage() {
                 <AppstoreOutlined style={{ color: MEDALLION_BADGE_STYLES.SILVER.text }} />
                 <span>{MEDALLION_BADGE_STYLES.SILVER.label}</span>
                 <Badge
-                  count={layerCounts.silver}
+                  count={layerCounts.silver ?? "–"}
                   showZero
                   style={{
                     backgroundColor: MEDALLION_BADGE_STYLES.SILVER.bg,
@@ -697,7 +646,7 @@ export default function LakehousePage() {
                 <TrophyOutlined style={{ color: MEDALLION_BADGE_STYLES.GOLD.text }} />
                 <span>{MEDALLION_BADGE_STYLES.GOLD.label}</span>
                 <Badge
-                  count={layerCounts.gold}
+                  count={layerCounts.gold ?? "–"}
                   showZero
                   style={{
                     backgroundColor: MEDALLION_BADGE_STYLES.GOLD.bg,
@@ -730,7 +679,7 @@ export default function LakehousePage() {
         <Space wrap style={{ width: "100%", justifyContent: "space-between" }}>
           <Input
             prefix={<SearchOutlined style={{ color: "#6E685C" }} />}
-            placeholder={`Search ${activeTab} tables by name...`}
+            placeholder="Cari nama tabel"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             style={{ width: 320 }}
@@ -758,7 +707,7 @@ export default function LakehousePage() {
           rowKey="id"
           loading={loading}
           pagination={{ pageSize: 10, showSizeChanger: true }}
-          locale={{ emptyText: `No tables populated in ${activeTab} layer yet.` }}
+          locale={{ emptyText: tables.length ? "Tidak ada tabel yang cocok dengan pencarian." : "Belum ada tabel di layer ini." }}
         />
       </Card>
 

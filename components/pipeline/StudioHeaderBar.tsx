@@ -85,7 +85,7 @@ export function StudioHeaderBar({
       )}
 
       {actions && (
-        <div className="flex items-center gap-2 shrink-0 flex-wrap">{actions}</div>
+        <div className="flex items-center gap-2 min-w-0 max-w-full flex-wrap">{actions}</div>
       )}
     </header>
   );

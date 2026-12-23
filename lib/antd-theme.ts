@@ -45,7 +45,7 @@ const ROUTE_META: Array<{
   group: string;
   trail: (p: string) => string[];
 }> = [
-  { match: (p) => p === "/dashboard", group: "Ringkasan", trail: () => ["Ringkasan", "Dashboard Eksekutif"] },
+  { match: (p) => p === "/dashboard", group: "Ringkasan", trail: () => ["Ringkasan", "Beranda"] },
   { match: (p) => p === "/sources/new", group: "Rekayasa Data", trail: () => ["Rekayasa Data", "Sumber Data", "Tambah Sumber"] },
   { match: (p) => p.startsWith("/sources/"), group: "Rekayasa Data", trail: () => ["Rekayasa Data", "Sumber Data", "Detail Sumber"] },
   { match: (p) => p === "/sources", group: "Rekayasa Data", trail: () => ["Rekayasa Data", "Sumber Data"] },
@@ -57,11 +57,11 @@ const ROUTE_META: Array<{
   { match: (p) => p === "/lakehouse", group: "Lakehouse & Tata Kelola", trail: () => ["Lakehouse & Tata Kelola", "Penjelajah Lakehouse"] },
   { match: (p) => p === "/lineage", group: "Lakehouse & Tata Kelola", trail: () => ["Lakehouse & Tata Kelola", "Silsilah Data"] },
   { match: (p) => p === "/health-monitor", group: "Lakehouse & Tata Kelola", trail: () => ["Lakehouse & Tata Kelola", "Kesehatan Mesin"] },
-  { match: (p) => p === "/dashboards/new", group: "Analitik & AI", trail: () => ["Analitik & AI", "Penyusun Visual", "Dashboard Baru"] },
-  { match: (p) => p.endsWith("/print") && p.startsWith("/dashboards/"), group: "Analitik & AI", trail: () => ["Analitik & AI", "Penyusun Visual", "Cetak Laporan"] },
-  { match: (p) => p.startsWith("/dashboards/"), group: "Analitik & AI", trail: () => ["Analitik & AI", "Penyusun Visual", "Studio Dashboard"] },
-  { match: (p) => p === "/dashboards", group: "Analitik & AI", trail: () => ["Analitik & AI", "Penyusun Visual"] },
-  { match: (p) => p === "/tanya-data", group: "Analitik & AI", trail: () => ["Analitik & AI", "Tanya Data AI"] },
+  { match: (p) => p === "/dashboards/new", group: "Analitik & AI", trail: () => ["Analitik & AI", "Dashboard", "Dashboard Baru"] },
+  { match: (p) => p.endsWith("/print") && p.startsWith("/dashboards/"), group: "Analitik & AI", trail: () => ["Analitik & AI", "Dashboard", "Cetak Laporan"] },
+  { match: (p) => p.startsWith("/dashboards/"), group: "Analitik & AI", trail: () => ["Analitik & AI", "Dashboard", "Lihat Dashboard"] },
+  { match: (p) => p === "/dashboards", group: "Analitik & AI", trail: () => ["Analitik & AI", "Dashboard"] },
+  { match: (p) => p === "/tanya-data", group: "Analitik & AI", trail: () => ["Analitik & AI", "Tanya Data"] },
   { match: (p) => p === "/reverse-etl", group: "Analitik & AI", trail: () => ["Analitik & AI", "Reverse ETL"] },
   { match: (p) => p.startsWith("/settings"), group: "Administrasi", trail: () => ["Administrasi", "Pengaturan & Tata Kelola"] },
 ];
@@ -96,6 +96,7 @@ export const enterpriseLightTheme: ThemeConfig = {
     colorText: "#1C1B18",
     colorTextSecondary: "#57534A",
     colorTextTertiary: "#6E685C",
+    colorTextPlaceholder: "#6E685C",
     borderRadius: 8,
     fontFamily: "var(--font-body), -apple-system, BlinkMacSystemFont, sans-serif",
   },
