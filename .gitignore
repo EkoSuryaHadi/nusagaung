@@ -32,6 +32,7 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 
 # vercel
 .vercel
@@ -49,4 +50,14 @@ __pycache__/
 
 # scratch
 scratch/
+
+# DuckDB local data & temp files
+data/*.duckdb*
+data/duckdb/*.duckdb*
+data/duckdb_temp/*
+data/**/*.parquet
+data/bronze/
+!data/duckdb/.gitkeep
+!data/duckdb_temp/.gitkeep
+
 

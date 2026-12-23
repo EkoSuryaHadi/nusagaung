@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
+import { canReadTable } from "@/lib/table-access";
 import { prisma } from "@/lib/prisma";
+import { validateLayer, validateIdentifier } from "@/lib/queryGuard";
+import { assertSafeOutboundUrl, SsrfBlockedError } from "@/lib/ssrf-guard";
 
 export async function POST(
   req: NextRequest,
@@ -24,6 +27,10 @@ export async function POST(
     return NextResponse.json({ error: "Destination not found" }, { status: 404 });
   }
 
+  if (!(await canReadTable(destination.sourceLayer, destination.sourceTable, session.tenantId))) {
+    return NextResponse.json({ error: "Tabel sumber tidak ditemukan" }, { status: 404 });
+  }
+
   const startTime = Date.now();
   let syncStatus = "SUCCESS";
   let httpCode = 200;
@@ -31,10 +38,17 @@ export async function POST(
   let errorMessage: string | null = null;
   let rowCount = 0;
 
+  let ssrfBlocked = false;
+
   try {
-    // 1. Query source table from PostgreSQL Lakehouse
-    const schemaName = `"${destination.sourceLayer.toLowerCase()}"`;
-    const tableName = `"${destination.sourceTable}"`;
+    // 0. SSRF Protection: validate outbound target URL before querying or fetching
+    await assertSafeOutboundUrl(destination.targetUrl);
+
+    // 1. Query source table from PostgreSQL Lakehouse (validated identifiers)
+    const safeLayer = validateLayer(destination.sourceLayer);
+    const safeTable = validateIdentifier(destination.sourceTable, "sourceTable");
+    const schemaName = `"${safeLayer}"`;
+    const tableName = `"${safeTable}"`;
 
     let rawRows: Record<string, unknown>[] = [];
     try {
@@ -109,6 +123,7 @@ export async function POST(
         method: "POST",
         headers,
         body: JSON.stringify(payload),
+        redirect: "error",
         signal: controller.signal,
       });
       clearTimeout(timeoutId);
@@ -130,7 +145,12 @@ export async function POST(
     }
   } catch (err: any) {
     syncStatus = "FAILED";
-    httpCode = 500;
+    if (err instanceof SsrfBlockedError) {
+      ssrfBlocked = true;
+      httpCode = 400;
+    } else {
+      httpCode = 500;
+    }
     errorMessage = err.message;
     responseText = err.message || "";
   }
@@ -180,13 +200,16 @@ export async function POST(
     },
   });
 
-  return NextResponse.json({
-    success: syncStatus === "SUCCESS",
-    status: syncStatus,
-    rowsPushed: syncStatus === "SUCCESS" ? rowCount : 0,
-    durationMs,
-    httpCode,
-    errorMessage,
-    logId: log.id,
-  });
+  return NextResponse.json(
+    {
+      success: syncStatus === "SUCCESS",
+      status: syncStatus,
+      rowsPushed: syncStatus === "SUCCESS" ? rowCount : 0,
+      durationMs,
+      httpCode,
+      errorMessage,
+      logId: log.id,
+    },
+    { status: ssrfBlocked ? 400 : 200 }
+  );
 }

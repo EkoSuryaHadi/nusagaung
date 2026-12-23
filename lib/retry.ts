@@ -72,10 +72,8 @@ export async function authFetchWithRetry<T>(
   options: RequestInit = {},
   retryOptions: RetryOptions = {}
 ): Promise<T> {
-  const token = localStorage.getItem("token");
   const headers: HeadersInit = {
     "Content-Type": "application/json",
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...options.headers,
   };
 

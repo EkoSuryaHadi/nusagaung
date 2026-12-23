@@ -1,18 +1,24 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
-import { getStoredToken } from "@/lib/auth-client";
+import { authFetch } from "@/lib/auth-client";
+import { renderMarkdown } from "@/lib/chat-markdown";
 
-// ── Design Tokens (Batik Gold) ──────────────────────────────────
+// ── Design Tokens (Nusantara Editorial Warm Light) ──────────────
 const TOKENS = {
-  bg: "#0d0d0c",
-  surface: "#1a1917",
-  gold: "#D4A853",
-  goldDim: "rgba(212,168,83,0.08)",
-  goldBorder: "rgba(212,168,83,0.12)",
-  text: "#e8e4db",
-  muted: "#8a8578",
-  font: "'DM Sans', system-ui, sans-serif",
+  bg: "#FAF8F5",
+  surface: "#FFFFFF",
+  surfaceSubtle: "#F4F0E8",
+  emerald: "#0D5C46",
+  emeraldHover: "#127358",
+  emeraldTint: "#E6F2EE",
+  emeraldBorder: "#BCE3D6",
+  border: "#EAE5DA",
+  borderDefault: "#DDD6C7",
+  text: "#1C1B18",
+  secondary: "#57534A",
+  muted: "#6E685C",
+  font: "var(--font-body), 'DM Sans', system-ui, sans-serif",
 };
 
 interface Message {
@@ -31,27 +37,6 @@ function generateId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2);
 }
 
-// Simple markdown renderer — handles code blocks, bold, italic, inline code
-function renderMarkdown(text: string): string {
-  let html = text;
-  // Code blocks (triple backtick)
-  html = html.replace(/```(\w*)\n([\s\S]*?)```/g, (_m, lang, code) => {
-    const escaped = code.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    return `<pre style="background:#0d0d0c;padding:10px;border-radius:8px;overflow-x:auto;font-size:0.85rem;white-space:pre-wrap"><code>${escaped}</code></pre>`;
-  });
-  // Inline code
-  html = html.replace(/`([^`]+)`/g, '<code style="background:#0d0d0c;padding:1px 5px;border-radius:4px;font-size:0.85rem">$1</code>');
-  // Bold
-  html = html.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
-  // Italic
-  html = html.replace(/\*(.+?)\*/g, "<em>$1</em>");
-  // Bullet lists
-  html = html.replace(/^- (.+)$/gm, '<li style="margin-left:16px">$1</li>');
-  // Line breaks
-  html = html.replace(/\n/g, "<br/>");
-  return html;
-}
-
 export default function ChatPanel() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -59,6 +44,13 @@ export default function ChatPanel() {
   const [loading, setLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  // Listen for global top-header toggle event
+  useEffect(() => {
+    const handler = () => setIsOpen((prev) => !prev);
+    window.addEventListener("gaung:toggle-copilot", handler);
+    return () => window.removeEventListener("gaung:toggle-copilot", handler);
+  }, []);
 
   // Auto-scroll to bottom
   useEffect(() => {
@@ -84,13 +76,9 @@ export default function ChatPanel() {
     setLoading(true);
 
     try {
-      const token = getStoredToken();
-      const res = await fetch("/api/copilot/chat", {
+      const res = await authFetch("/api/copilot/chat", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           messages: [...messages, userMsg].map((m) => ({
             role: m.role,
@@ -150,25 +138,27 @@ export default function ChatPanel() {
           width: 56,
           height: 56,
           borderRadius: "50%",
-          backgroundColor: TOKENS.gold,
+          backgroundColor: TOKENS.emerald,
           border: "none",
-          color: TOKENS.bg,
+          color: "#FFFFFF",
           fontSize: "1.4rem",
           cursor: "pointer",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          boxShadow: "0 4px 20px rgba(212,168,83,0.3)",
-          transition: "transform 0.2s, box-shadow 0.2s",
+          boxShadow: "0 4px 18px rgba(13, 92, 70, 0.28)",
+          transition: "transform 0.2s, box-shadow 0.2s, background-color 0.2s",
           fontFamily: TOKENS.font,
         }}
         onMouseEnter={(e) => {
-          (e.target as HTMLElement).style.transform = "scale(1.08)";
-          (e.target as HTMLElement).style.boxShadow = "0 6px 28px rgba(212,168,83,0.45)";
+          (e.currentTarget as HTMLElement).style.transform = "scale(1.06)";
+          (e.currentTarget as HTMLElement).style.backgroundColor = TOKENS.emeraldHover;
+          (e.currentTarget as HTMLElement).style.boxShadow = "0 6px 24px rgba(13, 92, 70, 0.38)";
         }}
         onMouseLeave={(e) => {
-          (e.target as HTMLElement).style.transform = "scale(1)";
-          (e.target as HTMLElement).style.boxShadow = "0 4px 20px rgba(212,168,83,0.3)";
+          (e.currentTarget as HTMLElement).style.transform = "scale(1)";
+          (e.currentTarget as HTMLElement).style.backgroundColor = TOKENS.emerald;
+          (e.currentTarget as HTMLElement).style.boxShadow = "0 4px 18px rgba(13, 92, 70, 0.28)";
         }}
         aria-label={isOpen ? "Tutup chat" : "Buka chat"}
       >
@@ -185,12 +175,12 @@ export default function ChatPanel() {
           width: 384,
           height: "100vh",
           backgroundColor: TOKENS.bg,
-          borderLeft: `1px solid ${TOKENS.goldBorder}`,
+          borderLeft: `1px solid ${TOKENS.border}`,
           display: "flex",
           flexDirection: "column",
           transform: isOpen ? "translateX(0)" : "translateX(100%)",
           transition: "transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
-          boxShadow: isOpen ? "-4px 0 30px rgba(0,0,0,0.5)" : "none",
+          boxShadow: isOpen ? "-8px 0 32px rgba(28, 27, 24, 0.12)" : "none",
           fontFamily: TOKENS.font,
         }}
       >
@@ -201,16 +191,17 @@ export default function ChatPanel() {
             alignItems: "center",
             justifyContent: "space-between",
             padding: "16px 20px",
-            borderBottom: `1px solid ${TOKENS.goldBorder}`,
+            backgroundColor: TOKENS.surface,
+            borderBottom: `1px solid ${TOKENS.border}`,
             flexShrink: 0,
           }}
         >
           <h2
             style={{
               margin: 0,
-              fontSize: "1.1rem",
+              fontSize: "1.05rem",
               fontWeight: 700,
-              color: TOKENS.gold,
+              color: TOKENS.emerald,
               display: "flex",
               alignItems: "center",
               gap: 8,
@@ -224,14 +215,14 @@ export default function ChatPanel() {
               background: "none",
               border: "none",
               color: TOKENS.muted,
-              fontSize: "1.2rem",
+              fontSize: "1.15rem",
               cursor: "pointer",
               padding: "4px 8px",
               borderRadius: 6,
               transition: "color 0.15s",
             }}
-            onMouseEnter={(e) => ((e.target as HTMLElement).style.color = TOKENS.text)}
-            onMouseLeave={(e) => ((e.target as HTMLElement).style.color = TOKENS.muted)}
+            onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.color = TOKENS.text)}
+            onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.color = TOKENS.muted)}
             aria-label="Tutup"
           >
             ✕
@@ -255,10 +246,12 @@ export default function ChatPanel() {
               <div
                 style={{
                   backgroundColor: TOKENS.surface,
+                  border: `1px solid ${TOKENS.border}`,
                   borderRadius: 12,
                   padding: "16px 18px",
                   maxWidth: "90%",
                   alignSelf: "flex-start",
+                  boxShadow: "var(--shadow-card)",
                 }}
               >
                 <p style={{ margin: 0, color: TOKENS.text, lineHeight: 1.6, fontSize: "0.9rem" }}>
@@ -271,12 +264,13 @@ export default function ChatPanel() {
                     key={i}
                     onClick={() => handleExampleClick(example)}
                     style={{
-                      backgroundColor: TOKENS.goldDim,
-                      border: `1px solid ${TOKENS.goldBorder}`,
+                      backgroundColor: TOKENS.emeraldTint,
+                      border: `1px solid ${TOKENS.emeraldBorder}`,
                       borderRadius: 12,
                       padding: "10px 14px",
-                      color: TOKENS.gold,
+                      color: TOKENS.emerald,
                       fontSize: "0.85rem",
+                      fontWeight: 500,
                       cursor: "pointer",
                       textAlign: "left",
                       transition: "background-color 0.15s, border-color 0.15s",
@@ -285,15 +279,15 @@ export default function ChatPanel() {
                       alignSelf: "flex-start",
                     }}
                     onMouseEnter={(e) => {
-                      (e.target as HTMLElement).style.backgroundColor = "rgba(212,168,83,0.15)";
-                      (e.target as HTMLElement).style.borderColor = "rgba(212,168,83,0.3)";
+                      (e.currentTarget as HTMLElement).style.backgroundColor = "#D7EBE4";
+                      (e.currentTarget as HTMLElement).style.borderColor = TOKENS.emerald;
                     }}
                     onMouseLeave={(e) => {
-                      (e.target as HTMLElement).style.backgroundColor = TOKENS.goldDim;
-                      (e.target as HTMLElement).style.borderColor = TOKENS.goldBorder;
+                      (e.currentTarget as HTMLElement).style.backgroundColor = TOKENS.emeraldTint;
+                      (e.currentTarget as HTMLElement).style.borderColor = TOKENS.emeraldBorder;
                     }}
                   >
-                    "{example}"
+                    &ldquo;{example}&rdquo;
                   </button>
                 ))}
               </div>
@@ -317,12 +311,14 @@ export default function ChatPanel() {
                     wordBreak: "break-word",
                     ...(msg.role === "user"
                       ? {
-                          backgroundColor: "rgba(212,168,83,0.15)",
+                          backgroundColor: TOKENS.emeraldTint,
+                          border: `1px solid ${TOKENS.emeraldBorder}`,
                           color: TOKENS.text,
                           borderTopRightRadius: 4,
                         }
                       : {
                           backgroundColor: TOKENS.surface,
+                          border: `1px solid ${TOKENS.border}`,
                           color: TOKENS.text,
                           borderTopLeftRadius: 4,
                         }),
@@ -343,10 +339,11 @@ export default function ChatPanel() {
               <div
                 style={{
                   backgroundColor: TOKENS.surface,
+                  border: `1px solid ${TOKENS.border}`,
                   borderRadius: 16,
                   borderTopLeftRadius: 4,
                   padding: "12px 16px",
-                  color: TOKENS.muted,
+                  color: TOKENS.secondary,
                   fontSize: "0.88rem",
                   display: "flex",
                   alignItems: "center",
@@ -384,7 +381,8 @@ export default function ChatPanel() {
         {/* ── Input Area ── */}
         <div
           style={{
-            borderTop: `1px solid ${TOKENS.goldBorder}`,
+            backgroundColor: TOKENS.surface,
+            borderTop: `1px solid ${TOKENS.border}`,
             padding: "12px 16px",
             display: "flex",
             gap: 10,
@@ -392,7 +390,7 @@ export default function ChatPanel() {
             flexShrink: 0,
           }}
         >
-          <textarea
+          <textarea aria-label="Pesan untuk asisten"
             ref={textareaRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -403,8 +401,8 @@ export default function ChatPanel() {
             style={{
               flex: 1,
               resize: "none",
-              backgroundColor: TOKENS.surface,
-              border: `1px solid ${TOKENS.goldBorder}`,
+              backgroundColor: TOKENS.bg,
+              border: `1px solid ${TOKENS.borderDefault}`,
               borderRadius: 12,
               padding: "10px 14px",
               color: TOKENS.text,
@@ -417,10 +415,10 @@ export default function ChatPanel() {
               transition: "border-color 0.15s",
             }}
             onFocus={(e) => {
-              e.target.style.borderColor = TOKENS.gold;
+              e.target.style.borderColor = TOKENS.emerald;
             }}
             onBlur={(e) => {
-              e.target.style.borderColor = TOKENS.goldBorder;
+              e.target.style.borderColor = TOKENS.borderDefault;
             }}
           />
           <button
@@ -431,24 +429,23 @@ export default function ChatPanel() {
               height: 42,
               minWidth: 42,
               borderRadius: "50%",
-              backgroundColor: input.trim() && !loading ? TOKENS.gold : TOKENS.goldDim,
-              border: "none",
-              color: input.trim() && !loading ? TOKENS.bg : TOKENS.muted,
+              backgroundColor: input.trim() && !loading ? TOKENS.emerald : TOKENS.surfaceSubtle,
+              border: `1px solid ${input.trim() && !loading ? TOKENS.emerald : TOKENS.border}`,
+              color: input.trim() && !loading ? "#FFFFFF" : TOKENS.muted,
               fontSize: "1.1rem",
               cursor: input.trim() && !loading ? "pointer" : "default",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
               transition: "background-color 0.2s, transform 0.15s",
-              opacity: input.trim() && !loading ? 1 : 0.5,
             }}
             onMouseEnter={(e) => {
               if (input.trim() && !loading) {
-                (e.target as HTMLElement).style.transform = "scale(1.08)";
+                (e.currentTarget as HTMLElement).style.transform = "scale(1.06)";
               }
             }}
             onMouseLeave={(e) => {
-              (e.target as HTMLElement).style.transform = "scale(1)";
+              (e.currentTarget as HTMLElement).style.transform = "scale(1)";
             }}
             aria-label="Kirim"
           >
@@ -465,7 +462,7 @@ export default function ChatPanel() {
             position: "fixed",
             inset: 0,
             zIndex: 998,
-            background: "rgba(0,0,0,0.3)",
+            background: "rgba(28, 27, 24, 0.24)",
           }}
         />
       )}
@@ -478,7 +475,7 @@ function dotStyle(delay: number): React.CSSProperties {
     width: 6,
     height: 6,
     borderRadius: "50%",
-    backgroundColor: TOKENS.gold,
+    backgroundColor: TOKENS.emerald,
     display: "inline-block",
     animationDelay: `${delay}s`,
   };

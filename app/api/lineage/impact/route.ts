@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
+import { canReadTable } from "@/lib/table-access";
 import prisma from "@/lib/prisma";
 
 /**
@@ -23,6 +24,15 @@ export async function GET(request: NextRequest) {
         { status: 400 }
       );
     }
+
+    if (!(await canReadTable(layer, table, session.tenantId))) {
+      return NextResponse.json({ error: "Table not found" }, { status: 404 });
+    }
+    const ownTables = await prisma.lakehouseTable.findMany({
+      where: { tenantId: session.tenantId },
+      select: { layer: true, tableName: true },
+    });
+    const own = new Set(ownTables.map((t) => `${t.layer}:${t.tableName}`));
 
     // BFS to find all downstream tables
     const downstream: Array<{
@@ -57,7 +67,7 @@ export async function GET(request: NextRequest) {
         },
       });
 
-      for (const conn of connections) {
+      for (const conn of connections.filter((c) => own.has(`${c.targetLayer}:${c.targetTable}`))) {
         const targetKey = `${conn.targetLayer}:${conn.targetTable}`;
         downstream.push({
           layer: conn.targetLayer,
@@ -103,7 +113,7 @@ export async function GET(request: NextRequest) {
         },
       });
 
-      for (const conn of connections) {
+      for (const conn of connections.filter((c) => own.has(`${c.sourceLayer}:${c.sourceTable}`))) {
         upstream.push({
           layer: conn.sourceLayer,
           tableName: conn.sourceTable,

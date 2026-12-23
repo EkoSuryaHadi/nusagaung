@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
+import { resolveTableName } from "@/lib/table-access";
 import { prisma } from "@/lib/prisma";
+import { readScope, redactSource } from "@/lib/read-scope";
 import { writeFile, mkdir } from "fs/promises";
 import path from "path";
 import { parse } from "csv-parse/sync";
@@ -84,14 +86,13 @@ export async function GET() {
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const sources = await prisma.dataSource.findMany({
-    where: {
-      userId: session.userId,
-      ...(session.tenantId ? { tenantId: session.tenantId } : {}),
-    },
+    where: readScope(session),
     orderBy: { createdAt: "desc" },
   });
 
-  return NextResponse.json(sources);
+  return NextResponse.json(
+    sources.map((s) => ({ ...redactSource(s, session.userId), isOwner: s.userId === session.userId }))
+  );
 }
 
 export async function POST(req: NextRequest) {
@@ -169,7 +170,11 @@ export async function POST(req: NextRequest) {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "_")
       .replace(/^_|_$/g, "");
-    const targetBronzeTable = sanitizedName ? `raw_${sanitizedName}` : `csv_${source.id}`;
+    const targetBronzeTable = await resolveTableName(
+      "BRONZE",
+      sanitizedName ? `raw_${sanitizedName}` : `csv_${source.id}`,
+      session.tenantId
+    );
 
     // Perform Bronze Ingestion
     const bronzeResult = await ingestToBronze(fileName, source.id, buffer.length, targetBronzeTable);
@@ -217,6 +222,44 @@ export async function POST(req: NextRequest) {
           rowsCount: finalRowsCount,
           columnsCount: finalColumnsCount,
         },
+      });
+
+      // Auto-profile Bronze table quality right after ingestion
+      let qualityReport = null;
+      let silverPromotion = null;
+      try {
+        const { profileLakehouseTable } = await import("@/lib/data-quality");
+        qualityReport = await profileLakehouseTable("bronze", bronzeTableName, session.tenantId);
+      } catch (profErr) {
+        console.warn("[SOURCES] Bronze auto-profiling skipped:", profErr);
+      }
+
+      const autoPromoteFlag =
+        String(formData.get("autoPromoteToSilver") || "").toLowerCase() === "true";
+      const promoteMode =
+        String(formData.get("promoteMode") || "").toLowerCase() === "strict"
+          ? "strict"
+          : "clean_and_split";
+      if (autoPromoteFlag) {
+        try {
+          const { promoteBronzeToSilver } = await import("@/lib/silver-promoter");
+          silverPromotion = await promoteBronzeToSilver(bronzeTableName, {
+            mode: promoteMode,
+            tenantId: session.tenantId,
+          });
+        } catch (promErr) {
+          console.warn("[SOURCES] Auto-promote to Silver skipped:", promErr);
+        }
+      }
+
+      return NextResponse.json({
+        ...source,
+        status: "SYNCED",
+        rowsCount: finalRowsCount,
+        columnsCount: finalColumnsCount,
+        bronzeTable: bronzeTableName,
+        quality: qualityReport,
+        silverPromotion,
       });
     } else {
       await prisma.dataSource.update({

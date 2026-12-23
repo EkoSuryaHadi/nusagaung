@@ -5,7 +5,6 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowLeft,
-  Database,
   FileSpreadsheet,
   Upload,
   Save,
@@ -117,7 +116,7 @@ export default function EditSourcePage() {
       <div className="max-w-3xl mx-auto px-6 py-10">
         <div className="skeleton" style={{ width: 140, height: 28, marginBottom: 24 }} />
         <div className="skeleton" style={{ width: "60%", height: 36, marginBottom: 32 }} />
-        <div className="card" style={{ padding: 32, minHeight: 300 }}>
+        <div className="bg-white border border-[#EAE5DA] rounded-xl" style={{ padding: 32, minHeight: 300 }}>
           <div className="skeleton" style={{ width: "100%", height: 48, marginBottom: 20 }} />
           <div className="skeleton" style={{ width: "100%", height: 48, marginBottom: 20 }} />
           <div className="skeleton" style={{ width: 160, height: 40 }} />
@@ -127,7 +126,7 @@ export default function EditSourcePage() {
   }
 
   return (
-    <div className="max-w-3xl mx-auto px-6 py-10 page-enter">
+    <div className="max-w-3xl mx-auto px-6 py-8 page-enter">
       {/* Back button */}
       <Link
         href={`/sources/${params.id}`}
@@ -139,7 +138,7 @@ export default function EditSourcePage() {
           marginBottom: 20,
           padding: "6px 14px",
           fontSize: 13,
-          color: "var(--text-secondary)",
+          color: "#57534A",
           textDecoration: "none",
         }}
       >
@@ -148,37 +147,36 @@ export default function EditSourcePage() {
       </Link>
 
       {/* Header */}
-      <div style={{ marginBottom: 32 }}>
+      <div style={{ marginBottom: 28 }}>
         <h1
           style={{
             fontFamily: "var(--font-display)",
-            fontSize: "clamp(26px, 4vw, 36px)",
-            fontWeight: 400,
-            fontStyle: "italic",
-            color: "var(--gold-400)",
+            fontSize: "clamp(26px, 4vw, 34px)",
+            fontWeight: 500,
+            color: "#1C1B18",
             lineHeight: 1.2,
             margin: "0 0 8px 0",
           }}
         >
           Edit Sumber Data
         </h1>
-        <p style={{ color: "var(--text-secondary)", fontSize: 14, margin: 0 }}>
-          Perbarui informasi nama, status, atau perbarui file data source.
+        <p style={{ color: "#57534A", fontSize: 14, margin: 0 }}>
+          Perbarui informasi nama, status, atau ganti berkas sumber data.
         </p>
       </div>
 
       {error && (
         <div
-          className="card"
+          className="rounded-xl"
           style={{
             padding: "14px 18px",
-            marginBottom: 24,
-            borderColor: "rgba(184, 92, 58, 0.4)",
-            background: "var(--clay-dim)",
+            marginBottom: 20,
+            border: "1px solid #FECDCA",
+            background: "#FEF3F2",
             display: "flex",
             alignItems: "center",
             gap: 10,
-            color: "var(--clay-400)",
+            color: "#B42318",
             fontSize: 14,
           }}
         >
@@ -189,16 +187,16 @@ export default function EditSourcePage() {
 
       {success && (
         <div
-          className="card"
+          className="rounded-xl"
           style={{
             padding: "14px 18px",
-            marginBottom: 24,
-            borderColor: "rgba(77, 124, 90, 0.4)",
-            background: "var(--sage-dim)",
+            marginBottom: 20,
+            border: "1px solid #BCE3D6",
+            background: "#E6F2EE",
             display: "flex",
             alignItems: "center",
             gap: 10,
-            color: "var(--sage-400)",
+            color: "#0D5C46",
             fontSize: 14,
           }}
         >
@@ -208,39 +206,42 @@ export default function EditSourcePage() {
       )}
 
       {/* Form Card */}
-      <form onSubmit={handleSubmit} className="card-raised" style={{ padding: "32px 36px" }}>
-        <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+      <form
+        onSubmit={handleSubmit}
+        className="bg-white border border-[#EAE5DA] rounded-xl"
+        style={{ padding: "28px 32px" }}
+      >
+        <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
           {/* Source Name */}
           <div>
             <label
               style={{
                 display: "block",
                 fontSize: 12,
-                fontWeight: 500,
+                fontWeight: 600,
                 letterSpacing: "0.04em",
                 textTransform: "uppercase",
-                color: "var(--text-muted)",
+                color: "#57534A",
                 marginBottom: 8,
               }}
             >
-              Nama Sumber Data <span style={{ color: "var(--gold-400)" }}>*</span>
+              Nama Sumber Data <span style={{ color: "#B42318" }}>*</span>
             </label>
-            <input
+            <input aria-label="Nama Sumber Data"
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Contoh: Laporan Penjualan Q1"
               required
-              className="input-echo"
+              className="input"
               style={{
                 width: "100%",
-                padding: "12px 16px",
+                padding: "11px 14px",
                 borderRadius: "var(--radius-md)",
-                background: "var(--bg-surface)",
-                border: "1px solid var(--border-default)",
-                color: "var(--text-primary)",
-                fontSize: 15,
-                outline: "none",
+                background: "#FFFFFF",
+                border: "1px solid #DDD6C7",
+                color: "#1C1B18",
+                fontSize: 14,
               }}
             />
           </div>
@@ -251,27 +252,26 @@ export default function EditSourcePage() {
               style={{
                 display: "block",
                 fontSize: 12,
-                fontWeight: 500,
+                fontWeight: 600,
                 letterSpacing: "0.04em",
                 textTransform: "uppercase",
-                color: "var(--text-muted)",
+                color: "#57534A",
                 marginBottom: 8,
               }}
             >
               Status Sumber Data
             </label>
-            <select
+            <select aria-label="Status Sumber Data"
               value={status}
               onChange={(e) => setStatus(e.target.value)}
               style={{
                 width: "100%",
-                padding: "12px 16px",
+                padding: "11px 14px",
                 borderRadius: "var(--radius-md)",
-                background: "var(--bg-surface)",
-                border: "1px solid var(--border-default)",
-                color: "var(--text-primary)",
+                background: "#FFFFFF",
+                border: "1px solid #DDD6C7",
+                color: "#1C1B18",
                 fontSize: 14,
-                outline: "none",
                 cursor: "pointer",
               }}
             >
@@ -284,22 +284,22 @@ export default function EditSourcePage() {
           {/* Current File Info */}
           <div
             style={{
-              padding: "16px 20px",
+              padding: "14px 18px",
               borderRadius: "var(--radius-md)",
-              background: "var(--bg-surface)",
-              border: "1px solid var(--border-subtle)",
+              background: "#FAF8F5",
+              border: "1px solid #EAE5DA",
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
             }}
           >
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <FileSpreadsheet size={20} style={{ color: "var(--gold-400)" }} />
+              <FileSpreadsheet size={20} style={{ color: "#0D5C46" }} />
               <div>
-                <p style={{ margin: 0, fontSize: 14, fontWeight: 500, color: "var(--text-primary)" }}>
+                <p style={{ margin: 0, fontSize: 14, fontWeight: 500, color: "#1C1B18" }}>
                   {source?.fileName || "Berkas saat ini"}
                 </p>
-                <p style={{ margin: 0, fontSize: 12, color: "var(--text-muted)" }}>
+                <p style={{ margin: 0, fontSize: 12, color: "#6E685C" }}>
                   {source?.type} · {source?.rowsCount?.toLocaleString() ?? 0} baris · {source?.columnsCount ?? 0} kolom
                 </p>
               </div>
@@ -307,10 +307,10 @@ export default function EditSourcePage() {
             <span
               className="badge"
               style={{
-                background: "var(--gold-dim)",
-                color: "var(--gold-400)",
-                border: "1px solid var(--gold-glow)",
-                fontSize: 11,
+                background: "#FCF5E3",
+                color: "#8F5B14",
+                border: "1px solid #EAD096",
+                fontSize: 12,
               }}
             >
               {source?.type}
@@ -323,16 +323,16 @@ export default function EditSourcePage() {
               style={{
                 display: "block",
                 fontSize: 12,
-                fontWeight: 500,
+                fontWeight: 600,
                 letterSpacing: "0.04em",
                 textTransform: "uppercase",
-                color: "var(--text-muted)",
+                color: "#57534A",
                 marginBottom: 8,
               }}
             >
               Ganti Berkas (Opsional)
             </label>
-            <input
+            <input aria-label="Ganti Berkas"
               ref={fileInputRef}
               type="file"
               accept=".csv,.xlsx,.xls"
@@ -349,15 +349,15 @@ export default function EditSourcePage() {
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "space-between",
-                  padding: "12px 18px",
+                  padding: "12px 16px",
                   borderRadius: "var(--radius-md)",
-                  border: "1px solid var(--gold-glow)",
-                  background: "var(--gold-dim)",
+                  border: "1px solid #BCE3D6",
+                  background: "#E6F2EE",
                 }}
               >
                 <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <FileSpreadsheet size={18} style={{ color: "var(--gold-400)" }} />
-                  <span style={{ fontSize: 14, color: "var(--gold-400)", fontWeight: 500 }}>
+                  <FileSpreadsheet size={18} style={{ color: "#0D5C46" }} />
+                  <span style={{ fontSize: 14, color: "#0D5C46", fontWeight: 500 }}>
                     {replacementFile.name} ({(replacementFile.size / 1024).toFixed(1)} KB)
                   </span>
                 </div>
@@ -370,7 +370,7 @@ export default function EditSourcePage() {
                   style={{
                     background: "transparent",
                     border: "none",
-                    color: "var(--text-muted)",
+                    color: "#57534A",
                     cursor: "pointer",
                     padding: 4,
                   }}
@@ -383,29 +383,29 @@ export default function EditSourcePage() {
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="btn btn-secondary"
+                className="w-full bg-white border-2 border-dashed border-[#C7BFA9] hover:border-[#0D5C46] hover:bg-[#E6F2EE]/40 rounded-lg transition-colors"
                 style={{
-                  width: "100%",
                   padding: "16px",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
                   gap: 10,
-                  borderStyle: "dashed",
                   fontSize: 14,
-                  fontWeight: 400,
+                  fontWeight: 500,
+                  color: "#57534A",
+                  cursor: "pointer",
                 }}
               >
-                <Upload size={16} style={{ color: "var(--gold-400)" }} />
+                <Upload size={16} style={{ color: "#0D5C46" }} />
                 Pilih berkas baru (.csv, .xlsx, .xls) untuk menggantikan data lama
               </button>
             )}
-            <p style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 6, margin: "6px 0 0 0" }}>
+            <p style={{ fontSize: 12, color: "#6E685C", margin: "6px 0 0 0" }}>
               Kosongkan jika hanya ingin mengubah nama atau status sumber data.
             </p>
           </div>
 
-          <hr className="divider" style={{ margin: "8px 0" }} />
+          <hr style={{ border: "none", borderTop: "1px solid #EAE5DA", margin: "4px 0" }} />
 
           {/* Action Buttons */}
           <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 12 }}>

@@ -118,6 +118,35 @@ else
   echo "SESSION_SECRET=\"${RANDOM_SECRET}\"" >> .env
 fi
 
+# Generate every other secret once; never fall back to a publicly known default.
+rand_str() { head -c 64 /dev/urandom | base64 | tr -dc 'a-zA-Z0-9' | head -c "$1"; }
+env_get() { grep "^$1=" .env | head -1 | cut -d'=' -f2- | tr -d '"' | tr -d "'"; }
+ensure_secret() {
+  local key="$1" value="$2"
+  if [ -z "$(env_get "$key")" ]; then
+    echo "${key}=\"${value}\"" >> .env
+    echo "  Generated ${key}."
+  fi
+}
+
+# Existing installs must supply the password their Postgres volume already uses;
+# a new random one would break the connection. Fresh installs get a random one.
+if [ -z "$(env_get POSTGRES_PASSWORD)" ]; then
+  if docker volume ls -q 2>/dev/null | grep -q 'postgres_data$'; then
+    echo -e "${YELLOW}  ⚠️  Volume Postgres lama terdeteksi, tetapi POSTGRES_PASSWORD belum ada di .env.${NC}"
+    echo -e "${YELLOW}     Tambahkan POSTGRES_PASSWORD=\"<password database saat ini>\" ke .env, lalu jalankan ulang.${NC}"
+    echo -e "${YELLOW}     Untuk menggantinya: ALTER USER gaung PASSWORD '<baru>'; lalu perbarui .env.${NC}"
+    exit 1
+  else
+    ensure_secret POSTGRES_PASSWORD "$(rand_str 32)"
+  fi
+fi
+ensure_secret MINIO_ACCESS_KEY "gaung$(rand_str 10)"
+ensure_secret MINIO_SECRET_KEY "$(rand_str 40)"
+ensure_secret GRAFANA_ADMIN_PASSWORD "$(rand_str 24)"
+ensure_secret ADMIN_PASSWORD "$(rand_str 20)"
+ensure_secret AI_DB_PASSWORD "$(rand_str 32)"
+
 echo -e "${GREEN}  ✓ File .env terkonfigurasi untuk mode PRODUCTION.${NC}"
 
 # 5. Prepare Required Directories
@@ -171,12 +200,12 @@ echo "======================================================================"
 echo -e "${NC}"
 echo -e "  ${BOLD}Aplikasi Gaung (Web):${NC}       ${CYAN}http://${SERVER_IP}:3006${NC}"
 echo -e "  ${BOLD}Halaman Login:${NC}              ${CYAN}http://${SERVER_IP}:3006/login${NC}"
-echo -e "  ${BOLD}Kredensial Default:${NC}"
+echo -e "  ${BOLD}Akun Administrator Awal:${NC}"
 echo -e "    • Email    : ${BOLD}admin@gaungnusa.com${NC}"
-echo -e "    • Password : ${BOLD}admin123${NC}"
-echo -e "  ${BOLD}Dagster Pipeline:${NC}           ${CYAN}http://${SERVER_IP}:3005${NC}"
-echo -e "  ${BOLD}MinIO Console (S3):${NC}         ${CYAN}http://${SERVER_IP}:9001${NC} (User/Pass: minioadmin / minioadmin)"
-echo -e "  ${BOLD}PostgreSQL Port:${NC}            ${CYAN}5433${NC} (Internal DB: gaungnusa)"
+echo -e "    • Password : ada di ${BOLD}ADMIN_PASSWORD${NC} pada file .env (hanya berlaku saat akun dibuat; ganti setelah login)"
+echo -e "  ${BOLD}Dagster Pipeline:${NC}           ${CYAN}http://127.0.0.1:3005${NC} (hanya localhost; akses via SSH tunnel)"
+echo -e "  ${BOLD}MinIO Console (S3):${NC}         ${CYAN}http://127.0.0.1:9001${NC} (hanya localhost; akses via SSH tunnel. Kredensial: MINIO_ACCESS_KEY/MINIO_SECRET_KEY di .env)"
+echo -e "  ${BOLD}PostgreSQL Port:${NC}            ${CYAN}127.0.0.1:5433${NC} (hanya localhost)"
 echo ""
 echo -e "  ${BOLD}Perintah Pengelolaan Berguna:${NC}"
 echo -e "    • Cek Status Kontainer : ${PURPLE}$DOCKER_COMPOSE_CMD ps${NC}"

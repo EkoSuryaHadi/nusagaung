@@ -38,18 +38,18 @@ export const STEP_ICON_MAP: Record<string, LucideIcon> = {
 };
 
 export const STEP_COLOR_MAP: Record<string, { text: string; bg: string; border: string }> = {
-  SOURCE: { text: "text-emerald-400", bg: "bg-emerald-500/10", border: "border-emerald-500/20" },
-  CLEAN: { text: "text-cyan-400", bg: "bg-cyan-500/10", border: "border-cyan-500/20" },
-  VALIDATE: { text: "text-teal-400", bg: "bg-teal-500/10", border: "border-teal-500/20" },
-  TRANSFORM: { text: "text-amber-400", bg: "bg-amber-500/10", border: "border-amber-500/20" },
-  JOIN: { text: "text-indigo-400", bg: "bg-indigo-500/10", border: "border-indigo-500/20" },
-  FILTER: { text: "text-blue-400", bg: "bg-blue-500/10", border: "border-blue-500/20" },
-  CATEGORIZE: { text: "text-pink-400", bg: "bg-pink-500/10", border: "border-pink-500/20" },
-  AGGREGATE: { text: "text-orange-400", bg: "bg-orange-500/10", border: "border-orange-500/20" },
-  SORT: { text: "text-sky-400", bg: "bg-sky-500/10", border: "border-sky-500/20" },
-  PIVOT: { text: "text-purple-400", bg: "bg-purple-500/10", border: "border-purple-500/20" },
-  ANOMALY_DETECT: { text: "text-rose-400", bg: "bg-rose-500/10", border: "border-rose-500/20" },
-  OUTPUT: { text: "text-(--gold-400)", bg: "bg-(--gold-dim)", border: "border-[rgba(212,168,83,0.3)]" },
+  SOURCE: { text: "text-[#0D5C46]", bg: "bg-[#E6F2EE]", border: "border-[#BCE3D6]" },
+  CLEAN: { text: "text-cyan-800", bg: "bg-cyan-50", border: "border-cyan-200" },
+  VALIDATE: { text: "text-teal-800", bg: "bg-teal-50", border: "border-teal-200" },
+  TRANSFORM: { text: "text-[#8F5B14]", bg: "bg-[#FCF5E3]", border: "border-[#EAD096]" },
+  JOIN: { text: "text-indigo-800", bg: "bg-indigo-50", border: "border-indigo-200" },
+  FILTER: { text: "text-blue-800", bg: "bg-blue-50", border: "border-blue-200" },
+  CATEGORIZE: { text: "text-pink-800", bg: "bg-pink-50", border: "border-pink-200" },
+  AGGREGATE: { text: "text-[#9E472A]", bg: "bg-[#FDF0EB]", border: "border-[#F3CEBF]" },
+  SORT: { text: "text-sky-800", bg: "bg-sky-50", border: "border-sky-200" },
+  PIVOT: { text: "text-purple-800", bg: "bg-purple-50", border: "border-purple-200" },
+  ANOMALY_DETECT: { text: "text-[#B42318]", bg: "bg-[#FEF3F2]", border: "border-[#FECDCA]" },
+  OUTPUT: { text: "text-[#8F5B14]", bg: "bg-[#FCF5E3]", border: "border-[#EAD096]" },
 };
 
 interface StepIconProps {
@@ -98,21 +98,21 @@ export function MedallionLayerBadge({ layer, table }: { layer?: string | null; t
   if (!layer && !table) return null;
 
   const upperLayer = (layer || "").toUpperCase();
-  let badgeStyle = "text-(--text-secondary) bg-(--bg-elevated) border-(--border-subtle)";
+  let badgeStyle = "text-[#57534A] bg-[#F4F0E8] border-[#EAE5DA]";
 
   if (upperLayer === "BRONZE") {
-    badgeStyle = "text-(--clay-400) bg-(--clay-dim) border-[rgba(196,114,79,0.3)]";
+    badgeStyle = "text-[#9E472A] bg-[#FDF0EB] border-[#F3CEBF]";
   } else if (upperLayer === "SILVER") {
-    badgeStyle = "text-slate-300 bg-slate-500/10 border-slate-500/25";
+    badgeStyle = "text-[#3F4E63] bg-[#EEF2F6] border-[#CFD8E3]";
   } else if (upperLayer === "GOLD") {
-    badgeStyle = "text-(--gold-400) bg-(--gold-dim) border-[rgba(212,168,83,0.3)]";
+    badgeStyle = "text-[#8F5B14] bg-[#FCF5E3] border-[#EAD096]";
   }
 
   return (
-    <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-mono border ${badgeStyle}`}>
+    <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-mono border ${badgeStyle}`}>
       {upperLayer && <span className="font-semibold tracking-wider">{upperLayer}</span>}
-      {upperLayer && table && <span className="text-(--text-muted)">/</span>}
-      {table && <span className="text-(--text-primary)">{table}</span>}
+      {upperLayer && table && <span className="text-[#6E685C]">/</span>}
+      {table && <span className="text-[#1C1B18]">{table}</span>}
     </span>
   );
 }

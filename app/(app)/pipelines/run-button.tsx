@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useCanMutate } from "@/hooks/useCanMutate";
 import { Play, Loader2 } from "lucide-react";
 
 export function RunPipelineButton({
@@ -14,6 +15,8 @@ export function RunPipelineButton({
   const router = useRouter();
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<string | null>(null);
+
+  const canEdit = useCanMutate();
 
   async function handleRun() {
     setRunning(true);
@@ -36,6 +39,8 @@ export function RunPipelineButton({
     }
   }
 
+  if (!canEdit) return null;
+
   return (
     <div className="flex-1 relative">
       <button
@@ -47,14 +52,14 @@ export function RunPipelineButton({
         {running ? (
           <>
             <Loader2 size={12} className="animate-spin" />
-            Running...
+            Menjalankan...
           </>
         ) : result ? (
           result
         ) : (
           <>
             <Play size={12} />
-            Run
+            Jalankan
           </>
         )}
       </button>

@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSession } from "@/lib/auth";
+import { getSession, type SessionData } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { validateSafeLakehouseSelect } from "@/lib/ai-sql-guard";
+import { prepareLakehouseSql } from "@/lib/lakehouse-query";
+import { getAiConfig } from "@/lib/ai-config";
+import { runReadOnlyQuery } from "@/lib/readonly-query";
 
 // ── Config ──────────────────────────────────────────────────────
-const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY || "";
-const DEEPSEEK_BASE_URL = "https://ai.sumopod.com/v1";
-const DEEPSEEK_MODEL = "deepseek-v4-pro";
 const MAX_QUERY_ROWS = 20;
 
 // ── Types ───────────────────────────────────────────────────────
@@ -111,38 +112,10 @@ const TOOLS: ToolDefinition[] = [
   },
 ];
 
-// ── Security: validate SQL ──────────────────────────────────────
-function isSelectOnly(sql: string): boolean {
-  const trimmed = sql.trim().toUpperCase();
-  // Only allow SELECT statements
-  if (!trimmed.startsWith("SELECT")) return false;
-  // Block dangerous keywords
-  const dangerous = [
-    "INSERT",
-    "UPDATE",
-    "DELETE",
-    "DROP",
-    "ALTER",
-    "TRUNCATE",
-    "CREATE",
-    "EXEC",
-    "EXECUTE",
-    "GRANT",
-    "REVOKE",
-    "MERGE",
-    "REPLACE",
-  ];
-  // Check if any dangerous keyword appears as a standalone word
-  const upperWords = trimmed.replace(/[^A-Z0-9_]/g, " ").split(/\s+/);
-  for (const word of upperWords) {
-    if (dangerous.includes(word)) return false;
-  }
-  return true;
-}
-
-// ── Tool Handlers ───────────────────────────────────────────────
-async function handleListTables(): Promise<string> {
+// ── Tool Handlers (Tenant-Scoped + P0-2 SQL Guard) ──────────────
+async function handleListTables(session: SessionData): Promise<string> {
   const tables = await prisma.lakehouseTable.findMany({
+    where: session.tenantId ? { tenantId: session.tenantId } : undefined,
     select: {
       tableName: true,
       layer: true,
@@ -163,22 +136,29 @@ async function handleListTables(): Promise<string> {
   return `| Tabel | Layer | Baris |\n|---|---:|---|\n${lines.join("\n")}`;
 }
 
-async function handleGetSchema(args: { table: string; layer: string }): Promise<string> {
+async function handleGetSchema(
+  args: { table: string; layer: string },
+  session: SessionData
+): Promise<string> {
   const { table, layer } = args;
 
-  // Look up the table metadata from LakehouseTable
+  // Look up the table metadata from LakehouseTable (tenant-scoped)
   const lakehouseTable = await prisma.lakehouseTable.findFirst({
-    where: { tableName: table, layer: layer.toUpperCase() },
+    where: {
+      tableName: table,
+      layer: layer.toUpperCase(),
+      ...(session.tenantId ? { tenantId: session.tenantId } : {}),
+    },
   });
 
   if (!lakehouseTable) {
     return `ERROR: Tabel "${table}" tidak ada di layer ${layer}. Gunakan list_tables.`;
   }
 
-  // Try to get column info from information_schema if the actual table exists in PostgreSQL
+  // Try to get column info from information_schema using actual layer schema
   let columnsInfo = "";
   try {
-    const schemaName = "public"; // default schema
+    const schemaName = lakehouseTable.layer.toLowerCase();
     const columns = await prisma.$queryRawUnsafe<
       { column_name: string; data_type: string; is_nullable: string }[]
     >(
@@ -218,25 +198,32 @@ async function handleGetSchema(args: { table: string; layer: string }): Promise<
   );
 }
 
-async function handleQueryData(args: { sql: string; layer: string; table: string }): Promise<string> {
+async function handleQueryData(
+  args: { sql: string; layer: string; table: string },
+  session: SessionData
+): Promise<string> {
   const { sql } = args;
 
-  // Security: only allow SELECT
-  if (!isSelectOnly(sql)) {
-    return "ERROR: Hanya query SELECT yang diizinkan untuk keamanan data.";
+  // Build tenant-scoped whitelist of allowed Lakehouse tables
+  const tenantTables = await prisma.lakehouseTable.findMany({
+    where: session.tenantId ? { tenantId: session.tenantId } : undefined,
+    select: { layer: true, tableName: true },
+  });
+  const allowedTables = new Set(
+    tenantTables.map((t) => `${t.layer.toLowerCase()}.${t.tableName.toLowerCase()}`)
+  );
+
+  // Strict security guard: only SELECT/WITH on tenant's registered bronze/silver/gold tables
+  const guardResult = await validateSafeLakehouseSelect(sql, allowedTables);
+  if (!guardResult.safe || !guardResult.sanitizedSql) {
+    return `ERROR: ${guardResult.reason || "Hanya query SELECT pada tabel Lakehouse terdaftar yang diizinkan."}`;
   }
 
-  // Enforce row limit by wrapping
-  let limitedSql = sql.trim();
-  // Remove trailing semicolon for wrapping
-  if (limitedSql.endsWith(";")) {
-    limitedSql = limitedSql.slice(0, -1);
-  }
-  // Add LIMIT if not present
+  // Enforce row limit
+  let limitedSql = guardResult.sanitizedSql;
   if (!/LIMIT\s+\d+/i.test(limitedSql)) {
     limitedSql = `${limitedSql} LIMIT ${MAX_QUERY_ROWS}`;
   } else {
-    // Enforce max limit
     limitedSql = limitedSql.replace(/LIMIT\s+(\d+)/i, (_m, limit) => {
       const n = parseInt(limit, 10);
       return `LIMIT ${Math.min(n, MAX_QUERY_ROWS)}`;
@@ -244,7 +231,10 @@ async function handleQueryData(args: { sql: string; layer: string; table: string
   }
 
   try {
-    const rows = await prisma.$queryRawUnsafe<Record<string, unknown>[]>(limitedSql);
+    // Re-validated and, for non-ADMIN roles, rewritten to read masked PII.
+    const prepared = await prepareLakehouseSql(limitedSql, allowedTables, session.role);
+    if (!prepared.safe || !prepared.sanitizedSql) return `ERROR: ${prepared.reason}`;
+    const rows = await runReadOnlyQuery(prepared.sanitizedSql);
 
     if (rows.length === 0) {
       return "Query berhasil tapi tidak ada data yang cocok (0 baris).";
@@ -264,8 +254,9 @@ async function handleQueryData(args: { sql: string; layer: string; table: string
   }
 }
 
-async function handleGetPipelines(): Promise<string> {
+async function handleGetPipelines(session: SessionData): Promise<string> {
   const pipelines = await prisma.pipeline.findMany({
+    where: session.tenantId ? { tenantId: session.tenantId } : undefined,
     select: {
       name: true,
       status: true,
@@ -297,7 +288,7 @@ async function handleGetPipelines(): Promise<string> {
 }
 
 // ── Execute a single tool call ──────────────────────────────────
-async function executeToolCall(toolCall: ToolCall): Promise<string> {
+async function executeToolCall(toolCall: ToolCall, session: SessionData): Promise<string> {
   const { name, arguments: argsJson } = toolCall.function;
   let args: Record<string, unknown> = {};
 
@@ -309,13 +300,13 @@ async function executeToolCall(toolCall: ToolCall): Promise<string> {
 
   switch (name) {
     case "list_tables":
-      return await handleListTables();
+      return await handleListTables(session);
     case "get_schema":
-      return await handleGetSchema(args as { table: string; layer: string });
+      return await handleGetSchema(args as { table: string; layer: string }, session);
     case "query_data":
-      return await handleQueryData(args as { sql: string; layer: string; table: string });
+      return await handleQueryData(args as { sql: string; layer: string; table: string }, session);
     case "get_pipelines":
-      return await handleGetPipelines();
+      return await handleGetPipelines(session);
     default:
       return `ERROR: Tool "${name}" tidak dikenal.`;
   }
@@ -330,11 +321,16 @@ async function callDeepSeek(
   toolCalls: ToolCall[] | null;
   finishReason: string;
 }> {
+  const { apiKey, baseUrl, model } = getAiConfig("copilot");
+  if (!apiKey) {
+    throw new Error("AI API key is not configured");
+  }
+
   const body: Record<string, unknown> = {
-    model: DEEPSEEK_MODEL,
+    model,
     messages,
     temperature: 0.1,
-    max_tokens: 600,
+    max_tokens: 2000,
   };
 
   if (withTools) {
@@ -342,10 +338,10 @@ async function callDeepSeek(
     body.tool_choice = "auto";
   }
 
-  const res = await fetch(`${DEEPSEEK_BASE_URL}/chat/completions`, {
+  const res = await fetch(`${baseUrl}/chat/completions`, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${DEEPSEEK_API_KEY}`,
+      Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify(body),
@@ -383,7 +379,12 @@ export async function POST(req: NextRequest) {
       conversationId?: string;
     };
 
-    if (!userMessages || !Array.isArray(userMessages) || userMessages.length === 0) {
+    // Only user/assistant turns come from the client; system and tool messages are ours.
+    const history = (Array.isArray(userMessages) ? userMessages : []).filter(
+      (m) => (m?.role === "user" || m?.role === "assistant") && typeof m.content === "string"
+    );
+
+    if (history.length === 0) {
       return NextResponse.json(
         { error: "messages array is required" },
         { status: 400 }
@@ -393,7 +394,7 @@ export async function POST(req: NextRequest) {
     // 3. Build message array
     const chatMessages: ChatMessage[] = [
       { role: "system", content: SYSTEM_PROMPT },
-      ...userMessages.map((m) => ({
+      ...history.map((m) => ({
         role: m.role as "user" | "assistant",
         content: m.content,
       })),
@@ -418,7 +419,7 @@ export async function POST(req: NextRequest) {
 
       // Execute each tool call and add results
       for (const tc of response.toolCalls) {
-        const result = await executeToolCall(tc);
+        const result = await executeToolCall(tc, session);
         chatMessages.push({
           role: "tool",
           content: result,
@@ -439,7 +440,7 @@ export async function POST(req: NextRequest) {
         tool_calls: response.toolCalls,
       } as ChatMessage);
       for (const tc of response.toolCalls) {
-        const result = await executeToolCall(tc);
+        const result = await executeToolCall(tc, session);
         chatMessages.push({
           role: "tool",
           content: result,

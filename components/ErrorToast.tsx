@@ -84,42 +84,42 @@ function ToastItem({ toast, onClose }: { toast: Toast; onClose: () => void }) {
   }, [toast.duration, onClose]);
 
   const icons = {
-    error: <AlertCircle size={18} style={{ color: "var(--clay-400)", flexShrink: 0, marginTop: 1 }} />,
-    warning: <AlertTriangle size={18} style={{ color: "var(--gold-400)", flexShrink: 0, marginTop: 1 }} />,
-    info: <Info size={18} style={{ color: "var(--text-secondary)", flexShrink: 0, marginTop: 1 }} />,
-    success: <CheckCircle2 size={18} style={{ color: "var(--sage-400)", flexShrink: 0, marginTop: 1 }} />,
+    error: <AlertCircle size={18} style={{ color: "#B42318", flexShrink: 0, marginTop: 1 }} />,
+    warning: <AlertTriangle size={18} style={{ color: "#B45309", flexShrink: 0, marginTop: 1 }} />,
+    info: <Info size={18} style={{ color: "#3F4E63", flexShrink: 0, marginTop: 1 }} />,
+    success: <CheckCircle2 size={18} style={{ color: "#0D5C46", flexShrink: 0, marginTop: 1 }} />,
   };
 
   const styles = {
     error: {
-      background: "var(--bg-elevated)",
-      border: "1px solid rgba(184, 92, 58, 0.4)",
-      borderLeft: "3px solid var(--clay-400)",
+      background: "#FFFFFF",
+      border: "1px solid #EAE5DA",
+      borderLeft: "4px solid #B42318",
     },
     warning: {
-      background: "var(--bg-elevated)",
-      border: "1px solid var(--gold-glow)",
-      borderLeft: "3px solid var(--gold-400)",
+      background: "#FFFFFF",
+      border: "1px solid #EAE5DA",
+      borderLeft: "4px solid #B45309",
     },
     info: {
-      background: "var(--bg-elevated)",
-      border: "1px solid var(--border-default)",
-      borderLeft: "3px solid var(--text-secondary)",
+      background: "#FFFFFF",
+      border: "1px solid #EAE5DA",
+      borderLeft: "4px solid #3F4E63",
     },
     success: {
-      background: "var(--bg-elevated)",
-      border: "1px solid rgba(77, 124, 90, 0.4)",
-      borderLeft: "3px solid var(--sage-400)",
+      background: "#FFFFFF",
+      border: "1px solid #EAE5DA",
+      borderLeft: "4px solid #0D5C46",
     },
   };
 
   return (
     <div
-      className="card echo-ring page-enter"
+      className="page-enter"
       style={{
         padding: "14px 18px",
-        borderRadius: "var(--radius-md)",
-        boxShadow: "var(--shadow-elevated)",
+        borderRadius: 10,
+        boxShadow: "0 10px 25px -5px rgba(28, 27, 24, 0.1), 0 4px 10px -4px rgba(28, 27, 24, 0.06)",
         ...styles[toast.type],
       }}
       role="alert"
@@ -127,11 +127,11 @@ function ToastItem({ toast, onClose }: { toast: Toast; onClose: () => void }) {
       <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
         {icons[toast.type]}
         <div style={{ flex: 1 }}>
-          <p style={{ margin: 0, fontSize: 13, fontWeight: 500, color: "var(--text-primary)" }}>
+          <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: "#1C1B18" }}>
             {toast.title}
           </p>
           {toast.message && (
-            <p style={{ margin: "4px 0 0 0", fontSize: 12, color: "var(--text-secondary)", lineHeight: 1.4 }}>
+            <p style={{ margin: "4px 0 0 0", fontSize: 12, color: "#57534A", lineHeight: 1.45 }}>
               {toast.message}
             </p>
           )}
@@ -142,9 +142,9 @@ function ToastItem({ toast, onClose }: { toast: Toast; onClose: () => void }) {
                 marginTop: 8,
                 background: "transparent",
                 border: "none",
-                color: "var(--gold-400)",
+                color: "#0D5C46",
                 fontSize: 12,
-                fontWeight: 500,
+                fontWeight: 600,
                 cursor: "pointer",
                 padding: 0,
                 textDecoration: "underline",
@@ -159,7 +159,7 @@ function ToastItem({ toast, onClose }: { toast: Toast; onClose: () => void }) {
           style={{
             background: "transparent",
             border: "none",
-            color: "var(--text-muted)",
+            color: "#6E685C",
             cursor: "pointer",
             padding: 2,
             marginLeft: 4,

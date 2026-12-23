@@ -13,6 +13,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { authFetch, getStoredAuth } from "@/lib/auth-client";
+import { MIN_PASSWORD_LENGTH } from "@/lib/password-policy";
 
 interface UserItem {
   id: number;
@@ -120,12 +121,17 @@ export default function SettingsPage() {
 
   if (!isAdmin && !loading) {
     return (
-      <div className="max-w-4xl mx-auto py-16 px-6 text-center space-y-4">
-        <div className="w-12 h-12 rounded-full bg-(--clay-dim) border border-(--clay-400) text-(--clay-400) flex items-center justify-center mx-auto">
+      <div className="max-w-4xl mx-auto py-16 px-6 text-center space-y-4 page-enter">
+        <div className="w-12 h-12 rounded-full bg-[#FEF3F2] border border-[#FECDCA] text-[#B42318] flex items-center justify-center mx-auto">
           <Lock size={24} />
         </div>
-        <h2 className="text-xl font-serif text-(--text-primary)">Akses Terbatas</h2>
-        <p className="text-xs text-(--text-secondary) max-w-md mx-auto">
+        <h2
+          className="text-2xl text-[#1C1B18]"
+          style={{ fontFamily: "var(--font-display)" }}
+        >
+          Akses Terbatas
+        </h2>
+        <p className="text-sm text-[#57534A] max-w-md mx-auto">
           Hanya Administrator sistem yang berwenang untuk mengakses panel konfigurasi dan manajemen pengguna.
         </p>
       </div>
@@ -133,20 +139,20 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto py-8 px-6 space-y-8">
+    <div className="max-w-6xl mx-auto py-8 px-6 space-y-8 page-enter">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-(--border-subtle) pb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#EAE5DA] pb-6">
         <div>
-          <span className="text-xs font-mono uppercase tracking-widest text-(--gold-400)">
+          <span className="text-xs font-mono uppercase tracking-widest text-[#0D5C46] font-semibold">
             PENGATURAN PLATFORM &bull; RBAC
           </span>
           <h1
-            className="text-2xl sm:text-3xl font-normal text-(--text-primary) mt-1"
+            className="text-2xl sm:text-3xl font-medium text-[#1C1B18] mt-1"
             style={{ fontFamily: "var(--font-display)" }}
           >
             Manajemen Pengguna
           </h1>
-          <p className="text-xs text-(--text-secondary) font-light mt-1">
+          <p className="text-sm text-[#57534A] mt-1">
             Kelola hak akses akun tim organisasi, peran analis, dan konfigurasi keamanan tenant.
           </p>
         </div>
@@ -158,7 +164,7 @@ export default function SettingsPage() {
             className="btn btn-secondary text-xs py-2 px-3 inline-flex items-center gap-1.5"
             title="Muat Ulang"
           >
-            <RefreshCw size={14} className={loading ? "animate-spin text-(--gold-400)" : ""} />
+            <RefreshCw size={14} className={loading ? "animate-spin text-[#0D5C46]" : ""} />
             <span>Segarkan</span>
           </button>
 
@@ -177,7 +183,7 @@ export default function SettingsPage() {
 
       {/* Success Notification */}
       {successNotice && (
-        <div className="p-3.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-400 flex items-center gap-2.5">
+        <div className="p-3.5 rounded-lg bg-[#E6F2EE] border border-[#BCE3D6] text-xs text-[#0D5C46] flex items-center gap-2.5 font-medium">
           <CheckCircle2 size={16} />
           <span>{successNotice}</span>
         </div>
@@ -185,7 +191,7 @@ export default function SettingsPage() {
 
       {/* Error Notification */}
       {error && (
-        <div className="p-3.5 rounded-lg bg-(--clay-dim) border border-(--clay-400) text-xs text-(--clay-400) flex items-center gap-2.5">
+        <div className="p-3.5 rounded-lg bg-[#FEF3F2] border border-[#FECDCA] text-xs text-[#B42318] flex items-center gap-2.5 font-medium">
           <AlertCircle size={16} />
           <span>{error}</span>
         </div>
@@ -193,97 +199,97 @@ export default function SettingsPage() {
 
       {/* KPI Stats Strip */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="card-raised p-4 space-y-1">
-          <span className="text-[10px] font-mono text-(--text-muted) uppercase">TOTAL PENGGUNA</span>
-          <div className="text-2xl font-mono font-semibold text-(--text-primary)">{users.length}</div>
-          <p className="text-[11px] text-(--text-muted)">Semua peran aktif</p>
+        <div className="bg-[#FFFFFF] border border-[#EAE5DA] rounded-xl p-4 space-y-1 shadow-xs">
+          <span className="text-xs font-mono text-[#6E685C] uppercase font-medium">TOTAL PENGGUNA</span>
+          <div className="text-2xl font-mono font-semibold text-[#1C1B18]">{users.length}</div>
+          <p className="text-xs text-[#6E685C]">Semua peran aktif</p>
         </div>
-        <div className="card-raised p-4 space-y-1 border-t-2 border-t-(--gold-400)">
-          <span className="text-[10px] font-mono text-(--gold-400) uppercase">ADMINISTRATOR</span>
-          <div className="text-2xl font-mono font-semibold text-(--gold-400)">{totalAdmin}</div>
-          <p className="text-[11px] text-(--text-muted)">Hak akses penuh</p>
+        <div className="bg-[#FFFFFF] border border-[#EAE5DA] border-t-2 border-t-[#8F5B14] rounded-xl p-4 space-y-1 shadow-xs">
+          <span className="text-xs font-mono text-[#8F5B14] uppercase font-medium">ADMINISTRATOR</span>
+          <div className="text-2xl font-mono font-semibold text-[#8F5B14]">{totalAdmin}</div>
+          <p className="text-xs text-[#6E685C]">Hak akses penuh</p>
         </div>
-        <div className="card-raised p-4 space-y-1 border-t-2 border-t-cyan-400">
-          <span className="text-[10px] font-mono text-cyan-400 uppercase">DATA ANALYST</span>
-          <div className="text-2xl font-mono font-semibold text-cyan-400">{totalAnalyst}</div>
-          <p className="text-[11px] text-(--text-muted)">ETL &amp; visualisasi</p>
+        <div className="bg-[#FFFFFF] border border-[#EAE5DA] border-t-2 border-t-[#0D5C46] rounded-xl p-4 space-y-1 shadow-xs">
+          <span className="text-xs font-mono text-[#0D5C46] uppercase font-medium">DATA ANALYST</span>
+          <div className="text-2xl font-mono font-semibold text-[#0D5C46]">{totalAnalyst}</div>
+          <p className="text-xs text-[#6E685C]">ETL &amp; visualisasi</p>
         </div>
-        <div className="card-raised p-4 space-y-1 border-t-2 border-t-slate-400">
-          <span className="text-[10px] font-mono text-slate-400 uppercase">VIEWER</span>
-          <div className="text-2xl font-mono font-semibold text-slate-300">{totalViewer}</div>
-          <p className="text-[11px] text-(--text-muted)">Hanya membaca laporan</p>
+        <div className="bg-[#FFFFFF] border border-[#EAE5DA] border-t-2 border-t-[#3F4E63] rounded-xl p-4 space-y-1 shadow-xs">
+          <span className="text-xs font-mono text-[#3F4E63] uppercase font-medium">VIEWER</span>
+          <div className="text-2xl font-mono font-semibold text-[#3F4E63]">{totalViewer}</div>
+          <p className="text-xs text-[#6E685C]">Hanya membaca laporan</p>
         </div>
       </div>
 
       {/* Search & Filter Bar */}
-      <div className="card-raised p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="bg-[#FFFFFF] border border-[#EAE5DA] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
         <div className="relative flex-1 max-w-sm">
-          <Search size={14} className="absolute left-3 top-2.5 text-(--text-muted)" />
-          <input
+          <Search size={14} className="absolute left-3 top-2.5 text-[#6E685C]" />
+          <input aria-label="Cari pengguna"
             type="text"
             placeholder="Cari berdasarkan nama, email, atau peran..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="input text-xs pl-8 py-1.5 w-full bg-(--bg-root)"
+            className="input text-xs pl-8 py-1.5 w-full bg-[#FFFFFF]"
           />
         </div>
-        <div className="text-xs font-mono text-(--text-muted)">
-          Menampilkan <span className="text-(--text-primary) font-semibold">{filteredUsers.length}</span> dari {users.length} anggota
+        <div className="text-xs font-mono text-[#6E685C]">
+          Menampilkan <span className="text-[#1C1B18] font-semibold">{filteredUsers.length}</span> dari {users.length} anggota
         </div>
       </div>
 
       {/* Users Table */}
-      <div className="card-raised overflow-hidden border border-(--border-default)">
+      <div className="bg-[#FFFFFF] rounded-xl overflow-hidden border border-[#EAE5DA] shadow-xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-(--bg-elevated) text-(--text-muted) font-mono border-b border-(--border-subtle)">
+            <thead className="bg-[#F4F0E8] text-[#57534A] font-mono border-b border-[#EAE5DA]">
               <tr>
-                <th className="p-3.5 font-medium">NAMA LENGKAP</th>
-                <th className="p-3.5 font-medium">EMAIL</th>
-                <th className="p-3.5 font-medium">PERAN (ROLE)</th>
-                <th className="p-3.5 font-medium">TANGGAL BERGABUNG</th>
-                <th className="p-3.5 font-medium text-right">STATUS</th>
+                <th className="p-3.5 font-semibold">NAMA LENGKAP</th>
+                <th className="p-3.5 font-semibold">EMAIL</th>
+                <th className="p-3.5 font-semibold">PERAN (ROLE)</th>
+                <th className="p-3.5 font-semibold">TANGGAL BERGABUNG</th>
+                <th className="p-3.5 font-semibold text-right">STATUS</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-(--border-subtle) text-(--text-secondary)">
+            <tbody className="divide-y divide-[#EAE5DA] text-[#57534A]">
               {loading ? (
                 <tr>
-                  <td colSpan={5} className="p-8 text-center text-(--text-muted) font-mono">
+                  <td colSpan={5} className="p-8 text-center text-[#6E685C] font-mono">
                     Memuat data pengguna...
                   </td>
                 </tr>
               ) : filteredUsers.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="p-8 text-center text-(--text-muted)">
+                  <td colSpan={5} className="p-8 text-center text-[#6E685C]">
                     Tidak ada pengguna yang sesuai dengan pencarian.
                   </td>
                 </tr>
               ) : (
                 filteredUsers.map((user) => (
-                  <tr key={user.id} className="hover:bg-(--bg-surface) transition-colors">
+                  <tr key={user.id} className="hover:bg-[#FAF8F5] transition-colors">
                     <td className="p-3.5">
-                      <div className="font-medium text-(--text-primary)">{user.name}</div>
-                      <div className="text-[10px] font-mono text-(--text-muted)">ID: #{user.id}</div>
+                      <div className="font-medium text-[#1C1B18]">{user.name}</div>
+                      <div className="text-xs font-mono text-[#6E685C]">ID: #{user.id}</div>
                     </td>
-                    <td className="p-3.5 font-mono text-xs">{user.email}</td>
+                    <td className="p-3.5 font-mono text-xs text-[#1C1B18]">{user.email}</td>
                     <td className="p-3.5">
                       {user.role === "ADMIN" ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[11px] font-mono font-medium bg-(--gold-dim) text-(--gold-400) border border-[rgba(212,168,83,0.3)]">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-[#FCF5E3] text-[#8F5B14] border border-[#EAD096]">
                           <Shield size={11} />
                           ADMIN
                         </span>
                       ) : user.role === "ANALYST" ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[11px] font-mono font-medium bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-[#E6F2EE] text-[#0D5C46] border border-[#BCE3D6]">
                           <Users size={11} />
                           ANALYST
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-[11px] font-mono font-medium bg-slate-500/10 text-slate-300 border border-slate-500/20">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-[#EEF2F6] text-[#3F4E63] border border-[#CFD8E3]">
                           VIEWER
                         </span>
                       )}
                     </td>
-                    <td className="p-3.5 font-mono text-[11px] text-(--text-muted)">
+                    <td className="p-3.5 font-mono text-xs text-[#6E685C]">
                       {new Date(user.createdAt).toLocaleDateString("id-ID", {
                         day: "numeric",
                         month: "short",
@@ -291,8 +297,8 @@ export default function SettingsPage() {
                       })}
                     </td>
                     <td className="p-3.5 text-right">
-                      <span className="inline-flex items-center gap-1 text-[11px] font-mono text-emerald-400">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-[#E6F2EE] text-[#0D5C46] border border-[#BCE3D6]">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#0D5C46]" />
                         Aktif
                       </span>
                     </td>
@@ -306,29 +312,35 @@ export default function SettingsPage() {
 
       {/* ── Modal Tambah Pengguna Baru ── */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
-          <div className="card-raised w-full max-w-md p-6 border border-(--border-strong) space-y-5 relative animate-in fade-in zoom-in-95 duration-200">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-xs"
+          style={{ background: "var(--bg-overlay)" }}
+        >
+          <div className="bg-[#FFFFFF] w-full max-w-md p-6 rounded-xl border border-[#EAE5DA] shadow-lg space-y-5 relative animate-in fade-in zoom-in-95 duration-200">
             {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-(--border-subtle) pb-3">
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-(--gold-dim) border border-[rgba(212,168,83,0.3)] flex items-center justify-center text-(--gold-400)">
+            <div className="flex items-center justify-between border-b border-[#EAE5DA] pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-[#E6F2EE] border border-[#BCE3D6] flex items-center justify-center text-[#0D5C46]">
                   <UserPlus size={15} />
                 </div>
-                <h3 className="text-base font-serif font-medium text-(--text-primary)">
+                <h3
+                  className="text-lg font-medium text-[#1C1B18]"
+                  style={{ fontFamily: "var(--font-display)" }}
+                >
                   Tambah Pengguna Baru
                 </h3>
               </div>
-              <button
+              <button aria-label="Tutup"
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="text-(--text-muted) hover:text-(--text-primary) transition-colors p-1"
+                className="text-[#6E685C] hover:text-[#1C1B18] transition-colors p-1"
               >
                 <X size={16} />
               </button>
             </div>
 
             {modalError && (
-              <div className="p-3 rounded bg-(--clay-dim) border border-(--clay-400) text-xs text-(--clay-400) flex items-center gap-2">
+              <div className="p-3 rounded-lg bg-[#FEF3F2] border border-[#FECDCA] text-xs text-[#B42318] flex items-center gap-2">
                 <AlertCircle size={14} />
                 <span>{modalError}</span>
               </div>
@@ -336,10 +348,10 @@ export default function SettingsPage() {
 
             <form onSubmit={handleCreateUser} className="space-y-4 text-xs">
               <div>
-                <label className="block text-(--text-secondary) font-medium mb-1.5">
+                <label className="block text-[#57534A] font-medium mb-1.5">
                   Nama Lengkap
                 </label>
-                <input
+                <input aria-label="Nama Lengkap"
                   type="text"
                   required
                   placeholder="Contoh: Rian Pratama"
@@ -350,10 +362,10 @@ export default function SettingsPage() {
               </div>
 
               <div>
-                <label className="block text-(--text-secondary) font-medium mb-1.5">
+                <label className="block text-[#57534A] font-medium mb-1.5">
                   Alamat Email
                 </label>
-                <input
+                <input aria-label="Alamat Email"
                   type="email"
                   required
                   placeholder="rian@perusahaan.com"
@@ -364,10 +376,10 @@ export default function SettingsPage() {
               </div>
 
               <div>
-                <label className="block text-(--text-secondary) font-medium mb-1.5">
-                  Kata Sandi Sementara (min. 6 karakter)
+                <label className="block text-[#57534A] font-medium mb-1.5">
+                  Kata Sandi Sementara (min. {MIN_PASSWORD_LENGTH} karakter)
                 </label>
-                <input
+                <input aria-label="Kata Sandi Sementara"
                   type="password"
                   required
                   placeholder="••••••••"
@@ -378,24 +390,24 @@ export default function SettingsPage() {
               </div>
 
               <div>
-                <label className="block text-(--text-secondary) font-medium mb-1.5">
+                <label className="block text-[#57534A] font-medium mb-1.5">
                   Peran Akses (Role)
                 </label>
-                <select
+                <select aria-label="Peran Akses"
                   value={newRole}
                   onChange={(e) => setNewRole(e.target.value as any)}
-                  className="input text-xs w-full py-2 bg-(--bg-root) font-mono"
+                  className="input text-xs w-full py-2 font-mono"
                 >
                   <option value="ANALYST">ANALYST — Buat Pipeline &amp; Dashboard</option>
                   <option value="ADMIN">ADMIN — Pengaturan Penuh &amp; Tim</option>
                   <option value="VIEWER">VIEWER — Hanya Melihat Laporan</option>
                 </select>
-                <p className="text-[10px] text-(--text-muted) mt-1 leading-normal">
+                <p className="text-xs text-[#6E685C] mt-1 leading-normal">
                   Peran menentukan hak akses kueri lakehouse dan konfigurasi pipeline data.
                 </p>
               </div>
 
-              <div className="pt-3 border-t border-(--border-subtle) flex items-center justify-end gap-2.5">
+              <div className="pt-3 border-t border-[#EAE5DA] flex items-center justify-end gap-2.5">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}

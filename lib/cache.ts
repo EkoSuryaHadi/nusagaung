@@ -39,13 +39,23 @@ export async function getRedisClient(): Promise<RedisClient> {
 
   const redisUrl = process.env.REDIS_URL || 'redis://localhost:6379';
 
-  globalForRedis.redisPromise = createClient({ url: redisUrl })
+  globalForRedis.redisPromise = createClient({
+    url: redisUrl,
+    socket: {
+      connectTimeout: 1500,
+      reconnectStrategy: (retries) => (retries > 2 ? false : Math.min(retries * 200, 1000)),
+    },
+  })
     .on('error', (err) => console.error('[Redis] Client error:', err))
     .connect()
     .then((client) => {
       console.log('[Redis] Connected successfully');
       globalForRedis.redisClient = client;
       return client;
+    })
+    .catch((err) => {
+      globalForRedis.redisPromise = null;
+      throw err;
     });
 
   return globalForRedis.redisPromise;
@@ -106,15 +116,32 @@ export async function deleteCached(key: string): Promise<boolean> {
 }
 
 /**
- * Delete cached data by pattern
+ * Delete cached data by pattern using non-blocking Redis SCAN (never KEYS).
  */
 export async function deleteCachedPattern(pattern: string): Promise<number> {
   try {
     const client = await getRedisClient();
-    const keys = await client.keys(pattern);
-    if (keys.length === 0) return 0;
-    await client.del(keys);
-    return keys.length;
+    let deletedCount = 0;
+    const batch: string[] = [];
+
+    for await (const key of client.scanIterator({ MATCH: pattern, COUNT: 100 })) {
+      if (Array.isArray(key)) {
+        batch.push(...key);
+      } else if (typeof key === 'string') {
+        batch.push(key);
+      }
+      if (batch.length >= 100) {
+        await client.del(batch.splice(0, batch.length));
+        deletedCount += 100;
+      }
+    }
+
+    if (batch.length > 0) {
+      await client.del(batch);
+      deletedCount += batch.length;
+    }
+
+    return deletedCount;
   } catch (error) {
     console.error('[Redis] Delete pattern error:', error);
     return 0;

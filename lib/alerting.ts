@@ -13,6 +13,8 @@
  * - Generic HTTP POST Webhook
  */
 
+import { assertSafeOutboundUrl } from "@/lib/ssrf-guard";
+
 export interface PipelineAlertPayload {
   pipelineId: number;
   pipelineName: string;
@@ -40,6 +42,9 @@ export async function sendPipelineAlert(
   const hasQuarantine = (payload.quarantinedCount || 0) > 0;
 
   try {
+    // SSRF Protection before sending outbound webhook
+    await assertSafeOutboundUrl(targetUrl);
+
     // 1. Detect Slack Webhook format
     if (targetUrl.includes("hooks.slack.com")) {
       const color = isFailure ? "#ef4444" : hasQuarantine ? "#f59e0b" : "#10b981";
@@ -72,6 +77,8 @@ export async function sendPipelineAlert(
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
+        redirect: "error",
+        signal: AbortSignal.timeout(10000),
       });
 
       return { success: true };
@@ -106,6 +113,8 @@ export async function sendPipelineAlert(
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
+        redirect: "error",
+        signal: AbortSignal.timeout(10000),
       });
 
       return { success: true };
@@ -120,6 +129,8 @@ export async function sendPipelineAlert(
         timestamp,
         data: payload,
       }),
+      redirect: "error",
+      signal: AbortSignal.timeout(10000),
     });
 
     return { success: response.ok };

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
+import { resolveTableName } from "@/lib/table-access";
 import { prisma } from "@/lib/prisma";
 import { writeFile, mkdir } from "fs/promises";
 import path from "path";
@@ -105,6 +106,7 @@ export async function POST(req: NextRequest) {
     // Prepare clean Bronze table name
     let bronzeTable = `bronze_gs_${baseName.toLowerCase().replace(/[^a-z0-9]/g, "_")}`;
     if (/^[0-9]/.test(bronzeTable)) bronzeTable = "t_" + bronzeTable;
+    bronzeTable = await resolveTableName("BRONZE", bronzeTable, session.tenantId);
 
     // Create DataSource record
     const source = await prisma.dataSource.create({

@@ -14,7 +14,7 @@ x-airflow-common:
     AIRFLOW__API__AUTH_BACKENDS: 'airflow.api.auth.backend.basic_auth'
     _PIP_ADDITIONAL_REQUIREMENTS: 'pandas sqlalchemy cryptography psycopg2-binary requests'
     # DATABASE_URL points to host Postgres database (using host.docker.internal)
-    DATABASE_URL: ${GAUNG_DATABASE_URL:-postgresql://gaung:gaung123@host.docker.internal:5432/gaung}
+    DATABASE_URL: ${GAUNG_DATABASE_URL:?set GAUNG_DATABASE_URL}
     GAUNG_WS_URL: http://host.docker.internal:3100
     GAUNG_CALLBACK_URL: http://host.docker.internal:3000/api/webhook/airflow
   volumes:

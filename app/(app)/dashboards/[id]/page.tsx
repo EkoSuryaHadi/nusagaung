@@ -1,16 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import type { CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Pencil, BarChart3, Printer, Share2, Copy, Check, X, ExternalLink, Globe } from "lucide-react";
-import {
-  PieChart as RePie, Pie, Cell, Tooltip, ResponsiveContainer, Legend,
-  BarChart, Bar, XAxis, YAxis, CartesianGrid,
-  LineChart, Line,
-  AreaChart, Area
-} from "recharts";
+import { ArrowLeft, Pencil, Printer, Share2, Copy, Check, X, ExternalLink, Globe, RefreshCw, Filter, Calendar, MousePointerClick, Download } from "lucide-react";
 import { authFetch, clearAuth } from "@/lib/auth-client";
+import { StudioHeaderBar } from "@/components/pipeline/StudioHeaderBar";
+import { WidgetRenderer, type WidgetRenderConfig } from "@/components/dashboard/WidgetRenderer";
+import { downloadRowsAsCsv } from "@/lib/formatters";
+import type { DateRangeFilter, DateRangePreset, FilterOperator } from "@/lib/dashboard-query";
+import CanMutate from "@/components/CanMutate";
 
 // ── Types ──
 interface Widget {
@@ -25,6 +25,7 @@ interface Widget {
 }
 
 interface Dashboard {
+  isOwner?: boolean;
   id: number;
   name: string;
   description: string | null;
@@ -33,10 +34,47 @@ interface Dashboard {
   shareToken?: string | null;
 }
 
+interface WidgetBatchResult {
+  rows: Record<string, unknown>[];
+  error?: string;
+}
+
+interface GlobalFilterItem {
+  field: string;
+  value: string;
+  operator?: FilterOperator;
+}
+
+interface AvailableColumn {
+  name: string;
+  layer: string;
+  table: string;
+  type?: string;
+}
+
+interface DrillDownState {
+  open: boolean;
+  title: string;
+  field: string;
+  value: string;
+  loading: boolean;
+  rows: Record<string, unknown>[];
+  error?: string | null;
+}
+
+type AutoRefreshInterval = 0 | 15 | 30 | 60 | 300;
+
+function formatTimeHHMMSS(date: Date): string {
+  const hh = String(date.getHours()).padStart(2, "0");
+  const mm = String(date.getMinutes()).padStart(2, "0");
+  const ss = String(date.getSeconds()).padStart(2, "0");
+  return `${hh}:${mm}:${ss}`;
+}
+
 // ── Helpers ──
-function parseConfig(c: string) {
+function parseConfig(c: string): WidgetRenderConfig {
   try {
-    const raw = JSON.parse(c);
+    const raw = JSON.parse(c) as WidgetRenderConfig;
     if (raw.dataSource && !raw.layer) {
       const [layer, ...rest] = raw.dataSource.split("/");
       raw.layer = (layer || "").toLowerCase();
@@ -46,12 +84,6 @@ function parseConfig(c: string) {
   } catch {
     return {};
   }
-}
-
-function formatKpiValue(val: unknown): string {
-  if (typeof val === "number") return val.toLocaleString("en-US");
-  if (val === null || val === undefined) return "—";
-  return String(val);
 }
 
 // ── Sub-components ──
@@ -105,699 +137,16 @@ function ErrorState({ message }: { message: string }) {
             marginBottom: 8,
           }}
         >
-          {message || "Not found"}
+          {message || "Tidak ditemukan"}
         </p>
         <p style={{ color: "var(--text-muted)", fontSize: 14, marginBottom: 20 }}>
-          The dashboard you are looking for could not be loaded.
+          Dashboard yang Anda cari tidak dapat dimuat.
         </p>
         <Link href="/dashboards" className="btn btn-secondary">
           <ArrowLeft size={15} />
-          Back to Dashboards
+          Kembali ke Dashboard
         </Link>
       </div>
-    </div>
-  );
-}
-
-function KpiWidget({ title, value }: { title: string; value: string }) {
-  return (
-    <div className="card-glow echo-ring" style={{ padding: "24px 28px" }}>
-      <p style={{ color: "var(--text-muted)", fontSize: 12, fontWeight: 500, letterSpacing: "0.04em", textTransform: "uppercase", marginBottom: 12 }}>
-        {title}
-      </p>
-      <p
-        style={{
-          fontFamily: "var(--font-display)",
-          fontSize: 48,
-          fontWeight: 400,
-          fontStyle: "italic",
-          color: "var(--gold-400)",
-          lineHeight: 1.1,
-          margin: 0,
-        }}
-      >
-        {value}
-      </p>
-      {/* subtle echo accent line */}
-      <div
-        style={{
-          width: 40,
-          height: 1,
-          background: "var(--gold-dim)",
-          marginTop: 12,
-        }}
-      />
-    </div>
-  );
-}
-
-// Batik Gold color palette for charts
-const CHART_COLORS = [
-  "#d4a853", // gold-400
-  "#8b7355", // earth
-  "#5e4b3c", // dark earth  
-  "#c49b3f", // warm gold
-  "#6b8e6b", // sage
-  "#a0522d", // sienna
-  "#7b916e", // olive
-  "#b87333", // copper
-];
-
-function PieChartWidget({ title, data }: { title: string; data: { name: string; value: number }[] }) {
-  if (!data || data.length === 0) {
-    return (
-      <div className="card" style={{ padding: 0, overflow: "hidden" }}>
-        <div style={{ padding: "16px 24px", borderBottom: "1px solid var(--border-subtle)" }}>
-          <span style={{ fontSize: 14, fontWeight: 500, color: "var(--text-primary)" }}>{title}</span>
-        </div>
-        <div style={{ padding: "40px 24px", textAlign: "center", minHeight: 200, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <p style={{ color: "var(--text-muted)", fontSize: 13 }}>No data to display</p>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="card" style={{ padding: 0, overflow: "hidden" }}>
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-          padding: "16px 24px",
-          borderBottom: "1px solid var(--border-subtle)",
-        }}
-      >
-        <span style={{ fontSize: 14, fontWeight: 500, color: "var(--text-primary)" }}>{title}</span>
-      </div>
-      <div style={{ padding: "16px 8px", minHeight: 280 }}>
-        <ResponsiveContainer width="100%" height={280}>
-          <RePie>
-            <Pie
-              data={data}
-              cx="50%"
-              cy="50%"
-              innerRadius={60}
-              outerRadius={100}
-              paddingAngle={2}
-              dataKey="value"
-              nameKey="name"
-              label={({ name, percent }) => `${name} (${((percent ?? 0) * 100).toFixed(0)}%)`}
-              labelLine={{ stroke: "var(--text-muted)", strokeWidth: 1 }}
-            >
-              {data.map((_, i) => (
-                <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} stroke="var(--bg-surface)" strokeWidth={2} />
-              ))}
-            </Pie>
-            <Tooltip
-              contentStyle={{
-                background: "var(--bg-surface)",
-                border: "1px solid var(--border-subtle)",
-                borderRadius: "8px",
-                fontSize: 12,
-                color: "var(--text-primary)",
-              }}
-              formatter={(value: any) => [typeof value === 'number' ? value.toLocaleString() : String(value ?? ''), ""]}
-            />
-            <Legend
-              wrapperStyle={{ fontSize: 11, color: "var(--text-secondary)" }}
-              iconType="circle"
-            />
-          </RePie>
-        </ResponsiveContainer>
-      </div>
-    </div>
-  );
-}
-
-function BarChartWidget({ title, data }: { title: string; data: Record<string, any>[] }) {
-  if (!data || data.length === 0) {
-    return (
-      <div className="card" style={{ padding: 0, overflow: "hidden" }}>
-        <div style={{ padding: "16px 24px", borderBottom: "1px solid var(--border-subtle)" }}>
-          <span style={{ fontSize: 14, fontWeight: 500, color: "var(--text-primary)" }}>{title}</span>
-        </div>
-        <div style={{ padding: "40px 24px", textAlign: "center", minHeight: 200, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <p style={{ color: "var(--text-muted)", fontSize: 13 }}>No data to display</p>
-        </div>
-      </div>
-    );
-  }
-
-  const seriesKeys = Object.keys(data[0] || {}).filter((k) => k !== "name");
-  const isMultiSeries = seriesKeys.length > 1;
-
-  return (
-    <div className="card" style={{ padding: 0, overflow: "hidden" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "16px 24px", borderBottom: "1px solid var(--border-subtle)" }}>
-        <BarChart3 size={16} style={{ color: "var(--gold-400)", flexShrink: 0 }} />
-        <span style={{ fontSize: 14, fontWeight: 500, color: "var(--text-primary)" }}>{title}</span>
-        {isMultiSeries && (
-          <span style={{ fontSize: 10, color: "var(--gold-400)", background: "var(--gold-dim)", padding: "2px 7px", borderRadius: 4, marginLeft: "auto" }}>
-            {seriesKeys.length} Series
-          </span>
-        )}
-      </div>
-      <div style={{ padding: "16px 8px", minHeight: 280 }}>
-        <ResponsiveContainer width="100%" height={280}>
-          <BarChart data={data} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" vertical={false} />
-            <XAxis dataKey="name" tick={{ fontSize: 11, fill: "var(--text-secondary)" }} angle={-25} textAnchor="end" height={60} interval={0} />
-            <YAxis tick={{ fontSize: 11, fill: "var(--text-secondary)" }} domain={[0, 'auto']} />
-            <Tooltip
-              contentStyle={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)", borderRadius: "8px", fontSize: 12, color: "var(--text-primary)" }}
-              formatter={(value: any, name: any) => [
-                typeof value === 'number' ? value.toLocaleString() : String(value ?? ''),
-                name && name !== 'value' ? name : ''
-              ]}
-            />
-            {isMultiSeries ? (
-              seriesKeys.map((key, idx) => (
-                <Bar
-                  key={key}
-                  dataKey={key}
-                  name={key}
-                  fill={CHART_COLORS[idx % CHART_COLORS.length]}
-                  radius={[4, 4, 0, 0]}
-                  maxBarSize={45}
-                />
-              ))
-            ) : (
-              <Bar dataKey={seriesKeys[0] || "value"} radius={[4, 4, 0, 0]} maxBarSize={60}>
-                {data.map((_, i) => (
-                  <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
-                ))}
-              </Bar>
-            )}
-            {isMultiSeries && (
-              <Legend wrapperStyle={{ fontSize: 11, color: "var(--text-secondary)", paddingTop: 8 }} iconType="circle" />
-            )}
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
-    </div>
-  );
-}
-
-function LineChartWidget({ title, data }: { title: string; data: Record<string, any>[] }) {
-  if (!data || data.length === 0) {
-    return (
-      <div className="card" style={{ padding: 0, overflow: "hidden" }}>
-        <div style={{ padding: "16px 24px", borderBottom: "1px solid var(--border-subtle)" }}>
-          <span style={{ fontSize: 14, fontWeight: 500, color: "var(--text-primary)" }}>{title}</span>
-        </div>
-        <div style={{ padding: "40px 24px", textAlign: "center", minHeight: 200, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <p style={{ color: "var(--text-muted)", fontSize: 13 }}>No data to display</p>
-        </div>
-      </div>
-    );
-  }
-
-  const seriesKeys = Object.keys(data[0] || {}).filter((k) => k !== "name");
-  const isMultiSeries = seriesKeys.length > 1;
-
-  return (
-    <div className="card" style={{ padding: 0, overflow: "hidden" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "16px 24px", borderBottom: "1px solid var(--border-subtle)" }}>
-        <span style={{ fontSize: 14, fontWeight: 500, color: "var(--text-primary)" }}>{title}</span>
-        {isMultiSeries && (
-          <span style={{ fontSize: 10, color: "var(--gold-400)", background: "var(--gold-dim)", padding: "2px 7px", borderRadius: 4, marginLeft: "auto" }}>
-            {seriesKeys.length} Series
-          </span>
-        )}
-      </div>
-      <div style={{ padding: "16px 8px", minHeight: 280 }}>
-        <ResponsiveContainer width="100%" height={280}>
-          <LineChart data={data} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" vertical={false} />
-            <XAxis dataKey="name" tick={{ fontSize: 11, fill: "var(--text-secondary)" }} angle={-25} textAnchor="end" height={60} interval={0} />
-            <YAxis tick={{ fontSize: 11, fill: "var(--text-secondary)" }} domain={[0, 'auto']} />
-            <Tooltip
-              contentStyle={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)", borderRadius: "8px", fontSize: 12, color: "var(--text-primary)" }}
-              formatter={(value: any, name: any) => [
-                typeof value === 'number' ? value.toLocaleString() : String(value ?? ''),
-                name && name !== 'value' ? name : ''
-              ]}
-            />
-            {isMultiSeries ? (
-              seriesKeys.map((key, idx) => (
-                <Line
-                  key={key}
-                  type="monotone"
-                  dataKey={key}
-                  name={key}
-                  stroke={CHART_COLORS[idx % CHART_COLORS.length]}
-                  strokeWidth={2}
-                  dot={{ r: 3, fill: CHART_COLORS[idx % CHART_COLORS.length] }}
-                  activeDot={{ r: 5 }}
-                />
-              ))
-            ) : (
-              <Line
-                type="monotone"
-                dataKey={seriesKeys[0] || "value"}
-                stroke={CHART_COLORS[0]}
-                strokeWidth={2}
-                dot={{ r: 4, fill: CHART_COLORS[0] }}
-                activeDot={{ r: 6 }}
-              />
-            )}
-            {isMultiSeries && (
-              <Legend wrapperStyle={{ fontSize: 11, color: "var(--text-secondary)", paddingTop: 8 }} iconType="circle" />
-            )}
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
-    </div>
-  );
-}
-
-function AreaChartWidget({ title, data }: { title: string; data: Record<string, any>[] }) {
-  if (!data || data.length === 0) {
-    return (
-      <div className="card" style={{ padding: 0, overflow: "hidden" }}>
-        <div style={{ padding: "16px 24px", borderBottom: "1px solid var(--border-subtle)" }}>
-          <span style={{ fontSize: 14, fontWeight: 500, color: "var(--text-primary)" }}>{title}</span>
-        </div>
-        <div style={{ padding: "40px 24px", textAlign: "center", minHeight: 200, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <p style={{ color: "var(--text-muted)", fontSize: 13 }}>No data to display</p>
-        </div>
-      </div>
-    );
-  }
-
-  const seriesKeys = Object.keys(data[0] || {}).filter((k) => k !== "name");
-  const isMultiSeries = seriesKeys.length > 1;
-
-  return (
-    <div className="card" style={{ padding: 0, overflow: "hidden" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "16px 24px", borderBottom: "1px solid var(--border-subtle)" }}>
-        <span style={{ fontSize: 14, fontWeight: 500, color: "var(--text-primary)" }}>{title}</span>
-        {isMultiSeries && (
-          <span style={{ fontSize: 10, color: "var(--gold-400)", background: "var(--gold-dim)", padding: "2px 7px", borderRadius: 4, marginLeft: "auto" }}>
-            {seriesKeys.length} Series
-          </span>
-        )}
-      </div>
-      <div style={{ padding: "16px 8px", minHeight: 280 }}>
-        <ResponsiveContainer width="100%" height={280}>
-          <AreaChart data={data} margin={{ top: 5, right: 20, left: 10, bottom: 5 }}>
-            <defs>
-              {isMultiSeries ? (
-                seriesKeys.map((key, idx) => {
-                  const color = CHART_COLORS[idx % CHART_COLORS.length];
-                  return (
-                    <linearGradient key={key} id={`areaGrad-${idx}`} x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor={color} stopOpacity={0.5} />
-                      <stop offset="95%" stopColor={color} stopOpacity={0.03} />
-                    </linearGradient>
-                  );
-                })
-              ) : (
-                <linearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor={CHART_COLORS[0]} stopOpacity={0.6} />
-                  <stop offset="95%" stopColor={CHART_COLORS[0]} stopOpacity={0.05} />
-                </linearGradient>
-              )}
-            </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" vertical={false} />
-            <XAxis dataKey="name" tick={{ fontSize: 11, fill: "var(--text-secondary)" }} angle={-25} textAnchor="end" height={60} interval={0} />
-            <YAxis tick={{ fontSize: 11, fill: "var(--text-secondary)" }} domain={[0, 'auto']} />
-            <Tooltip
-              contentStyle={{ background: "var(--bg-surface)", border: "1px solid var(--border-subtle)", borderRadius: "8px", fontSize: 12, color: "var(--text-primary)" }}
-              formatter={(value: any, name: any) => [
-                typeof value === 'number' ? value.toLocaleString() : String(value ?? ''),
-                name && name !== 'value' ? name : ''
-              ]}
-            />
-            {isMultiSeries ? (
-              seriesKeys.map((key, idx) => (
-                <Area
-                  key={key}
-                  type="monotone"
-                  dataKey={key}
-                  name={key}
-                  stroke={CHART_COLORS[idx % CHART_COLORS.length]}
-                  strokeWidth={2}
-                  fill={`url(#areaGrad-${idx})`}
-                  dot={{ r: 3, fill: CHART_COLORS[idx % CHART_COLORS.length] }}
-                  activeDot={{ r: 5 }}
-                />
-              ))
-            ) : (
-              <Area
-                type="monotone"
-                dataKey={seriesKeys[0] || "value"}
-                stroke={CHART_COLORS[0]}
-                strokeWidth={2}
-                fill="url(#areaGradient)"
-                dot={{ r: 4, fill: CHART_COLORS[0] }}
-                activeDot={{ r: 6 }}
-              />
-            )}
-            {isMultiSeries && (
-              <Legend wrapperStyle={{ fontSize: 11, color: "var(--text-secondary)", paddingTop: 8 }} iconType="circle" />
-            )}
-          </AreaChart>
-        </ResponsiveContainer>
-      </div>
-    </div>
-  );
-}
-
-function TextWidget({ title, content }: { title: string; content?: string }) {
-  return (
-    <div className="card" style={{ padding: 0, overflow: "hidden", display: "flex", flexDirection: "column" }}>
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-          padding: "14px 20px",
-          borderBottom: "1px solid var(--border-subtle)",
-          background: "var(--bg-elevated)",
-        }}
-      >
-        <span style={{ fontSize: 13, fontWeight: 500, color: "var(--text-primary)" }}>{title}</span>
-      </div>
-      <div style={{ padding: "20px", flex: 1 }}>
-        {content ? (
-          <div
-            style={{
-              fontSize: 13,
-              lineHeight: 1.65,
-              color: "var(--text-secondary)",
-              whiteSpace: "pre-wrap",
-              wordBreak: "break-word",
-            }}
-          >
-            {content}
-          </div>
-        ) : (
-          <p style={{ color: "var(--text-muted)", fontSize: 13, fontStyle: "italic", margin: 0 }}>
-            Tidak ada konten teks yang ditulis.
-          </p>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function TableWidget({ title, columns, rows }: { title: string; columns: string[]; rows: Record<string, unknown>[] }) {
-  const [sortKey, setSortKey] = useState<string | null>(null);
-  const [sortDir, setSortDir] = useState<"asc" | "desc" | null>(null);
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
-  const rowsPerPage = 20;
-
-  // Filter rows by search term (case-insensitive, all columns)
-  const filtered = !search
-    ? rows
-    : rows.filter((row) =>
-        columns.some((col) => {
-          const val = row[col];
-          return val != null && String(val).toLowerCase().includes(search.toLowerCase());
-        })
-      );
-
-  // Sort filtered rows
-  const sorted = (() => {
-    if (!sortKey || !sortDir) return filtered;
-    return [...filtered].sort((a, b) => {
-      const aVal = a[sortKey];
-      const bVal = b[sortKey];
-      if (aVal == null && bVal == null) return 0;
-      if (aVal == null) return sortDir === "asc" ? -1 : 1;
-      if (bVal == null) return sortDir === "asc" ? 1 : -1;
-      const aNum = Number(aVal);
-      const bNum = Number(bVal);
-      const aIsNum = !isNaN(aNum) && aVal !== "" && aVal !== null;
-      const bIsNum = !isNaN(bNum) && bVal !== "" && bVal !== null;
-      let cmp: number;
-      if (aIsNum && bIsNum) {
-        cmp = aNum - bNum;
-      } else {
-        cmp = String(aVal).localeCompare(String(bVal), undefined, { numeric: true });
-      }
-      return sortDir === "asc" ? cmp : -cmp;
-    });
-  })();
-
-  const totalPages = Math.max(1, Math.ceil(filtered.length / rowsPerPage));
-  const safePage = Math.min(page, totalPages);
-  const paged = sorted.slice((safePage - 1) * rowsPerPage, safePage * rowsPerPage);
-
-  const handleSort = (col: string) => {
-    if (sortKey === col) {
-      if (sortDir === "asc") { setSortDir("desc"); }
-      else if (sortDir === "desc") { setSortKey(null); setSortDir(null); }
-    } else {
-      setSortKey(col);
-      setSortDir("asc");
-    }
-    setPage(1);
-  };
-
-  const sortArrow = (col: string) => {
-    if (sortKey !== col) return <span style={{ opacity: 0.3, marginLeft: 4 }}>⇅</span>;
-    if (sortDir === "asc") return <span style={{ color: "var(--gold-400)", marginLeft: 4 }}>▲</span>;
-    if (sortDir === "desc") return <span style={{ color: "var(--gold-400)", marginLeft: 4 }}>▼</span>;
-    return null;
-  };
-
-  return (
-    <div className="card" style={{ padding: 0, overflow: "hidden" }}>
-      {/* Header */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "16px 24px", borderBottom: "1px solid var(--border-subtle)" }}>
-        <span style={{ fontSize: 14, fontWeight: 500, color: "var(--text-primary)" }}>{title}</span>
-        <span style={{ fontSize: 11, color: "var(--text-muted)" }}>{filtered.length.toLocaleString()} rows</span>
-      </div>
-
-      {/* Search */}
-      <div style={{ padding: "12px 24px", borderBottom: "1px solid var(--border-subtle)" }}>
-        <input
-          type="text"
-          placeholder="Search..."
-          value={search}
-          onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-          style={{
-            width: "100%",
-            padding: "8px 12px",
-            fontSize: 13,
-            borderRadius: "6px",
-            border: "1px solid var(--border-subtle)",
-            background: "var(--bg-elevated)",
-            color: "var(--text-primary)",
-            outline: "none",
-            boxSizing: "border-box",
-          }}
-        />
-      </div>
-
-      {/* Table */}
-      <div style={{ overflowX: "auto", maxHeight: 420, overflowY: "auto" }}>
-        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
-          <thead style={{ position: "sticky", top: 0, zIndex: 2 }}>
-            <tr>
-              {columns.map((col) => (
-                <th
-                  key={col}
-                  onClick={() => handleSort(col)}
-                  style={{
-                    padding: "10px 14px",
-                    textAlign: "left",
-                    fontWeight: 600,
-                    fontSize: 11,
-                    letterSpacing: "0.03em",
-                    textTransform: "uppercase",
-                    color: "var(--text-secondary)",
-                    background: "var(--bg-elevated)",
-                    borderBottom: "2px solid var(--border-subtle)",
-                    cursor: "pointer",
-                    userSelect: "none",
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  {col}{sortArrow(col)}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {paged.length === 0 ? (
-              <tr>
-                <td colSpan={columns.length} style={{ padding: "32px 14px", textAlign: "center", color: "var(--text-muted)", fontSize: 13 }}>
-                  No matching rows
-                </td>
-              </tr>
-            ) : (
-              paged.map((row, i) => (
-                <tr
-                  key={i}
-                  style={{
-                    background: i % 2 === 0 ? "var(--bg-surface)" : "var(--bg-elevated)",
-                    transition: "background 0.15s",
-                  }}
-                  onMouseEnter={(e) => {
-                    (e.currentTarget as HTMLElement).style.background = "rgba(212, 168, 83, 0.06)";
-                  }}
-                  onMouseLeave={(e) => {
-                    (e.currentTarget as HTMLElement).style.background = i % 2 === 0 ? "var(--bg-surface)" : "var(--bg-elevated)";
-                  }}
-                >
-                  {columns.map((col) => (
-                    <td
-                      key={col}
-                      style={{
-                        padding: "8px 14px",
-                        color: "var(--text-primary)",
-                        borderBottom: "1px solid var(--border-subtle)",
-                        whiteSpace: "nowrap",
-                        maxWidth: 240,
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                      }}
-                    >
-                      {row[col] == null ? <span style={{ color: "var(--text-muted)", fontStyle: "italic" }}>—</span> : String(row[col])}
-                    </td>
-                  ))}
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, padding: "14px 24px", borderTop: "1px solid var(--border-subtle)" }}>
-          <button
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={safePage <= 1}
-            style={{
-              padding: "5px 12px",
-              fontSize: 12,
-              borderRadius: "5px",
-              border: "1px solid var(--border-subtle)",
-              background: safePage <= 1 ? "var(--bg-surface)" : "var(--bg-elevated)",
-              color: safePage <= 1 ? "var(--text-muted)" : "var(--text-primary)",
-              cursor: safePage <= 1 ? "default" : "pointer",
-              opacity: safePage <= 1 ? 0.5 : 1,
-            }}
-          >
-            ◀ Prev
-          </button>
-          {Array.from({ length: totalPages }, (_, i) => i + 1)
-            .filter((p) => {
-              if (totalPages <= 7) return true;
-              if (p === 1 || p === totalPages) return true;
-              if (p >= safePage - 1 && p <= safePage + 1) return true;
-              return false;
-            })
-            .reduce<(number | "…")[]>((acc, p, idx, arr) => {
-              if (idx > 0) {
-                const prev = arr[idx - 1];
-                if (p - prev > 1) acc.push("…");
-              }
-              acc.push(p);
-              return acc;
-            }, [])
-            .map((p, idx) =>
-              p === "…" ? (
-                <span key={`ellipsis-${idx}`} style={{ padding: "5px 4px", color: "var(--text-muted)", fontSize: 12 }}>…</span>
-              ) : (
-                <button
-                  key={p}
-                  onClick={() => setPage(p)}
-                  style={{
-                    padding: "5px 10px",
-                    fontSize: 12,
-                    borderRadius: "5px",
-                    border: "1px solid var(--border-subtle)",
-                    background: p === safePage ? "var(--gold-dim)" : "var(--bg-elevated)",
-                    color: p === safePage ? "var(--gold-400)" : "var(--text-secondary)",
-                    cursor: "pointer",
-                    fontWeight: p === safePage ? 600 : 400,
-                  }}
-                >
-                  {p}
-                </button>
-              )
-            )}
-          <button
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            disabled={safePage >= totalPages}
-            style={{
-              padding: "5px 12px",
-              fontSize: 12,
-              borderRadius: "5px",
-              border: "1px solid var(--border-subtle)",
-              background: safePage >= totalPages ? "var(--bg-surface)" : "var(--bg-elevated)",
-              color: safePage >= totalPages ? "var(--text-muted)" : "var(--text-primary)",
-              cursor: safePage >= totalPages ? "default" : "pointer",
-              opacity: safePage >= totalPages ? 0.5 : 1,
-            }}
-          >
-            Next ▶
-          </button>
-          <span style={{ fontSize: 11, color: "var(--text-muted)", marginLeft: 8 }}>
-            {(filtered.length === 0 ? 0 : (safePage - 1) * rowsPerPage + 1)}–{Math.min(safePage * rowsPerPage, filtered.length)} of {filtered.length}
-          </span>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function ChartPlaceholder({ title, type }: { title: string; type: string }) {
-  return (
-    <div className="card" style={{ padding: 0, overflow: "hidden" }}>
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-          padding: "16px 24px",
-          borderBottom: "1px solid var(--border-subtle)",
-        }}
-      >
-        <BarChart3 size={16} style={{ color: "var(--text-muted)", flexShrink: 0 }} />
-        <span style={{ fontSize: 14, fontWeight: 500, color: "var(--text-primary)" }}>{title}</span>
-      </div>
-      <div
-        style={{
-          padding: "40px 24px",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: 12,
-          minHeight: 180,
-        }}
-      >
-        <BarChart3 size={28} style={{ color: "var(--text-muted)", opacity: 0.35 }} />
-        <p style={{ color: "var(--text-muted)", fontSize: 13, margin: 0 }}>
-          {type} visualization — coming soon
-        </p>
-      </div>
-    </div>
-  );
-}
-
-function KpiPending({ title }: { title: string }) {
-  return (
-    <div className="card-glow echo-ring" style={{ padding: "24px 28px" }}>
-      <p style={{ color: "var(--text-muted)", fontSize: 12, fontWeight: 500, letterSpacing: "0.04em", textTransform: "uppercase", marginBottom: 12 }}>
-        {title}
-      </p>
-      <div className="skeleton" style={{ width: "55%", height: 48, marginBottom: 12 }} />
-      <div
-        style={{
-          width: 40,
-          height: 1,
-          background: "var(--border-subtle)",
-        }}
-      />
     </div>
   );
 }
@@ -810,7 +159,40 @@ export default function DashboardViewPage() {
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [widgetData, setWidgetData] = useState<Record<number, { rows: unknown[] }>>({});
+  const [widgetData, setWidgetData] = useState<Record<string, WidgetBatchResult>>({});
+  const [loadingWidgets, setLoadingWidgets] = useState(false);
+
+  // Manual & Auto-Refresh state
+  const [refreshing, setRefreshing] = useState(false);
+  const [autoRefreshSec, setAutoRefreshSec] = useState<AutoRefreshInterval>(0);
+  const [lastUpdatedAt, setLastUpdatedAt] = useState<string | null>(null);
+  const isFetchingRef = useRef(false);
+  const requestSeqRef = useRef(0);
+
+  // Global Dashboard Filter Bar state
+  const [globalFilters, setGlobalFilters] = useState<GlobalFilterItem[]>([]);
+  const globalFiltersRef = useRef<GlobalFilterItem[]>([]);
+  const [availableColumns, setAvailableColumns] = useState<AvailableColumn[]>([]);
+  const [selectedGlobalCol, setSelectedGlobalCol] = useState("");
+  const [selectedGlobalOp, setSelectedGlobalOp] = useState<FilterOperator>("eq");
+  const [selectedGlobalVal, setSelectedGlobalVal] = useState("");
+  const [globalDistinctVals, setGlobalDistinctVals] = useState<string[]>([]);
+  const [loadingGlobalDistinct, setLoadingGlobalDistinct] = useState(false);
+
+  // Date Range & Cross-Filter & Drill-Down state (Paket 5)
+  const [dateRangePreset, setDateRangePreset] = useState<DateRangePreset | "">("");
+  const [dateRangeField, setDateRangeField] = useState("");
+  const dateRangeRef = useRef<DateRangeFilter | undefined>(undefined);
+  const [crossFilterEnabled, setCrossFilterEnabled] = useState(true);
+  const [drillDown, setDrillDown] = useState<DrillDownState>({
+    open: false,
+    title: "",
+    field: "",
+    value: "",
+    loading: false,
+    rows: [],
+    error: null,
+  });
 
   // Share state
   const [shareModalOpen, setShareModalOpen] = useState(false);
@@ -830,8 +212,9 @@ export default function DashboardViewPage() {
       const data = await res.json();
       setIsShared(Boolean(data.shared));
       setShareUrl(data.shareUrl || null);
-    } catch (err: any) {
-      alert(err.message || "Gagal memperbarui status publik");
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Gagal memperbarui status publik";
+      alert(message);
     } finally {
       setSharing(false);
     }
@@ -845,106 +228,182 @@ export default function DashboardViewPage() {
     setTimeout(() => setCopied(false), 2000);
   }
 
-  async function loadWidgetData(d: Dashboard) {
-    const data: Record<number, { rows: unknown[] }> = {};
+  const loadWidgetData = useCallback(
+    async (
+      d: Dashboard,
+      filters: GlobalFilterItem[] = [],
+      opts?: { silent?: boolean; dateRange?: DateRangeFilter }
+    ) => {
+      const dataWidgets = d.widgets.filter((w) => w.type !== "TEXT");
+      if (dataWidgets.length === 0) return;
+      if (opts?.silent && isFetchingRef.current) return;
+
+      const effectiveDateRange = opts && "dateRange" in opts ? opts.dateRange : dateRangeRef.current;
+      const reqId = ++requestSeqRef.current;
+      isFetchingRef.current = true;
+      setRefreshing(true);
+      if (!opts?.silent) {
+        setLoadingWidgets(true);
+      }
+      try {
+        const res = await authFetch(`/api/dashboards/${d.id}/data`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            widgets: dataWidgets.map((w) => ({
+              id: w.id,
+              type: w.type,
+              config: parseConfig(w.config),
+            })),
+            globalFilters: filters,
+            ...(effectiveDateRange ? { dateRange: effectiveDateRange } : {}),
+          }),
+        });
+        if (!res.ok) {
+          if (reqId === requestSeqRef.current && !opts?.silent) {
+            let errMsg = `Gagal memuat data widget (HTTP ${res.status})`;
+            try {
+              const errBody = await res.json();
+              if (errBody?.error) errMsg = String(errBody.error);
+            } catch {
+              // ignore JSON parse errors
+            }
+            if (reqId !== requestSeqRef.current) return;
+            const errorMap: Record<string, WidgetBatchResult> = {};
+            for (const w of dataWidgets) {
+              errorMap[String(w.id)] = { rows: [], error: errMsg };
+            }
+            setWidgetData(errorMap);
+          }
+          return;
+        }
+        const payload = await res.json();
+        if (reqId !== requestSeqRef.current) return;
+        setWidgetData(payload.results || {});
+        setLastUpdatedAt(formatTimeHHMMSS(new Date()));
+      } catch (err: unknown) {
+        if (reqId === requestSeqRef.current && !opts?.silent) {
+          const errMsg = err instanceof Error ? err.message : "Gagal memuat data widget";
+          const errorMap: Record<string, WidgetBatchResult> = {};
+          for (const w of dataWidgets) {
+            errorMap[String(w.id)] = { rows: [], error: errMsg };
+          }
+          setWidgetData(errorMap);
+        }
+      } finally {
+        if (reqId === requestSeqRef.current) {
+          isFetchingRef.current = false;
+          setRefreshing(false);
+          setLoadingWidgets(false);
+        }
+      }
+    },
+    []
+  );
+
+  const discoverColumns = useCallback(async (d: Dashboard) => {
+    const uniqueTables = new Map<string, { layer: string; table: string }>();
     for (const w of d.widgets) {
+      if (w.type === "TEXT") continue;
       const cfg = parseConfig(w.config);
       if (cfg.layer && cfg.table) {
-        try {
-          let query: string | null = null;
-          if (w.type === "KPI" && (cfg.kpiField || cfg.xField || cfg.aggregation)) {
-            const field = cfg.kpiField || cfg.xField;
-            const agg = (cfg.aggregation || cfg.yField || "SUM").toUpperCase();
-            let whereClause = "";
-            if (cfg.filterField && cfg.filterValue) {
-              const isNumeric = /^-?\d+(\.\d+)?$/.test(cfg.filterValue);
-              const filterVal = isNumeric
-                ? cfg.filterValue
-                : `'${cfg.filterValue.replace(/'/g, "''")}'`;
-              whereClause = ` WHERE "${cfg.filterField}" = ${filterVal}`;
-            }
-            if (agg === "COUNT" && (!field || field === "COUNT(*)")) {
-              query = `SELECT COUNT(*) as "count" FROM "${cfg.layer}"."${cfg.table}"${whereClause}`;
-            } else if (field) {
-              query = `SELECT ${agg}("${field}") as "${field}" FROM "${cfg.layer}"."${cfg.table}"${whereClause}`;
-            }
-          }
-          // Pie chart query
-          if (w.type === "PIE" && cfg.xField && cfg.layer && cfg.table) {
-            const labelField = cfg.xField;
-            const valueField = cfg.yField || labelField;
-            const agg = (cfg.aggregation || "COUNT").toUpperCase();
-            let whereClause = "";
-            if (cfg.filterField && cfg.filterValue) {
-              const isNumeric2 = /^-?\d+(\.\d+)?$/.test(cfg.filterValue);
-              const filterVal2 = isNumeric2
-                ? cfg.filterValue
-                : `'${cfg.filterValue.replace(/'/g, "''")}'`;
-              whereClause = ` WHERE "${cfg.filterField}" = ${filterVal2}`;
-            }
-            if (agg === "COUNT") {
-              query = `SELECT "${labelField}" as name, COUNT(*) as value FROM "${cfg.layer}"."${cfg.table}"${whereClause} GROUP BY "${labelField}" ORDER BY value DESC`;
-            } else {
-              query = `SELECT "${labelField}" as name, ${agg}("${valueField}") as value FROM "${cfg.layer}"."${cfg.table}"${whereClause} GROUP BY "${labelField}" ORDER BY value DESC`;
-            }
-          }
-          // Bar chart query — support single and multi-series
-          const isChart = w.type === "BAR" || w.type === "LINE" || w.type === "AREA";
-          if (isChart && cfg.xField && cfg.layer && cfg.table) {
-            const labelField = cfg.xField;
-            const agg = (cfg.aggregation || "COUNT").toUpperCase();
-            let whereClause = "";
-            if (cfg.filterField && cfg.filterValue) {
-              const isNumeric3 = /^-?\d+(\.\d+)?$/.test(cfg.filterValue);
-              const filterVal3 = isNumeric3
-                ? cfg.filterValue
-                : `'${cfg.filterValue.replace(/'/g, "''")}'`;
-              whereClause = ` WHERE "${cfg.filterField}" = ${filterVal3}`;
-            }
-
-            const yFields: string[] = Array.isArray(cfg.yFields) && cfg.yFields.length > 0
-              ? cfg.yFields
-              : cfg.yField ? [cfg.yField] : [];
-
-            const orderDir = w.type === "LINE" ? "ASC" : "DESC";
-
-            if (agg === "COUNT") {
-              const orderBy = w.type === "LINE" ? ` ORDER BY "${labelField}" ${orderDir}` : ` ORDER BY value ${orderDir}`;
-              query = `SELECT "${labelField}" as name, COUNT(*) as value FROM "${cfg.layer}"."${cfg.table}"${whereClause} GROUP BY "${labelField}"${orderBy}`;
-            } else if (yFields.length > 1) {
-              const metricSelects = yFields.map((f) => `${agg}("${f}") as "${f}"`).join(", ");
-              const orderBy = ` ORDER BY "${labelField}" ASC`;
-              query = `SELECT "${labelField}" as name, ${metricSelects} FROM "${cfg.layer}"."${cfg.table}"${whereClause} GROUP BY "${labelField}"${orderBy}`;
-            } else {
-              const valueField = yFields[0] || cfg.yField || labelField;
-              const orderBy = w.type === "LINE" ? ` ORDER BY "${labelField}" ${orderDir}` : ` ORDER BY value ${orderDir}`;
-              query = `SELECT "${labelField}" as name, ${agg}("${valueField}") as value FROM "${cfg.layer}"."${cfg.table}"${whereClause} GROUP BY "${labelField}"${orderBy}`;
-            }
-          }
-          // TABLE widget — SELECT * to get all columns for the interactive table
-          if (w.type === "TABLE" && cfg.layer && cfg.table) {
-            query = `SELECT * FROM "${cfg.layer}"."${cfg.table}" LIMIT 500`;
-          }
-          if (query) {
-            const res = await authFetch("/api/dashboards/" + d.id + "/data", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ layer: cfg.layer, table: cfg.table, query }),
-            });
-            if (res.ok) {
-              const result = await res.json();
-              if (result.rows) data[w.id] = { rows: result.rows };
-            }
-          }
-        } catch {
-          // silently skip data errors
+        const key = `${cfg.layer}/${cfg.table}`;
+        if (!uniqueTables.has(key)) {
+          uniqueTables.set(key, { layer: cfg.layer, table: cfg.table });
         }
       }
     }
-    setWidgetData(data);
-  }
+
+    if (uniqueTables.size === 0) {
+      setAvailableColumns([]);
+      return;
+    }
+
+    const entries = Array.from(uniqueTables.values());
+    const settled = await Promise.allSettled(
+      entries.map(async ({ layer, table }) => {
+        const res = await authFetch(`/api/lakehouse/${layer}/${table}/schema`);
+        if (!res.ok) return [] as AvailableColumn[];
+        const data = await res.json();
+        const cols = Array.isArray(data?.columns) ? data.columns : [];
+        return cols
+          .filter((c: { name?: unknown }) => typeof c?.name === "string" && c.name.trim() !== "")
+          .map((c: { name: string; type?: string }) => ({ name: c.name, layer, table, type: c.type }));
+      })
+    );
+
+    const seen = new Set<string>();
+    const discovered: AvailableColumn[] = [];
+    for (const item of settled) {
+      if (item.status !== "fulfilled") continue;
+      for (const col of item.value) {
+        if (!seen.has(col.name)) {
+          seen.add(col.name);
+          discovered.push(col);
+        }
+      }
+    }
+    setAvailableColumns(discovered);
+    const defaultDateCol = discovered.find(
+      (c) =>
+        /date|time|tgl|waktu|created|timestamp/i.test(c.name) ||
+        /date|time/i.test(c.type || "")
+    );
+    if (defaultDateCol) {
+      setDateRangeField((prev) => prev || defaultDateCol.name);
+    }
+  }, []);
+
+  const syncUrlParams = useCallback(
+    (filters: GlobalFilterItem[], dr?: DateRangeFilter) => {
+      if (typeof window === "undefined") return;
+      const url = new URL(window.location.href);
+      if (filters.length > 0) {
+        url.searchParams.set("gf", JSON.stringify(filters));
+      } else {
+        url.searchParams.delete("gf");
+      }
+      if (dr && dr.field && dr.preset) {
+        url.searchParams.set("dr", JSON.stringify(dr));
+      } else {
+        url.searchParams.delete("dr");
+      }
+      window.history.replaceState({}, "", url.toString());
+    },
+    []
+  );
 
   useEffect(() => {
+    let initialFilters: GlobalFilterItem[] = [];
+    let initialDr: DateRangeFilter | undefined;
+    if (typeof window !== "undefined") {
+      const sp = new URLSearchParams(window.location.search);
+      try {
+        const rawGf = sp.get("gf");
+        if (rawGf) {
+          const parsed = JSON.parse(rawGf);
+          if (Array.isArray(parsed)) initialFilters = parsed;
+        }
+      } catch {}
+      try {
+        const rawDr = sp.get("dr");
+        if (rawDr) {
+          const parsedDr = JSON.parse(rawDr);
+          if (parsedDr?.field && parsedDr?.preset) {
+            initialDr = parsedDr;
+            setDateRangeField(parsedDr.field);
+            setDateRangePreset(parsedDr.preset);
+          }
+        }
+      } catch {}
+    }
+
+    globalFiltersRef.current = initialFilters;
+    dateRangeRef.current = initialDr;
+    setGlobalFilters(initialFilters);
+    setSelectedGlobalCol("");
+    setSelectedGlobalVal("");
+
     async function init() {
       try {
         const r = await authFetch("/api/dashboards/" + params.id);
@@ -960,18 +419,178 @@ export default function DashboardViewPage() {
           if (d.shareToken) {
             setShareUrl(`/share/${d.shareToken}`);
           }
-          await loadWidgetData(d);
+          setLoading(false);
+          discoverColumns(d);
+          await loadWidgetData(d, globalFiltersRef.current);
         } else {
-          setError("Dashboard not found");
+          setError("Dashboard tidak ditemukan");
+          setLoading(false);
         }
-      } catch (e: any) {
-        setError(e.message);
-      } finally {
+      } catch (e: unknown) {
+        setError(e instanceof Error ? e.message : "Gagal memuat dashboard");
         setLoading(false);
       }
     }
     init();
-  }, [params.id, router]);
+  }, [params.id, router, discoverColumns, loadWidgetData]);
+
+  // Fetch distinct values when selected global filter column changes
+  useEffect(() => {
+    setSelectedGlobalVal("");
+    if (!selectedGlobalCol) {
+      setGlobalDistinctVals([]);
+      return;
+    }
+    const col = availableColumns.find((c) => c.name === selectedGlobalCol);
+    if (!col) {
+      setGlobalDistinctVals([]);
+      return;
+    }
+
+    let cancelled = false;
+    setLoadingGlobalDistinct(true);
+    authFetch(
+      `/api/lakehouse/${col.layer}/${col.table}/distinct?column=${encodeURIComponent(col.name)}&limit=100`
+    )
+      .then((res) => (res.ok ? res.json() : { values: [] }))
+      .then((data) => {
+        if (cancelled) return;
+        const vals = Array.isArray(data?.values) ? data.values.map(String) : [];
+        setGlobalDistinctVals(vals);
+      })
+      .catch(() => {
+        if (!cancelled) setGlobalDistinctVals([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingGlobalDistinct(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedGlobalCol, availableColumns]);
+
+  // Auto-Refresh interval (silent background polling)
+  useEffect(() => {
+    if (autoRefreshSec <= 0 || !dashboard) return;
+    const timer = setInterval(() => {
+      loadWidgetData(dashboard, globalFiltersRef.current, { silent: true });
+    }, autoRefreshSec * 1000);
+    return () => clearInterval(timer);
+  }, [autoRefreshSec, dashboard, loadWidgetData]);
+
+  function handleApplyGlobalFilter() {
+    if (!dashboard || !selectedGlobalCol || !selectedGlobalVal.trim()) return;
+    const trimmedVal = selectedGlobalVal.trim();
+    const existingIdx = globalFilters.findIndex((f) => f.field === selectedGlobalCol);
+    if (existingIdx < 0 && globalFilters.length >= 10) return;
+    const nextItem: GlobalFilterItem = {
+      field: selectedGlobalCol,
+      value: trimmedVal,
+      operator: selectedGlobalOp,
+    };
+    const nextFilters =
+      existingIdx >= 0
+        ? globalFilters.map((f, i) => (i === existingIdx ? nextItem : f))
+        : [...globalFilters, nextItem];
+    globalFiltersRef.current = nextFilters;
+    setGlobalFilters(nextFilters);
+    setSelectedGlobalVal("");
+    syncUrlParams(nextFilters, dateRangeRef.current);
+    loadWidgetData(dashboard, nextFilters);
+  }
+
+  function handleRemoveGlobalFilter(field: string) {
+    if (!dashboard) return;
+    const nextFilters = globalFilters.filter((f) => f.field !== field);
+    globalFiltersRef.current = nextFilters;
+    setGlobalFilters(nextFilters);
+    syncUrlParams(nextFilters, dateRangeRef.current);
+    loadWidgetData(dashboard, nextFilters);
+  }
+
+  function handleResetGlobalFilters() {
+    if (!dashboard) return;
+    globalFiltersRef.current = [];
+    dateRangeRef.current = undefined;
+    setGlobalFilters([]);
+    setDateRangePreset("");
+    setSelectedGlobalCol("");
+    setSelectedGlobalVal("");
+    syncUrlParams([], undefined);
+    loadWidgetData(dashboard, [], { dateRange: undefined });
+  }
+
+  function handleDateRangePresetChange(preset: DateRangePreset | "") {
+    setDateRangePreset(preset);
+    if (!dashboard) return;
+    if (!preset || !dateRangeField) {
+      dateRangeRef.current = undefined;
+      syncUrlParams(globalFiltersRef.current, undefined);
+      loadWidgetData(dashboard, globalFiltersRef.current, { dateRange: undefined });
+      return;
+    }
+    const nextDr: DateRangeFilter = { field: dateRangeField, preset };
+    dateRangeRef.current = nextDr;
+    syncUrlParams(globalFiltersRef.current, nextDr);
+    loadWidgetData(dashboard, globalFiltersRef.current, { dateRange: nextDr });
+  }
+
+  function handleCrossFilterClick(field: string, value: string) {
+    if (!dashboard || !crossFilterEnabled || !field) return;
+    const existing = globalFiltersRef.current.find(
+      (f) => f.field === field && f.value === value && (f.operator || "eq") === "eq"
+    );
+    const nextFilters = existing
+      ? globalFiltersRef.current.filter((f) => f.field !== field)
+      : [
+          ...globalFiltersRef.current.filter((f) => f.field !== field).slice(0, 9),
+          { field, value, operator: "eq" as FilterOperator },
+        ];
+    globalFiltersRef.current = nextFilters;
+    setGlobalFilters(nextFilters);
+    syncUrlParams(nextFilters, dateRangeRef.current);
+    loadWidgetData(dashboard, nextFilters);
+  }
+
+  async function handleDrillDown(widget: Widget, field: string, value: string) {
+    if (!dashboard) return;
+    setDrillDown({
+      open: true,
+      title: widget.title,
+      field,
+      value,
+      loading: true,
+      rows: [],
+      error: null,
+    });
+    try {
+      const res = await authFetch(`/api/dashboards/${dashboard.id}/drilldown`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          config: parseConfig(widget.config),
+          field,
+          value,
+          globalFilters: globalFiltersRef.current,
+          dateRange: dateRangeRef.current,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Gagal memuat detail baris");
+      setDrillDown((prev) => ({
+        ...prev,
+        loading: false,
+        rows: Array.isArray(data.rows) ? data.rows : [],
+      }));
+    } catch (err: unknown) {
+      setDrillDown((prev) => ({
+        ...prev,
+        loading: false,
+        error: err instanceof Error ? err.message : "Gagal memuat data mentah",
+      }));
+    }
+  }
 
   // ── Loading ──
   if (loading) return <LoadingSkeleton />;
@@ -981,196 +600,395 @@ export default function DashboardViewPage() {
 
   // ── Render ──
   return (
-    <div
-      className="page-enter"
-      style={{ maxWidth: 1400, margin: "0 auto", padding: "32px 24px 64px" }}
-    >
-      {/* ── Header ── */}
-      <header style={{ marginBottom: 40 }}>
-        {/* Back link */}
-        <Link
-          href="/dashboards"
-          className="btn btn-ghost"
-          style={{ marginBottom: 16, padding: "6px 14px", fontSize: 13 }}
-        >
-          <ArrowLeft size={14} />
-          Dashboards
-        </Link>
-
-        {/* Title row */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "flex-start",
-            justifyContent: "space-between",
-            gap: 24,
-            flexWrap: "wrap",
-          }}
-        >
-          <div>
-            <h1
-              style={{
-                fontFamily: "var(--font-display)",
-                fontSize: 32,
-                fontWeight: 400,
-                fontStyle: "italic",
-                color: "var(--gold-400)",
-                lineHeight: 1.2,
-                margin: "0 0 6px 0",
-              }}
-            >
-              {dashboard.name}
-            </h1>
-            {dashboard.description && (
-              <p
-                style={{
-                  color: "var(--text-muted)",
-                  fontSize: 15,
-                  fontWeight: 300,
-                  lineHeight: 1.5,
-                  margin: 0,
-                  maxWidth: 600,
-                }}
-              >
-                {dashboard.description}
-              </p>
+    <div className="min-h-screen bg-[#FAF8F5] flex flex-col page-enter">
+      {/* ── Studio Top Toolbar ── */}
+      <StudioHeaderBar
+        backHref="/dashboards"
+        backLabel="Dashboard"
+        title={dashboard.name}
+        subtitle={dashboard.description || undefined}
+        actions={
+          <>
+            {lastUpdatedAt && (
+              <span className="text-xs text-[#6E685C] tabular-nums hidden sm:inline">
+                Diperbarui {lastUpdatedAt}
+              </span>
             )}
-          </div>
-
-          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-            <Link
-              href={`/dashboards/${dashboard.id}/print`}
-              className="btn btn-secondary"
-              style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 16px", fontSize: 13, textDecoration: "none" }}
-              title="Tampilan Cetak / Ekspor PDF"
-              target="_blank"
-            >
-              <Printer size={14} style={{ color: "var(--gold-400)" }} />
-              Print / PDF
-            </Link>
 
             <button
               type="button"
-              onClick={() => setShareModalOpen(true)}
-              className="btn btn-secondary"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                padding: "8px 16px",
-                fontSize: 13,
-                color: isShared ? "var(--gold-400)" : "var(--text-primary)",
-                borderColor: isShared ? "var(--gold-glow)" : "var(--border-default)",
-              }}
+              onClick={() => setCrossFilterEnabled((v) => !v)}
+              className={`btn btn-secondary text-xs ${
+                crossFilterEnabled ? "border-[#BCE3D6] bg-[#E6F2EE] text-[#0D5C46]" : ""
+              }`}
+              title="Klik bar/slice untuk menyaring seluruh widget"
             >
-              <Share2 size={14} style={{ color: isShared ? "var(--gold-400)" : "inherit" }} />
-              {isShared ? "Bagikan (Aktif)" : "Bagikan"}
+              <MousePointerClick size={14} />
+              Cross-Filter: {crossFilterEnabled ? "ON" : "OFF"}
+            </button>
+
+            <select
+              aria-label="Interval muat ulang otomatis"
+              value={autoRefreshSec}
+              onChange={(e) => setAutoRefreshSec(Number(e.target.value) as AutoRefreshInterval)}
+              className="h-8 rounded-lg border border-[#DDD6C7] bg-white px-2.5 text-xs text-[#1C1B18] focus:border-[#0D5C46] focus:outline-none cursor-pointer"
+              title="Interval muat ulang otomatis"
+            >
+              <option value={0}>Otomatis: Mati</option>
+              <option value={15}>Otomatis: 15 dtk</option>
+              <option value={30}>Otomatis: 30 dtk</option>
+              <option value={60}>Otomatis: 60 dtk</option>
+              <option value={300}>Otomatis: 5 mnt</option>
+            </select>
+
+            <button
+              type="button"
+              disabled={refreshing || loadingWidgets}
+              onClick={() => loadWidgetData(dashboard, globalFiltersRef.current, { silent: true })}
+              className="btn btn-secondary text-xs"
+              title="Muat ulang data widget"
+            >
+              <RefreshCw size={14} className={refreshing ? "animate-spin text-[#0D5C46]" : "text-[#0D5C46]"} />
+              Muat Ulang
             </button>
 
             <Link
+              href={
+                globalFilters.length > 0
+                  ? `/dashboards/${dashboard.id}/print?gf=${encodeURIComponent(JSON.stringify(globalFilters))}`
+                  : `/dashboards/${dashboard.id}/print`
+              }
+              className="btn btn-secondary text-xs"
+              title="Tampilan Cetak / Ekspor PDF"
+              target="_blank"
+            >
+              <Printer size={14} className="text-[#8F5B14]" />
+              Print / PDF
+            </Link>
+
+            <CanMutate owner={dashboard.isOwner}><button
+              type="button"
+              onClick={() => setShareModalOpen(true)}
+              className={`btn btn-secondary text-xs ${
+                isShared ? "border-[#BCE3D6] bg-[#E6F2EE] text-[#0D5C46]" : ""
+              }`}
+            >
+              <Share2 size={14} />
+              {isShared ? "Bagikan (Aktif)" : "Bagikan"}
+            </button></CanMutate>
+
+            <CanMutate owner={dashboard.isOwner}><Link
               href={`/dashboards/new?edit=${dashboard.id}`}
-              className="btn btn-primary"
-              style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 18px", fontSize: 13, textDecoration: "none" }}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0D5C46] hover:bg-[#127358] text-white text-xs font-medium shadow-xs transition-colors"
             >
               <Pencil size={14} />
-              Edit
-            </Link>
+              Ubah
+            </Link></CanMutate>
+          </>
+        }
+      />
+
+      {/* ── Global Dashboard Filter Bar ── */}
+      {availableColumns.length > 0 && (
+        <div className="bg-white border-b border-[#EAE5DA] px-6 py-2.5">
+          <div className="max-w-350 mx-auto flex flex-wrap items-center gap-2.5">
+            <div className="inline-flex items-center gap-1.5 mr-1">
+              <Filter size={14} className="text-[#0D5C46]" />
+              <span className="text-xs font-semibold text-[#1C1B18]">Filter Global</span>
+            </div>
+
+            {dateRangeField && (
+              <div className="inline-flex items-center gap-1.5 mr-2 pr-2.5 border-r border-[#EAE5DA]">
+                <Calendar size={13} className="text-[#8F5B14]" />
+                <select
+                  aria-label="Pilihan rentang tanggal"
+                  value={dateRangePreset}
+                  onChange={(e) => handleDateRangePresetChange(e.target.value as DateRangePreset | "")}
+                  className="h-8 rounded-lg border border-[#DDD6C7] bg-[#FAF8F5] px-2 text-xs text-[#1C1B18] focus:border-[#0D5C46] focus:bg-white focus:outline-none cursor-pointer"
+                >
+                  <option value="">Semua Waktu ({dateRangeField})</option>
+                  <option value="7d">7 Hari Terakhir</option>
+                  <option value="30d">30 Hari Terakhir</option>
+                  <option value="90d">90 Hari Terakhir</option>
+                  <option value="mtd">Bulan Ini (MTD)</option>
+                  <option value="qtd">Kuartal Ini (QTD)</option>
+                  <option value="ytd">Tahun Ini (YTD)</option>
+                </select>
+              </div>
+            )}
+
+            <select
+              aria-label="Kolom filter global"
+              value={selectedGlobalCol}
+              onChange={(e) => setSelectedGlobalCol(e.target.value)}
+              className="h-8 rounded-lg border border-[#DDD6C7] bg-[#FAF8F5] px-2.5 text-xs text-[#1C1B18] focus:border-[#0D5C46] focus:bg-white focus:outline-none cursor-pointer"
+            >
+              <option value="">Pilih kolom…</option>
+              {availableColumns.map((col) => (
+                <option key={col.name} value={col.name}>
+                  {col.name}
+                </option>
+              ))}
+            </select>
+
+            <select
+              aria-label="Operator filter global"
+              value={selectedGlobalOp}
+              onChange={(e) => setSelectedGlobalOp(e.target.value as FilterOperator)}
+              className="h-8 rounded-lg border border-[#DDD6C7] bg-[#FAF8F5] px-2 text-xs text-[#1C1B18] focus:border-[#0D5C46] focus:bg-white focus:outline-none cursor-pointer"
+            >
+              <option value="eq">=</option>
+              <option value="neq">≠</option>
+              <option value="gt">&gt;</option>
+              <option value="gte">≥</option>
+              <option value="lt">&lt;</option>
+              <option value="lte">≤</option>
+              <option value="contains">Mengandung</option>
+            </select>
+
+            {selectedGlobalCol ? (
+              loadingGlobalDistinct ? (
+                <span className="text-xs text-[#6E685C] px-2">Memuat nilai…</span>
+              ) : globalDistinctVals.length > 0 ? (
+                <select
+                  aria-label="Nilai filter global"
+                  value={selectedGlobalVal}
+                  onChange={(e) => setSelectedGlobalVal(e.target.value)}
+                  className="h-8 rounded-lg border border-[#DDD6C7] bg-[#FAF8F5] px-2.5 text-xs text-[#1C1B18] focus:border-[#0D5C46] focus:bg-white focus:outline-none cursor-pointer max-w-55"
+                >
+                  <option value="">Pilih nilai…</option>
+                  {globalDistinctVals.map((val) => (
+                    <option key={val} value={val}>
+                      {val}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  type="text"
+                  aria-label="Nilai filter global"
+                  value={selectedGlobalVal}
+                  onChange={(e) => setSelectedGlobalVal(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") handleApplyGlobalFilter();
+                  }}
+                  placeholder="Ketik nilai filter…"
+                  className="h-8 rounded-lg border border-[#DDD6C7] bg-white px-2.5 text-xs text-[#1C1B18] focus:border-[#0D5C46] focus:outline-none w-44"
+                />
+              )
+            ) : (
+              <input aria-label="Nilai filter"
+                type="text"
+                disabled
+                value=""
+                placeholder="Pilih kolom dulu"
+                className="h-8 rounded-lg border border-[#EAE5DA] bg-[#FAF8F5] px-2.5 text-xs text-[#6E685C] opacity-60 w-40"
+              />
+            )}
+
+            <button
+              type="button"
+              onClick={handleApplyGlobalFilter}
+              disabled={
+                !selectedGlobalCol ||
+                !selectedGlobalVal.trim() ||
+                (globalFilters.length >= 10 && !globalFilters.some((f) => f.field === selectedGlobalCol))
+              }
+              className="inline-flex items-center gap-1 h-8 px-3 rounded-lg bg-[#0D5C46] hover:bg-[#127358] disabled:opacity-50 text-white text-xs font-medium transition-colors cursor-pointer"
+            >
+              + Terapkan
+            </button>
+
+            {globalFilters.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 ml-1">
+                {globalFilters.map((f) => (
+                  <span
+                    key={f.field}
+                    className="bg-[#E6F2EE] text-[#0D5C46] border border-[#BCE3D6] rounded-full px-2.5 py-1 text-xs font-medium inline-flex items-center gap-1.5"
+                  >
+                    <span>
+                      {f.field}: <strong>{f.value}</strong>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveGlobalFilter(f.field)}
+                      aria-label={`Hapus filter ${f.field}`}
+                      className="text-[#0D5C46] hover:text-[#B42318] bg-transparent border-0 p-0 cursor-pointer inline-flex items-center"
+                    >
+                      <X size={12} />
+                    </button>
+                  </span>
+                ))}
+                <button
+                  type="button"
+                  onClick={handleResetGlobalFilters}
+                  className="text-xs text-[#6E685C] hover:text-[#B42318] bg-transparent border-0 underline cursor-pointer ml-1"
+                >
+                  Atur Ulang
+                </button>
+              </div>
+            )}
           </div>
         </div>
+      )}
 
-        {/* Divider */}
-        <hr className="divider" style={{ marginTop: 24 }} />
-      </header>
-
-      {/* ── Widget Grid ── */}
-      <div
-        className="stagger"
-        style={{
-          display: "grid",
-          gap: 16,
-          gridTemplateColumns: "repeat(auto-fill, minmax(380px, 1fr))",
-        }}
-      >
-        {dashboard.widgets.map((w) => {
-          const cfg = parseConfig(w.config);
-          const liveData = widgetData[w.id];
-          const hasLive = liveData && liveData.rows && liveData.rows.length > 0;
-
-          // KPI widget with data
-          if (w.type === "KPI" && hasLive) {
-            const keys = Object.keys(liveData.rows[0] as Record<string, unknown>);
-            const field =
-              keys.find((k) => k.toLowerCase().includes("count")) ||
-              keys.find((k) => typeof (liveData.rows[0] as Record<string, unknown>)[k] === "number") ||
-              keys[0];
-            const rawVal = (liveData.rows[0] as Record<string, unknown>)[field];
-            return <KpiWidget key={w.id} title={w.title} value={formatKpiValue(rawVal)} />;
+      {/* ── 12-Column Layout-Fidelity Studio Canvas Widget Grid ── */}
+      <style>{`
+        .dashboard-fidelity-grid {
+          display: grid;
+          grid-template-columns: 1fr;
+          gap: 16px;
+        }
+        @media (min-width: 1024px) {
+          .dashboard-fidelity-grid {
+            grid-template-columns: repeat(12, minmax(0, 1fr));
+            grid-auto-rows: minmax(96px, auto);
           }
-
-          // KPI widget pending
-          if (w.type === "KPI" && !hasLive) {
-            return <KpiPending key={w.id} title={w.title} />;
+          .dashboard-fidelity-item {
+            grid-column: var(--gx) / span var(--gw);
+            grid-row: var(--gy) / span var(--gh);
           }
+        }
+      `}</style>
 
-          // Pie chart with live data
-          if (w.type === "PIE" && hasLive) {
-            const pieData = (liveData.rows as Record<string, unknown>[]).map((row: any) => ({
-              name: String(row.name ?? Object.values(row)[0] ?? ""),
-              value: Number(row.value ?? Object.values(row)[1] ?? 0),
-            }));
-            return <PieChartWidget key={w.id} title={w.title} data={pieData} />;
-          }
+      <div className="flex-1 studio-canvas">
+        <div className="stagger max-w-350 mx-auto px-6 py-7 dashboard-fidelity-grid">
+          {dashboard.widgets.map((w) => {
+            const cfg = parseConfig(w.config);
+            const live = widgetData[String(w.id)];
+            const colStart = Math.max(1, Math.min(11, (w.gridX ?? 0) + 1));
+            const colSpan = Math.max(2, Math.min(13 - colStart, w.gridW || 4));
+            const rowStart = Math.max(1, (w.gridY ?? 0) + 1);
+            const rowSpan = Math.max(2, w.gridH || 3);
 
-          // Text widget
-          if (w.type === "TEXT") {
-            return <TextWidget key={w.id} title={w.title} content={cfg.content} />;
-          }
+            const gridStyle = {
+              "--gx": String(colStart),
+              "--gw": String(colSpan),
+              "--gy": String(rowStart),
+              "--gh": String(rowSpan),
+            } as CSSProperties;
 
-          // Helper to preserve multi-series metric columns
-          const formatChartData = (rows: Record<string, unknown>[]) => {
-            return rows.map((row: any) => {
-              const formatted: Record<string, any> = {
-                name: String(row.name ?? Object.values(row)[0] ?? ""),
-              };
-              for (const [k, v] of Object.entries(row)) {
-                if (k !== "name") {
-                  formatted[k] = typeof v === "number" ? v : Number(v) || 0;
-                }
-              }
-              return formatted;
-            });
-          };
+            const widgetDimCol = cfg.groupBy || cfg.xField || "";
+            const activeWidgetFilter = widgetDimCol
+              ? globalFilters.find((f) => f.field === widgetDimCol)?.value ?? null
+              : null;
 
-          // Bar chart with live data
-          if (w.type === "BAR" && hasLive) {
-            return <BarChartWidget key={w.id} title={w.title} data={formatChartData(liveData.rows as Record<string, unknown>[])} />;
-          }
-
-          // Line chart with live data
-          if (w.type === "LINE" && hasLive) {
-            return <LineChartWidget key={w.id} title={w.title} data={formatChartData(liveData.rows as Record<string, unknown>[])} />;
-          }
-
-          // Area chart with live data
-          if (w.type === "AREA" && hasLive) {
-            return <AreaChartWidget key={w.id} title={w.title} data={formatChartData(liveData.rows as Record<string, unknown>[])} />;
-          }
-
-          // Table widget with live data
-          if (w.type === "TABLE" && hasLive) {
-            const columns = Object.keys(liveData.rows[0] as Record<string, unknown>);
-            return <TableWidget key={w.id} title={w.title} columns={columns} rows={liveData.rows as Record<string, unknown>[]} />;
-          }
-
-          // Table widget pending
-          if (w.type === "TABLE" && !hasLive) {
-            return <ChartPlaceholder key={w.id} title={w.title} type="TABLE" />;
-          }
-
-          // Chart / other widget
-          return <ChartPlaceholder key={w.id} title={w.title} type={w.type} />;
-        })}
+            return (
+              <div key={w.id} className="dashboard-fidelity-item min-w-0" style={gridStyle}>
+                <WidgetRenderer
+                  type={w.type}
+                  title={w.title}
+                  config={cfg}
+                  rows={live?.rows}
+                  loading={w.type !== "TEXT" && loadingWidgets}
+                  error={live?.error}
+                  compact={false}
+                  onDataPointClick={crossFilterEnabled ? handleCrossFilterClick : undefined}
+                  activeFilterValue={activeWidgetFilter}
+                  onDrillDown={(field, value) => handleDrillDown(w, field, value)}
+                />
+              </div>
+            );
+          })}
+        </div>
       </div>
+
+      {/* ── Drill-Down Slide-Over Drawer (Paket 5) ── */}
+      {drillDown.open && (
+        <div
+          className="fixed inset-0 z-50 flex justify-end"
+          style={{ background: "rgba(28, 27, 24, 0.35)", backdropFilter: "blur(3px)" }}
+          onClick={() => setDrillDown((p) => ({ ...p, open: false }))}
+        >
+          <div
+            className="w-full max-w-3xl bg-white h-full shadow-2xl border-l border-[#EAE5DA] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-6 py-4 border-b border-[#EAE5DA] bg-[#FAF8F5] flex items-center justify-between gap-3">
+              <div>
+                <p className="text-xs uppercase tracking-wider text-[#0D5C46] font-semibold m-0">
+                  Drill-Down Data Mentah
+                </p>
+                <h3 className="text-base font-semibold text-[#1C1B18] m-0 mt-0.5">
+                  {drillDown.title} — {drillDown.field}:{" "}
+                  <span className="text-[#0D5C46]">{drillDown.value}</span>
+                </h3>
+              </div>
+              <div className="flex items-center gap-2">
+                {drillDown.rows.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      downloadRowsAsCsv(
+                        drillDown.rows,
+                        `${drillDown.title}_${drillDown.field}_${drillDown.value}`
+                      )
+                    }
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#DDD6C7] bg-white hover:bg-[#F4F0E8] text-xs font-medium text-[#1C1B18] cursor-pointer"
+                  >
+                    <Download size={13} /> Unduh CSV
+                  </button>
+                )}
+                <button aria-label="Tutup"
+                  type="button"
+                  onClick={() => setDrillDown((p) => ({ ...p, open: false }))}
+                  className="p-1.5 rounded-lg text-[#6E685C] hover:text-[#1C1B18] hover:bg-[#EAE5DA]/50 bg-transparent border-0 cursor-pointer"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-auto p-5">
+              {drillDown.loading ? (
+                <div className="text-xs text-[#6E685C] py-12 text-center">
+                  Memuat hingga 100 baris data mentah...
+                </div>
+              ) : drillDown.error ? (
+                <div className="bg-[#FEF3F2] border border-[#FECDCA] text-[#B42318] text-xs rounded-lg p-3">
+                  {drillDown.error}
+                </div>
+              ) : drillDown.rows.length === 0 ? (
+                <div className="text-xs text-[#6E685C] py-12 text-center">
+                  Tidak ada baris data mentah yang cocok.
+                </div>
+              ) : (
+                <div className="overflow-auto border border-[#EAE5DA] rounded-lg">
+                  <table className="w-full border-collapse text-xs">
+                    <thead>
+                      <tr className="bg-[#F4F0E8]">
+                        {Object.keys(drillDown.rows[0]).map((col) => (
+                          <th
+                            key={col}
+                            className="text-left font-semibold text-[#57534A] px-3 py-2 border-b border-[#EAE5DA] whitespace-nowrap"
+                          >
+                            {col}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {drillDown.rows.map((row, idx) => (
+                        <tr key={idx} className="border-b border-[#EAE5DA] hover:bg-[#FAF8F5]">
+                          {Object.keys(drillDown.rows[0]).map((col) => (
+                            <td
+                              key={col}
+                              className="px-3 py-1.5 text-[#1C1B18] whitespace-nowrap max-w-55 truncate"
+                              title={row[col] == null ? "" : String(row[col])}
+                            >
+                              {row[col] == null ? "—" : String(row[col])}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── Share Modal ── */}
       {shareModalOpen && (
@@ -1179,7 +997,7 @@ export default function DashboardViewPage() {
             position: "fixed",
             inset: 0,
             zIndex: 50,
-            background: "rgba(13, 13, 12, 0.75)",
+            background: "var(--bg-overlay)",
             backdropFilter: "blur(4px)",
             display: "flex",
             alignItems: "center",
@@ -1201,8 +1019,8 @@ export default function DashboardViewPage() {
           >
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <div style={{ width: 34, height: 34, borderRadius: "var(--radius-sm)", background: "var(--gold-dim)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <Globe size={18} style={{ color: "var(--gold-400)" }} />
+                <div style={{ width: 34, height: 34, borderRadius: "var(--radius-sm)", background: "#E6F2EE", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <Globe size={18} style={{ color: "#0D5C46" }} />
                 </div>
                 <div>
                   <h3 style={{ fontFamily: "var(--font-display)", fontSize: 20, margin: 0, color: "var(--text-primary)", fontStyle: "italic" }}>
@@ -1213,7 +1031,7 @@ export default function DashboardViewPage() {
                   </p>
                 </div>
               </div>
-              <button
+              <button aria-label="Tutup"
                 type="button"
                 onClick={() => setShareModalOpen(false)}
                 style={{ background: "transparent", border: "none", color: "var(--text-muted)", cursor: "pointer", padding: 4 }}
@@ -1245,11 +1063,11 @@ export default function DashboardViewPage() {
 
               {isShared && shareUrl && (
                 <div>
-                  <label style={{ display: "block", fontSize: 11, fontWeight: 500, textTransform: "uppercase", letterSpacing: "0.04em", color: "var(--text-muted)", marginBottom: 6 }}>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 500, textTransform: "uppercase", letterSpacing: "0.04em", color: "var(--text-muted)", marginBottom: 6 }}>
                     Tautan Publik
                   </label>
                   <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <input
+                    <input aria-label="Tautan Publik"
                       type="text"
                       readOnly
                       value={typeof window !== "undefined" ? window.location.origin + shareUrl : shareUrl}
@@ -1260,7 +1078,7 @@ export default function DashboardViewPage() {
                         borderRadius: "var(--radius-sm)",
                         background: "var(--bg-surface)",
                         border: "1px solid var(--border-default)",
-                        color: "var(--gold-400)",
+                        color: "#0D5C46",
                         fontFamily: "var(--font-mono, monospace)",
                       }}
                     />

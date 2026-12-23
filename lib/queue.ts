@@ -23,6 +23,7 @@ const globalForQueue = globalThis as unknown as {
 async function performStartupCleanup() {
   if (globalForQueue.startupCleanupDone) return;
   globalForQueue.startupCleanupDone = true;
+  if (process.env.NODE_ENV === "test" || process.env.NEXT_PHASE === "phase-production-build") return;
   if (process.env.USE_AIRFLOW === "true") {
     console.log("[JobQueue] Airflow is enabled. Skipping local queue startup cleanup.");
     return;
@@ -65,7 +66,10 @@ async function performStartupCleanup() {
 class JobQueue {
   private queue: Job[] = [];
   private activeCount = 0;
-  private maxConcurrency = 2; // Controlled concurrency limit
+  private maxConcurrency = Math.max(
+    1,
+    parseInt(process.env.MAX_CONCURRENT_PIPELINES || "2", 10) || 2
+  ); // Controlled concurrency limit
   private initialized = false;
 
   constructor() {
@@ -78,10 +82,34 @@ class JobQueue {
     this.processNext();
   }
 
+  public getQueueStats() {
+    return {
+      queued: this.queue.length,
+      active: this.activeCount,
+      maxConcurrency: this.maxConcurrency,
+    };
+  }
+
   public enqueue(job: Job) {
     console.log(`[JobQueue] Enqueueing job: ${job.id} (Type: ${job.type})`);
     this.queue.push(job);
     this.processNext();
+  }
+
+  public enqueueAndWait(
+    job: Omit<Job, "onComplete" | "onError">
+  ): Promise<{ code: number | null; stdout: string; stderr: string }> {
+    return new Promise((resolve, reject) => {
+      this.enqueue({
+        ...job,
+        onComplete: (code, stdout, stderr) => {
+          resolve({ code, stdout, stderr });
+        },
+        onError: (err) => {
+          reject(err);
+        },
+      });
+    });
   }
 
   private getPythonExecutable(): string {

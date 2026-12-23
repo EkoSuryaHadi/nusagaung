@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
+import { resolveTableName } from "@/lib/table-access";
 import { prisma } from "@/lib/prisma";
 import { writeFile, mkdir } from "fs/promises";
 import path from "path";
-import { Client } from "pg";
 import { ingestToBronze } from "@/lib/bronze-ingest";
+import { fetchRemoteDbTableRows, sanitizeSqlIdent } from "@/lib/remote-db";
 
 export async function POST(req: NextRequest) {
   const session = await getSession();
@@ -13,18 +14,18 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const {
-      dbType = "postgresql",
+      dbType,
+      type,
       host,
       port,
       database,
       user,
-      password,
-      schema = "public",
+      schema,
       table,
       sourceName,
-      ssl = false,
+      name,
       limit = 50000,
-    } = body;
+    } = body ?? {};
 
     if (!host || !database || !user || !table) {
       return NextResponse.json(
@@ -33,35 +34,21 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (dbType.toLowerCase() !== "postgresql") {
-      return NextResponse.json(
-        { error: `Tipe database '${dbType}' belum didukung untuk impor otomatis.` },
-        { status: 400 }
-      );
-    }
+    const rawEngineStr = String(dbType || type || "").toLowerCase();
+    const defaultSchema =
+      rawEngineStr.includes("mysql") ||
+      rawEngineStr.includes("maria") ||
+      rawEngineStr.includes("clickhouse") ||
+      rawEngineStr === "ch"
+        ? database
+        : "public";
 
-    const client = new Client({
-      host: host.trim(),
-      port: port ? Number(port) : 5432,
-      database: database.trim(),
-      user: user.trim(),
-      password: password ? String(password) : "",
-      connectionTimeoutMillis: 15000,
-      ssl: ssl ? { rejectUnauthorized: false } : undefined,
-    });
-
-    await client.connect();
-
-    // Sanitize schema and table for query
-    const safeSchema = schema.replace(/[^a-zA-Z0-9_]/g, "");
-    const safeTable = table.replace(/[^a-zA-Z0-9_]/g, "");
-
-    const query = `SELECT * FROM "${safeSchema}"."${safeTable}" LIMIT ${Math.min(Number(limit) || 50000, 100000)};`;
-    const result = await client.query(query);
-    await client.end();
-
-    const rows = result.rows;
-    const columns = result.fields.map((f) => f.name);
+    const { rows, columns, engine } = await fetchRemoteDbTableRows(
+      body,
+      schema || defaultSchema,
+      table,
+      limit
+    );
 
     if (columns.length === 0) {
       return NextResponse.json(
@@ -70,10 +57,17 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const safeSchema = sanitizeSqlIdent(
+      schema || (engine === "mysql" || engine === "clickhouse" ? database : "public"),
+      "Schema"
+    );
+    const safeTable = sanitizeSqlIdent(table, "Table");
+
     // Convert rows to CSV format
     const escapeCsv = (val: any): string => {
       if (val === null || val === undefined) return "";
       if (val instanceof Date) return val.toISOString();
+      if (Buffer.isBuffer(val)) return val.toString("utf-8");
       if (typeof val === "object") return `"${JSON.stringify(val).replace(/"/g, '""')}"`;
       const str = String(val);
       if (str.includes(",") || str.includes('"') || str.includes("\n") || str.includes("\r")) {
@@ -86,11 +80,10 @@ export async function POST(req: NextRequest) {
     const csvRows = rows.map((r) => columns.map((col) => escapeCsv(r[col])).join(",")).join("\n");
     const csvContent = csvHeader + csvRows;
 
-    // Save CSV to uploads folder
     const uploadDir = path.join(process.cwd(), "uploads");
     await mkdir(uploadDir, { recursive: true });
 
-    const baseName = (sourceName || `${safeTable}_from_${database}`)
+    const baseName = (sourceName || name || `${safeTable}_from_${database}`)
       .trim()
       .replace(/[^a-zA-Z0-9_\- ]/g, "");
     const fileName = `${Date.now()}_remotedb_${safeTable}.csv`;
@@ -98,11 +91,20 @@ export async function POST(req: NextRequest) {
 
     await writeFile(filePath, Buffer.from(csvContent, "utf-8"));
 
-    // Bronze table name
     let bronzeTable = `bronze_db_${baseName.toLowerCase().replace(/[^a-z0-9]/g, "_")}`;
     if (/^[0-9]/.test(bronzeTable)) bronzeTable = "t_" + bronzeTable;
+    bronzeTable = await resolveTableName("BRONZE", bronzeTable, session.tenantId);
 
-    // Create DataSource in database
+    const { encryptDbSecret } = await import("@/lib/source-sync");
+    let encryptedPassword: string | undefined;
+    if (typeof body?.password === "string" && body.password.length > 0) {
+      try {
+        encryptedPassword = encryptDbSecret(body.password);
+      } catch (encErr) {
+        console.warn("[REMOTE-DB] Could not encrypt password for re-sync:", encErr);
+      }
+    }
+
     const source = await prisma.dataSource.create({
       data: {
         userId: session.userId,
@@ -110,12 +112,25 @@ export async function POST(req: NextRequest) {
         name: baseName,
         type: "DATABASE",
         config: JSON.stringify({
-          dbType,
+          dbType: engine,
           host,
-          port: port ? Number(port) : 5432,
+          port: port
+            ? Number(port)
+            : engine === "clickhouse"
+            ? 8123
+            : engine === "mysql"
+            ? 3306
+            : 5432,
           database,
+          user,
+          ssl: Boolean(body?.ssl),
+          encryptedPassword,
           schema: safeSchema,
           table: safeTable,
+          bronzeTable,
+          limit,
+          autoPromoteToSilver: Boolean(body?.autoPromoteToSilver),
+          promoteMode: body?.promoteMode === "strict" ? "strict" : "clean_and_split",
           importedAt: new Date().toISOString(),
         }),
         fileName,
@@ -128,21 +143,39 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // Ingest into Bronze lakehouse layer
     const bronzeResult = await ingestToBronze(
       filePath,
       source.id,
       Buffer.byteLength(csvContent, "utf-8"),
-      bronzeTable
+      bronzeTable,
+      session.tenantId
     );
+
+    let silverPromotion = null;
+    if (bronzeResult.success && body?.autoPromoteToSilver) {
+      try {
+        const { promoteBronzeToSilver } = await import("@/lib/silver-promoter");
+        silverPromotion = await promoteBronzeToSilver(bronzeResult.tableName, {
+          mode: body?.promoteMode === "strict" ? "strict" : "clean_and_split",
+          tenantId: session.tenantId,
+        });
+      } catch (promErr) {
+        console.warn("[REMOTE-DB] Auto-promote to Silver failed:", promErr);
+      }
+    }
 
     return NextResponse.json({
       success: true,
+      id: source.id,
+      name: source.name,
+      rowsCount: rows.length,
       source,
       bronzeTable: bronzeResult.tableName,
       rows: rows.length,
       columnsCount: columns.length,
       columns,
+      quality: bronzeResult.quality ?? null,
+      silverPromotion,
       preview: rows.slice(0, 5),
     });
   } catch (err: any) {

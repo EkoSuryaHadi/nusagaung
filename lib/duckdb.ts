@@ -1,4 +1,6 @@
 import duckdb from "duckdb";
+import fs from "fs";
+import path from "path";
 
 const globalForDuckDB = globalThis as unknown as {
   dbInstance: duckdb.Database | null;
@@ -21,95 +23,127 @@ export function getDuckDB(): Promise<duckdb.Database> {
 
   globalForDuckDB.initPromise = new Promise((resolve, reject) => {
     try {
-      console.log("[DuckDB] Initializing in-memory instance...");
-      const db = new duckdb.Database(":memory:");
+      const isTest = process.env.NODE_ENV === "test";
+      const dbPath = isTest ? ":memory:" : (process.env.DUCKDB_PATH || "./data/gaungnusa.duckdb");
+      const tempDir = process.env.DUCKDB_TEMP_DIR || "./data/duckdb_temp";
+      const maxMemory = process.env.DUCKDB_MAX_MEMORY || "4GB";
+      const threads = process.env.DUCKDB_THREADS || "4";
+
+      // Ensure directory for persistent db file exists
+      if (dbPath !== ":memory:") {
+        const dbDir = path.dirname(path.resolve(dbPath));
+        if (!fs.existsSync(dbDir)) {
+          fs.mkdirSync(dbDir, { recursive: true });
+        }
+      }
+
+      // Ensure temp directory for out-of-core spill exists
+      const resolvedTempDir = path.resolve(tempDir);
+      if (!fs.existsSync(resolvedTempDir)) {
+        fs.mkdirSync(resolvedTempDir, { recursive: true });
+      }
+
+      console.log(`[DuckDB] Initializing instance (Path: ${dbPath}, Max Memory: ${maxMemory}, TempDir: ${tempDir})...`);
+      const db = new duckdb.Database(dbPath);
       globalForDuckDB.dbInstance = db;
 
-      db.all("INSTALL postgres; LOAD postgres;", (err) => {
-        if (err) {
-          console.error("[DuckDB] Failed to load postgres extension:", err);
-          globalForDuckDB.initPromise = null;
-          return reject(err);
+      // Apply 10GB+ Scale & Out-of-Core Spill Optimizations
+      const normTempDir = resolvedTempDir.replace(/\\/g, "/");
+      const configSql = `
+        SET temp_directory = '${normTempDir}';
+        SET max_memory = '${maxMemory}';
+        SET threads = ${threads};
+        SET preserve_insertion_order = false;
+      `;
+
+      db.all(configSql, (configErr) => {
+        if (configErr) {
+          console.warn("[DuckDB] Warning: Error applying performance pragmas:", configErr.message);
+        } else {
+          console.log("[DuckDB] Applied persistent disk-backed & spill configuration successfully.");
         }
 
+        // If in test environment or DATABASE_URL not set, complete initialization without external network attachments
         const dbUrl = process.env.DATABASE_URL;
-        if (!dbUrl) {
-          globalForDuckDB.initPromise = null;
-          return reject(new Error("DATABASE_URL is not defined in environment variables."));
+        if (isTest || !dbUrl) {
+          globalForDuckDB.isInitialized = true;
+          return resolve(db);
         }
 
-        try {
-          const url = new URL(dbUrl);
-          const username = decodeURIComponent(url.username);
-          const password = decodeURIComponent(url.password);
-          const host = url.hostname;
-          const port = url.port || "5432";
-          const dbname = url.pathname.slice(1).split("?")[0]; // remove query params if any
+        // Step 1: MinIO S3 Extension setup
+        const minioEndpoint = process.env.MINIO_ENDPOINT || "localhost";
+        const minioPort = process.env.MINIO_PORT || "9000";
+        const minioAccessKey = process.env.MINIO_ACCESS_KEY || "minioadmin";
+        const minioSecretKey = process.env.MINIO_SECRET_KEY || "minioadmin";
+        const minioUseSSL = process.env.MINIO_USE_SSL === "true";
+        const endpointWithPort = `${minioEndpoint}:${minioPort}`;
 
-          const connectionString = `dbname=${dbname} user=${username} password=${password} host=${host} port=${port}`;
-          
-          console.log(`[DuckDB] Attaching PostgreSQL database "${dbname}" at ${host}:${port}...`);
-          db.all(`ATTACH '${connectionString}' AS pg (TYPE postgres);`, (err2) => {
-            if (err2) {
-              console.error("[DuckDB] Failed to attach PostgreSQL database:", err2);
-              globalForDuckDB.initPromise = null;
-              return reject(err2);
+        const setupPostgres = () => {
+          if (process.env.DUCKDB_SKIP_EXTENSIONS === "true") {
+            globalForDuckDB.isInitialized = true;
+            return resolve(db);
+          }
+          db.all("INSTALL postgres; LOAD postgres;", (pgInstallErr) => {
+            if (pgInstallErr) {
+              console.warn("[DuckDB] postgres extension unavailable (continuing with native Postgres query path).");
+              globalForDuckDB.isInitialized = true;
+              return resolve(db);
             }
 
-            db.all("USE pg;", (err3) => {
-              if (err3) {
-                console.error("[DuckDB] Failed to set default catalog to pg:", err3);
-                globalForDuckDB.initPromise = null;
-                return reject(err3);
-              }
+            try {
+              const url = new URL(dbUrl);
+              const username = decodeURIComponent(url.username);
+              const password = decodeURIComponent(url.password);
+              const host = url.hostname;
+              const port = url.port || "5432";
+              const dbname = url.pathname.slice(1).split("?")[0];
 
-              // Optional: Configure MinIO S3 Extension if MINIO_ENDPOINT is provided
-              const minioEndpoint = process.env.MINIO_ENDPOINT || "localhost";
-              const minioPort = process.env.MINIO_PORT || "9000";
-              const minioAccessKey = process.env.MINIO_ACCESS_KEY || "minioadmin";
-              const minioSecretKey = process.env.MINIO_SECRET_KEY || "minioadmin";
-              const minioUseSSL = process.env.MINIO_USE_SSL === "true";
+              const connectionString = `dbname=${dbname} user=${username} password=${password} host=${host} port=${port}`;
+              console.log(`[DuckDB] Attaching PostgreSQL database "${dbname}" at ${host}:${port}...`);
 
-              const endpointWithPort = `${minioEndpoint}:${minioPort}`;
-
-              console.log(`[DuckDB] Installing S3/AWS extension for MinIO (${endpointWithPort})...`);
-              db.all("INSTALL aws; LOAD aws;", (s3Err) => {
-                if (s3Err) {
-                  console.warn("[DuckDB] Warning: Failed to load aws extension (S3 functionality may be disabled):", s3Err.message);
-                  globalForDuckDB.isInitialized = true;
-                  return resolve(db);
+              db.all(`ATTACH '${connectionString}' AS pg (TYPE postgres);`, (attachErr) => {
+                if (attachErr) {
+                  console.warn("[DuckDB] Warning: Failed to attach PostgreSQL database:", attachErr.message);
+                } else {
+                  console.log(`[DuckDB] Attached PostgreSQL "${dbname}" as pg catalog successfully.`);
                 }
-
-                const secretSql = `
-                  CREATE SECRET IF NOT EXISTS minio_secret (
-                      TYPE S3,
-                      KEY_ID '${minioAccessKey}',
-                      SECRET '${minioSecretKey}',
-                      ENDPOINT '${endpointWithPort}',
-                      URL_STYLE 'path',
-                      USE_SSL ${minioUseSSL}
-                  );
-                `;
-
-                db.all(secretSql, (secretErr) => {
-                  if (secretErr) {
-                    console.warn("[DuckDB] Warning: Failed to configure MinIO S3 secret:", secretErr.message);
-                  } else {
-                    console.log("[DuckDB] Successfully configured MinIO S3 Secret.");
-                  }
-
-                  console.log("[DuckDB] Successfully initialized and attached to PostgreSQL + MinIO.");
-                  globalForDuckDB.isInitialized = true;
-                  resolve(db);
-                });
+                globalForDuckDB.isInitialized = true;
+                resolve(db);
               });
-            });
+            } catch (parseErr) {
+              console.warn("[DuckDB] Warning: Failed to parse DATABASE_URL:", parseErr);
+              globalForDuckDB.isInitialized = true;
+              resolve(db);
+            }
           });
-        } catch (parseErr) {
-          console.error("[DuckDB] Failed to parse DATABASE_URL:", parseErr);
-          globalForDuckDB.initPromise = null;
-          return reject(parseErr);
-        }
+        };
+
+        db.all("INSTALL aws; LOAD aws;", (s3Err) => {
+          if (s3Err) {
+            console.warn("[DuckDB] Warning: Failed to load aws extension:", s3Err.message);
+            setupPostgres();
+          } else {
+            const secretSql = `
+              CREATE SECRET IF NOT EXISTS minio_secret (
+                  TYPE S3,
+                  KEY_ID '${minioAccessKey}',
+                  SECRET '${minioSecretKey}',
+                  ENDPOINT '${endpointWithPort}',
+                  URL_STYLE 'path',
+                  USE_SSL ${minioUseSSL}
+              );
+            `;
+
+            db.all(secretSql, (secretErr) => {
+              if (secretErr) {
+                console.warn("[DuckDB] Warning: Failed to configure MinIO S3 secret:", secretErr.message);
+              } else {
+                console.log("[DuckDB] Successfully configured MinIO S3 Secret.");
+              }
+              setupPostgres();
+            });
+          }
+        });
       });
     } catch (setupErr) {
       console.error("[DuckDB] Unexpected error during setup:", setupErr);
@@ -121,7 +155,30 @@ export function getDuckDB(): Promise<duckdb.Database> {
   return globalForDuckDB.initPromise;
 }
 
-export function queryDuckDB(sql: string, timeoutMs: number = 30000): Promise<any[]> {
+export async function getDuckDBStats(): Promise<{
+  dbPath: string;
+  tempDir: string;
+  maxMemory: string;
+  threads: number;
+  isInitialized: boolean;
+}> {
+  await getDuckDB();
+  const isTest = process.env.NODE_ENV === "test";
+  const dbPath = isTest ? ":memory:" : (process.env.DUCKDB_PATH || "./data/gaungnusa.duckdb");
+  const tempDir = process.env.DUCKDB_TEMP_DIR || "./data/duckdb_temp";
+  const maxMemory = process.env.DUCKDB_MAX_MEMORY || "4GB";
+  const threads = parseInt(process.env.DUCKDB_THREADS || "4", 10);
+
+  return {
+    dbPath,
+    tempDir,
+    maxMemory,
+    threads,
+    isInitialized: globalForDuckDB.isInitialized,
+  };
+}
+
+export function queryDuckDB(sql: string, timeoutMs: number = 60000): Promise<any[]> {
   return new Promise(async (resolve, reject) => {
     let timer: NodeJS.Timeout | null = null;
     let isSettled = false;

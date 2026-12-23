@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
+import { canReadTable } from "@/lib/table-access";
 import prisma from "@/lib/prisma";
 
 /**
@@ -19,6 +20,7 @@ export async function GET(request: NextRequest) {
 
     // Get all lakehouse tables
     const tables = await prisma.lakehouseTable.findMany({
+      where: { tenantId: session.tenantId ?? -1 },
       select: {
         layer: true,
         tableName: true,
@@ -63,7 +65,11 @@ export async function GET(request: NextRequest) {
     }));
 
     // Build edges for graph visualization
-    const edges = lineage.map((l) => ({
+    const own = new Set(nodes.map((n) => n.id));
+    const visible = lineage.filter(
+      (l) => own.has(`${l.sourceLayer}:${l.sourceTable}`) && own.has(`${l.targetLayer}:${l.targetTable}`)
+    );
+    const edges = visible.map((l) => ({
       id: `edge:${l.id}`,
       source: `${l.sourceLayer}:${l.sourceTable}`,
       target: `${l.targetLayer}:${l.targetTable}`,
@@ -93,6 +99,13 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json();
     const { sourceLayer, sourceTable, targetLayer, targetTable, pipelineId, transform } = body;
+
+    const allowed =
+      (await canReadTable(sourceLayer, sourceTable, session.tenantId)) &&
+      (await canReadTable(targetLayer, targetTable, session.tenantId));
+    if (!allowed) {
+      return NextResponse.json({ error: "Table not found" }, { status: 404 });
+    }
 
     const lineage = await prisma.dataLineage.create({
       data: {

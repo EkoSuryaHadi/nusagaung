@@ -1,0 +1,120 @@
+name: GaungNusa CI
+
+on:
+  push:
+    branches: [main, staging]
+  pull_request:
+    branches: [main, staging]
+
+# Cancel superseded runs on the same ref (saves minutes, avoids stale red checks).
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  node-ci:
+    name: TypeScript, Lint & Vitest
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
+      - name: TypeScript type check
+        run: npx tsc --noEmit
+
+      # Reports problems but does not fail the build yet: the codebase has a lint backlog.
+      # Remove `continue-on-error` once `npm run lint` is clean.
+      - name: ESLint
+        run: npm run lint
+        continue-on-error: true
+
+      - name: Run Vitest suite
+        run: npx vitest run
+
+  prisma-migrations:
+    name: Prisma migrations (fresh DB + drift check)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: gaung
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: gaungnusa
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U gaung -d gaungnusa"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://gaung:ci-only-password@localhost:5432/gaungnusa?schema=public
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - run: npm ci
+
+      - name: Apply migrations to an empty database
+        run: node scripts/db-migrate.js
+
+      # Fails when prisma/schema.prisma changed without a matching migration.
+      - name: Schema matches migrations (no drift)
+        run: npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
+
+  docker-build:
+    name: Docker image builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    # Not verified locally yet (no Docker on the dev machine). Make it blocking once green.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build app image (no push)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  python-worker-ci:
+    name: Python 3.11 ETL Worker Suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install worker dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run Python ETL unittest suite
+        run: python -m unittest discover -s worker -p "test_*.py" -v

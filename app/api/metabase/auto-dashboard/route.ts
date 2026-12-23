@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { getSession } from "@/lib/auth";
+import { canReadTable } from "@/lib/table-access";
 
 const METABASE_URL = process.env.METABASE_URL || 'http://localhost:3001';
-const METABASE_USER = process.env.METABASE_USER || 'e.suryahadi@gmail.com';
-const METABASE_PASS = process.env.METABASE_PASS || 'Sandimas@2026!';
+const METABASE_USER = process.env.METABASE_USER || '';
+const METABASE_PASS = process.env.METABASE_PASS || '';
 const METABASE_DB_ID = parseInt(process.env.METABASE_DB_ID || '3');
 const METABASE_EMBED_SECRET = process.env.METABASE_EMBED_SECRET || '';
 
@@ -109,11 +111,21 @@ function safeTable(schema: string, table: string) {
 
 export async function POST(request: NextRequest) {
   try {
+    const session = await getSession();
+    if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
     const body = await request.json();
-    const { tableName, schema = 'gold', dashboardTitle, tenantId } = body;
+    const { tableName, schema = 'gold', dashboardTitle } = body;
+    const tenantId = session.tenantId;
 
     if (!tableName) {
       return NextResponse.json({ error: 'tableName required' }, { status: 400 });
+    }
+    if (!(await canReadTable(schema, tableName, tenantId))) {
+      return NextResponse.json({ error: 'Table not found' }, { status: 404 });
+    }
+    if (!METABASE_USER || !METABASE_PASS) {
+      return NextResponse.json({ error: 'Metabase belum dikonfigurasi' }, { status: 503 });
     }
 
     const mbSession = await getMetabaseSession();
@@ -312,8 +324,8 @@ export async function POST(request: NextRequest) {
         metabaseUrl: publicUrl,
         sourceTable: tableName,
         sourceLayer: schema,
-        tenantId: tenantId || 1,
-        userId: 1, // default admin
+        tenantId,
+        userId: session.userId,
         layout: '[]',
       },
     });

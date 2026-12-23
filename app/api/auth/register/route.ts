@@ -1,13 +1,27 @@
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
-import { signSession, type SessionData } from "@/lib/auth";
+import { isRegistrationOpen, REGISTRATION_CLOSED_MESSAGE } from "@/lib/registration";
+import { signSession, getSessionCookieOptions, COOKIE_NAME, type SessionData } from "@/lib/auth";
+import { isPasswordTooShort, PASSWORD_TOO_SHORT_MESSAGE } from "@/lib/password-policy";
+
+export async function GET() {
+  return NextResponse.json({ open: await isRegistrationOpen() });
+}
 
 export async function POST(request: Request) {
   try {
+    if (!(await isRegistrationOpen())) {
+      return NextResponse.json({ error: REGISTRATION_CLOSED_MESSAGE }, { status: 403 });
+    }
+
     const { name, email, password } = await request.json();
     if (!email || !password) {
       return NextResponse.json({ error: "Email dan password wajib diisi." }, { status: 400 });
+    }
+
+    if (isPasswordTooShort(password)) {
+      return NextResponse.json({ error: PASSWORD_TOO_SHORT_MESSAGE }, { status: 400 });
     }
 
     const cleanEmail = email.toLowerCase().trim();
@@ -64,13 +78,7 @@ export async function POST(request: Request) {
       redirectTo: "/dashboard",
     });
 
-    response.cookies.set("gaung_session", token, {
-      httpOnly: false,
-      secure: false,
-      sameSite: "lax",
-      path: "/",
-      maxAge: 604800,
-    });
+    response.cookies.set(COOKIE_NAME, token, getSessionCookieOptions(request));
 
     return response;
   } catch (e: any) {

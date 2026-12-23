@@ -65,6 +65,12 @@ export async function PATCH(
     if (body.schedule !== undefined) updateData.schedule = body.schedule;
     if (body.status !== undefined) updateData.status = body.status;
 
+    const owned = await prisma.reverseEtlDestination.findFirst({
+      where: { id: destId, ...(session.tenantId ? { tenantId: session.tenantId } : {}) },
+      select: { id: true },
+    });
+    if (!owned) return NextResponse.json({ error: "Destination not found" }, { status: 404 });
+
     const updated = await prisma.reverseEtlDestination.update({
       where: { id: destId },
       data: updateData,
@@ -88,6 +94,12 @@ export async function DELETE(
   if (isNaN(destId)) return NextResponse.json({ error: "Invalid ID" }, { status: 400 });
 
   try {
+    const owned = await prisma.reverseEtlDestination.findFirst({
+      where: { id: destId, ...(session.tenantId ? { tenantId: session.tenantId } : {}) },
+      select: { id: true },
+    });
+    if (!owned) return NextResponse.json({ error: "Destination not found" }, { status: 404 });
+
     await prisma.reverseEtlDestination.delete({
       where: { id: destId },
     });

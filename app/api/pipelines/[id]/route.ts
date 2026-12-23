@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { readScope, readScopeWithLegacy, redactSource } from "@/lib/read-scope";
 
 export async function GET(
   _req: NextRequest,
@@ -11,7 +12,7 @@ export async function GET(
 
   const { id } = await params;
   const pipeline = await prisma.pipeline.findFirst({
-    where: { id: parseInt(id), userId: session.userId, ...(session.tenantId ? { tenantId: session.tenantId } : {}) },
+    where: { id: parseInt(id), ...readScope(session) },
     include: {
       steps: { orderBy: { order: "asc" } },
       source: true,
@@ -20,7 +21,11 @@ export async function GET(
   });
 
   if (!pipeline) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  return NextResponse.json(pipeline);
+  return NextResponse.json({
+    ...pipeline,
+    source: pipeline.source ? redactSource(pipeline.source, session.userId) : null,
+    isOwner: pipeline.userId === session.userId,
+  });
 }
 
 export async function PUT(
@@ -48,6 +53,21 @@ export async function PUT(
         );
       }
     }
+  }
+
+  // Writes are owner-only: check before touching any step.
+  const owned = await prisma.pipeline.findFirst({
+    where: { id: parseInt(id), userId: session.userId, ...(session.tenantId ? { OR: [{ tenantId: session.tenantId }, { tenantId: null }] } : {}) },
+    select: { id: true },
+  });
+  if (!owned) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
+  if (sourceId) {
+    const source = await prisma.dataSource.findFirst({
+      where: { id: parseInt(sourceId), ...readScopeWithLegacy(session) },
+      select: { id: true },
+    });
+    if (!source) return NextResponse.json({ error: "Data source not found" }, { status: 404 });
   }
 
   // Delete existing steps & re-create

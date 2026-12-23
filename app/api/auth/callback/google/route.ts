@@ -2,7 +2,28 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import prisma from "@/lib/prisma";
-import { signSession, type SessionData } from "@/lib/auth";
+import { isRegistrationOpen, REGISTRATION_CLOSED_MESSAGE } from "@/lib/registration";
+import { signSession, getSessionCookieOptions, COOKIE_NAME, type SessionData } from "@/lib/auth";
+
+function parseCookieValue(cookieHeader: string | null, name: string): string | null {
+  if (!cookieHeader) return null;
+  for (const part of cookieHeader.split(";")) {
+    const idx = part.indexOf("=");
+    if (idx === -1) continue;
+    const key = part.slice(0, idx).trim();
+    if (key === name) {
+      return decodeURIComponent(part.slice(idx + 1).trim());
+    }
+  }
+  return null;
+}
+
+function timingSafeStringEqual(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, "utf8");
+  const bufB = Buffer.from(b, "utf8");
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
 
 export async function GET(request: Request) {
   try {
@@ -14,15 +35,36 @@ export async function GET(request: Request) {
 
     const host = request.headers.get("x-forwarded-host") || request.headers.get("host") || "localhost:3000";
     const protocol = request.headers.get("x-forwarded-proto") || (host.includes("localhost") ? "http" : "https");
-    const origin = `${protocol}://${host}`;
+    const configuredAppUrl = process.env.APP_URL?.trim().replace(/\/+$/, "");
+    const origin = configuredAppUrl || `${protocol}://${host}`;
     const redirectUri = `${origin}/api/auth/callback/google`;
 
     if (errorParam) {
       return NextResponse.redirect(new URL(`/login?error=${encodeURIComponent("Login Google dibatalkan atau ditolak.")}`, origin));
     }
 
+    // Block demo bypass in production unless explicitly opted in
+    const isDemoAllowed =
+      process.env.NODE_ENV !== "production" || process.env.ALLOW_DEMO_OAUTH === "true";
+    if (isDemo && !isDemoAllowed) {
+      return NextResponse.json(
+        { error: "Demo OAuth login is disabled in production." },
+        { status: 403 }
+      );
+    }
+
     if (!code) {
       return NextResponse.redirect(new URL(`/login?error=${encodeURIComponent("Kode otorisasi Google tidak ditemukan.")}`, origin));
+    }
+
+    // Mandatory CSRF state validation against google_oauth_state cookie
+    const cookieState = parseCookieValue(request.headers.get("cookie"), "google_oauth_state");
+    if (!state || !cookieState || !timingSafeStringEqual(state, cookieState)) {
+      const failRes = NextResponse.redirect(
+        new URL(`/login?error=${encodeURIComponent("Validasi keamanan OAuth (state CSRF) gagal. Silakan coba login kembali.")}`, origin)
+      );
+      failRes.cookies.delete("google_oauth_state");
+      return failRes;
     }
 
     let userEmail = "";
@@ -86,6 +128,12 @@ export async function GET(request: Request) {
     });
 
     if (!user) {
+      if (!(await isRegistrationOpen())) {
+        return NextResponse.redirect(
+          new URL(`/login?error=${encodeURIComponent(REGISTRATION_CLOSED_MESSAGE)}`, origin)
+        );
+      }
+
       // Find default tenant or create one
       let defaultTenant = await prisma.tenant.findFirst({
         where: { slug: "default-tenant" },
@@ -112,7 +160,7 @@ export async function GET(request: Request) {
         data: {
           email: userEmail,
           name: userName,
-          role: "ANALYST",
+          role: "ADMIN",
           password: hashedPassword,
           tenantId: defaultTenant.id,
         },
@@ -134,7 +182,7 @@ export async function GET(request: Request) {
 
     const token = await signSession(session);
 
-    // Render an automated transition page that synchronizes localStorage and cookies seamlessly
+    // Render an automated transition page that stores display data for the UI; the token travels only in the cookie
     const html = `<!DOCTYPE html>
 <html lang="id">
 <head>
@@ -143,8 +191,8 @@ export async function GET(request: Request) {
   <style>
     body {
       margin: 0;
-      background: #0d0d0c;
-      color: #f7f4ed;
+      background: #FAF8F5;
+      color: #1C1B18;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       display: flex;
       align-items: center;
@@ -154,26 +202,26 @@ export async function GET(request: Request) {
     .card {
       text-align: center;
       padding: 32px;
-      background: #141412;
-      border: 1px solid rgba(212, 168, 83, 0.2);
+      background: #FFFFFF;
+      border: 1px solid #EAE5DA;
       border-radius: 16px;
-      box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+      box-shadow: 0 12px 32px rgba(28, 27, 24, 0.08);
       max-width: 360px;
     }
     .spinner {
       width: 40px;
       height: 40px;
       margin: 0 auto 20px;
-      border: 3px solid rgba(212, 168, 83, 0.15);
-      border-top-color: #d4a853;
+      border: 3px solid #E6F2EE;
+      border-top-color: #0D5C46;
       border-radius: 50%;
       animation: spin 0.8s linear infinite;
     }
     @keyframes spin {
       to { transform: rotate(360deg); }
     }
-    h2 { font-size: 18px; font-weight: 500; margin: 0 0 8px; color: #d4a853; }
-    p { font-size: 13px; color: #8c887b; margin: 0; }
+    h2 { font-size: 18px; font-weight: 500; margin: 0 0 8px; color: #0D5C46; }
+    p { font-size: 13px; color: #57534A; margin: 0; }
   </style>
 </head>
 <body>
@@ -184,10 +232,8 @@ export async function GET(request: Request) {
   </div>
   <script>
     try {
-      const token = ${JSON.stringify(token)};
-      const session = ${JSON.stringify(session)};
-      localStorage.setItem("gaung_auth", JSON.stringify({ token: token, session: session, ts: Date.now() }));
-      document.cookie = "gaung_session=" + token + "; path=/; max-age=604800; SameSite=Lax;";
+      const session = ${JSON.stringify(session).replace(/</g, "\\u003c")};
+      localStorage.setItem("gaung_auth", JSON.stringify({ session: session, ts: Date.now() }));
     } catch (e) {
       console.error("Storage error:", e);
     }
@@ -202,13 +248,8 @@ export async function GET(request: Request) {
       },
     });
 
-    response.cookies.set("gaung_session", token, {
-      httpOnly: false,
-      secure: false,
-      sameSite: "lax",
-      path: "/",
-      maxAge: 604800,
-    });
+    response.cookies.set(COOKIE_NAME, token, getSessionCookieOptions(request));
+    response.cookies.delete("google_oauth_state");
 
     return response;
   } catch (err: any) {
