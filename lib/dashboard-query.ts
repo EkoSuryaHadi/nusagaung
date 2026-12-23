@@ -1,5 +1,10 @@
 import { prisma } from "@/lib/prisma";
-import { validateAggFn, validateIdentifier, validateLayer } from "@/lib/queryGuard";
+import {
+  validateAggFn,
+  validateColumnIdentifier,
+  validateIdentifier,
+  validateLayer,
+} from "@/lib/queryGuard";
 
 export type DashboardWidgetType =
   | "LINE"
@@ -165,7 +170,7 @@ function buildWhereClause(cfg: WidgetQueryConfig): { whereClause: string; params
         operator: validateFilterOperator(cfg.filterOperator),
       });
     } else {
-      validateIdentifier(cfg.filterField.trim(), "Filter column");
+      validateColumnIdentifier(cfg.filterField.trim(), "Filter column");
     }
   }
 
@@ -192,7 +197,7 @@ function buildWhereClause(cfg: WidgetQueryConfig): { whereClause: string; params
   const params: unknown[] = [];
 
   for (const f of activeFilters) {
-    const safeCol = validateIdentifier(f.field, "Filter column");
+    const safeCol = validateColumnIdentifier(f.field, "Filter column");
     const op = f.operator || "eq";
 
     if (op === "in") {
@@ -243,7 +248,7 @@ function buildWhereClause(cfg: WidgetQueryConfig): { whereClause: string; params
 
   // Optional Date Range filter (index-friendly timestamp bounds)
   if (cfg.dateRange && typeof cfg.dateRange.field === "string" && cfg.dateRange.field.trim() !== "") {
-    const safeDateCol = validateIdentifier(cfg.dateRange.field.trim(), "Date range column");
+    const safeDateCol = validateColumnIdentifier(cfg.dateRange.field.trim(), "Date range column");
     const bounds = resolveDateRangeBounds(cfg.dateRange);
     if (bounds.from) {
       params.push(`${bounds.from} 00:00:00`);
@@ -291,7 +296,7 @@ function resolveGroupedOrderBy(opts: {
     return `value ${safeSortDir}`;
   }
 
-  const safeSort = validateIdentifier(rawSort, "Sort column");
+  const safeSort = validateColumnIdentifier(rawSort, "Sort column");
   if (opts.safeYFields && opts.safeYFields.length > 0) {
     if (opts.safeYFields.includes(safeSort)) {
       return `"${safeSort}" ${safeSortDir}`;
@@ -392,7 +397,7 @@ export function buildSafeWidgetSql(
       };
     }
 
-    const safeCol = validateIdentifier(rawKpiCol, "kpiField");
+    const safeCol = validateColumnIdentifier(rawKpiCol, "kpiField");
     return {
       sql: `SELECT ${safeAgg}("${safeCol}") as "${safeCol}" ${fromClause}${whereClause}`,
       params,
@@ -405,7 +410,7 @@ export function buildSafeWidgetSql(
     const safeLimit = clampLimit(cfg.limit, 500, 500);
     let orderBy = "";
     if (typeof cfg.sortField === "string" && cfg.sortField.trim() !== "") {
-      const safeSortCol = validateIdentifier(cfg.sortField.trim(), "Sort column");
+      const safeSortCol = validateColumnIdentifier(cfg.sortField.trim(), "Sort column");
       orderBy = ` ORDER BY "${safeSortCol}" ${validateSortDir(cfg.sortDir)}`;
     }
 
@@ -418,7 +423,7 @@ export function buildSafeWidgetSql(
   }
 
   const safeAgg = cfg.aggregation ? validateAggFn(cfg.aggregation) : "SUM";
-  const safeLabel = validateIdentifier(cfg.groupBy || cfg.xField || "name", "xField");
+  const safeLabel = validateColumnIdentifier(cfg.groupBy || cfg.xField || "name", "xField");
   const rawYFields =
     Array.isArray(cfg.yFields) && cfg.yFields.length > 0
       ? cfg.yFields
@@ -443,7 +448,7 @@ export function buildSafeWidgetSql(
       };
     }
 
-    const safeVal = validateIdentifier(rawVal, "yField");
+    const safeVal = validateColumnIdentifier(rawVal, "yField");
     const orderBy = resolveGroupedOrderBy({
       sortField: cfg.sortField,
       sortDir: cfg.sortDir,
@@ -492,7 +497,7 @@ export function buildSafeWidgetSql(
     }
 
     if (rawYFields.length > 1) {
-      const safeYFields = rawYFields.map((f) => validateIdentifier(f, "yFields"));
+      const safeYFields = rawYFields.map((f) => validateColumnIdentifier(f, "yFields"));
       const metricSelects = safeYFields
         .map((f) => `${safeAgg}("${f}") as "${f}"`)
         .join(", ");
@@ -533,7 +538,7 @@ export function buildSafeWidgetSql(
       };
     }
 
-    const safeVal = validateIdentifier(rawVal, "yField");
+    const safeVal = validateColumnIdentifier(rawVal, "yField");
     const orderBy =
       granularity !== "raw" && !cfg.sortField
         ? "name ASC"
@@ -657,7 +662,38 @@ export async function executeSafeWidgetQuery(
     return { rows: [], sql: "" };
   }
 
-  const rawRows = await prisma.$queryRawUnsafe<unknown[]>(plan.sql, ...plan.params);
+  let rawRows: unknown[];
+  try {
+    rawRows = await prisma.$queryRawUnsafe<unknown[]>(plan.sql, ...plan.params);
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "";
+    // Bronze CSV tables often store numeric & date values in TEXT columns (with possible blanks).
+    // Safely coerce numeric aggregates and timestamp casts on retry so widgets render cleanly.
+    if (/function (sum|avg)\(|invalid input syntax for type (timestamp|double precision|numeric)/i.test(msg)) {
+      const coercedSql = plan.sql
+        .replace(
+          /\b(SUM|AVG|MIN|MAX)\("([^"]+)"\)/g,
+          (_m, fn: string, col: string) =>
+            `${fn}(CASE WHEN TRIM(CAST("${col}" AS TEXT)) ~ '^-?[0-9]+(\\.[0-9]+)?$' THEN CAST(TRIM(CAST("${col}" AS TEXT)) AS DOUBLE PRECISION) ELSE NULL END)`
+        )
+        .replace(
+          /CAST\("([^"]+)" AS TIMESTAMP\)/g,
+          (_m, col: string) =>
+            `(CASE WHEN TRIM(CAST("${col}" AS TEXT)) ~ '^[0-9]{4}[-/][0-9]{1,2}[-/][0-9]{1,2}' THEN CAST(TRIM(CAST("${col}" AS TEXT)) AS TIMESTAMP) ELSE NULL END)`
+        )
+        .replace(
+          /CAST\("([^"]+)" AS DOUBLE PRECISION\)/g,
+          (_m, col: string) =>
+            `(CASE WHEN TRIM(CAST("${col}" AS TEXT)) ~ '^-?[0-9]+(\\.[0-9]+)?$' THEN CAST(TRIM(CAST("${col}" AS TEXT)) AS DOUBLE PRECISION) ELSE NULL END)`
+        );
+      rawRows = await prisma.$queryRawUnsafe<unknown[]>(coercedSql, ...plan.params);
+      return {
+        rows: serializeQueryRows(rawRows),
+        sql: coercedSql,
+      };
+    }
+    throw err;
+  }
   return {
     rows: serializeQueryRows(rawRows),
     sql: plan.sql,
@@ -673,7 +709,7 @@ export async function executeDrillDownQuery(
   drillValue: string,
   options?: { tenantId?: number; verifyTenantTable?: boolean; limit?: number }
 ): Promise<{ rows: Record<string, unknown>[]; sql: string }> {
-  const safeDrillField = validateIdentifier(drillField, "Drill-down column");
+  const safeDrillField = validateColumnIdentifier(drillField, "Drill-down column");
   const mergedFilters: GlobalFilterItem[] = [
     ...(Array.isArray(cfg.globalFilters) ? cfg.globalFilters : []),
     { field: safeDrillField, value: String(drillValue), operator: "eq" },

@@ -27,6 +27,7 @@ export async function GET(request: NextRequest) {
         displayName: true,
         rowsCount: true,
         qualityScore: true,
+        qualityDetails: true,
       },
       orderBy: [{ layer: "asc" }, { tableName: "asc" }],
     });
@@ -61,7 +62,8 @@ export async function GET(request: NextRequest) {
       tableName: t.tableName,
       displayName: t.displayName,
       rowsCount: t.rowsCount,
-      qualityScore: t.qualityScore,
+      // Kolomnya berisi 100 secara bawaan; tanpa detail berarti tabel belum pernah diaudit.
+      qualityScore: t.qualityDetails ? t.qualityScore : null,
     }));
 
     // Build edges for graph visualization

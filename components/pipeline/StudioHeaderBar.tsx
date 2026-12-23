@@ -29,13 +29,13 @@ export function StudioHeaderBar({
 }: StudioHeaderBarProps) {
   return (
     <header
-      className={`min-h-[56px] shrink-0 bg-[#FFFFFF] border-b border-[#EAE5DA] px-5 py-2.5 flex flex-wrap items-center justify-between gap-3 ${className}`}
+      className={`min-h-[56px] shrink-0 bg-[#FFFFFF] border-b border-(--border-subtle) px-5 py-2.5 flex flex-wrap items-center justify-between gap-3 ${className}`}
     >
       <div className="flex items-center gap-3 min-w-0">
         {backHref ? (
           <Link
             href={backHref}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#57534A] hover:text-[#1C1B18] transition-colors shrink-0"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-(--text-secondary) hover:text-(--text-primary) transition-colors shrink-0"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>{backLabel}</span>
@@ -44,7 +44,7 @@ export function StudioHeaderBar({
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#57534A] hover:text-[#1C1B18] transition-colors shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-(--text-secondary) hover:text-(--text-primary) transition-colors shrink-0 cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>{backLabel}</span>
@@ -52,21 +52,21 @@ export function StudioHeaderBar({
         ) : null}
 
         {(backHref || onBack) && (
-          <span className="h-5 w-px bg-[#EAE5DA] shrink-0" aria-hidden="true" />
+          <span className="h-5 w-px bg-(--border-subtle) shrink-0" aria-hidden="true" />
         )}
 
         <div className="flex flex-col min-w-0">
           <div className="flex items-center gap-2.5 flex-wrap min-w-0">
             {typeof title === "string" ? (
               <h1
-                className="text-lg font-medium text-[#1C1B18] tracking-tight truncate"
+                className="text-lg font-medium text-(--text-primary) tracking-tight truncate"
                 style={{ fontFamily: "var(--font-display)" }}
               >
                 {title}
               </h1>
             ) : (
               <div
-                className="text-lg font-medium text-[#1C1B18] tracking-tight min-w-0 flex items-center"
+                className="text-lg font-medium text-(--text-primary) tracking-tight min-w-0 flex items-center"
                 style={{ fontFamily: "var(--font-display)" }}
               >
                 {title}
@@ -75,7 +75,7 @@ export function StudioHeaderBar({
             {badges && <div className="flex items-center gap-1.5 flex-wrap">{badges}</div>}
           </div>
           {subtitle && (
-            <div className="text-xs text-[#6E685C] truncate mt-0.5">{subtitle}</div>
+            <div className="text-xs text-(--text-muted) truncate mt-0.5">{subtitle}</div>
           )}
         </div>
       </div>
@@ -85,7 +85,7 @@ export function StudioHeaderBar({
       )}
 
       {actions && (
-        <div className="flex items-center gap-2 shrink-0 flex-wrap">{actions}</div>
+        <div className="flex items-center gap-2 min-w-0 max-w-full flex-wrap">{actions}</div>
       )}
     </header>
   );

@@ -25,6 +25,7 @@ vi.mock("@ant-design/icons", () =>
   new Proxy(
     {},
     {
+      has: () => true,
       get: (_target, prop) => {
         if (prop === "then") return undefined;
         if (prop === "__esModule") return true;
@@ -78,7 +79,8 @@ describe("Task 2: Hybrid App Shell, 4-Group Sidebar & Light Overlays", () => {
     expect(layoutSrc).toContain('theme="light"');
     expect(layoutSrc).toContain("studio-canvas");
     expect(layoutSrc).toContain("Cari tabel, pipeline, perintah...");
-    expect(layoutSrc).toContain("DuckDB 10GB+ Aktif");
+    // Status mesin tidak boleh ditulis tetap di header; status asli ada di /health-monitor.
+    expect(layoutSrc).not.toContain("DuckDB 10GB+ Aktif");
 
     const chatSrc = fs.readFileSync(
       path.resolve(process.cwd(), "app/(app)/components/ChatPanel.tsx"),

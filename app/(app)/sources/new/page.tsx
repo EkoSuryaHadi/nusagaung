@@ -95,8 +95,8 @@ function SourceWizard({ onReset }: { onReset: () => void }) {
         className="btn btn-ghost mb-6"
         style={{ padding: "6px 14px", fontSize: "13px" }}
       >
-        <ArrowLeft size={16} style={{ color: "#57534A" }} />
-        <span style={{ color: "#57534A" }}>Kembali ke Sumber Data</span>
+        <ArrowLeft size={16} style={{ color: "var(--text-secondary)" }} />
+        <span style={{ color: "var(--text-secondary)" }}>Kembali ke Sumber Data</span>
       </Link>
 
       {/* ── Page header ── */}
@@ -106,14 +106,14 @@ function SourceWizard({ onReset }: { onReset: () => void }) {
             fontFamily: "var(--font-display)",
             fontSize: "clamp(26px, 3.5vw, 34px)",
             fontWeight: 500,
-            color: "#1C1B18",
+            color: "var(--text-primary)",
             lineHeight: 1.2,
             margin: 0,
           }}
         >
           Hubungkan Sumber Data
         </h1>
-        <p style={{ color: "#57534A", fontSize: "14px", marginTop: "8px", marginBottom: 0 }}>
+        <p style={{ color: "var(--text-secondary)", fontSize: "14px", marginTop: "8px", marginBottom: 0 }}>
           Upload file lokal, sambungkan Google Sheets, atau tarik tabel dari PostgreSQL ke Bronze Lakehouse.
         </p>
       </div>
@@ -139,9 +139,9 @@ function SourceWizard({ onReset }: { onReset: () => void }) {
               gridTemplateColumns: "1fr 1fr 1fr",
               gap: "8px",
               padding: "6px",
-              background: "#F4F0E8",
+              background: "var(--bg-sidebar)",
               borderRadius: "var(--radius-lg)",
-              border: "1px solid #EAE5DA",
+              border: "1px solid var(--border-subtle)",
             }}
           >
             <button
@@ -157,10 +157,10 @@ function SourceWizard({ onReset }: { onReset: () => void }) {
                 fontSize: "13px",
                 fontWeight: 600,
                 cursor: "pointer",
-                border: activeTab === "file" ? "1px solid #BCE3D6" : "1px solid transparent",
+                border: activeTab === "file" ? "1px solid var(--emerald-border)" : "1px solid transparent",
                 transition: "all 0.2s ease",
                 background: activeTab === "file" ? "#FFFFFF" : "transparent",
-                color: activeTab === "file" ? "#0D5C46" : "#57534A",
+                color: activeTab === "file" ? "var(--emerald-700)" : "var(--text-secondary)",
                 boxShadow: activeTab === "file" ? "0 1px 2px rgba(28,27,24,0.06)" : "none",
               }}
             >
@@ -180,10 +180,10 @@ function SourceWizard({ onReset }: { onReset: () => void }) {
                 fontSize: "13px",
                 fontWeight: 600,
                 cursor: "pointer",
-                border: activeTab === "sheets" ? "1px solid #BCE3D6" : "1px solid transparent",
+                border: activeTab === "sheets" ? "1px solid var(--emerald-border)" : "1px solid transparent",
                 transition: "all 0.2s ease",
                 background: activeTab === "sheets" ? "#FFFFFF" : "transparent",
-                color: activeTab === "sheets" ? "#0D5C46" : "#57534A",
+                color: activeTab === "sheets" ? "var(--emerald-700)" : "var(--text-secondary)",
                 boxShadow: activeTab === "sheets" ? "0 1px 2px rgba(28,27,24,0.06)" : "none",
               }}
             >
@@ -203,10 +203,10 @@ function SourceWizard({ onReset }: { onReset: () => void }) {
                 fontSize: "13px",
                 fontWeight: 600,
                 cursor: "pointer",
-                border: activeTab === "database" ? "1px solid #BCE3D6" : "1px solid transparent",
+                border: activeTab === "database" ? "1px solid var(--emerald-border)" : "1px solid transparent",
                 transition: "all 0.2s ease",
                 background: activeTab === "database" ? "#FFFFFF" : "transparent",
-                color: activeTab === "database" ? "#0D5C46" : "#57534A",
+                color: activeTab === "database" ? "var(--emerald-700)" : "var(--text-secondary)",
                 boxShadow: activeTab === "database" ? "0 1px 2px rgba(28,27,24,0.06)" : "none",
               }}
             >

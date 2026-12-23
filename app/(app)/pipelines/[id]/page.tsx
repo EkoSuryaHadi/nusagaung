@@ -4,6 +4,9 @@ import { useEffect, useState, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { authFetch } from "@/lib/auth-client";
+import { timeAgo } from "@/lib/relative-time";
+import { statusLabel } from "@/components/ui/StatusBadge";
+import ErrorState from "@/components/ui/ErrorState";
 import { StepIcon, MedallionLayerBadge, STEP_COLOR_MAP } from "@/components/StepIcon";
 import { StudioHeaderBar } from "@/components/pipeline/StudioHeaderBar";
 import { StudioStepCard, type MedallionTier } from "@/components/pipeline/StudioStepCard";
@@ -63,18 +66,6 @@ interface Pipeline {
   createdAt: string;
 }
 
-function timeAgo(dateString: string | null): string {
-  if (!dateString) return "Never";
-  const diff = Date.now() - new Date(dateString).getTime();
-  const mins = Math.floor(diff / 60_000);
-  if (mins < 1) return "Just now";
-  if (mins < 60) return `${mins}m ago`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  return `${days}d ago`;
-}
-
 function formatDuration(startedAt: string | null, finishedAt: string | null): string {
   if (!startedAt || !finishedAt) return "—";
   const diffMs = new Date(finishedAt).getTime() - new Date(startedAt).getTime();
@@ -88,6 +79,8 @@ export default function PipelineDetailPage() {
   const router = useRouter();
   const [pipeline, setPipeline] = useState<Pipeline | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [running, setRunning] = useState(false);
   const [runResult, setRunResult] = useState<{
     success: boolean;
@@ -106,13 +99,17 @@ export default function PipelineDetailPage() {
           router.push("/login");
           return null;
         }
+        // 404 berarti tidak ada; selain itu server bermasalah, jangan disebut "tidak ditemukan".
+        if (r.status === 404) return null;
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.json();
       })
       .then((d) => {
         if (d) setPipeline(d);
       })
+      .catch(() => setLoadError(true))
       .finally(() => setLoading(false));
-  }, [params.id, router]);
+  }, [params.id, router, reloadKey]);
 
   async function handleRun() {
     setRunning(true);
@@ -124,7 +121,7 @@ export default function PipelineDetailPage() {
         const hasQuarantine = Boolean(data.logs && data.logs.includes("[QUARANTINE]"));
         setRunResult({
           success: true,
-          message: `Pipeline executed successfully. ${data.rowsOutput || 0} rows written to Lakehouse.`,
+          message: `Pipeline berhasil. ${Number(data.rowsOutput || 0).toLocaleString("id-ID")} baris ditulis ke lakehouse.`,
           rows: data.rowsOutput || 0,
           runId: data.id,
           hasQuarantine,
@@ -185,15 +182,30 @@ export default function PipelineDetailPage() {
     );
   }
 
+  if (loadError) {
+    return (
+      <div className="max-w-xl mx-auto px-6 py-16">
+        <ErrorState
+          title="Pipeline gagal dimuat"
+          onRetry={() => {
+            setLoadError(false);
+            setLoading(true);
+            setReloadKey((k) => k + 1);
+          }}
+        />
+      </div>
+    );
+  }
+
   if (!pipeline) {
     return (
-      <div className="min-h-[60vh] flex items-center justify-center p-6 page-enter bg-[#FAF8F5]">
+      <div className="min-h-[60vh] flex items-center justify-center p-6 page-enter bg-(--bg-root)">
         <div className="card p-8 max-w-md w-full text-center space-y-4">
-          <div className="w-12 h-12 rounded-full bg-[#FEF3F2] border border-[#FECDCA] text-[#B42318] mx-auto flex items-center justify-center">
+          <div className="w-12 h-12 rounded-full bg-(--danger-tint) border border-(--danger-border) text-(--danger-700) mx-auto flex items-center justify-center">
             <AlertCircle size={24} />
           </div>
-          <h2 className="text-xl font-medium text-[#1C1B18]">Pipeline Tidak Ditemukan</h2>
-          <p className="text-sm text-[#6E685C]">
+          <h2 className="text-xl font-medium text-(--text-primary)">Pipeline Tidak Ditemukan</h2>
+          <p className="text-sm text-(--text-muted)">
             Pipeline yang Anda cari tidak ada atau sudah dihapus.
           </p>
           <Link href="/pipelines" className="btn btn-secondary inline-flex">
@@ -207,7 +219,7 @@ export default function PipelineDetailPage() {
   const isPipelineActive = pipeline.status === "ACTIVE";
 
   return (
-    <div className="min-h-screen bg-[#FAF8F5] flex flex-col page-enter">
+    <div className="min-h-screen bg-(--bg-root) flex flex-col page-enter">
       {/* ── Studio Top Header Bar ── */}
       <StudioHeaderBar
         backHref="/pipelines"
@@ -221,23 +233,23 @@ export default function PipelineDetailPage() {
           <span
             className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${
               isPipelineActive
-                ? "bg-[#E6F2EE] text-[#0D5C46] border-[#BCE3D6]"
-                : "bg-[#F4F0E8] text-[#6E685C] border-[#DDD6C7]"
+                ? "bg-(--emerald-tint) text-(--emerald-700) border-(--emerald-border)"
+                : "bg-(--bg-sidebar) text-(--text-muted) border-(--border-default)"
             }`}
           >
             <span
               className={`w-1.5 h-1.5 rounded-full ${
-                isPipelineActive ? "bg-[#0D5C46] animate-pulse" : "bg-[#6E685C]"
+                isPipelineActive ? "bg-(--emerald-700) animate-pulse" : "bg-(--text-muted)"
               }`}
             />
-            {pipeline.status}
+            {statusLabel(pipeline.status)}
           </span>
         }
         actions={
           <>
             <CanMutate><Link
               href={`/pipelines/new?sourceId=${pipeline.sourceId}`}
-              className="btn btn-secondary text-xs uppercase tracking-wider font-medium"
+              className="btn btn-secondary text-xs"
               title="Salin atau buat pipeline baru dari sumber ini"
             >
               Varian Baru
@@ -246,7 +258,7 @@ export default function PipelineDetailPage() {
             <CanMutate owner={pipeline.isOwner}><button
               onClick={handleRun}
               disabled={running}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0D5C46] hover:bg-[#127358] disabled:opacity-60 text-white text-xs uppercase tracking-wider font-semibold shadow-xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-(--emerald-700) hover:bg-(--emerald-600) disabled:opacity-60 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
             >
               {running ? (
                 <>
@@ -269,75 +281,75 @@ export default function PipelineDetailPage() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {/* KPI 1: Source */}
         <div className="card p-4 space-y-1">
-          <div className="flex items-center justify-between text-xs text-[#6E685C]">
-            <span>DATA SOURCE</span>
-            <Database size={14} className="text-[#8F5B14]" />
+          <div className="flex items-center justify-between text-xs text-(--text-muted)">
+            <span>Sumber data</span>
+            <Database size={14} className="text-(--gold-700)" />
           </div>
-          <div className="text-base font-medium text-[#1C1B18] truncate">
+          <div className="text-base font-medium text-(--text-primary) truncate">
             {pipeline.source?.name || "Sumber Langsung"}
           </div>
-          <div className="text-xs text-[#6E685C] font-mono">
+          <div className="text-xs text-(--text-muted) font-mono">
             Tipe: {pipeline.source?.type || "FILE"}
           </div>
         </div>
 
         {/* KPI 2: Total Steps */}
         <div className="card p-4 space-y-1">
-          <div className="flex items-center justify-between text-xs text-[#6E685C]">
-            <span>LANGKAH PIPELINE</span>
-            <Layers size={14} className="text-[#3F4E63]" />
+          <div className="flex items-center justify-between text-xs text-(--text-muted)">
+            <span>Langkah</span>
+            <Layers size={14} className="text-(--silver-700)" />
           </div>
-          <div className="text-xl font-medium text-[#1C1B18] font-mono tabular-nums">
+          <div className="text-xl font-medium text-(--text-primary) font-mono tabular-nums">
             {pipeline.steps.length}
           </div>
-          <div className="text-xs text-[#6E685C] font-mono">
+          <div className="text-xs text-(--text-muted) font-mono">
             Output: {pipeline.steps[pipeline.steps.length - 1]?.outputLayer || "SILVER"}
           </div>
         </div>
 
         {/* KPI 3: Last Run Status */}
         <div className="card p-4 space-y-1">
-          <div className="flex items-center justify-between text-xs text-[#6E685C]">
-            <span>EKSEKUSI TERAKHIR</span>
-            <Clock size={14} className="text-[#6E685C]" />
+          <div className="flex items-center justify-between text-xs text-(--text-muted)">
+            <span>Eksekusi terakhir</span>
+            <Clock size={14} className="text-(--text-muted)" />
           </div>
           <div className="flex items-center gap-2">
             {latestRun?.status === "SUCCESS" && (
-              <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#0D5C46] font-mono">
-                <CheckCircle2 size={14} /> SUCCESS
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-(--emerald-700) font-mono">
+                <CheckCircle2 size={14} /> Berhasil
               </span>
             )}
             {latestRun?.status === "FAILED" && (
-              <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#B42318] font-mono">
-                <XCircle size={14} /> FAILED
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-(--danger-700) font-mono">
+                <XCircle size={14} /> Gagal
               </span>
             )}
             {latestRun?.status === "RUNNING" && (
-              <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#3F4E63] font-mono">
-                <Loader2 size={14} className="animate-spin" /> RUNNING
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-(--silver-700) font-mono">
+                <Loader2 size={14} className="animate-spin" /> Berjalan
               </span>
             )}
             {!latestRun && (
-              <span className="text-xs text-[#6E685C] font-mono">BELUM DIJALANKAN</span>
+              <span className="text-xs text-(--text-muted) font-mono">Belum dijalankan</span>
             )}
           </div>
-          <div className="text-xs text-[#6E685C]">
+          <div className="text-xs text-(--text-muted)">
             {latestRun?.startedAt ? timeAgo(latestRun.startedAt) : "Belum ada riwayat eksekusi"}
           </div>
         </div>
 
         {/* KPI 4: Output Rows */}
         <div className="card p-4 space-y-1">
-          <div className="flex items-center justify-between text-xs text-[#6E685C]">
-            <span>BARIS DIPROSES</span>
-            <Sparkles size={14} className="text-[#0D5C46]" />
+          <div className="flex items-center justify-between text-xs text-(--text-muted)">
+            <span>Baris diproses</span>
+            <Sparkles size={14} className="text-(--emerald-700)" />
           </div>
-          <div className="text-xl font-medium text-[#1C1B18] font-mono tabular-nums">
+          <div className="text-xl font-medium text-(--text-primary) font-mono tabular-nums">
             {latestRun?.rowsOutput != null
               ? Number(latestRun.rowsOutput).toLocaleString("id-ID")
               : "—"}
           </div>
-          <div className="text-xs text-[#6E685C] font-mono">
+          <div className="text-xs text-(--text-muted) font-mono">
             Durasi: {latestRun ? formatDuration(latestRun.startedAt, latestRun.finishedAt) : "—"}
           </div>
         </div>
@@ -348,20 +360,20 @@ export default function PipelineDetailPage() {
         <div
           className={`p-4 rounded-xl border flex flex-col md:flex-row md:items-center justify-between gap-4 transition-all ${
             runResult.success
-              ? "bg-[#E6F2EE] border-[#BCE3D6] text-[#0D5C46]"
-              : "bg-[#FEF3F2] border-[#FECDCA] text-[#B42318]"
+              ? "bg-(--emerald-tint) border-(--emerald-border) text-(--emerald-700)"
+              : "bg-(--danger-tint) border-(--danger-border) text-(--danger-700)"
           }`}
         >
           <div className="flex items-center gap-3">
             {runResult.success ? (
-              <CheckCircle2 size={20} className="text-[#0D5C46] shrink-0" />
+              <CheckCircle2 size={20} className="text-(--emerald-700) shrink-0" />
             ) : (
-              <AlertCircle size={20} className="text-[#B42318] shrink-0" />
+              <AlertCircle size={20} className="text-(--danger-700) shrink-0" />
             )}
             <div>
               <p className="text-sm font-medium">{runResult.message}</p>
               {runResult.success && (
-                <p className="text-xs text-[#127358] mt-0.5">
+                <p className="text-xs text-(--emerald-600) mt-0.5">
                   Dataset siap di-query di DuckDB Lakehouse atau dibuat menjadi grafik interaktif.
                 </p>
               )}
@@ -374,10 +386,10 @@ export default function PipelineDetailPage() {
                 <a
                   href={`/api/pipelines/${params.id}/quarantine?runId=${runResult.runId}&format=csv`}
                   download
-                  className="inline-flex items-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-medium bg-[#FDF0EB] border border-[#F3CEBF] text-[#9E472A] hover:bg-[#FCE5DC] transition-colors"
+                  className="inline-flex items-center gap-1.5 py-1.5 px-3 rounded-lg text-xs font-medium bg-(--bronze-tint) border border-(--bronze-border) text-(--bronze-700) hover:bg-[#FCE5DC] transition-colors"
                   title="Unduh baris yang terisolasi ke karantina (CSV)"
                 >
-                  <ShieldAlert size={13} className="text-[#9E472A]" />
+                  <ShieldAlert size={13} className="text-(--bronze-700)" />
                   <span>Karantina (CSV)</span>
                 </a>
               )}
@@ -401,15 +413,15 @@ export default function PipelineDetailPage() {
       )}
 
       {/* ── Pipeline Steps: Studio Canvas Flow View ── */}
-      <div className="rounded-xl border border-[#EAE5DA] bg-white overflow-hidden shadow-xs">
-        <div className="flex items-center justify-between border-b border-[#EAE5DA] bg-[#FAF8F5] px-6 py-4">
+      <div className="rounded-xl border border-(--border-subtle) bg-white overflow-hidden shadow-xs">
+        <div className="flex items-center justify-between border-b border-(--border-subtle) bg-(--bg-root) px-6 py-4">
           <div className="flex items-center gap-2.5">
-            <Workflow size={18} className="text-[#0D5C46]" />
-            <h2 className="text-base font-medium text-[#1C1B18]">
+            <Workflow size={18} className="text-(--emerald-700)" />
+            <h2 className="text-base font-medium text-(--text-primary)">
               Alur Transformasi ({pipeline.steps.length} Langkah)
             </h2>
           </div>
-          <span className="text-xs text-[#6E685C] font-mono">
+          <span className="text-xs text-(--text-muted) font-mono">
             Urutan eksekusi: berurutan
           </span>
         </div>
@@ -417,14 +429,14 @@ export default function PipelineDetailPage() {
         <div className="studio-canvas p-6">
         {pipeline.steps.length === 0 ? (
           <div className="empty-state py-8">
-            <Layers size={28} className="text-[#6E685C]" />
+            <Layers size={28} className="text-(--text-muted)" />
             <h3>Belum ada langkah</h3>
-            <p className="text-xs text-[#6E685C]">
+            <p className="text-xs text-(--text-muted)">
               Pipeline ini belum memiliki langkah transformasi.
             </p>
           </div>
         ) : (
-          <div className="relative pl-6 md:pl-8 space-y-5 before:absolute before:left-4.75 md:before:left-6.75 before:top-4 before:bottom-4 before:w-0.5 before:bg-[#DDD6C7]">
+          <div className="relative pl-6 md:pl-8 space-y-5 before:absolute before:left-4.75 md:before:left-6.75 before:top-4 before:bottom-4 before:w-0.5 before:bg-(--border-default)">
             {pipeline.steps.map((step, index) => {
               const cfg = (() => {
                 try {
@@ -434,9 +446,9 @@ export default function PipelineDetailPage() {
                 }
               })();
               const colorInfo = STEP_COLOR_MAP[step.type] || {
-                text: "text-[#57534A]",
-                bg: "bg-[#F4F0E8]",
-                border: "border-[#DDD6C7]",
+                text: "text-(--text-secondary)",
+                bg: "bg-(--bg-sidebar)",
+                border: "border-(--border-default)",
               };
 
               const paramEntries = Object.entries(cfg).filter(
@@ -483,7 +495,7 @@ export default function PipelineDetailPage() {
                 <div key={step.id} className="relative flex items-start gap-4 group">
                   {/* Step Order Node on the line */}
                   <div
-                    className="absolute -left-6.75 md:-left-8.75 top-3.5 w-5 h-5 rounded-full flex items-center justify-center text-xs font-mono font-bold bg-white border-2 border-[#C7BFA9] text-[#57534A] group-hover:border-[#0D5C46] group-hover:text-[#0D5C46] transition-colors"
+                    className="absolute -left-6.75 md:-left-8.75 top-3.5 w-5 h-5 rounded-full flex items-center justify-center text-xs font-mono font-bold bg-white border-2 border-(--border-strong) text-(--text-secondary) group-hover:border-(--emerald-700) group-hover:text-(--emerald-700) transition-colors"
                   >
                     {index + 1}
                   </div>
@@ -501,14 +513,14 @@ export default function PipelineDetailPage() {
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-sm font-semibold tracking-wide text-[#1C1B18]">
+                            <span className="text-sm font-semibold tracking-wide text-(--text-primary)">
                               {step.type}
                             </span>
                             {step.outputTable && (
                               <MedallionLayerBadge layer={step.outputLayer} table={step.outputTable} />
                             )}
                           </div>
-                          <div className="text-xs text-[#6E685C] mt-0.5">
+                          <div className="text-xs text-(--text-muted) mt-0.5">
                             Urutan {step.order} dalam urutan eksekusi
                           </div>
                         </div>
@@ -522,22 +534,22 @@ export default function PipelineDetailPage() {
                           return (
                             <span
                               key={key}
-                              className="px-2 py-0.5 rounded text-xs font-mono bg-[#F4F0E8] border border-[#EAE5DA] text-[#57534A]"
+                              className="px-2 py-0.5 rounded text-xs font-mono bg-(--bg-sidebar) border border-(--border-subtle) text-(--text-secondary)"
                               title={`${key}: ${tooltip}`}
                             >
-                              <span className="text-[#6E685C]">{key}:</span>{" "}
-                              <span className="text-[#1C1B18]">{display}</span>
+                              <span className="text-(--text-muted)">{key}:</span>{" "}
+                              <span className="text-(--text-primary)">{display}</span>
                             </span>
                           );
                         })}
                         {paramEntries.length > 6 && (
-                          <span className="text-xs text-[#6E685C] font-mono">
+                          <span className="text-xs text-(--text-muted) font-mono">
                             +{paramEntries.length - 6} lagi
                           </span>
                         )}
                       </div>
                     ) : (
-                      <div className="text-xs text-[#6E685C]">Pengaturan langkah bawaan</div>
+                      <div className="text-xs text-(--text-muted)">Pengaturan langkah bawaan</div>
                     )}
                   </StudioStepCard>
                 </div>
@@ -550,21 +562,21 @@ export default function PipelineDetailPage() {
 
       {/* ── Run History & Execution Console ── */}
       <div className="card p-6 space-y-4">
-        <div className="flex items-center justify-between border-b border-[#EAE5DA] pb-4">
+        <div className="flex items-center justify-between border-b border-(--border-subtle) pb-4">
           <div className="flex items-center gap-2.5">
-            <Terminal size={18} className="text-[#57534A]" />
-            <h2 className="text-base font-medium text-[#1C1B18]">Riwayat Eksekusi</h2>
+            <Terminal size={18} className="text-(--text-secondary)" />
+            <h2 className="text-base font-medium text-(--text-primary)">Riwayat Eksekusi</h2>
           </div>
-          <span className="text-xs text-[#6E685C] font-mono">
+          <span className="text-xs text-(--text-muted) font-mono">
             {pipeline.runs.length} Eksekusi Tercatat{pipeline.runs.length !== 1 ? "s" : ""}
           </span>
         </div>
 
         {pipeline.runs.length === 0 ? (
           <div className="empty-state py-8">
-            <Clock size={28} className="text-[#6E685C]" />
+            <Clock size={28} className="text-(--text-muted)" />
             <h3>Belum ada riwayat eksekusi</h3>
-            <p className="text-xs text-[#6E685C]">
+            <p className="text-xs text-(--text-muted)">
               Klik &quot;Jalankan Pipeline&quot; untuk menjalankan transformasi pertama.
             </p>
           </div>
@@ -577,7 +589,7 @@ export default function PipelineDetailPage() {
               return (
                 <div
                   key={run.id}
-                  className="rounded-lg border border-[#EAE5DA] bg-white overflow-hidden transition-all hover:border-[#DDD6C7]"
+                  className="rounded-lg border border-(--border-subtle) bg-white overflow-hidden transition-all hover:border-(--border-default)"
                 >
                   {/* Summary row */}
                   <div className="p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
@@ -586,40 +598,40 @@ export default function PipelineDetailPage() {
                       <span
                         className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-mono font-semibold border ${
                           run.status === "SUCCESS"
-                            ? "bg-[#E6F2EE] text-[#0D5C46] border-[#BCE3D6]"
+                            ? "bg-(--emerald-tint) text-(--emerald-700) border-(--emerald-border)"
                             : run.status === "FAILED"
-                            ? "bg-[#FEF3F2] text-[#B42318] border-[#FECDCA]"
+                            ? "bg-(--danger-tint) text-(--danger-700) border-(--danger-border)"
                             : run.status === "RUNNING"
-                            ? "bg-[#EEF2F6] text-[#3F4E63] border-[#CFD8E3]"
-                            : "bg-[#F4F0E8] text-[#6E685C] border-[#DDD6C7]"
+                            ? "bg-(--silver-tint) text-(--silver-700) border-(--silver-border)"
+                            : "bg-(--bg-sidebar) text-(--text-muted) border-(--border-default)"
                         }`}
                       >
                         {run.status === "SUCCESS" && <CheckCircle2 size={12} />}
                         {run.status === "FAILED" && <XCircle size={12} />}
                         {run.status === "RUNNING" && <Loader2 size={12} className="animate-spin" />}
-                        {run.status}
+                        {statusLabel(run.status)}
                       </span>
 
                       {/* Run ID & Time */}
-                      <span className="font-mono text-[#6E685C]">Run #{run.id}</span>
+                      <span className="font-mono text-(--text-muted)">Run #{run.id}</span>
 
-                      <span className="text-[#57534A]">
+                      <span className="text-(--text-secondary)">
                         {run.startedAt ? timeAgo(run.startedAt) : "—"}
                       </span>
                     </div>
 
                     <div className="flex items-center gap-4">
                       {/* Duration */}
-                      <div className="flex items-center gap-1 font-mono text-[#6E685C]">
+                      <div className="flex items-center gap-1 font-mono text-(--text-muted)">
                         <Clock size={12} />
                         <span>{formatDuration(run.startedAt, run.finishedAt)}</span>
                       </div>
 
                       {/* Rows Output */}
                       {run.rowsOutput != null && (
-                        <div className="font-mono font-medium text-[#0D5C46]">
+                        <div className="font-mono font-medium text-(--emerald-700)">
                           {Number(run.rowsOutput).toLocaleString("id-ID")}{" "}
-                          <span className="text-[#6E685C] font-normal">baris</span>
+                          <span className="text-(--text-muted) font-normal">baris</span>
                         </div>
                       )}
 
@@ -630,10 +642,10 @@ export default function PipelineDetailPage() {
                           download
                           target="_blank"
                           rel="noreferrer"
-                          className="flex items-center gap-1 px-2 py-1 rounded bg-[#FDF0EB] border border-[#F3CEBF] text-[#9E472A] hover:bg-[#FCE5DC] text-xs font-mono transition-colors"
+                          className="flex items-center gap-1 px-2 py-1 rounded bg-(--bronze-tint) border border-(--bronze-border) text-(--bronze-700) hover:bg-[#FCE5DC] text-xs font-mono transition-colors"
                           title="Unduh baris yang terisolasi ke karantina (CSV)"
                         >
-                          <ShieldAlert size={12} className="text-[#9E472A]" />
+                          <ShieldAlert size={12} className="text-(--bronze-700)" />
                           <span>Karantina (CSV)</span>
                         </a>
                       )}
@@ -642,7 +654,7 @@ export default function PipelineDetailPage() {
                       {hasLogs && (
                         <button
                           onClick={() => setExpandedLogRunId(isExpanded ? null : run.id)}
-                          className="flex items-center gap-1 px-2 py-1 rounded bg-[#FAF8F5] border border-[#EAE5DA] text-[#57534A] hover:text-[#1C1B18] transition-colors cursor-pointer"
+                          className="flex items-center gap-1 px-2 py-1 rounded bg-(--bg-root) border border-(--border-subtle) text-(--text-secondary) hover:text-(--text-primary) transition-colors cursor-pointer"
                         >
                           <Terminal size={12} />
                           <span>Log</span>
@@ -654,34 +666,34 @@ export default function PipelineDetailPage() {
 
                   {/* Expandable Terminal Log Viewer */}
                   {isExpanded && hasLogs && (
-                    <div className="border-t border-[#EAE5DA] bg-[#F4F0E8] p-4 font-mono text-xs">
-                      <div className="flex items-center justify-between pb-2 mb-2 border-b border-[#DDD6C7] text-[#6E685C]">
+                    <div className="border-t border-(--border-subtle) bg-(--bg-sidebar) p-4 font-mono text-xs">
+                      <div className="flex items-center justify-between pb-2 mb-2 border-b border-(--border-default) text-(--text-muted)">
                         <span className="flex items-center gap-2">
-                          <span className="w-2 h-2 rounded-full bg-[#0D5C46]" />
+                          <span className="w-2 h-2 rounded-full bg-(--emerald-700)" />
                           <span>Console Execution Log (Run #{run.id})</span>
                         </span>
                         <button
                           onClick={() => copyLogToClipboard(run.logs || run.errorMessage || "")}
-                          className="flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-[#DDD6C7] hover:text-[#1C1B18] text-[#57534A] transition-colors cursor-pointer"
+                          className="flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-(--border-default) hover:text-(--text-primary) text-(--text-secondary) transition-colors cursor-pointer"
                           title="Salin log"
                         >
-                          {copiedLog ? <Check size={12} className="text-[#0D5C46]" /> : <Copy size={12} />}
+                          {copiedLog ? <Check size={12} className="text-(--emerald-700)" /> : <Copy size={12} />}
                           <span>{copiedLog ? "Tersalin" : "Salin"}</span>
                         </button>
                       </div>
 
                       {run.errorMessage && (
-                        <div className="p-2 mb-2 rounded bg-[#FEF3F2] border border-[#FECDCA] text-[#B42318]">
+                        <div className="p-2 mb-2 rounded bg-(--danger-tint) border border-(--danger-border) text-(--danger-700)">
                           <strong>Kesalahan:</strong> {run.errorMessage}
                         </div>
                       )}
 
                       {run.logs ? (
-                        <pre className="overflow-x-auto whitespace-pre-wrap text-[#1C1B18] max-h-60 leading-relaxed scrollbar-thin">
+                        <pre className="overflow-x-auto whitespace-pre-wrap text-(--text-primary) max-h-60 leading-relaxed scrollbar-thin">
                           {run.logs}
                         </pre>
                       ) : (
-                        <div className="text-[#6E685C] italic">Tidak ada log stdout.</div>
+                        <div className="text-(--text-muted) italic">Tidak ada log stdout.</div>
                       )}
                     </div>
                   )}

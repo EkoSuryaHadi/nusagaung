@@ -33,7 +33,7 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
   return (
     <form
       onSubmit={handleSubmit}
-      className="bg-white border border-[#EAE5DA] rounded-xl p-6"
+      className="bg-white border border-(--border-subtle) rounded-xl p-6"
       style={{ display: "flex", flexDirection: "column", gap: "22px" }}
     >
       {/* Source name input */}
@@ -43,7 +43,7 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
           style={{
             fontSize: "13px",
             fontWeight: 500,
-            color: "#57534A",
+            color: "var(--text-secondary)",
           }}
         >
           Nama Sumber
@@ -65,7 +65,7 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
           style={{
             fontSize: "13px",
             fontWeight: 500,
-            color: "#57534A",
+            color: "var(--text-secondary)",
           }}
         >
           File Data
@@ -80,8 +80,8 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
             onClick={() => fileInputRef.current?.click()}
             className={`bg-white border-2 border-dashed rounded-xl transition-all cursor-pointer ${
               dragOver
-                ? "border-[#0D5C46] bg-[#E6F2EE]/40"
-                : "border-[#C7BFA9] hover:border-[#0D5C46] hover:bg-[#E6F2EE]/40"
+                ? "border-(--emerald-700) bg-(--emerald-tint)/40"
+                : "border-(--border-strong) hover:border-(--emerald-700) hover:bg-(--emerald-tint)/40"
             }`}
             style={{
               display: "flex",
@@ -102,11 +102,11 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                background: "#E6F2EE",
-                border: "1px solid #BCE3D6",
+                background: "var(--emerald-tint)",
+                border: "1px solid var(--emerald-border)",
               }}
             >
-              <Upload size={26} style={{ color: "#0D5C46" }} />
+              <Upload size={26} style={{ color: "var(--emerald-700)" }} />
             </div>
 
             {/* CTA text */}
@@ -115,7 +115,7 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
                 style={{
                   fontSize: "15px",
                   fontWeight: 500,
-                  color: "#1C1B18",
+                  color: "var(--text-primary)",
                   margin: 0,
                 }}
               >
@@ -124,7 +124,7 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
               <p
                 style={{
                   fontSize: "12px",
-                  color: "#6E685C",
+                  color: "var(--text-muted)",
                   marginTop: "4px",
                 }}
               >
@@ -149,8 +149,8 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
               display: "flex",
               flexDirection: "column",
               gap: "16px",
-              background: "#FAF8F5",
-              border: "1px solid #EAE5DA",
+              background: "var(--bg-root)",
+              border: "1px solid var(--border-subtle)",
             }}
           >
             {/* File info row */}
@@ -170,17 +170,17 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    background: "#E6F2EE",
-                    border: "1px solid #BCE3D6",
+                    background: "var(--emerald-tint)",
+                    border: "1px solid var(--emerald-border)",
                   }}
                 >
-                  <FileSpreadsheet size={20} style={{ color: "#0D5C46" }} />
+                  <FileSpreadsheet size={20} style={{ color: "var(--emerald-700)" }} />
                 </div>
                 <div>
-                  <p style={{ fontSize: "14px", fontWeight: 500, color: "#1C1B18", margin: 0 }}>
+                  <p style={{ fontSize: "14px", fontWeight: 500, color: "var(--text-primary)", margin: 0 }}>
                     {file.name}
                   </p>
-                  <p style={{ fontSize: "12px", color: "#6E685C", margin: 0 }}>
+                  <p style={{ fontSize: "12px", color: "var(--text-muted)", margin: 0 }}>
                     {(file.size / 1024).toFixed(1)} KB
                   </p>
                 </div>
@@ -192,7 +192,7 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
                 style={{ padding: "6px", borderRadius: "var(--radius-md)" }}
                 title="Hapus file"
               >
-                <X size={18} style={{ color: "#6E685C" }} />
+                <X size={18} style={{ color: "var(--text-muted)" }} />
               </button>
             </div>
 
@@ -213,8 +213,8 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
                 {showPreview ? "Muat Ulang Pratinjau" : "Preview Data"}
               </button>
               {previewTotalRows != null && (
-                <span style={{ fontSize: "12px", color: "#6E685C" }}>
-                  {previewTotalRows.toLocaleString()} baris, {previewHeaders.length} kolom
+                <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
+                  {previewTotalRows.toLocaleString("id-ID")} baris, {previewHeaders.length} kolom
                 </span>
               )}
             </div>
@@ -225,14 +225,14 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
                 style={{
                   overflow: "hidden",
                   borderRadius: "var(--radius-md)",
-                  border: "1px solid #EAE5DA",
+                  border: "1px solid var(--border-subtle)",
                   background: "#FFFFFF",
                 }}
               >
                 <div style={{ overflowX: "auto" }}>
                   <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12px" }}>
                     <thead>
-                      <tr style={{ background: "#F4F0E8" }}>
+                      <tr style={{ background: "var(--bg-sidebar)" }}>
                         {previewHeaders.map((h) => (
                           <th
                             key={h}
@@ -240,9 +240,9 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
                               padding: "8px 12px",
                               textAlign: "left",
                               fontWeight: 600,
-                              color: "#57534A",
+                              color: "var(--text-secondary)",
                               whiteSpace: "nowrap",
-                              borderBottom: "1px solid #EAE5DA",
+                              borderBottom: "1px solid var(--border-subtle)",
                               fontFamily: "var(--font-body)",
                             }}
                           >
@@ -256,11 +256,11 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
                         <tr
                           key={i}
                           style={{
-                            borderBottom: "1px solid #EAE5DA",
+                            borderBottom: "1px solid var(--border-subtle)",
                             transition: "background 150ms",
                           }}
                           onMouseEnter={(e) => {
-                            (e.currentTarget as HTMLElement).style.background = "#FAF8F5";
+                            (e.currentTarget as HTMLElement).style.background = "var(--bg-root)";
                           }}
                           onMouseLeave={(e) => {
                             (e.currentTarget as HTMLElement).style.background = "";
@@ -271,7 +271,7 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
                               key={h}
                               style={{
                                 padding: "6px 12px",
-                                color: "#1C1B18",
+                                color: "var(--text-primary)",
                                 whiteSpace: "nowrap",
                                 maxWidth: "200px",
                                 overflow: "hidden",
@@ -298,16 +298,16 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
                   gap: "12px",
                   padding: "14px 18px",
                   borderRadius: "var(--radius-md)",
-                  background: "#FCF5E3",
-                  border: "1px solid #EAD096",
+                  background: "var(--gold-tint)",
+                  border: "1px solid var(--gold-border)",
                 }}
               >
-                <FileSpreadsheet size={20} style={{ color: "#8F5B14" }} />
+                <FileSpreadsheet size={20} style={{ color: "var(--gold-700)" }} />
                 <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                  <span style={{ fontSize: "13px", fontWeight: 600, color: "#1C1B18" }}>
+                  <span style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)" }}>
                     File Excel terdeteksi
                   </span>
-                  <span style={{ fontSize: "12px", color: "#57534A" }}>
+                  <span style={{ fontSize: "12px", color: "var(--text-secondary)" }}>
                     Baris dan kolom dibaca saat diunggah
                   </span>
                 </div>
@@ -315,7 +315,7 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
             )}
 
             {showPreview && !isExcel && previewHeaders.length === 0 && !previewing && (
-              <p style={{ fontSize: "12px", color: "#6E685C" }}>
+              <p style={{ fontSize: "12px", color: "var(--text-muted)" }}>
                 Tidak ada kolom terdeteksi di file ini.
               </p>
             )}
@@ -332,12 +332,12 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
             gap: "10px",
             padding: "12px 16px",
             borderRadius: "var(--radius-md)",
-            background: "#FEF3F2",
-            border: "1px solid #FECDCA",
+            background: "var(--danger-tint)",
+            border: "1px solid var(--danger-border)",
           }}
         >
-          <AlertCircle size={16} style={{ color: "#B42318", flexShrink: 0 }} />
-          <p style={{ fontSize: "13px", color: "#B42318", margin: 0 }}>{error}</p>
+          <AlertCircle size={16} style={{ color: "var(--danger-700)", flexShrink: 0 }} />
+          <p style={{ fontSize: "13px", color: "var(--danger-700)", margin: 0 }}>{error}</p>
         </div>
       )}
 
@@ -348,11 +348,11 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
           gap: "10px",
           padding: "10px 14px",
           borderRadius: "var(--radius-md)",
-          background: "#E6F2EE",
-          border: "1px solid #BCE3D6",
+          background: "var(--emerald-tint)",
+          border: "1px solid var(--emerald-border)",
           cursor: "pointer",
           fontSize: "12px",
-          color: "#0D5C46",
+          color: "var(--emerald-700)",
           fontWeight: 500,
         }}
       >

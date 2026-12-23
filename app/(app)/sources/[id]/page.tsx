@@ -81,7 +81,7 @@ export default function SourceDetailPage() {
         if (data.preview) {
           setPreview({ columns: data.preview.columns, rows: data.preview.rows, totalRows: data.rowsCount || 0 });
         } else {
-          setPreview({ columns: [], rows: [], totalRows: 0, error: "No preview available" });
+          setPreview({ columns: [], rows: [], totalRows: 0, error: "Pratinjau tidak tersedia" });
         }
       } catch (e: any) {
         setError(e.message);
@@ -103,13 +103,13 @@ export default function SourceDetailPage() {
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 16, marginBottom: 24 }}>
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="bg-white border border-[#EAE5DA] rounded-xl" style={{ padding: "20px 24px" }}>
+            <div key={i} className="bg-white border border-(--border-subtle) rounded-xl" style={{ padding: "20px 24px" }}>
               <div className="skeleton" style={{ width: 48, height: 10, marginBottom: 10 }} />
               <div className="skeleton" style={{ width: "60%", height: 24 }} />
             </div>
           ))}
         </div>
-        <div className="bg-white border border-[#EAE5DA] rounded-xl" style={{ padding: 24 }}>
+        <div className="bg-white border border-(--border-subtle) rounded-xl" style={{ padding: 24 }}>
           <div className="skeleton" style={{ width: 140, height: 16, marginBottom: 16 }} />
           <div className="skeleton" style={{ width: "100%", height: 320, borderRadius: 6 }} />
         </div>
@@ -127,7 +127,7 @@ export default function SourceDetailPage() {
             width: "100%",
             padding: "40px 32px",
             textAlign: "center",
-            borderColor: "#FECDCA",
+            borderColor: "var(--danger-border)",
             background: "#FFFFFF",
           }}
         >
@@ -136,13 +136,13 @@ export default function SourceDetailPage() {
               fontFamily: "var(--font-display)",
               fontSize: 20,
               fontWeight: 500,
-              color: "#B42318",
+              color: "var(--danger-700)",
               marginBottom: 8,
             }}
           >
             {error || "Sumber tidak ditemukan"}
           </p>
-          <p style={{ color: "#6E685C", fontSize: 14, marginBottom: 20 }}>
+          <p style={{ color: "var(--text-muted)", fontSize: 14, marginBottom: 20 }}>
             Sumber yang Anda cari tidak dapat dimuat.
           </p>
           <Link href="/sources" className="btn btn-secondary">
@@ -174,24 +174,24 @@ export default function SourceDetailPage() {
               href="/sources"
               style={{
                 fontSize: 13,
-                color: "#6E685C",
+                color: "var(--text-muted)",
                 textDecoration: "none",
                 display: "inline-flex",
                 alignItems: "center",
                 gap: 6,
                 transition: "color 180ms",
               }}
-              onMouseEnter={(e) => (e.currentTarget.style.color = "#0D5C46")}
-              onMouseLeave={(e) => (e.currentTarget.style.color = "#6E685C")}
+              onMouseEnter={(e) => (e.currentTarget.style.color = "var(--emerald-700)")}
+              onMouseLeave={(e) => (e.currentTarget.style.color = "var(--text-muted)")}
             >
               <ArrowLeft size={14} />
               Sumber Data
             </Link>
-            <span style={{ color: "#C7BFA9", fontSize: 13 }}>/</span>
+            <span style={{ color: "var(--border-strong)", fontSize: 13 }}>/</span>
             <span
               style={{
                 fontSize: 13,
-                color: "#57534A",
+                color: "var(--text-secondary)",
                 fontWeight: 500,
                 maxWidth: 280,
                 overflow: "hidden",
@@ -209,7 +209,7 @@ export default function SourceDetailPage() {
               fontFamily: "var(--font-display)",
               fontSize: "clamp(26px, 3vw, 34px)",
               fontWeight: 500,
-              color: "#1C1B18",
+              color: "var(--text-primary)",
               margin: 0,
               lineHeight: 1.2,
               overflow: "hidden",
@@ -220,7 +220,7 @@ export default function SourceDetailPage() {
           </h1>
 
           {/* Subtitle */}
-          <p style={{ color: "#57534A", fontSize: 13, marginTop: 6, marginBottom: 0 }}>
+          <p style={{ color: "var(--text-secondary)", fontSize: 13, marginTop: 6, marginBottom: 0 }}>
             {source.fileName && <span>{source.fileName} · </span>}
             <span style={{ fontFamily: "var(--font-mono)", fontWeight: 500 }}>{source.type}</span> · {source.status}
           </p>
@@ -234,7 +234,7 @@ export default function SourceDetailPage() {
               onClick={handleSyncNow}
               disabled={syncing}
               className="btn btn-secondary"
-              style={{ borderColor: "#BCE3D6", color: "#0D5C46", background: "#E6F2EE" }}
+              style={{ borderColor: "var(--emerald-border)", color: "var(--emerald-700)", background: "var(--emerald-tint)" }}
             >
               <RefreshCw size={15} className={syncing ? "animate-spin" : ""} />
               {syncing ? "Menyinkronkan…" : "Sinkronkan Sekarang"}
@@ -263,9 +263,9 @@ export default function SourceDetailPage() {
         <div
           className="rounded-xl border px-4 py-2.5 text-xs mb-4"
           style={{
-            background: syncMsg.startsWith("Sync gagal") ? "#FEF3F2" : "#E6F2EE",
-            borderColor: syncMsg.startsWith("Sync gagal") ? "#FECDCA" : "#BCE3D6",
-            color: syncMsg.startsWith("Sync gagal") ? "#B42318" : "#0D5C46",
+            background: syncMsg.startsWith("Sync gagal") ? "var(--danger-tint)" : "var(--emerald-tint)",
+            borderColor: syncMsg.startsWith("Sync gagal") ? "var(--danger-border)" : "var(--emerald-border)",
+            color: syncMsg.startsWith("Sync gagal") ? "var(--danger-700)" : "var(--emerald-700)",
           }}
         >
           {syncMsg}
@@ -274,79 +274,79 @@ export default function SourceDetailPage() {
 
       {/* ═══ Source Info Card ═══ */}
       <div
-        className="bg-white border border-[#EAE5DA] rounded-xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 overflow-hidden mb-6"
+        className="bg-white border border-(--border-subtle) rounded-xl grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 overflow-hidden mb-6"
       >
         {/* Type badge */}
-        <div className="p-6 border-b sm:border-b-0 sm:border-r border-[#EAE5DA]">
+        <div className="p-6 border-b sm:border-b-0 sm:border-r border-(--border-subtle)">
           <p
             style={{
               fontSize: 12,
               fontWeight: 600,
               letterSpacing: "0.04em",
               textTransform: "uppercase",
-              color: "#6E685C",
+              color: "var(--text-muted)",
               marginBottom: 10,
             }}
           >
             Tipe
           </p>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <FileSpreadsheet size={18} style={{ color: "#8F5B14", flexShrink: 0 }} />
-            <span style={{ fontSize: 16, fontWeight: 600, color: "#1C1B18" }}>{source.type}</span>
+            <FileSpreadsheet size={18} style={{ color: "var(--gold-700)", flexShrink: 0 }} />
+            <span style={{ fontSize: 16, fontWeight: 600, color: "var(--text-primary)" }}>{source.type}</span>
           </div>
         </div>
 
         {/* Row count */}
-        <div className="p-6 border-b sm:border-b-0 lg:border-r border-[#EAE5DA]">
+        <div className="p-6 border-b sm:border-b-0 lg:border-r border-(--border-subtle)">
           <p
             style={{
               fontSize: 12,
               fontWeight: 600,
               letterSpacing: "0.04em",
               textTransform: "uppercase",
-              color: "#6E685C",
+              color: "var(--text-muted)",
               marginBottom: 10,
             }}
           >
             Baris
           </p>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <Rows3 size={18} style={{ color: "#0D5C46", flexShrink: 0 }} />
+            <Rows3 size={18} style={{ color: "var(--emerald-700)", flexShrink: 0 }} />
             <span
               style={{
                 fontFamily: "var(--font-display)",
                 fontSize: 24,
                 fontWeight: 500,
-                color: "#1C1B18",
+                color: "var(--text-primary)",
               }}
             >
-              {source.rowsCount?.toLocaleString() ?? "—"}
+              {source.rowsCount?.toLocaleString("id-ID") ?? "—"}
             </span>
           </div>
         </div>
 
         {/* Column count */}
-        <div className="p-6 border-b sm:border-b-0 sm:border-r border-[#EAE5DA]">
+        <div className="p-6 border-b sm:border-b-0 sm:border-r border-(--border-subtle)">
           <p
             style={{
               fontSize: 12,
               fontWeight: 600,
               letterSpacing: "0.04em",
               textTransform: "uppercase",
-              color: "#6E685C",
+              color: "var(--text-muted)",
               marginBottom: 10,
             }}
           >
             Kolom
           </p>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <Columns3 size={18} style={{ color: "#0D5C46", flexShrink: 0 }} />
+            <Columns3 size={18} style={{ color: "var(--emerald-700)", flexShrink: 0 }} />
             <span
               style={{
                 fontFamily: "var(--font-display)",
                 fontSize: 24,
                 fontWeight: 500,
-                color: "#1C1B18",
+                color: "var(--text-primary)",
               }}
             >
               {source.columnsCount ?? "—"}
@@ -362,19 +362,19 @@ export default function SourceDetailPage() {
               fontWeight: 600,
               letterSpacing: "0.04em",
               textTransform: "uppercase",
-              color: "#6E685C",
+              color: "var(--text-muted)",
               marginBottom: 10,
             }}
           >
             Ukuran &amp; Dibuat
           </p>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
-            <HardDrive size={15} style={{ color: "#6E685C", flexShrink: 0 }} />
-            <span style={{ fontSize: 14, fontWeight: 500, color: "#1C1B18" }}>{formatBytes(source.fileSize)}</span>
+            <HardDrive size={15} style={{ color: "var(--text-muted)", flexShrink: 0 }} />
+            <span style={{ fontSize: 14, fontWeight: 500, color: "var(--text-primary)" }}>{formatBytes(source.fileSize)}</span>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <Clock size={15} style={{ color: "#6E685C", flexShrink: 0 }} />
-            <span style={{ fontSize: 13, color: "#57534A" }}>
+            <Clock size={15} style={{ color: "var(--text-muted)", flexShrink: 0 }} />
+            <span style={{ fontSize: 13, color: "var(--text-secondary)" }}>
               {new Date(source.createdAt).toLocaleDateString("id-ID")}
             </span>
           </div>
@@ -382,7 +382,7 @@ export default function SourceDetailPage() {
       </div>
 
       {/* ═══ Data Preview ═══ */}
-      <div className="bg-white border border-[#EAE5DA] rounded-xl" style={{ padding: "24px 28px" }}>
+      <div className="bg-white border border-(--border-subtle) rounded-xl" style={{ padding: "24px 28px" }}>
         {/* Preview header */}
         <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 16 }}>
           <h2
@@ -390,15 +390,15 @@ export default function SourceDetailPage() {
               fontFamily: "var(--font-display)",
               fontSize: 20,
               fontWeight: 500,
-              color: "#1C1B18",
+              color: "var(--text-primary)",
               margin: 0,
             }}
           >
             Pratinjau Data
           </h2>
           {preview?.totalRows != null && (
-            <p style={{ fontSize: 12, color: "#6E685C", margin: 0 }}>
-              Menampilkan pertama {Math.min(preview.rows.length, 100)} of {preview.totalRows.toLocaleString()} baris
+            <p style={{ fontSize: 12, color: "var(--text-muted)", margin: 0 }}>
+              Menampilkan pertama {Math.min(preview.rows.length, 100)} dari {preview.totalRows.toLocaleString("id-ID")} baris
             </p>
           )}
         </div>
@@ -409,9 +409,9 @@ export default function SourceDetailPage() {
             style={{
               padding: "16px 20px",
               borderRadius: "var(--radius-md)",
-              background: "#FDF0EB",
-              border: "1px solid #F3CEBF",
-              color: "#9E472A",
+              background: "var(--bronze-tint)",
+              border: "1px solid var(--bronze-border)",
+              color: "var(--bronze-700)",
               fontSize: 13,
             }}
           >
@@ -423,7 +423,7 @@ export default function SourceDetailPage() {
               overflow: "auto",
               maxHeight: 600,
               borderRadius: "var(--radius-md)",
-              border: "1px solid #EAE5DA",
+              border: "1px solid var(--border-subtle)",
             }}
           >
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
@@ -432,15 +432,15 @@ export default function SourceDetailPage() {
                   <th
                     style={{
                       padding: "10px 12px",
-                      background: "#F4F0E8",
-                      color: "#57534A",
+                      background: "var(--bg-sidebar)",
+                      color: "var(--text-secondary)",
                       fontWeight: 600,
                       fontSize: 12,
                       textTransform: "uppercase",
                       letterSpacing: "0.04em",
                       textAlign: "left",
-                      borderBottom: "1px solid #EAE5DA",
-                      borderRight: "1px solid #EAE5DA",
+                      borderBottom: "1px solid var(--border-subtle)",
+                      borderRight: "1px solid var(--border-subtle)",
                       width: 48,
                     }}
                   >
@@ -451,15 +451,15 @@ export default function SourceDetailPage() {
                       key={col}
                       style={{
                         padding: "10px 12px",
-                        background: "#F4F0E8",
-                        color: "#57534A",
+                        background: "var(--bg-sidebar)",
+                        color: "var(--text-secondary)",
                         fontWeight: 600,
                         fontSize: 12,
                         textTransform: "uppercase",
                         letterSpacing: "0.04em",
                         textAlign: "left",
-                        borderBottom: "1px solid #EAE5DA",
-                        borderRight: "1px solid #EAE5DA",
+                        borderBottom: "1px solid var(--border-subtle)",
+                        borderRight: "1px solid var(--border-subtle)",
                         whiteSpace: "nowrap",
                       }}
                     >
@@ -473,20 +473,20 @@ export default function SourceDetailPage() {
                   <tr
                     key={i}
                     style={{
-                      background: i % 2 === 0 ? "#FFFFFF" : "#FAF8F5",
+                      background: i % 2 === 0 ? "#FFFFFF" : "var(--bg-root)",
                       transition: "background 120ms",
                     }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = "#E6F2EE")}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = "var(--emerald-tint)")}
                     onMouseLeave={(e) =>
-                      (e.currentTarget.style.background = i % 2 === 0 ? "#FFFFFF" : "#FAF8F5")
+                      (e.currentTarget.style.background = i % 2 === 0 ? "#FFFFFF" : "var(--bg-root)")
                     }
                   >
                     <td
                       style={{
                         padding: "7px 12px",
-                        color: "#6E685C",
-                        borderBottom: "1px solid #EAE5DA",
-                        borderRight: "1px solid #EAE5DA",
+                        color: "var(--text-muted)",
+                        borderBottom: "1px solid var(--border-subtle)",
+                        borderRight: "1px solid var(--border-subtle)",
                         fontSize: 12,
                         fontFamily: "var(--font-mono)",
                       }}
@@ -500,10 +500,10 @@ export default function SourceDetailPage() {
                           key={col}
                           style={{
                             padding: "7px 12px",
-                            color: val == null ? "#6E685C" : "#1C1B18",
+                            color: val == null ? "var(--text-muted)" : "var(--text-primary)",
                             fontStyle: val == null ? "italic" : undefined,
-                            borderBottom: "1px solid #EAE5DA",
-                            borderRight: "1px solid #EAE5DA",
+                            borderBottom: "1px solid var(--border-subtle)",
+                            borderRight: "1px solid var(--border-subtle)",
                             maxWidth: 250,
                             overflow: "hidden",
                             textOverflow: "ellipsis",
@@ -520,7 +520,7 @@ export default function SourceDetailPage() {
             </table>
           </div>
         ) : (
-          <p style={{ fontSize: 13, color: "#6E685C", fontStyle: "italic" }}>
+          <p style={{ fontSize: 13, color: "var(--text-muted)", fontStyle: "italic" }}>
             No preview data available for this source.
           </p>
         )}

@@ -34,16 +34,16 @@ export default function TenantSelector() {
   const initial = nameToDisplay.charAt(0).toUpperCase();
 
   return (
-    <div className="px-5 py-3 border-b border-[#EAE5DA]">
+    <div className="px-5 py-3 border-b border-(--border-subtle)">
       <div className="flex items-center gap-2.5">
-        <div className="w-7 h-7 rounded-lg bg-[#E6F2EE] border border-[#BCE3D6] flex items-center justify-center text-xs font-bold text-[#0D5C46] shrink-0">
+        <div className="w-7 h-7 rounded-lg bg-(--emerald-tint) border border-(--emerald-border) flex items-center justify-center text-xs font-bold text-(--emerald-700) shrink-0">
           {initial}
         </div>
         <div className="min-w-0">
-          <p className="text-xs text-[#6E685C] uppercase tracking-wider font-semibold">
+          <p className="text-xs text-(--text-muted) uppercase tracking-wider font-semibold">
             WORKSPACE
           </p>
-          <p className="text-xs text-[#1C1B18] truncate font-semibold">
+          <p className="text-xs text-(--text-primary) truncate font-semibold">
             {nameToDisplay}
           </p>
         </div>

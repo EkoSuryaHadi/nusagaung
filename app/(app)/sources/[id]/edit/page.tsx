@@ -116,7 +116,7 @@ export default function EditSourcePage() {
       <div className="max-w-3xl mx-auto px-6 py-10">
         <div className="skeleton" style={{ width: 140, height: 28, marginBottom: 24 }} />
         <div className="skeleton" style={{ width: "60%", height: 36, marginBottom: 32 }} />
-        <div className="bg-white border border-[#EAE5DA] rounded-xl" style={{ padding: 32, minHeight: 300 }}>
+        <div className="bg-white border border-(--border-subtle) rounded-xl" style={{ padding: 32, minHeight: 300 }}>
           <div className="skeleton" style={{ width: "100%", height: 48, marginBottom: 20 }} />
           <div className="skeleton" style={{ width: "100%", height: 48, marginBottom: 20 }} />
           <div className="skeleton" style={{ width: 160, height: 40 }} />
@@ -138,7 +138,7 @@ export default function EditSourcePage() {
           marginBottom: 20,
           padding: "6px 14px",
           fontSize: 13,
-          color: "#57534A",
+          color: "var(--text-secondary)",
           textDecoration: "none",
         }}
       >
@@ -153,14 +153,14 @@ export default function EditSourcePage() {
             fontFamily: "var(--font-display)",
             fontSize: "clamp(26px, 4vw, 34px)",
             fontWeight: 500,
-            color: "#1C1B18",
+            color: "var(--text-primary)",
             lineHeight: 1.2,
             margin: "0 0 8px 0",
           }}
         >
           Edit Sumber Data
         </h1>
-        <p style={{ color: "#57534A", fontSize: 14, margin: 0 }}>
+        <p style={{ color: "var(--text-secondary)", fontSize: 14, margin: 0 }}>
           Perbarui informasi nama, status, atau ganti berkas sumber data.
         </p>
       </div>
@@ -171,12 +171,12 @@ export default function EditSourcePage() {
           style={{
             padding: "14px 18px",
             marginBottom: 20,
-            border: "1px solid #FECDCA",
-            background: "#FEF3F2",
+            border: "1px solid var(--danger-border)",
+            background: "var(--danger-tint)",
             display: "flex",
             alignItems: "center",
             gap: 10,
-            color: "#B42318",
+            color: "var(--danger-700)",
             fontSize: 14,
           }}
         >
@@ -191,12 +191,12 @@ export default function EditSourcePage() {
           style={{
             padding: "14px 18px",
             marginBottom: 20,
-            border: "1px solid #BCE3D6",
-            background: "#E6F2EE",
+            border: "1px solid var(--emerald-border)",
+            background: "var(--emerald-tint)",
             display: "flex",
             alignItems: "center",
             gap: 10,
-            color: "#0D5C46",
+            color: "var(--emerald-700)",
             fontSize: 14,
           }}
         >
@@ -208,7 +208,7 @@ export default function EditSourcePage() {
       {/* Form Card */}
       <form
         onSubmit={handleSubmit}
-        className="bg-white border border-[#EAE5DA] rounded-xl"
+        className="bg-white border border-(--border-subtle) rounded-xl"
         style={{ padding: "28px 32px" }}
       >
         <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
@@ -221,11 +221,11 @@ export default function EditSourcePage() {
                 fontWeight: 600,
                 letterSpacing: "0.04em",
                 textTransform: "uppercase",
-                color: "#57534A",
+                color: "var(--text-secondary)",
                 marginBottom: 8,
               }}
             >
-              Nama Sumber Data <span style={{ color: "#B42318" }}>*</span>
+              Nama Sumber Data <span style={{ color: "var(--danger-700)" }}>*</span>
             </label>
             <input aria-label="Nama Sumber Data"
               type="text"
@@ -239,8 +239,8 @@ export default function EditSourcePage() {
                 padding: "11px 14px",
                 borderRadius: "var(--radius-md)",
                 background: "#FFFFFF",
-                border: "1px solid #DDD6C7",
-                color: "#1C1B18",
+                border: "1px solid var(--border-default)",
+                color: "var(--text-primary)",
                 fontSize: 14,
               }}
             />
@@ -255,7 +255,7 @@ export default function EditSourcePage() {
                 fontWeight: 600,
                 letterSpacing: "0.04em",
                 textTransform: "uppercase",
-                color: "#57534A",
+                color: "var(--text-secondary)",
                 marginBottom: 8,
               }}
             >
@@ -269,8 +269,8 @@ export default function EditSourcePage() {
                 padding: "11px 14px",
                 borderRadius: "var(--radius-md)",
                 background: "#FFFFFF",
-                border: "1px solid #DDD6C7",
-                color: "#1C1B18",
+                border: "1px solid var(--border-default)",
+                color: "var(--text-primary)",
                 fontSize: 14,
                 cursor: "pointer",
               }}
@@ -286,30 +286,30 @@ export default function EditSourcePage() {
             style={{
               padding: "14px 18px",
               borderRadius: "var(--radius-md)",
-              background: "#FAF8F5",
-              border: "1px solid #EAE5DA",
+              background: "var(--bg-root)",
+              border: "1px solid var(--border-subtle)",
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
             }}
           >
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <FileSpreadsheet size={20} style={{ color: "#0D5C46" }} />
+              <FileSpreadsheet size={20} style={{ color: "var(--emerald-700)" }} />
               <div>
-                <p style={{ margin: 0, fontSize: 14, fontWeight: 500, color: "#1C1B18" }}>
+                <p style={{ margin: 0, fontSize: 14, fontWeight: 500, color: "var(--text-primary)" }}>
                   {source?.fileName || "Berkas saat ini"}
                 </p>
-                <p style={{ margin: 0, fontSize: 12, color: "#6E685C" }}>
-                  {source?.type} · {source?.rowsCount?.toLocaleString() ?? 0} baris · {source?.columnsCount ?? 0} kolom
+                <p style={{ margin: 0, fontSize: 12, color: "var(--text-muted)" }}>
+                  {source?.type} · {source?.rowsCount?.toLocaleString("id-ID") ?? 0} baris · {source?.columnsCount ?? 0} kolom
                 </p>
               </div>
             </div>
             <span
               className="badge"
               style={{
-                background: "#FCF5E3",
-                color: "#8F5B14",
-                border: "1px solid #EAD096",
+                background: "var(--gold-tint)",
+                color: "var(--gold-700)",
+                border: "1px solid var(--gold-border)",
                 fontSize: 12,
               }}
             >
@@ -326,7 +326,7 @@ export default function EditSourcePage() {
                 fontWeight: 600,
                 letterSpacing: "0.04em",
                 textTransform: "uppercase",
-                color: "#57534A",
+                color: "var(--text-secondary)",
                 marginBottom: 8,
               }}
             >
@@ -351,13 +351,13 @@ export default function EditSourcePage() {
                   justifyContent: "space-between",
                   padding: "12px 16px",
                   borderRadius: "var(--radius-md)",
-                  border: "1px solid #BCE3D6",
-                  background: "#E6F2EE",
+                  border: "1px solid var(--emerald-border)",
+                  background: "var(--emerald-tint)",
                 }}
               >
                 <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <FileSpreadsheet size={18} style={{ color: "#0D5C46" }} />
-                  <span style={{ fontSize: 14, color: "#0D5C46", fontWeight: 500 }}>
+                  <FileSpreadsheet size={18} style={{ color: "var(--emerald-700)" }} />
+                  <span style={{ fontSize: 14, color: "var(--emerald-700)", fontWeight: 500 }}>
                     {replacementFile.name} ({(replacementFile.size / 1024).toFixed(1)} KB)
                   </span>
                 </div>
@@ -370,7 +370,7 @@ export default function EditSourcePage() {
                   style={{
                     background: "transparent",
                     border: "none",
-                    color: "#57534A",
+                    color: "var(--text-secondary)",
                     cursor: "pointer",
                     padding: 4,
                   }}
@@ -383,7 +383,7 @@ export default function EditSourcePage() {
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="w-full bg-white border-2 border-dashed border-[#C7BFA9] hover:border-[#0D5C46] hover:bg-[#E6F2EE]/40 rounded-lg transition-colors"
+                className="w-full bg-white border-2 border-dashed border-(--border-strong) hover:border-(--emerald-700) hover:bg-(--emerald-tint)/40 rounded-lg transition-colors"
                 style={{
                   padding: "16px",
                   display: "flex",
@@ -392,20 +392,20 @@ export default function EditSourcePage() {
                   gap: 10,
                   fontSize: 14,
                   fontWeight: 500,
-                  color: "#57534A",
+                  color: "var(--text-secondary)",
                   cursor: "pointer",
                 }}
               >
-                <Upload size={16} style={{ color: "#0D5C46" }} />
+                <Upload size={16} style={{ color: "var(--emerald-700)" }} />
                 Pilih berkas baru (.csv, .xlsx, .xls) untuk menggantikan data lama
               </button>
             )}
-            <p style={{ fontSize: 12, color: "#6E685C", margin: "6px 0 0 0" }}>
+            <p style={{ fontSize: 12, color: "var(--text-muted)", margin: "6px 0 0 0" }}>
               Kosongkan jika hanya ingin mengubah nama atau status sumber data.
             </p>
           </div>
 
-          <hr style={{ border: "none", borderTop: "1px solid #EAE5DA", margin: "4px 0" }} />
+          <hr style={{ border: "none", borderTop: "1px solid var(--border-subtle)", margin: "4px 0" }} />
 
           {/* Action Buttons */}
           <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 12 }}>

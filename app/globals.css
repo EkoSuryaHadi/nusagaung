@@ -510,3 +510,18 @@ body {
 .skip-link:focus {
   top: 10px;
 }
+
+/* Teks tabel kosong bawaan antd terlalu pucat untuk dibaca */
+.ant-table-wrapper .ant-table-tbody > tr.ant-table-placeholder > td {
+  color: var(--text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

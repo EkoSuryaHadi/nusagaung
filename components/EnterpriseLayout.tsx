@@ -11,33 +11,15 @@ import {
   Badge,
   Avatar,
   Dropdown,
-  Tooltip,
 } from "antd";
 import type { MenuProps } from "antd";
-import {
-  DashboardOutlined,
-  DatabaseOutlined,
-  PartitionOutlined,
-  ThunderboltOutlined,
-  HeartOutlined,
-  BranchesOutlined,
-  SendOutlined,
-  RobotOutlined,
-  BarChartOutlined,
-  SettingOutlined,
-  SearchOutlined,
-  BellOutlined,
-  LogoutOutlined,
-  UserOutlined,
-  MenuUnfoldOutlined,
-  MenuFoldOutlined,
-} from "@ant-design/icons";
 import { isStudioPathname, resolveBreadcrumbs } from "@/lib/antd-theme";
 import CommandPalette from "./CommandPalette";
 import NotificationCenter from "./NotificationCenter";
 import { getStoredAuth, logoutClient } from "@/lib/auth-client";
 import { pageTitle } from "@/lib/page-titles";
 import TenantSelector from "./TenantSelector";
+import { Gauge as GaugeIcon, Database as DatabaseIcon, Workflow as WorkflowIcon, Zap as ZapIcon, Heart as HeartIcon, GitBranch, Send as SendIcon, Bot as BotIcon, MessagesSquare, ChartColumn, Settings as SettingsIcon, Search as SearchIcon, Bell as BellIcon, LogOut, User as UserIcon, PanelLeftOpen, PanelLeftClose } from "lucide-react";
 
 const { Header, Sider, Content } = Layout;
 
@@ -85,7 +67,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
   }, [mobileOpen]);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
-  const [unreadNotifs, setUnreadNotifs] = useState(2);
+  const [unreadNotifs, setUnreadNotifs] = useState(0);
   const [userRole, setUserRole] = useState("ADMIN");
   const [userName, setUserName] = useState("Admin User");
 
@@ -113,29 +95,29 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
   const ringkasanItems: NonNullable<MenuProps["items"]> = [
     {
       key: "/dashboard",
-      icon: <DashboardOutlined />,
-      label: <Link href="/dashboard">Dashboard</Link>,
+      icon: <GaugeIcon size="1em" className="anticon" />,
+      label: <Link href="/dashboard">Beranda</Link>,
     },
   ];
 
   const rekayasaItems: NonNullable<MenuProps["items"]> = [
     {
       key: "/sources",
-      icon: <DatabaseOutlined />,
+      icon: <DatabaseIcon size="1em" className="anticon" />,
       label: <Link href="/sources">Sumber Data</Link>,
     },
     {
       key: "/pipelines",
-      icon: <PartitionOutlined />,
+      icon: <WorkflowIcon size="1em" className="anticon" />,
       label: <Link href="/pipelines">Pipeline ETL</Link>,
     },
     {
       key: "/streaming",
-      icon: <ThunderboltOutlined />,
+      icon: <ZapIcon size="1em" className="anticon" />,
       label: (
         <Link href="/streaming" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
           <span>Monitor Streaming</span>
-          <Badge status="processing" color="#0D5C46" />
+          <Badge status="processing" color="var(--emerald-700)" />
         </Link>
       ),
     },
@@ -144,17 +126,17 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
   const lakehouseItems: NonNullable<MenuProps["items"]> = [
     {
       key: "/lakehouse",
-      icon: <DatabaseOutlined />,
+      icon: <DatabaseIcon size="1em" className="anticon" />,
       label: <Link href="/lakehouse">Penjelajah Lakehouse</Link>,
     },
     {
       key: "/lineage",
-      icon: <BranchesOutlined />,
+      icon: <GitBranch size="1em" className="anticon" />,
       label: <Link href="/lineage">Silsilah Data</Link>,
     },
     {
       key: "/health-monitor",
-      icon: <HeartOutlined />,
+      icon: <HeartIcon size="1em" className="anticon" />,
       label: <Link href="/health-monitor">Kesehatan Mesin</Link>,
     },
   ];
@@ -162,17 +144,17 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
   const analitikItems: NonNullable<MenuProps["items"]> = [
     {
       key: "/dashboards",
-      icon: <BarChartOutlined />,
-      label: <Link href="/dashboards">Penyusun Visual</Link>,
+      icon: <ChartColumn size="1em" className="anticon" />,
+      label: <Link href="/dashboards">Dashboard</Link>,
     },
     {
       key: "/tanya-data",
-      icon: <RobotOutlined />,
-      label: <Link href="/tanya-data">Tanya Data AI</Link>,
+      icon: <BotIcon size="1em" className="anticon" />,
+      label: <Link href="/tanya-data">Tanya Data</Link>,
     },
     {
       key: "/reverse-etl",
-      icon: <SendOutlined />,
+      icon: <SendIcon size="1em" className="anticon" />,
       label: <Link href="/reverse-etl">Reverse ETL</Link>,
     },
   ];
@@ -182,7 +164,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
       ? [
           {
             key: "/settings",
-            icon: <SettingOutlined />,
+            icon: <SettingsIcon size="1em" className="anticon" />,
             label: <Link href="/settings">Pengaturan</Link>,
           },
         ]
@@ -254,7 +236,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
     items: [
       {
         key: "profile",
-        icon: <UserOutlined />,
+        icon: <UserIcon size="1em" className="anticon" />,
         label: (
           <span>
             {userName} ({userRole})
@@ -267,7 +249,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
       },
       {
         key: "logout",
-        icon: <LogoutOutlined />,
+        icon: <LogOut size="1em" className="anticon" />,
         danger: true,
         label: "Keluar",
         onClick: () => logoutClient(),
@@ -276,7 +258,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
   };
 
   return (
-    <Layout style={{ minHeight: "100vh", background: "#FAF8F5" }}>
+    <Layout style={{ minHeight: "100vh", background: "var(--bg-root)" }}>
       <a href="#konten-utama" className="skip-link">
         Lewati ke konten utama
       </a>
@@ -297,8 +279,8 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
         width={248}
         collapsedWidth={isMobile ? 0 : 68}
         style={{
-          background: "#F4F0E8",
-          borderRight: "1px solid #EAE5DA",
+          background: "var(--bg-sidebar)",
+          borderRight: "1px solid var(--border-subtle)",
           position: "fixed",
           left: 0,
           top: 0,
@@ -318,7 +300,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
             alignItems: "center",
             gap: 12,
             padding: collapsed ? "0 18px" : "0 20px",
-            borderBottom: "1px solid #EAE5DA",
+            borderBottom: "1px solid var(--border-subtle)",
             textDecoration: "none",
           }}
         >
@@ -335,7 +317,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
             <div style={{ display: "flex", flexDirection: "column" }}>
               <span
                 style={{
-                  color: "#1C1B18",
+                  color: "var(--text-primary)",
                   fontFamily: "var(--font-display)",
                   fontSize: 18,
                   fontWeight: 600,
@@ -347,7 +329,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
               </span>
               <span
                 style={{
-                  color: "#6E685C",
+                  color: "var(--text-muted)",
                   fontSize: 12,
                   letterSpacing: "0.1em",
                   textTransform: "uppercase",
@@ -386,32 +368,19 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
             left: 0,
             right: 0,
             height: 48,
-            borderTop: "1px solid #EAE5DA",
+            borderTop: "1px solid var(--border-subtle)",
             display: "flex",
             alignItems: "center",
-            justifyContent: collapsed ? "center" : "space-between",
+            justifyContent: collapsed ? "center" : "flex-end",
             padding: collapsed ? "0" : "0 16px",
-            background: "#F4F0E8",
+            background: "var(--bg-sidebar)",
           }}
         >
-          {!collapsed && (
-            <span
-              style={{
-                fontSize: 12,
-                color: "#6E685C",
-                textTransform: "uppercase",
-                letterSpacing: "0.06em",
-                fontWeight: 500,
-              }}
-            >
-              DuckDB Scale
-            </span>
-          )}
           <Button
             type="text"
-            icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+            icon={collapsed ? <PanelLeftOpen size="1em" className="anticon" /> : <PanelLeftClose size="1em" className="anticon" />}
             onClick={() => setCollapsed(!collapsed)}
-            style={{ color: "#0D5C46" }}
+            style={{ color: "var(--emerald-700)" }}
             aria-label={collapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
           />
         </div>
@@ -423,7 +392,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
           marginLeft: isMobile ? 0 : collapsed ? 68 : 248,
           minWidth: 0,
           transition: "margin-left 0.2s ease",
-          background: "#FAF8F5",
+          background: "var(--bg-root)",
           minHeight: "100vh",
         }}
       >
@@ -434,7 +403,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
             gap: 8,
             background: "rgba(250, 248, 245, 0.92)",
             backdropFilter: "blur(10px)",
-            borderBottom: "1px solid #EAE5DA",
+            borderBottom: "1px solid var(--border-subtle)",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
@@ -448,7 +417,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
           {isMobile && (
             <Button
               type="text"
-              icon={<MenuUnfoldOutlined style={{ fontSize: 18, color: "#0D5C46" }} />}
+              icon={<PanelLeftOpen size="1em" className="anticon" style={{ fontSize: 18, color: "var(--emerald-700)" }} />}
               onClick={() => setMobileOpen(true)}
               aria-label="Buka menu"
               aria-expanded={mobileOpen}
@@ -474,11 +443,11 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
               return (
                 <React.Fragment key={`${segment}-${idx}`}>
                   {idx > 0 && (
-                    <span style={{ color: "#6E685C", userSelect: "none" }}>/</span>
+                    <span style={{ color: "var(--text-muted)", userSelect: "none" }}>/</span>
                   )}
                   <span
                     style={{
-                      color: isLast ? "#1C1B18" : "#6E685C",
+                      color: isLast ? "var(--text-primary)" : "var(--text-muted)",
                       fontWeight: isLast ? 600 : 400,
                       whiteSpace: "nowrap",
                       overflow: "hidden",
@@ -496,13 +465,13 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
           <div style={{ display: "flex", alignItems: "center", gap: isMobile ? 4 : 12, flexShrink: 0 }}>
             {/* Search Pill / Command Palette Launcher */}
             <Button
-              icon={<SearchOutlined style={{ color: "#0D5C46" }} />}
+              icon={<SearchIcon size="1em" className="anticon" style={{ color: "var(--emerald-700)" }} />}
               onClick={() => setPaletteOpen(true)}
               aria-label="Cari tabel, pipeline, perintah"
               style={{
-                background: "#EFECE4",
-                border: "1px solid #DDD6C7",
-                color: "#57534A",
+                background: "var(--bg-subtle)",
+                border: "1px solid var(--border-default)",
+                color: "var(--text-secondary)",
                 borderRadius: 8,
                 padding: "4px 12px",
                 height: 34,
@@ -517,8 +486,8 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
               {!isMobile && <kbd
                 style={{
                   background: "#FFFFFF",
-                  color: "#1C1B18",
-                  border: "1px solid #DDD6C7",
+                  color: "var(--text-primary)",
+                  border: "1px solid var(--border-default)",
                   padding: "1px 6px",
                   borderRadius: 4,
                   fontSize: 12,
@@ -529,57 +498,22 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
               </kbd>}
             </Button>
 
-            {/* Status Engine Pill */}
-            {!isMobile && <Tooltip title="Mesin DuckDB (spill & out-of-core) aktif">
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 6,
-                  padding: "4px 10px",
-                  borderRadius: 16,
-                  background: "#E6F2EE",
-                  border: "1px solid #BCE3D6",
-                  fontSize: 12,
-                  fontWeight: 500,
-                  color: "#0D5C46",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                <span
-                  style={{
-                    width: 6,
-                    height: 6,
-                    borderRadius: "50%",
-                    background: "#0D5C46",
-                  }}
-                />
-                <span>DuckDB 10GB+ Aktif</span>
-              </div>
-            </Tooltip>}
-
-            {/* AI Copilot Trigger */}
-            <Tooltip title="Buka Gaung AI Copilot">
-              <Button
-                type="text"
-                icon={<RobotOutlined style={{ fontSize: 18, color: "#0D5C46" }} />}
-                onClick={() =>
-                  window.dispatchEvent(new CustomEvent("gaung:toggle-copilot"))
-                }
-                aria-label="Buka/tutup Gaung AI Copilot"
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              />
-            </Tooltip>
+            {/* Asisten: satu-satunya pintu masuk, supaya tidak ada tombol mengambang yang menutupi konten */}
+            <Button
+              type="text"
+              icon={<MessagesSquare size="1em" className="anticon" style={{ fontSize: 18, color: "var(--emerald-700)" }} />}
+              onClick={() => window.dispatchEvent(new CustomEvent("gaung:toggle-copilot"))}
+              aria-label="Buka/tutup Gaung AI Copilot"
+              style={{ color: "var(--emerald-700)", fontWeight: 500 }}
+            >
+              {!isMobile && "Gaung AI"}
+            </Button>
 
             {/* Notification Bell */}
             <Badge count={unreadNotifs} size="small" offset={[-2, 4]}>
               <Button
                 type="text"
-                icon={<BellOutlined style={{ fontSize: 18, color: "#57534A" }} />}
+                icon={<BellIcon size="1em" className="anticon" style={{ fontSize: 18, color: "var(--text-secondary)" }} />}
                 onClick={() => setNotifOpen(true)}
                 aria-label="Buka notifikasi"
                 style={{
@@ -591,25 +525,30 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
             </Badge>
 
             {/* User Avatar */}
-            <Dropdown menu={userMenuItems} placement="bottomRight" arrow>
-              <div
+            <Dropdown menu={userMenuItems} trigger={["click"]} placement="bottomRight" arrow>
+              <button
+                type="button"
+                aria-label={`Menu akun ${userName}`}
                 style={{
                   cursor: "pointer",
                   display: "flex",
                   alignItems: "center",
                   gap: 8,
+                  background: "none",
+                  border: "none",
+                  padding: 0,
                 }}
               >
                 <Avatar
                   style={{
-                    backgroundColor: "#0D5C46",
+                    backgroundColor: "var(--emerald-700)",
                     color: "#FFFFFF",
                     fontWeight: 600,
                   }}
                 >
                   {userName.charAt(0).toUpperCase()}
                 </Avatar>
-              </div>
+              </button>
             </Dropdown>
           </div>
         </Header>
@@ -634,7 +573,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
             tabIndex={-1}
             style={{
               padding: isMobile ? "16px 12px" : "28px 36px",
-              background: "#FAF8F5",
+              background: "var(--bg-root)",
               minHeight: "calc(100vh - 56px)",
             }}
           >

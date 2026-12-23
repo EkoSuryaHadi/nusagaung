@@ -27,10 +27,10 @@ export function RunPipelineButton({
       });
       const data = await res.json();
       if (res.ok) {
-        setResult(`${data.rowsOutput || 0} rows`);
+        setResult(`${Number(data.rowsOutput || 0).toLocaleString("id-ID")} baris`);
         router.refresh();
       } else {
-        setResult(data.error || "Failed");
+        setResult(data.error || "Gagal");
       }
     } catch (e: any) {
       setResult(e.message);
@@ -47,7 +47,7 @@ export function RunPipelineButton({
         onClick={handleRun}
         disabled={running}
         className="btn btn-secondary w-full justify-center text-xs py-1.5 px-3"
-        title={`Run ${pipelineName}`}
+        title={`Jalankan ${pipelineName}`}
       >
         {running ? (
           <>

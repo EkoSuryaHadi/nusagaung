@@ -16,6 +16,7 @@ export interface SessionData {
 
 export const COOKIE_NAME = "gaung_session";
 const SESSION_TTL = 60 * 60 * 24 * 7; // 7 days
+const SHORT_SESSION_TTL = 60 * 60 * 24; // 1 day, when "remember me" is off
 
 export function isHttpsRequest(request?: Request): boolean {
   if (process.env.COOKIE_SECURE === "true") return true;
@@ -32,13 +33,14 @@ export function isHttpsRequest(request?: Request): boolean {
   }
 }
 
-export function getSessionCookieOptions(request?: Request) {
+/** Without `remember`, the cookie has no maxAge, so the browser drops it when it closes. */
+export function getSessionCookieOptions(request?: Request, remember = true) {
   return {
     httpOnly: true,
     secure: isHttpsRequest(request),
     sameSite: "lax" as const,
     path: "/",
-    maxAge: SESSION_TTL,
+    ...(remember ? { maxAge: SESSION_TTL } : {}),
   };
 }
 
@@ -65,11 +67,11 @@ function getSecret(): Uint8Array {
   return new TextEncoder().encode(validSecret);
 }
 
-export async function signSession(data: SessionData): Promise<string> {
+export async function signSession(data: SessionData, remember = true): Promise<string> {
   return await new SignJWT(data as unknown as JWTPayload)
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setExpirationTime(`${SESSION_TTL}s`)
+    .setExpirationTime(`${remember ? SESSION_TTL : SHORT_SESSION_TTL}s`)
     .sign(getSecret());
 }
 

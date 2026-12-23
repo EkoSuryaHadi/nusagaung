@@ -61,10 +61,10 @@ describe("WidgetRenderer helpers: buildWidgetSeriesColors", () => {
 });
 
 describe("WidgetRenderer helpers: formatKpiValue", () => {
-  it("formats numbers using en-US locale", () => {
+  it("formats numbers using id-ID locale", () => {
     expect(formatKpiValue(0)).toBe("0");
-    expect(formatKpiValue(1250000)).toBe("1,250,000");
-    expect(formatKpiValue(42.75)).toBe("42.75");
+    expect(formatKpiValue(1250000)).toBe("1.250.000");
+    expect(formatKpiValue(42.75)).toBe("42,75");
   });
 
   it("formats null and undefined as em dash", () => {
