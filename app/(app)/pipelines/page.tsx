@@ -130,17 +130,17 @@ export default function PipelinesPage() {
         <div>
           <Link
             href={`/pipelines/${record.id}`}
-            style={{ fontWeight: 600, color: "#0D5C46", textDecoration: "none", fontSize: 14 }}
+            style={{ fontWeight: 600, color: "var(--emerald-700)", textDecoration: "none", fontSize: 14 }}
           >
             {name}
           </Link>
           {record.description && (
-            <div style={{ color: "#6E685C", fontSize: 12, marginTop: 2 }}>
+            <div style={{ color: "var(--text-muted)", fontSize: 12, marginTop: 2 }}>
               {record.description}
             </div>
           )}
           {isMobile && (
-            <div style={{ color: "#57534A", fontSize: 12, marginTop: 4 }}>
+            <div style={{ color: "var(--text-secondary)", fontSize: 12, marginTop: 4 }}>
               {record.runs?.[0]
                 ? `${statusLabel(record.runs[0].status)} · ${timeAgo(record.runs[0].createdAt)}`
                 : "Belum pernah dijalankan"}
@@ -159,9 +159,9 @@ export default function PipelinesPage() {
           return (
             <Tag
               style={{
-                background: "#E6F2EE",
-                color: "#0D5C46",
-                border: "1px solid #BCE3D6",
+                background: "var(--emerald-tint)",
+                color: "var(--emerald-700)",
+                border: "1px solid var(--emerald-border)",
                 fontWeight: 500,
               }}
             >
@@ -185,7 +185,7 @@ export default function PipelinesPage() {
             </Tag>
           );
         }
-        return <span style={{ color: "#6E685C" }}>—</span>;
+        return <span style={{ color: "var(--text-muted)" }}>—</span>;
       },
     },
     {
@@ -194,7 +194,7 @@ export default function PipelinesPage() {
       key: "steps",
       width: 150,
       render: (_, record) => (
-        <span style={{ color: "#1C1B18", fontSize: 13 }}>
+        <span style={{ color: "var(--text-primary)", fontSize: 13 }}>
           {record.steps?.length || 0} langkah
         </span>
       ),
@@ -215,7 +215,7 @@ export default function PipelinesPage() {
       render: (_, record) => {
         const lastRun = record.runs?.[0];
         if (!lastRun) {
-          return <span style={{ color: "#6E685C", fontSize: 12 }}>Belum pernah dijalankan</span>;
+          return <span style={{ color: "var(--text-muted)", fontSize: 12 }}>Belum pernah dijalankan</span>;
         }
 
         const isSuccess = lastRun.status === "SUCCESS";
@@ -224,14 +224,14 @@ export default function PipelinesPage() {
         return (
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
             {isSuccess ? (
-              <CheckCircleOutlined style={{ color: "#0D5C46" }} />
+              <CheckCircleOutlined style={{ color: "var(--emerald-700)" }} />
             ) : isFailed ? (
-              <CloseCircleOutlined style={{ color: "#B42318" }} />
+              <CloseCircleOutlined style={{ color: "var(--danger-700)" }} />
             ) : (
-              <ClockCircleOutlined style={{ color: "#8F5B14" }} />
+              <ClockCircleOutlined style={{ color: "var(--gold-700)" }} />
             )}
-            <span style={{ fontSize: 12, color: "#1C1B18" }}>
-              {statusLabel(lastRun.status)} · <span style={{ color: "#6E685C" }}>{timeAgo(lastRun.createdAt)}</span>
+            <span style={{ fontSize: 12, color: "var(--text-primary)" }}>
+              {statusLabel(lastRun.status)} · <span style={{ color: "var(--text-muted)" }}>{timeAgo(lastRun.createdAt)}</span>
             </span>
           </div>
         );
@@ -263,7 +263,7 @@ export default function PipelinesPage() {
 
   const cardStyle = {
     background: "#FFFFFF",
-    border: "1px solid #EAE5DA",
+    border: "1px solid var(--border-subtle)",
     borderRadius: 12,
     boxShadow: "var(--shadow-card)",
   };
@@ -281,8 +281,8 @@ export default function PipelinesPage() {
               loading={loading}
               style={{
                 background: "#FFFFFF",
-                borderColor: "#DDD6C7",
-                color: "#1C1B18",
+                borderColor: "var(--border-default)",
+                color: "var(--text-primary)",
               }}
             >
               Muat Ulang
@@ -292,8 +292,8 @@ export default function PipelinesPage() {
                 type="primary"
                 icon={<PlusOutlined />}
                 style={{
-                  background: "#0D5C46",
-                  borderColor: "#0D5C46",
+                  background: "var(--emerald-700)",
+                  borderColor: "var(--emerald-700)",
                   color: "#FFFFFF",
                   fontWeight: 600,
                 }}
@@ -320,7 +320,7 @@ export default function PipelinesPage() {
         <Space wrap style={{ width: "100%", justifyContent: "space-between" }}>
           <Space wrap size="middle">
             <Input
-              prefix={<SearchOutlined style={{ color: "#6E685C" }} />}
+              prefix={<SearchOutlined style={{ color: "var(--text-muted)" }} />}
               placeholder="Cari pipeline berdasarkan nama..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -339,7 +339,7 @@ export default function PipelinesPage() {
               ]}
             />
           </Space>
-          <span style={{ fontSize: 13, color: "#6E685C" }}>
+          <span style={{ fontSize: 13, color: "var(--text-muted)" }}>
             Menampilkan {filteredPipelines.length} dari {pipelines.length} pipeline
           </span>
         </Space>

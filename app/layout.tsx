@@ -16,7 +16,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="id">
       <body
-        className="min-h-screen text-(--text-primary) antialiased selection:bg-[#E6F2EE] selection:text-[#0D5C46]"
+        className="min-h-screen text-(--text-primary) antialiased selection:bg-(--emerald-tint) selection:text-(--emerald-700)"
         style={{ background: "var(--bg-root)", fontFamily: "var(--font-body)" }}
       >
         <AntdRegistry>{children}</AntdRegistry>

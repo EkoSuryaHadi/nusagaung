@@ -337,11 +337,11 @@ export default function LakehousePage() {
         <div>
           <Link
             href={`/lakehouse/${activeTab}/${record.tableName}`}
-            style={{ fontWeight: 600, color: "#0D5C46", textDecoration: "none", fontSize: 14 }}
+            style={{ fontWeight: 600, color: "var(--emerald-700)", textDecoration: "none", fontSize: 14 }}
           >
             {name}
           </Link>
-          <div style={{ color: "#6E685C", fontSize: 12, fontFamily: "var(--font-mono)" }}>
+          <div style={{ color: "var(--text-muted)", fontSize: 12, fontFamily: "var(--font-mono)" }}>
             {record.tableName}
           </div>
         </div>
@@ -356,7 +356,7 @@ export default function LakehousePage() {
       width: 140,
       sorter: (a, b) => a.rowsCount - b.rowsCount,
       render: (rows: number) => (
-        <span style={{ fontFamily: "var(--font-mono)", color: "#1C1B18" }}>
+        <span style={{ fontFamily: "var(--font-mono)", color: "var(--text-primary)" }}>
           {formatNumber(rows)}
         </span>
       ),
@@ -369,7 +369,7 @@ export default function LakehousePage() {
       key: "columnsCount",
       width: 130,
       render: (cols: number) => (
-        <span style={{ color: "#57534A" }}>{cols}</span>
+        <span style={{ color: "var(--text-secondary)" }}>{cols}</span>
       ),
     },
     {
@@ -381,7 +381,7 @@ export default function LakehousePage() {
       width: 130,
       sorter: (a, b) => a.sizeBytes - b.sizeBytes,
       render: (size: number) => (
-        <span style={{ color: "#57534A" }}>{formatBytes(size)}</span>
+        <span style={{ color: "var(--text-secondary)" }}>{formatBytes(size)}</span>
       ),
     },
     {
@@ -392,7 +392,7 @@ export default function LakehousePage() {
       render: (_, record) => {
         // Skor bawaan 100 tanpa detail berarti tabel belum pernah diaudit.
         if (record.qualityScore == null || !record.qualityDetails) {
-          return <span style={{ color: "#6E685C", fontSize: 12 }}>Belum Diaudit</span>;
+          return <span style={{ color: "var(--text-muted)", fontSize: 12 }}>Belum Diaudit</span>;
         }
         return (
           <div
@@ -453,7 +453,7 @@ export default function LakehousePage() {
               onClick={() => setShowQuarantine((v) => !v)}
               style={
                 showQuarantine
-                  ? { background: "#FCF5E3", borderColor: "#EAD096", color: "#8F5B14", fontWeight: 600 }
+                  ? { background: "var(--gold-tint)", borderColor: "var(--gold-border)", color: "var(--gold-700)", fontWeight: 600 }
                   : undefined
               }
             >
@@ -480,7 +480,7 @@ export default function LakehousePage() {
         <Card
           style={{
             background: "#FFFFFF",
-            border: "1px solid #EAD096",
+            border: "1px solid var(--gold-border)",
             borderRadius: 12,
             marginBottom: 16,
           }}
@@ -497,10 +497,10 @@ export default function LakehousePage() {
             }}
           >
             <div>
-              <div style={{ fontWeight: 600, fontSize: 15, color: "#1C1B18" }}>
+              <div style={{ fontWeight: 600, fontSize: 15, color: "var(--text-primary)" }}>
                 Baris karantina (silver._quarantine_rows)
               </div>
-              <div style={{ fontSize: 12, color: "#6E685C" }}>
+              <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
                 Menampilkan {quarantineRows.length} dari {formatNumber(quarantineTotal)} baris kotor/anomali yang dipisahkan saat promosi ke Silver.
               </div>
             </div>
@@ -566,7 +566,7 @@ export default function LakehousePage() {
                 key: "quarantine_reason",
                 width: 240,
                 render: (v: string | null) => (
-                  <span style={{ color: "#8F5B14", fontSize: 12, fontWeight: 500 }}>
+                  <span style={{ color: "var(--gold-700)", fontSize: 12, fontWeight: 500 }}>
                     {v || "-"}
                   </span>
                 ),
@@ -576,7 +576,7 @@ export default function LakehousePage() {
                 dataIndex: "raw_payload",
                 key: "raw_payload",
                 render: (v: Record<string, unknown> | null) => (
-                  <code style={{ fontSize: 12, color: "#57534A", wordBreak: "break-all" }}>
+                  <code style={{ fontSize: 12, color: "var(--text-secondary)", wordBreak: "break-all" }}>
                     {v ? JSON.stringify(v).slice(0, 180) : "{}"}
                   </code>
                 ),
@@ -670,7 +670,7 @@ export default function LakehousePage() {
       <Card
         style={{
           background: "#FFFFFF",
-          border: "1px solid #EAE5DA",
+          border: "1px solid var(--border-subtle)",
           borderRadius: 12,
           marginBottom: 16,
         }}
@@ -678,14 +678,14 @@ export default function LakehousePage() {
       >
         <Space wrap style={{ width: "100%", justifyContent: "space-between" }}>
           <Input
-            prefix={<SearchOutlined style={{ color: "#6E685C" }} />}
+            prefix={<SearchOutlined style={{ color: "var(--text-muted)" }} />}
             placeholder="Cari nama tabel"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             style={{ width: 320 }}
             allowClear
           />
-          <span style={{ fontSize: 13, color: "#6E685C" }}>
+          <span style={{ fontSize: 13, color: "var(--text-muted)" }}>
             Menampilkan {filteredTables.length} tabel di {activeTab.toUpperCase()}
           </span>
         </Space>
@@ -695,7 +695,7 @@ export default function LakehousePage() {
       <Card
         style={{
           background: "#FFFFFF",
-          border: "1px solid #EAE5DA",
+          border: "1px solid var(--border-subtle)",
           borderRadius: 12,
           overflow: "hidden",
         }}
@@ -718,8 +718,8 @@ export default function LakehousePage() {
       <Modal
         title={
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <SafetyCertificateOutlined style={{ color: "#0D5C46", fontSize: 18 }} />
-            <span style={{ color: "#1C1B18", fontFamily: "var(--font-display)", fontSize: 18, fontWeight: 500 }}>
+            <SafetyCertificateOutlined style={{ color: "var(--emerald-700)", fontSize: 18 }} />
+            <span style={{ color: "var(--text-primary)", fontFamily: "var(--font-display)", fontSize: 18, fontWeight: 500 }}>
               Audit Kualitas Data (5 Dimensi) — {selectedQualityTable?.displayName}
             </span>
           </div>
@@ -734,8 +734,8 @@ export default function LakehousePage() {
             <div
               style={{
                 padding: "14px 18px",
-                background: "#FAF8F5",
-                border: "1px solid #EAE5DA",
+                background: "var(--bg-root)",
+                border: "1px solid var(--border-subtle)",
                 borderRadius: 10,
                 display: "flex",
                 justifyContent: "space-between",
@@ -744,21 +744,21 @@ export default function LakehousePage() {
               }}
             >
               <div>
-                <div style={{ fontSize: 12, color: "#6E685C", textTransform: "uppercase", fontWeight: 600 }}>
+                <div style={{ fontSize: 12, color: "var(--text-muted)", textTransform: "uppercase", fontWeight: 600 }}>
                   Skor Kepercayaan Data (Overall Trust)
                 </div>
                 <div
                   style={{
                     fontSize: 28,
                     fontWeight: 700,
-                    color: (selectedQualityTable.qualityScore ?? 100) >= 90 ? "#0D5C46" : "#8F5B14",
+                    color: (selectedQualityTable.qualityScore ?? 100) >= 90 ? "var(--emerald-700)" : "var(--gold-700)",
                     fontFamily: "var(--font-display)",
                   }}
                 >
                   {(selectedQualityTable.qualityScore ?? 100).toFixed(1)}%
                 </div>
               </div>
-              <div style={{ textAlign: "right", fontSize: 12, color: "#57534A", display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6 }}>
+              <div style={{ textAlign: "right", fontSize: 12, color: "var(--text-secondary)", display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6 }}>
                 <div>Total Baris: {formatNumber(selectedQualityTable.rowsCount)} · Kolom: {selectedQualityTable.columnsCount}</div>
                 <Space size="small">
                   <CanMutate><Button
@@ -774,7 +774,7 @@ export default function LakehousePage() {
                       size="small"
                       type="primary"
                       icon={<ArrowUpOutlined />}
-                      style={{ background: "#0D5C46", borderColor: "#0D5C46" }}
+                      style={{ background: "var(--emerald-700)", borderColor: "var(--emerald-700)" }}
                       onClick={() => {
                         const target = selectedQualityTable;
                         setSelectedQualityTable(null);
@@ -826,12 +826,12 @@ export default function LakehousePage() {
                   )}
                   {dims.map((d) => {
                     const score = Number(details[d.key] ?? 100);
-                    const barColor = score >= 95 ? "#0D5C46" : score >= 70 ? "#C4841D" : "#B42318";
-                    const textColor = score >= 95 ? "#0D5C46" : score >= 70 ? "#8F5B14" : "#B42318";
+                    const barColor = score >= 95 ? "var(--emerald-700)" : score >= 70 ? "var(--gold-500)" : "var(--danger-700)";
+                    const textColor = score >= 95 ? "var(--emerald-700)" : score >= 70 ? "var(--gold-700)" : "var(--danger-700)";
                     return (
                       <div key={d.key}>
                         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 4 }}>
-                          <span style={{ color: "#1C1B18", fontWeight: 500 }}>{d.label}</span>
+                          <span style={{ color: "var(--text-primary)", fontWeight: 500 }}>{d.label}</span>
                           <span style={{ color: textColor, fontWeight: 600, fontFamily: "var(--font-mono)" }}>
                             {score.toFixed(1)}%
                           </span>
@@ -840,17 +840,17 @@ export default function LakehousePage() {
                           percent={score}
                           showInfo={false}
                           strokeColor={barColor}
-                          trailColor="#EFECE4"
+                          trailColor="var(--bg-subtle)"
                           size="small"
                         />
-                        <div style={{ fontSize: 12, color: "#6E685C", marginTop: 2 }}>{d.desc}</div>
+                        <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 2 }}>{d.desc}</div>
                       </div>
                     );
                   })}
 
                   {issuesList.length > 0 && (
-                    <div style={{ marginTop: 6, borderTop: "1px solid #EAE5DA", paddingTop: 12 }}>
-                      <div style={{ fontSize: 12, fontWeight: 600, color: "#1C1B18", marginBottom: 8 }}>
+                    <div style={{ marginTop: 6, borderTop: "1px solid var(--border-subtle)", paddingTop: 12 }}>
+                      <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text-primary)", marginBottom: 8 }}>
                         Temuan Kualitas ({issuesList.length})
                       </div>
                       <div style={{ display: "flex", flexDirection: "column", gap: 6, maxHeight: 160, overflowY: "auto" }}>
@@ -861,9 +861,9 @@ export default function LakehousePage() {
                               fontSize: 12,
                               padding: "6px 10px",
                               borderRadius: 8,
-                              background: iss.severity === "critical" ? "#FEF3F2" : "#FCF5E3",
-                              border: `1px solid ${iss.severity === "critical" ? "#FECDCA" : "#EAD096"}`,
-                              color: iss.severity === "critical" ? "#B42318" : "#8F5B14",
+                              background: iss.severity === "critical" ? "var(--danger-tint)" : "var(--gold-tint)",
+                              border: `1px solid ${iss.severity === "critical" ? "var(--danger-border)" : "var(--gold-border)"}`,
+                              color: iss.severity === "critical" ? "var(--danger-700)" : "var(--gold-700)",
                             }}
                           >
                             <strong>[{iss.column}]</strong> {iss.message}
@@ -883,8 +883,8 @@ export default function LakehousePage() {
       <Modal
         title={
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <ArrowUpOutlined style={{ color: "#0D5C46", fontSize: 18 }} />
-            <span style={{ color: "#1C1B18", fontFamily: "var(--font-display)", fontSize: 18, fontWeight: 500 }}>
+            <ArrowUpOutlined style={{ color: "var(--emerald-700)", fontSize: 18 }} />
+            <span style={{ color: "var(--text-primary)", fontFamily: "var(--font-display)", fontSize: 18, fontWeight: 500 }}>
               Promote Bronze → Silver — {promoteTable?.displayName}
             </span>
           </div>
@@ -898,7 +898,7 @@ export default function LakehousePage() {
         cancelText="Batal"
         confirmLoading={promoting}
         okButtonProps={{
-          style: { background: "#0D5C46", borderColor: "#0D5C46" },
+          style: { background: "var(--emerald-700)", borderColor: "var(--emerald-700)" },
           disabled: promotePreviewLoading || (promoteMode === "strict" && promotePreview?.blockedReason),
         }}
         onOk={handleExecutePromote}
@@ -908,7 +908,7 @@ export default function LakehousePage() {
           <div style={{ display: "flex", flexDirection: "column", gap: 16, paddingTop: 8 }}>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
               <div>
-                <div style={{ fontSize: 12, fontWeight: 500, color: "#57534A", marginBottom: 4 }}>
+                <div style={{ fontSize: 12, fontWeight: 500, color: "var(--text-secondary)", marginBottom: 4 }}>
                   Nama Tabel Target (Silver)
                 </div>
                 <Input
@@ -918,7 +918,7 @@ export default function LakehousePage() {
                 />
               </div>
               <div>
-                <div style={{ fontSize: 12, fontWeight: 500, color: "#57534A", marginBottom: 4 }}>
+                <div style={{ fontSize: 12, fontWeight: 500, color: "var(--text-secondary)", marginBottom: 4 }}>
                   Mode Quality Gate
                 </div>
                 <Select
@@ -936,8 +936,8 @@ export default function LakehousePage() {
               </div>
             </div>
 
-            <div style={{ padding: "10px 14px", background: "#FAF8F5", borderRadius: 10, border: "1px solid #EAE5DA" }}>
-              <div style={{ fontSize: 12, fontWeight: 600, color: "#1C1B18", marginBottom: 8 }}>
+            <div style={{ padding: "10px 14px", background: "var(--bg-root)", borderRadius: 10, border: "1px solid var(--border-subtle)" }}>
+              <div style={{ fontSize: 12, fontWeight: 600, color: "var(--text-primary)", marginBottom: 8 }}>
                 Aturan Pembersihan Otomatis
               </div>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
@@ -965,7 +965,7 @@ export default function LakehousePage() {
             {promotePreviewLoading ? (
               <div style={{ textAlign: "center", padding: 24 }}>
                 <Spin />
-                <div style={{ fontSize: 12, color: "#6E685C", marginTop: 8 }}>
+                <div style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 8 }}>
                   Menghitung simulasi baris bersih vs karantina...
                 </div>
               </div>
@@ -975,27 +975,27 @@ export default function LakehousePage() {
                   <Alert type="warning" showIcon message={promotePreview.blockedReason} />
                 )}
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
-                  <div style={{ padding: 12, borderRadius: 10, background: "#FAF8F5", border: "1px solid #EAE5DA" }}>
-                    <div style={{ fontSize: 12, color: "#6E685C" }}>Total Baris Bronze</div>
-                    <div style={{ fontSize: 20, fontWeight: 700, color: "#1C1B18" }}>
+                  <div style={{ padding: 12, borderRadius: 10, background: "var(--bg-root)", border: "1px solid var(--border-subtle)" }}>
+                    <div style={{ fontSize: 12, color: "var(--text-muted)" }}>Total Baris Bronze</div>
+                    <div style={{ fontSize: 20, fontWeight: 700, color: "var(--text-primary)" }}>
                       {formatNumber(promotePreview.totalRows)}
                     </div>
                   </div>
-                  <div style={{ padding: 12, borderRadius: 10, background: "#E6F2EE", border: "1px solid #BCE3D6" }}>
-                    <div style={{ fontSize: 12, color: "#0D5C46" }}>Masuk Silver (Bersih)</div>
-                    <div style={{ fontSize: 20, fontWeight: 700, color: "#0D5C46" }}>
+                  <div style={{ padding: 12, borderRadius: 10, background: "var(--emerald-tint)", border: "1px solid var(--emerald-border)" }}>
+                    <div style={{ fontSize: 12, color: "var(--emerald-700)" }}>Masuk Silver (Bersih)</div>
+                    <div style={{ fontSize: 20, fontWeight: 700, color: "var(--emerald-700)" }}>
                       {formatNumber(promotePreview.cleanRowsCount)}
                     </div>
                   </div>
-                  <div style={{ padding: 12, borderRadius: 10, background: "#FCF5E3", border: "1px solid #EAD096" }}>
-                    <div style={{ fontSize: 12, color: "#8F5B14" }}>Masuk Quarantine</div>
-                    <div style={{ fontSize: 20, fontWeight: 700, color: "#8F5B14" }}>
+                  <div style={{ padding: 12, borderRadius: 10, background: "var(--gold-tint)", border: "1px solid var(--gold-border)" }}>
+                    <div style={{ fontSize: 12, color: "var(--gold-700)" }}>Masuk Quarantine</div>
+                    <div style={{ fontSize: 20, fontWeight: 700, color: "var(--gold-700)" }}>
                       {formatNumber(promotePreview.quarantinedRowsCount)}
                     </div>
                   </div>
                 </div>
                 {promotePreview.reasonCounts && Object.keys(promotePreview.reasonCounts).length > 0 && (
-                  <div style={{ fontSize: 12, color: "#57534A" }}>
+                  <div style={{ fontSize: 12, color: "var(--text-secondary)" }}>
                     <strong>Ringkasan alasan karantina:</strong>{" "}
                     {Object.entries(promotePreview.reasonCounts)
                       .map(([k, v]) => `${k} (${v})`)

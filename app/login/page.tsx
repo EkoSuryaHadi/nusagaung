@@ -54,26 +54,26 @@ function LoginForm() {
 
   const inputErrorStyle = error
     ? {
-        borderColor: "#B42318",
+        borderColor: "var(--danger-700)",
         boxShadow: "0 0 0 3px rgba(180, 35, 24, 0.10)",
       }
     : undefined;
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-12 bg-[#FAF8F5] text-[#1C1B18]">
+    <div className="min-h-screen grid lg:grid-cols-12 bg-(--bg-root) text-(--text-primary)">
       {/* ═══════════ LEFT: EDITORIAL BRAND PANEL ═══════════ */}
-      <div className="lg:col-span-5 bg-[#F4F0E8] border-b lg:border-b-0 lg:border-r border-[#EAE5DA] relative flex flex-col justify-between p-8 sm:p-10 lg:p-12 overflow-hidden">
+      <div className="lg:col-span-5 bg-(--bg-sidebar) border-b lg:border-b-0 lg:border-r border-(--border-subtle) relative flex flex-col justify-between p-8 sm:p-10 lg:p-12 overflow-hidden">
         {/* Subtle concentric echo rings */}
         <div
-          className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#DDD6C7]/50"
+          className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-(--border-default)/50"
           style={{ width: 440, height: 440 }}
         />
         <div
-          className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#DDD6C7]/70"
+          className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-(--border-default)/70"
           style={{ width: 310, height: 310 }}
         />
         <div
-          className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#C7BFA9]/60"
+          className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-(--border-strong)/60"
           style={{ width: 190, height: 190 }}
         />
 
@@ -82,13 +82,13 @@ function LoginForm() {
           <Link href="/" className="inline-flex items-center gap-2.5 group no-underline">
             <img src="/logo-emblem.png" alt="" className="w-8 h-8 object-contain" />
             <span
-              className="text-sm font-medium tracking-wide text-[#1C1B18] group-hover:text-[#0D5C46] transition-colors"
+              className="text-sm font-medium tracking-wide text-(--text-primary) group-hover:text-(--emerald-700) transition-colors"
               style={{ fontFamily: "var(--font-display)" }}
             >
               GaungNusa
             </span>
           </Link>
-          <span className="text-xs font-mono uppercase tracking-widest text-[#6E685C]">
+          <span className="text-xs font-mono uppercase tracking-widest text-(--text-muted)">
             Lakehouse v2
           </span>
         </div>
@@ -102,19 +102,19 @@ function LoginForm() {
             style={{ filter: "drop-shadow(0 10px 24px rgba(28, 27, 24, 0.14))" }}
           />
           <h1
-            className="text-4xl lg:text-5xl font-normal italic text-[#0D5C46] tracking-tight m-0 leading-none"
+            className="text-4xl lg:text-5xl font-normal italic text-(--emerald-700) tracking-tight m-0 leading-none"
             style={{ fontFamily: "var(--font-display)" }}
           >
             GaungNusa
           </h1>
-          <p className="text-sm text-[#57534A] mt-3 max-w-xs mx-auto leading-relaxed">
+          <p className="text-sm text-(--text-secondary) mt-3 max-w-xs mx-auto leading-relaxed">
             Echo dari data Anda — orkestrasi Medallion Lakehouse &amp; analitik DuckDB berkecepatan tinggi.
           </p>
         </div>
 
         {/* Bottom Medallion 3-Tier Highlights */}
         <div className="relative z-10 space-y-2.5">
-          <p className="text-xs font-mono uppercase tracking-widest text-[#6E685C] text-center lg:text-left">
+          <p className="text-xs font-mono uppercase tracking-widest text-(--text-muted) text-center lg:text-left">
             Arsitektur Medallion 3-Tier
           </p>
           <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2">
@@ -140,15 +140,15 @@ function LoginForm() {
 
       {/* ═══════════ RIGHT: FORM PANEL ═══════════ */}
       <div className="lg:col-span-7 flex items-center justify-center p-6 sm:p-10 lg:p-12">
-        <div className="w-full max-w-md bg-white border border-[#EAE5DA] rounded-2xl shadow-sm p-7 sm:p-9">
+        <div className="w-full max-w-md bg-white border border-(--border-subtle) rounded-2xl shadow-sm p-7 sm:p-9">
           <div className="mb-6">
             <h2
-              className="text-[28px] font-normal text-[#1C1B18] m-0 mb-1.5 leading-tight"
+              className="text-[28px] font-normal text-(--text-primary) m-0 mb-1.5 leading-tight"
               style={{ fontFamily: "var(--font-display)" }}
             >
               Selamat Datang
             </h2>
-            <p className="text-[13px] text-[#57534A] m-0">
+            <p className="text-[13px] text-(--text-secondary) m-0">
               Akses konsol Lakehouse &amp; Visual Analytics GaungNusa.
             </p>
           </div>
@@ -157,7 +157,7 @@ function LoginForm() {
           <div className="mb-5">
             <a
               href="/api/auth/google"
-              className="w-full flex items-center justify-center gap-3 px-4 py-2.5 rounded-lg bg-white border border-[#DDD6C7] text-[#1C1B18] hover:bg-[#FAF8F5] hover:border-[#0D5C46] transition-all no-underline text-sm font-medium"
+              className="w-full flex items-center justify-center gap-3 px-4 py-2.5 rounded-lg bg-white border border-(--border-default) text-(--text-primary) hover:bg-(--bg-root) hover:border-(--emerald-700) transition-all no-underline text-sm font-medium"
             >
               <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24">
                 <path
@@ -183,8 +183,8 @@ function LoginForm() {
 
           {/* ════════ Divider ════════ */}
           <div className="relative text-center my-5">
-            <div className="absolute top-1/2 left-0 right-0 border-t border-[#EAE5DA]" />
-            <span className="relative px-3 bg-white text-xs font-mono text-[#6E685C] tracking-wider uppercase">
+            <div className="absolute top-1/2 left-0 right-0 border-t border-(--border-subtle)" />
+            <span className="relative px-3 bg-white text-xs font-mono text-(--text-muted) tracking-wider uppercase">
               atau email &amp; kata sandi
             </span>
           </div>
@@ -192,7 +192,7 @@ function LoginForm() {
           <form onSubmit={handleLogin}>
             {/* Email field */}
             <div className="mb-4">
-              <label className="block text-[13px] font-medium text-[#57534A] mb-1.5">
+              <label className="block text-[13px] font-medium text-(--text-secondary) mb-1.5">
                 Email
               </label>
               <input aria-label="Email"
@@ -212,12 +212,12 @@ function LoginForm() {
             {/* Password field */}
             <div className="mb-3.5">
               <div className="flex justify-between items-center mb-1.5">
-                <label className="block text-[13px] font-medium text-[#57534A]">
+                <label className="block text-[13px] font-medium text-(--text-secondary)">
                   Kata sandi
                 </label>
                 <Link
                   href="/forgot-password"
-                  className="text-xs text-[#0D5C46] hover:underline no-underline font-medium"
+                  className="text-xs text-(--emerald-700) hover:underline no-underline font-medium"
                 >
                   Lupa kata sandi?
                 </Link>
@@ -242,7 +242,7 @@ function LoginForm() {
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 bg-transparent border-0 text-[#6E685C] hover:text-[#1C1B18] cursor-pointer p-0 flex items-center"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 bg-transparent border-0 text-(--text-muted) hover:text-(--text-primary) cursor-pointer p-0 flex items-center"
                 >
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
@@ -256,11 +256,11 @@ function LoginForm() {
                 id="rememberMe"
                 checked={rememberMe}
                 onChange={(e) => setRememberMe(e.target.checked)}
-                className="accent-[#0D5C46] cursor-pointer"
+                className="accent-(--emerald-700) cursor-pointer"
               />
               <label
                 htmlFor="rememberMe"
-                className="text-xs text-[#57534A] cursor-pointer select-none"
+                className="text-xs text-(--text-secondary) cursor-pointer select-none"
               >
                 Ingat saya selama 7 hari
               </label>
@@ -270,7 +270,7 @@ function LoginForm() {
             {error && (
               <div
                 role="alert"
-                className="mb-5 rounded-lg px-3.5 py-2.5 text-xs bg-[#FEF3F2] border border-[#FECDCA] text-[#B42318]"
+                className="mb-5 rounded-lg px-3.5 py-2.5 text-xs bg-(--danger-tint) border border-(--danger-border) text-(--danger-700)"
               >
                 {error}
               </div>
@@ -292,7 +292,7 @@ function LoginForm() {
               )}
             </button>
 
-            <div className="mt-6 text-center text-[13px] text-[#6E685C]">
+            <div className="mt-6 text-center text-[13px] text-(--text-muted)">
               Belum memiliki akun? Hubungi administrator workspace Anda.
             </div>
           </form>
@@ -305,42 +305,42 @@ function LoginForm() {
           className="fixed inset-0 flex items-center justify-center z-50 p-4 backdrop-blur-sm"
           style={{ background: "rgba(28, 27, 24, 0.35)" }}
         >
-          <div className="max-w-md w-full bg-white border border-[#EAE5DA] rounded-2xl p-6 shadow-xl relative">
+          <div className="max-w-md w-full bg-white border border-(--border-subtle) rounded-2xl p-6 shadow-xl relative">
             <button
               onClick={() => setShowGoogleSetup(false)}
               aria-label="Tutup modal"
-              className="absolute top-4 right-4 bg-transparent border-0 text-[#6E685C] hover:text-[#1C1B18] cursor-pointer p-1"
+              className="absolute top-4 right-4 bg-transparent border-0 text-(--text-muted) hover:text-(--text-primary) cursor-pointer p-1"
             >
               <X size={18} />
             </button>
 
             <div className="flex items-center gap-2.5 mb-3.5">
-              <div className="w-9 h-9 rounded-lg bg-[#E6F2EE] border border-[#BCE3D6] flex items-center justify-center text-[#0D5C46]">
+              <div className="w-9 h-9 rounded-lg bg-(--emerald-tint) border border-(--emerald-border) flex items-center justify-center text-(--emerald-700)">
                 <Sparkles size={18} />
               </div>
               <h3
-                className="text-lg font-medium text-[#1C1B18] m-0"
+                className="text-lg font-medium text-(--text-primary) m-0"
                 style={{ fontFamily: "var(--font-display)" }}
               >
                 Konfigurasi Google OAuth
               </h3>
             </div>
 
-            <p className="text-[13px] text-[#57534A] leading-relaxed m-0 mb-4">
+            <p className="text-[13px] text-(--text-secondary) leading-relaxed m-0 mb-4">
               Login dengan Google siap digunakan! Tambahkan kredensial OAuth berikut pada file{" "}
-              <code className="font-mono text-[#0D5C46]">.env</code> Anda:
+              <code className="font-mono text-(--emerald-700)">.env</code> Anda:
             </p>
 
-            <div className="bg-[#FAF8F5] px-3.5 py-3 rounded-lg border border-[#EAE5DA] font-mono text-xs text-[#0D5C46] leading-relaxed mb-4 overflow-x-auto">
+            <div className="bg-(--bg-root) px-3.5 py-3 rounded-lg border border-(--border-subtle) font-mono text-xs text-(--emerald-700) leading-relaxed mb-4 overflow-x-auto">
               GOOGLE_CLIENT_ID=&quot;xxx.apps.googleusercontent.com&quot;
               <br />
               GOOGLE_CLIENT_SECRET=&quot;GOCSPX-xxx&quot;
             </div>
 
-            <div className="text-xs text-[#6E685C] leading-relaxed mb-5">
-              <strong className="text-[#57534A]">Authorized Redirect URI:</strong>
+            <div className="text-xs text-(--text-muted) leading-relaxed mb-5">
+              <strong className="text-(--text-secondary)">Authorized Redirect URI:</strong>
               <br />
-              <code className="text-[#1C1B18] font-mono">
+              <code className="text-(--text-primary) font-mono">
                 http://localhost:3000/api/auth/callback/google
               </code>
             </div>
@@ -370,7 +370,7 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#FAF8F5]" />}>
+    <Suspense fallback={<div className="min-h-screen bg-(--bg-root)" />}>
       <LoginForm />
     </Suspense>
   );

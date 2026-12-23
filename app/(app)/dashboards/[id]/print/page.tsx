@@ -138,7 +138,7 @@ export default function PrintDashboardPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-white p-8 text-center text-[#57534A]">
+      <div className="min-h-screen bg-white p-8 text-center text-(--text-secondary)">
         Menyiapkan dashboard untuk cetak PDF...
       </div>
     );
@@ -146,7 +146,7 @@ export default function PrintDashboardPage() {
 
   if (error || !dashboard) {
     return (
-      <div className="min-h-screen bg-white p-8 text-center text-[#B42318]">
+      <div className="min-h-screen bg-white p-8 text-center text-(--danger-700)">
         {error || "Dashboard tidak ditemukan"}
       </div>
     );
@@ -155,7 +155,7 @@ export default function PrintDashboardPage() {
   return (
     <div
       className="min-h-screen p-6 print-preview"
-      style={{ maxWidth: "100%", background: "#FFFFFF", color: "#1C1B18" }}
+      style={{ maxWidth: "100%", background: "#FFFFFF", color: "var(--text-primary)" }}
     >
       <style>{`
         .print-fidelity-grid {
@@ -173,19 +173,19 @@ export default function PrintDashboardPage() {
           @page { margin: 1cm; size: A4 landscape; }
           body { -webkit-print-color-adjust: exact; print-color-adjust: exact; background: #FFFFFF !important; }
           .no-print { display: none !important; }
-          .print-preview { padding: 0 !important; background: #FFFFFF !important; color: #1C1B18 !important; }
-          .recharts-text { fill: #57534A !important; }
-          .recharts-cartesian-grid line { stroke: #EAE5DA !important; }
+          .print-preview { padding: 0 !important; background: #FFFFFF !important; color: var(--text-primary) !important; }
+          .recharts-text { fill: var(--text-secondary) !important; }
+          .recharts-cartesian-grid line { stroke: var(--border-subtle) !important; }
           .recharts-tooltip-wrapper { display: none !important; }
         }
       `}</style>
 
       {/* Non-print action bar */}
-      <div className="no-print flex items-center justify-between mb-4 pb-3 border-b border-[#EAE5DA]">
+      <div className="no-print flex items-center justify-between mb-4 pb-3 border-b border-(--border-subtle)">
         <button
           type="button"
           onClick={() => router.back()}
-          className="inline-flex items-center gap-1.5 text-xs text-[#57534A] hover:text-[#1C1B18] bg-transparent border-0 cursor-pointer"
+          className="inline-flex items-center gap-1.5 text-xs text-(--text-secondary) hover:text-(--text-primary) bg-transparent border-0 cursor-pointer"
         >
           <ArrowLeft size={14} /> Kembali
         </button>
@@ -193,7 +193,7 @@ export default function PrintDashboardPage() {
           type="button"
           onClick={() => window.print()}
           disabled={loadingWidgets}
-          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#0D5C46] text-white text-xs font-medium cursor-pointer disabled:opacity-50"
+          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-(--emerald-700) text-white text-xs font-medium cursor-pointer disabled:opacity-50"
         >
           <Printer size={14} />
           {loadingWidgets ? "Memuat Data Widget..." : "Cetak / Simpan PDF"}
@@ -201,19 +201,19 @@ export default function PrintDashboardPage() {
       </div>
 
       {/* Report Header */}
-      <div className="border-b border-[#EAE5DA] pb-3 mb-5 flex items-end justify-between">
+      <div className="border-b border-(--border-subtle) pb-3 mb-5 flex items-end justify-between">
         <div>
           <h1
-            className="text-2xl font-medium text-[#1C1B18] m-0"
+            className="text-2xl font-medium text-(--text-primary) m-0"
             style={{ fontFamily: "var(--font-display)" }}
           >
             {dashboard.name}
           </h1>
           {dashboard.description && (
-            <p className="text-xs text-[#6E685C] mt-1 mb-0">{dashboard.description}</p>
+            <p className="text-xs text-(--text-muted) mt-1 mb-0">{dashboard.description}</p>
           )}
         </div>
-        <div className="text-right text-xs text-[#6E685C]">
+        <div className="text-right text-xs text-(--text-muted)">
           <div>GaungNusa Data Lakehouse</div>
           <div>Dicetak: {new Date().toLocaleString("id-ID")}</div>
         </div>
@@ -240,12 +240,12 @@ export default function PrintDashboardPage() {
           return (
             <div
               key={w.id}
-              className="print-fidelity-item bg-white border border-[#EAE5DA] rounded-xl flex flex-col overflow-hidden"
+              className="print-fidelity-item bg-white border border-(--border-subtle) rounded-xl flex flex-col overflow-hidden"
               style={gridStyle}
             >
-              <div className="px-3.5 py-2 border-b border-[#EAE5DA] flex items-center justify-between gap-2 bg-[#FAF8F5] shrink-0">
-                <h3 className="text-xs font-semibold text-[#1C1B18] m-0 truncate">{w.title}</h3>
-                <span className="text-xs font-medium uppercase tracking-wider text-[#6E685C]">
+              <div className="px-3.5 py-2 border-b border-(--border-subtle) flex items-center justify-between gap-2 bg-(--bg-root) shrink-0">
+                <h3 className="text-xs font-semibold text-(--text-primary) m-0 truncate">{w.title}</h3>
+                <span className="text-xs font-medium uppercase tracking-wider text-(--text-muted)">
                   {w.type}
                 </span>
               </div>

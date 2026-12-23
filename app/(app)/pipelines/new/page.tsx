@@ -460,7 +460,7 @@ function NewPipelineContent() {
   const selectedNode = nodes.find((n) => n.id === selectedId) ?? null;
 
   return (
-    <div className="h-screen flex flex-col bg-[#FAF8F5] text-[#1C1B18]">
+    <div className="h-screen flex flex-col bg-(--bg-root) text-(--text-primary)">
       <Styles />
 
       {/* === STUDIO TOP BAR === */}
@@ -469,14 +469,14 @@ function NewPipelineContent() {
         backLabel="Kembali"
         title="Perancang Pipeline"
         centerSlot={
-          <div className="inline-flex p-0.5 rounded-lg bg-[#F4F0E8] border border-[#EAE5DA]">
+          <div className="inline-flex p-0.5 rounded-lg bg-(--bg-sidebar) border border-(--border-subtle)">
             <button
               type="button"
               onClick={() => { setMode("simple"); setSimpleStep(1); }}
               className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
                 mode === "simple"
-                  ? "bg-[#0D5C46] text-white shadow-xs"
-                  : "text-[#57534A] hover:text-[#1C1B18]"
+                  ? "bg-(--emerald-700) text-white shadow-xs"
+                  : "text-(--text-secondary) hover:text-(--text-primary)"
               }`}
             >
               <Compass size={13} />
@@ -487,8 +487,8 @@ function NewPipelineContent() {
               onClick={() => setMode("advanced")}
               className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
                 mode === "advanced"
-                  ? "bg-[#0D5C46] text-white shadow-xs"
-                  : "text-[#57534A] hover:text-[#1C1B18]"
+                  ? "bg-(--emerald-700) text-white shadow-xs"
+                  : "text-(--text-secondary) hover:text-(--text-primary)"
               }`}
             >
               <Settings size={13} />
@@ -499,7 +499,7 @@ function NewPipelineContent() {
         actions={
           <div className="flex items-center gap-2.5 flex-wrap">
             {error && (
-              <span className="text-[#B42318] bg-[#FEF3F2] border border-[#FECDCA] px-2.5 py-1 rounded-md text-xs font-medium">
+              <span className="text-(--danger-700) bg-(--danger-tint) border border-(--danger-border) px-2.5 py-1 rounded-md text-xs font-medium">
                 {error}
               </span>
             )}
@@ -509,18 +509,18 @@ function NewPipelineContent() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Nama pipeline..."
-                  className="w-48 px-3 py-1.5 rounded-lg bg-white border border-[#DDD6C7] text-[#1C1B18] text-sm placeholder:text-[#6E685C] focus:outline-none focus:border-[#0D5C46] transition-colors"
+                  className="w-48 px-3 py-1.5 rounded-lg bg-white border border-(--border-default) text-(--text-primary) text-sm placeholder:text-(--text-muted) focus:outline-none focus:border-(--emerald-700) transition-colors"
                 />
                 <input aria-label="ID sumber data"
                   value={sourceId}
                   onChange={(e) => setSourceId(e.target.value)}
                   placeholder="ID Sumber"
-                  className="w-28 px-3 py-1.5 rounded-lg bg-white border border-[#DDD6C7] text-[#1C1B18] text-sm placeholder:text-[#6E685C] focus:outline-none focus:border-[#0D5C46] transition-colors"
+                  className="w-28 px-3 py-1.5 rounded-lg bg-white border border-(--border-default) text-(--text-primary) text-sm placeholder:text-(--text-muted) focus:outline-none focus:border-(--emerald-700) transition-colors"
                 />
                 <button
                   onClick={handleSave}
                   disabled={saving}
-                  className="px-4 py-1.5 rounded-lg bg-[#0D5C46] text-white text-sm font-semibold hover:bg-[#127358] disabled:opacity-50 transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
+                  className="px-4 py-1.5 rounded-lg bg-(--emerald-700) text-white text-sm font-semibold hover:bg-(--emerald-600) disabled:opacity-50 transition-all flex items-center gap-1.5 shadow-xs cursor-pointer"
                 >
                   <Save size={14} />
                   <span>{saving ? "Menyimpan..." : "Simpan Pipeline"}</span>
@@ -555,10 +555,10 @@ function NewPipelineContent() {
                   <div
                     className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold transition-all ${
                       simpleStep === s.num
-                        ? "bg-[#0D5C46] text-white shadow-xs"
+                        ? "bg-(--emerald-700) text-white shadow-xs"
                         : simpleStep > s.num
-                        ? "bg-[#E6F2EE] text-[#0D5C46] border border-[#BCE3D6]"
-                        : "bg-white text-[#6E685C] border border-[#DDD6C7]"
+                        ? "bg-(--emerald-tint) text-(--emerald-700) border border-(--emerald-border)"
+                        : "bg-white text-(--text-muted) border border-(--border-default)"
                     }`}
                   >
                     {simpleStep > s.num ? "✓" : s.num}
@@ -566,10 +566,10 @@ function NewPipelineContent() {
                   <span
                     className={`text-xs transition-colors ${
                       simpleStep === s.num
-                        ? "text-[#0D5C46] font-bold"
+                        ? "text-(--emerald-700) font-bold"
                         : simpleStep > s.num
-                        ? "text-[#57534A] font-medium"
-                        : "text-[#6E685C]"
+                        ? "text-(--text-secondary) font-medium"
+                        : "text-(--text-muted)"
                     }`}
                   >
                     {s.label}
@@ -578,7 +578,7 @@ function NewPipelineContent() {
                 {idx < 2 && (
                   <div
                     className={`w-12 h-0.5 mx-2 transition-colors ${
-                      simpleStep > idx + 1 ? "bg-[#0D5C46]" : "bg-[#DDD6C7]"
+                      simpleStep > idx + 1 ? "bg-(--emerald-700)" : "bg-(--border-default)"
                     }`}
                   />
                 )}
@@ -591,12 +591,12 @@ function NewPipelineContent() {
             <div className="w-full max-w-2xl space-y-6" style={{ animation: "fadeIn 0.3s ease" }}>
               <div className="text-center space-y-2 mb-6">
                 <h2
-                  className="text-2xl font-medium text-[#1C1B18]"
+                  className="text-2xl font-medium text-(--text-primary)"
                   style={{ fontFamily: "var(--font-display)" }}
                 >
                   Pilih Sumber Data
                 </h2>
-                <p className="text-[#57534A] text-sm">
+                <p className="text-(--text-secondary) text-sm">
                   Pilih data yang ingin Anda olah. Bisa dari file upload atau tabel lakehouse.
                 </p>
               </div>
@@ -604,8 +604,8 @@ function NewPipelineContent() {
               {/* Data Sources */}
               {sources.length > 0 && (
                 <div className="space-y-3">
-                  <h3 className="text-xs font-semibold text-[#57534A] uppercase tracking-wider flex items-center gap-2">
-                    <Database size={15} className="text-[#0D5C46]" />
+                  <h3 className="text-xs font-semibold text-(--text-secondary) uppercase tracking-wider flex items-center gap-2">
+                    <Database size={15} className="text-(--emerald-700)" />
                     Sumber Data
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -622,20 +622,20 @@ function NewPipelineContent() {
                           });
                           setSimpleStep(2);
                         }}
-                        className="text-left p-4 rounded-xl bg-white border border-[#EAE5DA] hover:border-[#0D5C46] hover:shadow-md transition-all group cursor-pointer shadow-xs"
+                        className="text-left p-4 rounded-xl bg-white border border-(--border-subtle) hover:border-(--emerald-700) hover:shadow-md transition-all group cursor-pointer shadow-xs"
                       >
                         <div className="flex items-start justify-between mb-2">
-                          <span className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#E6F2EE] text-[#0D5C46]">
+                          <span className="w-8 h-8 rounded-lg flex items-center justify-center bg-(--emerald-tint) text-(--emerald-700)">
                             <FileText size={16} />
                           </span>
-                          <span className="bg-[#F4F0E8] text-[#57534A] border border-[#EAE5DA] text-xs font-semibold px-2 py-0.5 rounded-full">
+                          <span className="bg-(--bg-sidebar) text-(--text-secondary) border border-(--border-subtle) text-xs font-semibold px-2 py-0.5 rounded-full">
                             CSV
                           </span>
                         </div>
-                        <p className="text-sm font-semibold text-[#1C1B18] group-hover:text-[#0D5C46] transition-colors">
+                        <p className="text-sm font-semibold text-(--text-primary) group-hover:text-(--emerald-700) transition-colors">
                           {src.name}
                         </p>
-                        <p className="text-xs text-[#6E685C] mt-1">
+                        <p className="text-xs text-(--text-muted) mt-1">
                           {src.rowsCount != null ? `${src.rowsCount} baris` : ""}
                           {src.columnsCount != null ? ` • ${src.columnsCount} kolom` : ""}
                         </p>
@@ -648,8 +648,8 @@ function NewPipelineContent() {
               {/* Lakehouse Tables */}
               {lakehouseTables.length > 0 && (
                 <div className="space-y-3">
-                  <h3 className="text-xs font-semibold text-[#57534A] uppercase tracking-wider mt-6 flex items-center gap-2">
-                    <Layers size={15} className="text-[#0D5C46]" />
+                  <h3 className="text-xs font-semibold text-(--text-secondary) uppercase tracking-wider mt-6 flex items-center gap-2">
+                    <Layers size={15} className="text-(--emerald-700)" />
                     Tabel Lakehouse
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -671,10 +671,10 @@ function NewPipelineContent() {
                             });
                             setSimpleStep(2);
                           }}
-                          className="text-left p-4 rounded-xl bg-white border border-[#EAE5DA] hover:border-[#0D5C46] hover:shadow-md transition-all group cursor-pointer shadow-xs"
+                          className="text-left p-4 rounded-xl bg-white border border-(--border-subtle) hover:border-(--emerald-700) hover:shadow-md transition-all group cursor-pointer shadow-xs"
                         >
                           <div className="flex items-start justify-between mb-2">
-                            <span className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#E6F2EE] text-[#0D5C46]">
+                            <span className="w-8 h-8 rounded-lg flex items-center justify-center bg-(--emerald-tint) text-(--emerald-700)">
                               <Database size={16} />
                             </span>
                             <span
@@ -688,10 +688,10 @@ function NewPipelineContent() {
                               {layer}
                             </span>
                           </div>
-                          <p className="text-sm font-semibold text-[#1C1B18] group-hover:text-[#0D5C46] transition-colors">
+                          <p className="text-sm font-semibold text-(--text-primary) group-hover:text-(--emerald-700) transition-colors">
                             {tbl.displayName || tbl.tableName}
                           </p>
-                          <p className="text-xs text-[#6E685C] mt-1">
+                          <p className="text-xs text-(--text-muted) mt-1">
                             {tbl.rowsCount != null ? `${tbl.rowsCount} baris` : ""}
                           </p>
                         </button>
@@ -703,14 +703,14 @@ function NewPipelineContent() {
 
               {/* Empty state */}
               {sources.length === 0 && lakehouseTables.length === 0 && (
-                <div className="text-center py-12 space-y-3 bg-white rounded-xl border border-[#EAE5DA] p-8">
-                  <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-[#E6F2EE] text-[#0D5C46] mx-auto mb-2">
+                <div className="text-center py-12 space-y-3 bg-white rounded-xl border border-(--border-subtle) p-8">
+                  <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-(--emerald-tint) text-(--emerald-700) mx-auto mb-2">
                     <Database size={24} />
                   </div>
-                  <p className="text-[#57534A] text-sm font-medium">Belum ada data tersedia.</p>
-                  <p className="text-[#6E685C] text-xs">
+                  <p className="text-(--text-secondary) text-sm font-medium">Belum ada data tersedia.</p>
+                  <p className="text-(--text-muted) text-xs">
                     Upload CSV terlebih dahulu di halaman{" "}
-                    <span className="text-[#0D5C46] font-semibold">Sumber Data</span>.
+                    <span className="text-(--emerald-700) font-semibold">Sumber Data</span>.
                   </p>
                 </div>
               )}
@@ -722,17 +722,17 @@ function NewPipelineContent() {
             <div className="w-full max-w-2xl space-y-6" style={{ animation: "fadeIn 0.3s ease" }}>
               <div className="text-center space-y-2 mb-6">
                 <h2
-                  className="text-2xl font-medium text-[#1C1B18]"
+                  className="text-2xl font-medium text-(--text-primary)"
                   style={{ fontFamily: "var(--font-display)" }}
                 >
                   Apa yang Ingin Dilakukan?
                 </h2>
-                <p className="text-[#57534A] text-sm">
+                <p className="text-(--text-secondary) text-sm">
                   Pilih tujuan pengolahan data. Pipeline akan otomatis dibuat sesuai pilihan Anda.
                 </p>
                 {selectedSource && (
-                  <p className="text-[#6E685C] text-xs mt-1">
-                    📥 Data: <span className="font-semibold text-[#1C1B18]">{selectedSource.name}</span>
+                  <p className="text-(--text-muted) text-xs mt-1">
+                    📥 Data: <span className="font-semibold text-(--text-primary)">{selectedSource.name}</span>
                     {selectedSource.rows > 0 && (
                       <span className="ml-1">({selectedSource.rows} baris)</span>
                     )}
@@ -748,19 +748,19 @@ function NewPipelineContent() {
                       setSelectedGoal(goal.id);
                       setSimpleStep(3);
                     }}
-                    className="text-left p-5 rounded-xl bg-white border border-[#EAE5DA] hover:border-[#0D5C46] hover:shadow-md transition-all group cursor-pointer shadow-xs"
+                    className="text-left p-5 rounded-xl bg-white border border-(--border-subtle) hover:border-(--emerald-700) hover:shadow-md transition-all group cursor-pointer shadow-xs"
                   >
-                    <div className="w-11 h-11 rounded-lg flex items-center justify-center bg-[#E6F2EE] border border-[#BCE3D6] text-[#0D5C46] mb-3">
+                    <div className="w-11 h-11 rounded-lg flex items-center justify-center bg-(--emerald-tint) border border-(--emerald-border) text-(--emerald-700) mb-3">
                       <GoalIcon goalId={goal.id} size={22} />
                     </div>
-                    <p className="text-sm font-bold text-[#1C1B18] group-hover:text-[#0D5C46] transition-colors">
+                    <p className="text-sm font-bold text-(--text-primary) group-hover:text-(--emerald-700) transition-colors">
                       {goal.title}
                     </p>
-                    <p className="text-xs text-[#57534A] mt-1 leading-relaxed">
+                    <p className="text-xs text-(--text-secondary) mt-1 leading-relaxed">
                       &ldquo;{goal.question}&rdquo;
                     </p>
-                    <div className="mt-3 p-2.5 bg-[#FAF8F5] border border-[#EAE5DA] rounded-lg">
-                      <p className="text-xs font-medium text-[#6E685C]">
+                    <div className="mt-3 p-2.5 bg-(--bg-root) border border-(--border-subtle) rounded-lg">
+                      <p className="text-xs font-medium text-(--text-muted)">
                         {goal.previewLabel}
                       </p>
                       <div className="flex items-center gap-1 mt-1.5 flex-wrap">
@@ -768,9 +768,9 @@ function NewPipelineContent() {
                           const si = STEP_TYPES.find((s) => s.type === st);
                           return (
                             <span key={i} className="flex items-center gap-0.5">
-                              {i > 0 && <span className="text-[#6E685C] text-xs">→</span>}
-                              <span className="inline-flex items-center gap-1 bg-white text-[#57534A] text-xs px-1.5 py-0.5 rounded border border-[#EAE5DA]">
-                                <StepIcon type={st} size={10} className="text-[#0D5C46]" />
+                              {i > 0 && <span className="text-(--text-muted) text-xs">→</span>}
+                              <span className="inline-flex items-center gap-1 bg-white text-(--text-secondary) text-xs px-1.5 py-0.5 rounded border border-(--border-subtle)">
+                                <StepIcon type={st} size={10} className="text-(--emerald-700)" />
                                 <span>{si?.label}</span>
                               </span>
                             </span>
@@ -785,7 +785,7 @@ function NewPipelineContent() {
               <div className="text-center pt-4">
                 <button
                   onClick={() => setSimpleStep(1)}
-                  className="text-sm text-[#57534A] hover:text-[#1C1B18] transition-colors cursor-pointer"
+                  className="text-sm text-(--text-secondary) hover:text-(--text-primary) transition-colors cursor-pointer"
                 >
                   ← Kembali pilih data
                 </button>
@@ -803,19 +803,19 @@ function NewPipelineContent() {
               <div className="w-full max-w-2xl space-y-6" style={{ animation: "fadeIn 0.3s ease" }}>
                 <div className="text-center space-y-2 mb-4">
                   <h2
-                    className="text-2xl font-medium text-[#1C1B18]"
+                    className="text-2xl font-medium text-(--text-primary)"
                     style={{ fontFamily: "var(--font-display)" }}
                   >
                     Tinjau & Jalankan
                   </h2>
-                  <p className="text-[#57534A] text-sm">
-                    Tinjau pipeline yang akan otomatis dibuat. Klik <strong className="text-[#0D5C46]">Jalankan</strong> untuk langsung memproses data.
+                  <p className="text-(--text-secondary) text-sm">
+                    Tinjau pipeline yang akan otomatis dibuat. Klik <strong className="text-(--emerald-700)">Jalankan</strong> untuk langsung memproses data.
                   </p>
                 </div>
 
                 {/* Pipeline flow preview */}
-                <div className="bg-white border border-[#EAE5DA] rounded-2xl p-6 shadow-xs space-y-0">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[#6E685C] mb-4">
+                <div className="bg-white border border-(--border-subtle) rounded-2xl p-6 shadow-xs space-y-0">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-(--text-muted) mb-4">
                     Ringkasan Pipeline
                   </h3>
 
@@ -850,11 +850,11 @@ function NewPipelineContent() {
                         <div key={i} className="flex flex-col items-center w-full max-w-xs">
                           {i > 0 && (
                             <div className="flex flex-col items-center">
-                              <div className="w-0.5 h-4 bg-[#DDD6C7]" />
-                              <div className="w-3 h-3 rounded-full bg-white border border-[#0D5C46] flex items-center justify-center">
-                                <span className="text-[#0D5C46] text-[6px]">▼</span>
+                              <div className="w-0.5 h-4 bg-(--border-default)" />
+                              <div className="w-3 h-3 rounded-full bg-white border border-(--emerald-700) flex items-center justify-center">
+                                <span className="text-(--emerald-700) text-[6px]">▼</span>
                               </div>
-                              <div className="w-0.5 h-2 bg-[#DDD6C7]" />
+                              <div className="w-0.5 h-2 bg-(--border-default)" />
                             </div>
                           )}
 
@@ -865,8 +865,8 @@ function NewPipelineContent() {
                               <div className="flex items-center gap-2.5 min-w-0">
                                 <span className="text-base">{si.icon}</span>
                                 <div className="flex-1 min-w-0">
-                                  <p className="text-xs font-semibold text-[#1C1B18]">{si.label}</p>
-                                  <p className="text-xs text-[#6E685C] truncate">{desc}</p>
+                                  <p className="text-xs font-semibold text-(--text-primary)">{si.label}</p>
+                                  <p className="text-xs text-(--text-muted) truncate">{desc}</p>
                                 </div>
                               </div>
                             }
@@ -879,15 +879,15 @@ function NewPipelineContent() {
 
                 {/* Pipeline name */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-[#57534A]">
+                  <label className="text-xs font-medium text-(--text-secondary)">
                     Nama Pipeline
                   </label>
                   <input aria-label="Nama Pipeline"
                     value={simplePipelineName}
                     readOnly
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#DDD6C7] text-[#1C1B18] text-sm"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-(--border-default) text-(--text-primary) text-sm"
                   />
-                  <p className="text-xs text-[#6E685C]">
+                  <p className="text-xs text-(--text-muted)">
                     Nama otomatis dari sumber data & tujuan. Bisa diedit di Advanced Mode.
                   </p>
                 </div>
@@ -897,7 +897,7 @@ function NewPipelineContent() {
                   <button
                     onClick={handleSimpleRun}
                     disabled={simpleRunning}
-                    className="px-8 py-3 rounded-xl bg-[#0D5C46] hover:bg-[#127358] text-white text-sm font-semibold disabled:opacity-50 transition-all flex items-center gap-2 shadow-sm cursor-pointer"
+                    className="px-8 py-3 rounded-xl bg-(--emerald-700) hover:bg-(--emerald-600) text-white text-sm font-semibold disabled:opacity-50 transition-all flex items-center gap-2 shadow-sm cursor-pointer"
                   >
                     {simpleRunning ? (
                       <>
@@ -915,14 +915,14 @@ function NewPipelineContent() {
                   <div className="flex items-center gap-4">
                     <button
                       onClick={() => setSimpleStep(2)}
-                      className="text-sm text-[#57534A] hover:text-[#1C1B18] transition-colors cursor-pointer"
+                      className="text-sm text-(--text-secondary) hover:text-(--text-primary) transition-colors cursor-pointer"
                     >
                       ← Kembali
                     </button>
-                    <span className="text-[#C7BFA9]">•</span>
+                    <span className="text-(--border-strong)">•</span>
                     <button
                       onClick={() => setMode("advanced")}
-                      className="text-sm text-[#0D5C46] font-medium hover:underline transition-all flex items-center gap-1.5 cursor-pointer"
+                      className="text-sm text-(--emerald-700) font-medium hover:underline transition-all flex items-center gap-1.5 cursor-pointer"
                     >
                       <Settings size={14} />
                       <span>Buka di mode lanjutan</span>
@@ -938,27 +938,27 @@ function NewPipelineContent() {
         <div className="flex-1 flex overflow-hidden">
         {/* ── LEFT SIDEBAR: Toolbox (only when editing, not during template picker) ── */}
         {!showTemplates && (
-        <aside className="w-56 shrink-0 border-r border-[#EAE5DA] bg-[#FAF8F5] overflow-y-auto p-4 space-y-2">
-          <h3 className="text-xs font-bold uppercase tracking-widest text-[#1C1B18] mb-3 flex items-center gap-1.5">
-            <Wrench size={13} className="text-[#0D5C46]" />
+        <aside className="w-56 shrink-0 border-r border-(--border-subtle) bg-(--bg-root) overflow-y-auto p-4 space-y-2">
+          <h3 className="text-xs font-bold uppercase tracking-widest text-(--text-primary) mb-3 flex items-center gap-1.5">
+            <Wrench size={13} className="text-(--emerald-700)" />
             <span>Daftar Langkah</span>
           </h3>
-          <p className="text-xs text-[#6E685C] -mt-2 mb-3">
+          <p className="text-xs text-(--text-muted) -mt-2 mb-3">
             Klik jenis langkah untuk menambahkannya ke pipeline
           </p>
           {STEP_TYPES.map((step, i) => (
             <div key={step.type}>
               {step.type === "OUTPUT" && i > 0 && (
-                <div className="my-2 border-t border-[#EAE5DA]" />
+                <div className="my-2 border-t border-(--border-subtle)" />
               )}
               <button
                 onClick={() => addNode(step.type)}
-                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl bg-white border border-[#EAE5DA] hover:bg-[#E6F2EE] hover:border-[#0D5C46] transition-all text-left group cursor-pointer shadow-2xs"
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl bg-white border border-(--border-subtle) hover:bg-(--emerald-tint) hover:border-(--emerald-700) transition-all text-left group cursor-pointer shadow-2xs"
               >
-                <span className="w-6 h-6 rounded flex items-center justify-center bg-[#F4F0E8] border border-[#EAE5DA] text-[#0D5C46] shrink-0 group-hover:bg-white group-hover:border-[#BCE3D6] transition-colors">
+                <span className="w-6 h-6 rounded flex items-center justify-center bg-(--bg-sidebar) border border-(--border-subtle) text-(--emerald-700) shrink-0 group-hover:bg-white group-hover:border-(--emerald-border) transition-colors">
                   <StepIcon type={step.type} size={13} />
                 </span>
-                <span className="text-xs font-medium text-[#57534A] group-hover:text-[#0D5C46] transition-colors">
+                <span className="text-xs font-medium text-(--text-secondary) group-hover:text-(--emerald-700) transition-colors">
                   {step.label}
                 </span>
               </button>
@@ -973,26 +973,26 @@ function NewPipelineContent() {
           {showTemplates && (
             <div className="h-full flex flex-col items-center justify-center text-center space-y-5 py-4">
               <div className="space-y-2">
-                <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-[#E6F2EE] border border-[#BCE3D6] text-[#0D5C46] mx-auto mb-2">
+                <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-(--emerald-tint) border border-(--emerald-border) text-(--emerald-700) mx-auto mb-2">
                   <LayoutGrid size={22} />
                 </div>
                 <h2
-                  className="text-2xl font-medium text-[#1C1B18]"
+                  className="text-2xl font-medium text-(--text-primary)"
                   style={{ fontFamily: "var(--font-display)" }}
                 >
                   Pilih Template Pipeline
                 </h2>
-                <p className="text-sm text-[#57534A] max-w-sm mx-auto">
-                  Pilih template di bawah atau klik <span className="text-[#0D5C46] font-semibold">Kustom</span> untuk bikin dari nol
+                <p className="text-sm text-(--text-secondary) max-w-sm mx-auto">
+                  Pilih template di bawah atau klik <span className="text-(--emerald-700) font-semibold">Kustom</span> untuk bikin dari nol
                 </p>
                 {prefilledSourceId && (
-                  <p className="text-xs text-[#6E685C]">
-                    Sumber: <span className="font-mono text-[#1C1B18]">{prefilledSourceName}</span>
+                  <p className="text-xs text-(--text-muted)">
+                    Sumber: <span className="font-mono text-(--text-primary)">{prefilledSourceName}</span>
                   </p>
                 )}
                 {hasLakehouseSource && (
-                  <p className="text-xs text-[#6E685C]">
-                    Lakehouse: <span className="font-mono text-[#1C1B18]">{prefilledSourceTable}</span>
+                  <p className="text-xs text-(--text-muted)">
+                    Lakehouse: <span className="font-mono text-(--text-primary)">{prefilledSourceTable}</span>
                     <span
                       className="ml-1.5 text-xs font-bold px-1.5 py-0.5 rounded border"
                       style={
@@ -1029,25 +1029,25 @@ function NewPipelineContent() {
                   <button
                     key={tpl.id}
                     onClick={() => handleTemplateClick(tpl)}
-                    className="text-left p-4 rounded-xl bg-white border border-[#EAE5DA] hover:border-[#0D5C46] hover:shadow-md transition-all group cursor-pointer shadow-xs"
+                    className="text-left p-4 rounded-xl bg-white border border-(--border-subtle) hover:border-(--emerald-700) hover:shadow-md transition-all group cursor-pointer shadow-xs"
                   >
                     <div className="flex items-center gap-2.5 mb-2">
-                      <span className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#E6F2EE] border border-[#BCE3D6] text-[#0D5C46] shrink-0">
+                      <span className="w-8 h-8 rounded-lg flex items-center justify-center bg-(--emerald-tint) border border-(--emerald-border) text-(--emerald-700) shrink-0">
                         <TemplateIcon templateId={tpl.id} size={16} />
                       </span>
                       <div>
-                        <p className="font-bold text-xs text-[#1C1B18] group-hover:text-[#0D5C46] transition-colors">
+                        <p className="font-bold text-xs text-(--text-primary) group-hover:text-(--emerald-700) transition-colors">
                           {tpl.label}
                         </p>
-                        <p className="text-xs uppercase tracking-wider text-[#6E685C]">
+                        <p className="text-xs uppercase tracking-wider text-(--text-muted)">
                           {tpl.steps.length} langkah
                         </p>
                       </div>
                     </div>
-                    <p className="text-xs text-[#57534A] leading-relaxed line-clamp-2">{tpl.desc}</p>
+                    <p className="text-xs text-(--text-secondary) leading-relaxed line-clamp-2">{tpl.desc}</p>
                     <div className="mt-2.5 flex items-center gap-1 flex-wrap">
                       {tpl.steps.map((s, i) => (
-                        <span key={i} className="bg-[#F4F0E8] border border-[#EAE5DA] text-[#57534A] text-xs font-mono px-1.5 py-0.5 rounded">
+                        <span key={i} className="bg-(--bg-sidebar) border border-(--border-subtle) text-(--text-secondary) text-xs font-mono px-1.5 py-0.5 rounded">
                           {s.type}
                         </span>
                       ))}
@@ -1058,17 +1058,17 @@ function NewPipelineContent() {
                 {/* Custom / from scratch */}
                 <button
                   onClick={() => handleTemplateClick(null)}
-                  className="text-left p-4 rounded-xl bg-white/90 border border-dashed border-[#C7BFA9] hover:bg-[#E6F2EE]/40 hover:border-[#0D5C46] transition-all group md:col-span-3 cursor-pointer"
+                  className="text-left p-4 rounded-xl bg-white/90 border border-dashed border-(--border-strong) hover:bg-(--emerald-tint)/40 hover:border-(--emerald-700) transition-all group md:col-span-3 cursor-pointer"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-[#E6F2EE] border border-[#BCE3D6] text-[#0D5C46] shrink-0">
+                    <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-(--emerald-tint) border border-(--emerald-border) text-(--emerald-700) shrink-0">
                       <PenTool size={18} />
                     </div>
                     <div>
-                      <p className="font-bold text-xs text-[#1C1B18] group-hover:text-[#0D5C46] transition-colors">
+                      <p className="font-bold text-xs text-(--text-primary) group-hover:text-(--emerald-700) transition-colors">
                         Pipeline Kustom
                       </p>
-                      <p className="text-xs text-[#6E685C]">
+                      <p className="text-xs text-(--text-muted)">
                         Mulai dari canvas kosong, tambah step manual dari toolbox
                       </p>
                     </div>
@@ -1081,16 +1081,16 @@ function NewPipelineContent() {
           {/* Nodes canvas (when template hidden) */}
           {!showTemplates && nodes.length === 0 && (
             <div className="h-full flex flex-col items-center justify-center text-center space-y-3">
-              <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-[#E6F2EE] border border-[#BCE3D6] text-[#0D5C46] mx-auto">
+              <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-(--emerald-tint) border border-(--emerald-border) text-(--emerald-700) mx-auto">
                 <LayoutGrid size={28} />
               </div>
-              <h3 className="text-lg font-semibold text-[#1C1B18]">Kanvas Kosong</h3>
-              <p className="text-sm text-[#57534A] max-w-xs">
-                Klik jenis langkah dari daftar <span className="text-[#0D5C46] font-medium">di sebelah kiri</span> untuk mulai menyusun pipeline.
+              <h3 className="text-lg font-semibold text-(--text-primary)">Kanvas Kosong</h3>
+              <p className="text-sm text-(--text-secondary) max-w-xs">
+                Klik jenis langkah dari daftar <span className="text-(--emerald-700) font-medium">di sebelah kiri</span> untuk mulai menyusun pipeline.
               </p>
               <button
                 onClick={() => setShowTemplates(true)}
-                className="px-4 py-2 rounded-xl text-sm bg-white border border-[#DDD6C7] text-[#57534A] hover:border-[#0D5C46] hover:text-[#0D5C46] transition-all cursor-pointer"
+                className="px-4 py-2 rounded-xl text-sm bg-white border border-(--border-default) text-(--text-secondary) hover:border-(--emerald-700) hover:text-(--emerald-700) transition-all cursor-pointer"
               >
                 ← Kembali ke Template
               </button>
@@ -1102,7 +1102,7 @@ function NewPipelineContent() {
               {/* Reset to templates link */}
               <button
                 onClick={() => setShowTemplates(true)}
-                className="text-xs text-[#6E685C] hover:text-[#0D5C46] transition-colors flex items-center gap-1 cursor-pointer"
+                className="text-xs text-(--text-muted) hover:text-(--emerald-700) transition-colors flex items-center gap-1 cursor-pointer"
               >
                 ← Pilih template lain
               </button>
@@ -1125,11 +1125,11 @@ function NewPipelineContent() {
                     {/* Connecting line above (except first) */}
                     {idx > 0 && (
                       <div className="flex flex-col items-center gap-0.5 mb-2">
-                        <div className="w-0.5 h-4 bg-[#C7BFA9]" />
-                        <div className="w-3.5 h-3.5 rounded-full bg-white border border-[#0D5C46] flex items-center justify-center">
-                          <span className="text-[#0D5C46] text-[6px]">▼</span>
+                        <div className="w-0.5 h-4 bg-(--border-strong)" />
+                        <div className="w-3.5 h-3.5 rounded-full bg-white border border-(--emerald-700) flex items-center justify-center">
+                          <span className="text-(--emerald-700) text-[6px]">▼</span>
                         </div>
-                        <div className="w-0.5 h-2 bg-[#C7BFA9]" />
+                        <div className="w-0.5 h-2 bg-(--border-strong)" />
                       </div>
                     )}
 
@@ -1141,12 +1141,12 @@ function NewPipelineContent() {
                       className="w-full group"
                       header={
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <span className="w-8 h-8 rounded-lg flex items-center justify-center bg-[#E6F2EE] border border-[#BCE3D6] text-[#0D5C46] shrink-0">
+                          <span className="w-8 h-8 rounded-lg flex items-center justify-center bg-(--emerald-tint) border border-(--emerald-border) text-(--emerald-700) shrink-0">
                             <StepIcon type={node.type} size={15} />
                           </span>
                           <div className="min-w-0">
-                            <p className="text-xs font-bold text-[#1C1B18] truncate">{info.label}</p>
-                            <p className="text-xs text-[#6E685C] font-mono">
+                            <p className="text-xs font-bold text-(--text-primary) truncate">{info.label}</p>
+                            <p className="text-xs text-(--text-muted) font-mono">
                               Langkah #{node.order}
                             </p>
                           </div>
@@ -1160,7 +1160,7 @@ function NewPipelineContent() {
                               moveNode(node.id, "up");
                             }}
                             disabled={idx === 0}
-                            className="p-1 rounded-md text-[#57534A] hover:text-[#1C1B18] hover:bg-[#F4F0E8] disabled:opacity-30 disabled:cursor-not-allowed text-xs cursor-pointer"
+                            className="p-1 rounded-md text-(--text-secondary) hover:text-(--text-primary) hover:bg-(--bg-sidebar) disabled:opacity-30 disabled:cursor-not-allowed text-xs cursor-pointer"
                             title="Naikkan"
                           >
                             ▲
@@ -1171,7 +1171,7 @@ function NewPipelineContent() {
                               moveNode(node.id, "down");
                             }}
                             disabled={idx === nodes.length - 1}
-                            className="p-1 rounded-md text-[#57534A] hover:text-[#1C1B18] hover:bg-[#F4F0E8] disabled:opacity-30 disabled:cursor-not-allowed text-xs cursor-pointer"
+                            className="p-1 rounded-md text-(--text-secondary) hover:text-(--text-primary) hover:bg-(--bg-sidebar) disabled:opacity-30 disabled:cursor-not-allowed text-xs cursor-pointer"
                             title="Turunkan"
                           >
                             ▼
@@ -1186,7 +1186,7 @@ function NewPipelineContent() {
                             return (
                               <span
                                 key={k}
-                                className="bg-[#F4F0E8] border border-[#EAE5DA] text-[#57534A] text-xs font-mono px-1.5 py-0.5 rounded truncate max-w-44"
+                                className="bg-(--bg-sidebar) border border-(--border-subtle) text-(--text-secondary) text-xs font-mono px-1.5 py-0.5 rounded truncate max-w-44"
                               >
                                 {display}
                               </span>
@@ -1194,7 +1194,7 @@ function NewPipelineContent() {
                           })}
                         </div>
                       ) : (
-                        <span className="text-xs text-[#6E685C]">Klik untuk konfigurasi langkah ini</span>
+                        <span className="text-xs text-(--text-muted)">Klik untuk konfigurasi langkah ini</span>
                       )}
                     </StudioStepCard>
                   </div>
@@ -1204,8 +1204,8 @@ function NewPipelineContent() {
           )}
         </main>
 
-        {/* ── RIGHT PANEL: Inspector / Step Config (#FAF8F5) ── */}
-        <aside className="w-80 lg:w-96 shrink-0 border-l border-[#EAE5DA] bg-[#FAF8F5] overflow-y-auto p-4">
+        {/* ── RIGHT PANEL: Inspector / Step Config (var(--bg-root)) ── */}
+        <aside className="w-80 lg:w-96 shrink-0 border-l border-(--border-subtle) bg-(--bg-root) overflow-y-auto p-4">
           {selectedNode ? (
             <ConfigPanel
               node={selectedNode}
@@ -1218,24 +1218,24 @@ function NewPipelineContent() {
             <div className="h-full flex flex-col items-center justify-center text-center space-y-4">
               <div className="text-3xl">⚙️</div>
               <div>
-                <h3 className="text-sm font-bold text-[#1C1B18]">Penyusun Pipeline</h3>
-                <p className="text-xs text-[#6E685C] mt-1">
+                <h3 className="text-sm font-bold text-(--text-primary)">Penyusun Pipeline</h3>
+                <p className="text-xs text-(--text-muted) mt-1">
                   Klik salah satu langkah untuk mengubah pengaturannya di sini.
                 </p>
               </div>
 
               {/* Pipeline summary */}
               {nodes.length > 0 && (
-                <div className="w-full rounded-xl p-4 space-y-3 bg-white border border-[#EAE5DA] shadow-xs text-left">
+                <div className="w-full rounded-xl p-4 space-y-3 bg-white border border-(--border-subtle) shadow-xs text-left">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-[#6E685C]">Langkah Pipeline</span>
-                    <span className="text-lg font-bold text-[#0D5C46]">{nodes.length}</span>
+                    <span className="text-xs font-medium text-(--text-muted)">Langkah Pipeline</span>
+                    <span className="text-lg font-bold text-(--emerald-700)">{nodes.length}</span>
                   </div>
 
                   {/* Layer summary — show all OUTPUT layers */}
                   {nodes.filter(n => n.type === "OUTPUT").length > 0 && (
                     <div className="space-y-1.5">
-                      <span className="text-xs uppercase tracking-wider text-[#6E685C]">Layer Output</span>
+                      <span className="text-xs uppercase tracking-wider text-(--text-muted)">Layer Output</span>
                       <div className="flex flex-wrap gap-1.5">
                         {nodes.filter(n => n.type === "OUTPUT").map((n, i) => {
                           const layer = ((n.config as ConfigState).outputLayer || "SILVER") as MedallionTier;
@@ -1250,7 +1250,7 @@ function NewPipelineContent() {
                               <span style={{ color: badge.text }} className="text-xs font-bold uppercase tracking-wider">
                                 {layer}
                               </span>
-                              {tbl && <span className="text-xs text-[#57534A] ml-1 truncate block font-mono">{tbl}</span>}
+                              {tbl && <span className="text-xs text-(--text-secondary) ml-1 truncate block font-mono">{tbl}</span>}
                             </div>
                           );
                         })}
@@ -1259,14 +1259,14 @@ function NewPipelineContent() {
                   )}
 
                   {/* Step mini-list */}
-                  <div className="space-y-1.5 pt-1 border-t border-[#EFECE4]">
+                  <div className="space-y-1.5 pt-1 border-t border-(--bg-subtle)">
                     {nodes.map((n, i) => {
                       const info = STEP_TYPES.find(s => s.type === n.type)!;
                       return (
                         <div key={n.id} className="flex items-center gap-2 text-xs">
                           <span>{info.icon}</span>
-                          <span className="text-[#57534A] truncate flex-1">{info.label}</span>
-                          <span className="text-[#6E685C] font-mono text-xs">#{i + 1}</span>
+                          <span className="text-(--text-secondary) truncate flex-1">{info.label}</span>
+                          <span className="text-(--text-muted) font-mono text-xs">#{i + 1}</span>
                         </div>
                       );
                     })}
@@ -1284,7 +1284,7 @@ function NewPipelineContent() {
 
 export default function NewPipelinePage() {
   return (
-    <Suspense fallback={<div className="h-screen bg-[#FAF8F5] flex items-center justify-center"><div className="text-[#6E685C] text-sm">Memuat...</div></div>}>
+    <Suspense fallback={<div className="h-screen bg-(--bg-root) flex items-center justify-center"><div className="text-(--text-muted) text-sm">Memuat...</div></div>}>
       <NewPipelineContent />
     </Suspense>
   );

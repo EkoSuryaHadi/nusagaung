@@ -46,12 +46,12 @@ export function StudioStepCard({
       onDragEnd={onDragEnd}
       className={`bg-white rounded-xl transition-all ${
         selected
-          ? "border-2 border-[#0D5C46] ring-2 ring-[#E6F2EE] shadow-md"
-          : "border border-[#DDD6C7] hover:border-[#0D5C46] shadow-xs"
+          ? "border-2 border-(--emerald-700) ring-2 ring-(--emerald-tint) shadow-md"
+          : "border border-(--border-default) hover:border-(--emerald-700) shadow-xs"
       } ${onClick ? "cursor-pointer" : ""} ${className}`}
     >
       {(header || tierStyle || actions) && (
-        <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-[#EFECE4]">
+        <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-(--bg-subtle)">
           <div className="flex items-center gap-2 min-w-0 flex-1">{header}</div>
           <div className="flex items-center gap-2 shrink-0">
             {tierStyle && (

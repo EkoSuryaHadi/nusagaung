@@ -75,19 +75,19 @@ export function AiGenerateModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg bg-white border border-[#EAE5DA] rounded-2xl shadow-xl overflow-hidden"
+        className="w-full max-w-lg bg-white border border-(--border-subtle) rounded-2xl shadow-xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-6 py-4 border-b border-[#EAE5DA] bg-[#FAF8F5] flex items-center justify-between">
+        <div className="px-6 py-4 border-b border-(--border-subtle) bg-(--bg-root) flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#E6F2EE] text-[#0D5C46] flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-(--emerald-tint) text-(--emerald-700) flex items-center justify-center">
               <Sparkles size={16} />
             </div>
             <div>
-              <h3 className="text-base font-semibold text-[#1C1B18] m-0">
+              <h3 className="text-base font-semibold text-(--text-primary) m-0">
                 Buat Dashboard Otomatis (AI)
               </h3>
-              <p className="text-xs text-[#6E685C] m-0">
+              <p className="text-xs text-(--text-muted) m-0">
                 Pilih tabel & tujuan bisnis — layout 12-kolom disusun instan
               </p>
             </div>
@@ -95,7 +95,7 @@ export function AiGenerateModal({
           <button aria-label="Tutup"
             type="button"
             onClick={onClose}
-            className="p-1 text-[#6E685C] hover:text-[#1C1B18] bg-transparent border-0 cursor-pointer"
+            className="p-1 text-(--text-muted) hover:text-(--text-primary) bg-transparent border-0 cursor-pointer"
           >
             <X size={18} />
           </button>
@@ -103,11 +103,11 @@ export function AiGenerateModal({
 
         <div className="p-6 space-y-4">
           <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-[#1C1B18]">Sumber Tabel Lakehouse</span>
+            <span className="text-xs font-medium text-(--text-primary)">Sumber Tabel Lakehouse</span>
             <select
               value={dataSource}
               onChange={(e) => setDataSource(e.target.value)}
-              className="h-9 rounded-lg border border-[#DDD6C7] bg-[#FAF8F5] px-3 text-xs text-[#1C1B18] focus:border-[#0D5C46] focus:bg-white focus:outline-none"
+              className="h-9 rounded-lg border border-(--border-default) bg-(--bg-root) px-3 text-xs text-(--text-primary) focus:border-(--emerald-700) focus:bg-white focus:outline-none"
             >
               <option value="">Pilih tabel…</option>
               {tables.map((t) => {
@@ -122,7 +122,7 @@ export function AiGenerateModal({
           </label>
 
           <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-[#1C1B18]">
+            <span className="text-xs font-medium text-(--text-primary)">
               Tujuan Analitik (Opsional)
             </span>
             <textarea
@@ -130,12 +130,12 @@ export function AiGenerateModal({
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               placeholder="Contoh: Monitoring omzet penjualan harian, perbandingan per provinsi, dan KPI pencapaian target..."
-              className="rounded-lg border border-[#DDD6C7] bg-white p-3 text-xs text-[#1C1B18] focus:border-[#0D5C46] focus:outline-none resize-none"
+              className="rounded-lg border border-(--border-default) bg-white p-3 text-xs text-(--text-primary) focus:border-(--emerald-700) focus:outline-none resize-none"
             />
           </label>
 
           {error && (
-            <div className="bg-[#FEF3F2] border border-[#FECDCA] text-[#B42318] text-xs rounded-lg px-3 py-2">
+            <div className="bg-(--danger-tint) border border-(--danger-border) text-(--danger-700) text-xs rounded-lg px-3 py-2">
               {error}
             </div>
           )}
@@ -152,7 +152,7 @@ export function AiGenerateModal({
               type="button"
               onClick={handleGenerate}
               disabled={loading || !dataSource}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0D5C46] hover:bg-[#127358] disabled:opacity-50 text-white text-xs font-medium cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-(--emerald-700) hover:bg-(--emerald-600) disabled:opacity-50 text-white text-xs font-medium cursor-pointer"
             >
               <Sparkles size={14} />
               {loading ? "Menyusun Dashboard..." : "Buat Dashboard"}

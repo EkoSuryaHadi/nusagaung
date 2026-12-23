@@ -837,7 +837,7 @@ export default function NewDashboardPage() {
   }));
 
   return (
-    <div className="min-h-screen bg-[#FAF8F5] flex flex-col">
+    <div className="min-h-screen bg-(--bg-root) flex flex-col">
       {/* ── Studio Top Toolbar ── */}
       <StudioHeaderBar
         backHref="/dashboards"
@@ -845,21 +845,21 @@ export default function NewDashboardPage() {
         title="Penyusun Dashboard"
         badges={
           editingId ? (
-            <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-[#E6F2EE] text-[#0D5C46] border border-[#BCE3D6]">
+            <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-(--emerald-tint) text-(--emerald-700) border border-(--emerald-border)">
               Mengubah #{editingId}
             </span>
           ) : undefined
         }
         actions={
           <div className="flex items-center gap-2.5 flex-wrap">
-            <div className="inline-flex items-center rounded-lg border border-[#DDD6C7] bg-white overflow-hidden">
+            <div className="inline-flex items-center rounded-lg border border-(--border-default) bg-white overflow-hidden">
               <button
                 type="button"
                 onClick={undo}
                 disabled={!canUndo}
                 title="Urungkan (Ctrl+Z)"
                 aria-label="Urungkan"
-                className="p-2 text-[#57534A] hover:bg-[#FAF8F5] hover:text-[#1C1B18] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer border-0 bg-transparent"
+                className="p-2 text-(--text-secondary) hover:bg-(--bg-root) hover:text-(--text-primary) disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer border-0 bg-transparent"
               >
                 <Undo2 size={15} />
               </button>
@@ -869,7 +869,7 @@ export default function NewDashboardPage() {
                 disabled={!canRedo}
                 title="Ulangi (Ctrl+Y)"
                 aria-label="Ulangi"
-                className="p-2 text-[#57534A] hover:bg-[#FAF8F5] hover:text-[#1C1B18] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer border-0 border-l border-[#EAE5DA] bg-transparent"
+                className="p-2 text-(--text-secondary) hover:bg-(--bg-root) hover:text-(--text-primary) disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer border-0 border-l border-(--border-subtle) bg-transparent"
               >
                 <Redo2 size={15} />
               </button>
@@ -882,7 +882,7 @@ export default function NewDashboardPage() {
                 setIsDirty(true);
               }}
               placeholder="Nama dashboard…"
-              className="input bg-white border-[#DDD6C7] text-[#1C1B18] text-sm"
+              className="input bg-white border-(--border-default) text-(--text-primary) text-sm"
               style={{ width: 240 }}
             />
             <button
@@ -898,7 +898,7 @@ export default function NewDashboardPage() {
             <button
               onClick={handleSave}
               disabled={saving}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0D5C46] hover:bg-[#127358] disabled:opacity-60 text-white text-sm font-medium shadow-xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-(--emerald-700) hover:bg-(--emerald-600) disabled:opacity-60 text-white text-sm font-medium shadow-xs transition-colors cursor-pointer"
             >
               <Save style={{ width: 15, height: 15 }} />
               {saving ? "Menyimpan…" : editingId ? "Perbarui" : "Simpan"}
@@ -917,8 +917,8 @@ export default function NewDashboardPage() {
         <div
           className={`mx-6 mt-4 px-4 py-2.5 rounded-lg text-xs font-medium border ${
             saveMessage.includes("✅")
-              ? "bg-[#E6F2EE] border-[#BCE3D6] text-[#0D5C46]"
-              : "bg-[#FEF3F2] border-[#FECDCA] text-[#B42318]"
+              ? "bg-(--emerald-tint) border-(--emerald-border) text-(--emerald-700)"
+              : "bg-(--danger-tint) border-(--danger-border) text-(--danger-700)"
           }`}
         >
           {saveMessage.replace("✅ ", "").replace("❌ ", "")}
@@ -928,8 +928,8 @@ export default function NewDashboardPage() {
         <div
           className={`mx-6 mt-3 px-4 py-2.5 rounded-lg text-xs border flex items-center justify-between gap-2 ${
             aiNotice.tone === "ok"
-              ? "bg-[#E6F2EE] border-[#BCE3D6] text-[#0D5C46]"
-              : "bg-[#FCF5E3] border-[#EAD096] text-[#8F5B14]"
+              ? "bg-(--emerald-tint) border-(--emerald-border) text-(--emerald-700)"
+              : "bg-(--gold-tint) border-(--gold-border) text-(--gold-700)"
           }`}
         >
           <span>{aiNotice.text}</span>
@@ -949,11 +949,11 @@ export default function NewDashboardPage() {
 
       <div className="flex flex-col md:flex-row flex-1 min-h-0">
         {/* ── Left Sidebar: Widget Palette (#FAF8F5) ── */}
-        <aside className="w-full md:w-48 shrink-0 bg-[#FAF8F5] border-b md:border-b-0 md:border-r border-[#EAE5DA] p-4">
+        <aside className="w-full md:w-48 shrink-0 bg-(--bg-root) border-b md:border-b-0 md:border-r border-(--border-subtle) p-4">
           <button
             type="button"
             onClick={() => setAiModalOpen(true)}
-            className="flex items-center justify-center gap-1.5 w-full px-3 py-2 mb-2 rounded-lg text-xs font-semibold text-[#0D5C46] bg-[#E6F2EE] border border-[#BCE3D6] hover:bg-[#d5ebe3] transition-all cursor-pointer"
+            className="flex items-center justify-center gap-1.5 w-full px-3 py-2 mb-2 rounded-lg text-xs font-semibold text-(--emerald-700) bg-(--emerald-tint) border border-(--emerald-border) hover:bg-[#d5ebe3] transition-all cursor-pointer"
           >
             <Sparkles size={14} />
             <span>Buat dengan AI</span>
@@ -961,12 +961,12 @@ export default function NewDashboardPage() {
           <button
             type="button"
             onClick={() => setAiRecommendOpen(true)}
-            className="flex items-center justify-center gap-1.5 w-full px-3 py-2 mb-4 rounded-lg text-xs font-semibold text-[#8F5B14] bg-[#FCF5E3] border border-[#EAD096] hover:bg-[#f6e8c3] transition-all cursor-pointer"
+            className="flex items-center justify-center gap-1.5 w-full px-3 py-2 mb-4 rounded-lg text-xs font-semibold text-(--gold-700) bg-(--gold-tint) border border-(--gold-border) hover:bg-[#f6e8c3] transition-all cursor-pointer"
           >
             <Sparkles size={14} />
             <span>Saran Visual AI</span>
           </button>
-          <h2 className="text-xs uppercase tracking-widest text-[#6E685C] font-semibold mb-3">
+          <h2 className="text-xs uppercase tracking-widest text-(--text-muted) font-semibold mb-3">
             Daftar Widget
           </h2>
           <div className="flex md:flex-col gap-1.5 overflow-x-auto pb-1 md:pb-0">
@@ -974,9 +974,9 @@ export default function NewDashboardPage() {
               <button
                 key={item.type}
                 onClick={() => addWidget(item.type)}
-                className="flex items-center gap-2.5 shrink-0 md:w-full px-3 py-2 rounded-lg text-xs font-medium text-[#57534A] bg-white border border-[#EAE5DA] hover:border-[#0D5C46] hover:text-[#0D5C46] transition-all cursor-pointer"
+                className="flex items-center gap-2.5 shrink-0 md:w-full px-3 py-2 rounded-lg text-xs font-medium text-(--text-secondary) bg-white border border-(--border-subtle) hover:border-(--emerald-700) hover:text-(--emerald-700) transition-all cursor-pointer"
               >
-                <span className="text-[#0D5C46]">
+                <span className="text-(--emerald-700)">
                   {item.icon === "LineChart" ? <LineChart style={{ width: 15, height: 15 }} /> : 
                    item.icon === "BarChart3" ? <BarChart3 style={{ width: 15, height: 15 }} /> :
                    item.icon === "PieChart" ? <PieChart style={{ width: 15, height: 15 }} /> :
@@ -990,25 +990,25 @@ export default function NewDashboardPage() {
             ))}
           </div>
           {widgets.length > 1 && (
-            <div className="mt-5 pt-4 border-t border-[#EAE5DA]">
-              <h2 className="text-xs uppercase tracking-widest text-[#6E685C] font-semibold mb-2">
+            <div className="mt-5 pt-4 border-t border-(--border-subtle)">
+              <h2 className="text-xs uppercase tracking-widest text-(--text-muted) font-semibold mb-2">
                 Atur
               </h2>
               <div className="flex gap-1.5">
                 <button
                   onClick={autoArrange}
-                  className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-md text-xs font-medium bg-white border border-[#EAE5DA] text-[#57534A] hover:border-[#0D5C46] hover:text-[#0D5C46] cursor-pointer"
+                  className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-md text-xs font-medium bg-white border border-(--border-subtle) text-(--text-secondary) hover:border-(--emerald-700) hover:text-(--emerald-700) cursor-pointer"
                 >
                   <Grid3X3 style={{ width: 12, height: 12 }} /> Grid
                 </button>
                 <button
                   onClick={stackVertical}
-                  className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-md text-xs font-medium bg-white border border-[#EAE5DA] text-[#57534A] hover:border-[#0D5C46] hover:text-[#0D5C46] cursor-pointer"
+                  className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-md text-xs font-medium bg-white border border-(--border-subtle) text-(--text-secondary) hover:border-(--emerald-700) hover:text-(--emerald-700) cursor-pointer"
                 >
                   <AlignJustify style={{ width: 12, height: 12 }} /> Tumpuk
                 </button>
               </div>
-              <p className="text-xs text-[#6E685C] mt-2 text-center">{widgets.length} widget</p>
+              <p className="text-xs text-(--text-muted) mt-2 text-center">{widgets.length} widget</p>
             </div>
           )}
         </aside>
@@ -1037,9 +1037,9 @@ export default function NewDashboardPage() {
           {!showTemplates && (
             <div style={{ minHeight: 460 }}>
               {widgets.length === 0 ? (
-                <div className="empty-state bg-white/80 rounded-xl border border-dashed border-[#DDD6C7] p-12">
-                  <h3 className="text-[#1C1B18]">Tambahkan widget</h3>
-                  <p className="text-[#6E685C] text-xs">Pilih widget dari daftar atau kembali ke template</p>
+                <div className="empty-state bg-white/80 rounded-xl border border-dashed border-(--border-default) p-12">
+                  <h3 className="text-(--text-primary)">Tambahkan widget</h3>
+                  <p className="text-(--text-muted) text-xs">Pilih widget dari daftar atau kembali ke template</p>
                   <button onClick={() => setShowTemplates(true)} className="btn btn-secondary text-xs">← Kembali ke template</button>
                 </div>
               ) : (
@@ -1062,16 +1062,16 @@ export default function NewDashboardPage() {
                       onClick={() => setSelectedWidgetId(w.id)}
                       className={`bg-white rounded-xl overflow-hidden transition-all ${
                         selectedWidgetId === w.id
-                          ? "border-2 border-[#0D5C46] ring-2 ring-[#E6F2EE] shadow-md"
-                          : "border border-[#EAE5DA] hover:border-[#DDD6C7] shadow-xs"
+                          ? "border-2 border-(--emerald-700) ring-2 ring-(--emerald-tint) shadow-md"
+                          : "border border-(--border-subtle) hover:border-(--border-default) shadow-xs"
                       }`}
                     >
                       <div
-                        className="drag-handle flex items-center justify-between px-3 py-2 border-b border-[#EAE5DA] bg-[#FAF8F5] cursor-grab"
+                        className="drag-handle flex items-center justify-between px-3 py-2 border-b border-(--border-subtle) bg-(--bg-root) cursor-grab"
                       >
-                        <span className="text-xs font-medium text-[#1C1B18] truncate">{w.title}</span>
+                        <span className="text-xs font-medium text-(--text-primary) truncate">{w.title}</span>
                         <div className="flex items-center gap-2 shrink-0">
-                          <span className="px-2 py-0.5 rounded text-xs font-medium bg-[#F4F0E8] text-[#57534A] border border-[#EAE5DA]">
+                          <span className="px-2 py-0.5 rounded text-xs font-medium bg-(--bg-sidebar) text-(--text-secondary) border border-(--border-subtle)">
                             {WIDGET_TYPE_LABELS[w.type]}
                           </span>
                           <button
@@ -1079,7 +1079,7 @@ export default function NewDashboardPage() {
                             onClick={(e) => { e.stopPropagation(); duplicateWidget(w.id); }}
                             title="Duplikat widget"
                             aria-label="Duplikat widget"
-                            className="text-[#6E685C] hover:text-[#0D5C46] bg-transparent border-0 cursor-pointer p-0"
+                            className="text-(--text-muted) hover:text-(--emerald-700) bg-transparent border-0 cursor-pointer p-0"
                           >
                             <Copy style={{ width: 12, height: 12 }} />
                           </button>
@@ -1088,7 +1088,7 @@ export default function NewDashboardPage() {
                             onClick={(e) => { e.stopPropagation(); removeWidget(w.id); }}
                             title="Hapus widget"
                             aria-label="Hapus widget"
-                            className="text-[#6E685C] hover:text-[#B42318] bg-transparent border-0 cursor-pointer p-0"
+                            className="text-(--text-muted) hover:text-(--danger-700) bg-transparent border-0 cursor-pointer p-0"
                           >
                             <Trash2 style={{ width: 12, height: 12 }} />
                           </button>

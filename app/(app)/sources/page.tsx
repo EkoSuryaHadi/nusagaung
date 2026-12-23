@@ -65,11 +65,11 @@ function formatDate(iso: string | null): string {
 }
 
 const TYPE_BADGE_STYLES: Record<string, { bg: string; color: string; border: string }> = {
-  CSV: { bg: "#E6F2EE", color: "#0D5C46", border: "#BCE3D6" },
-  EXCEL: { bg: "#E6F2EE", color: "#127358", border: "#BCE3D6" },
-  JSON: { bg: "#EEF2F6", color: "#3F4E63", border: "#CFD8E3" },
-  API: { bg: "#FDF0EB", color: "#9E472A", border: "#F3CEBF" },
-  DATABASE: { bg: "#FCF5E3", color: "#8F5B14", border: "#EAD096" },
+  CSV: { bg: "var(--emerald-tint)", color: "var(--emerald-700)", border: "var(--emerald-border)" },
+  EXCEL: { bg: "var(--emerald-tint)", color: "var(--emerald-600)", border: "var(--emerald-border)" },
+  JSON: { bg: "var(--silver-tint)", color: "var(--silver-700)", border: "var(--silver-border)" },
+  API: { bg: "var(--bronze-tint)", color: "var(--bronze-700)", border: "var(--bronze-border)" },
+  DATABASE: { bg: "var(--gold-tint)", color: "var(--gold-700)", border: "var(--gold-border)" },
 };
 
 export default function SourcesPage() {
@@ -127,12 +127,12 @@ export default function SourcesPage() {
         <div style={{ wordBreak: "break-word" }}>
         <Link
           href={`/sources/${record.id}`}
-          style={{ fontWeight: 600, color: "#0D5C46", textDecoration: "none" }}
+          style={{ fontWeight: 600, color: "var(--emerald-700)", textDecoration: "none" }}
         >
           {name}
         </Link>
         {isMobile && (
-          <div style={{ color: "#6E685C", fontSize: 12, marginTop: 2 }}>
+          <div style={{ color: "var(--text-muted)", fontSize: 12, marginTop: 2 }}>
             {record.type} · {record.rowsCount != null ? `${record.rowsCount.toLocaleString("id-ID")} baris` : "jumlah baris belum diketahui"}
           </div>
         )}
@@ -147,9 +147,9 @@ export default function SourcesPage() {
       width: 140,
       render: (type: string) => {
         const style = TYPE_BADGE_STYLES[type.toUpperCase()] || {
-          bg: "#F4F0E8",
-          color: "#57534A",
-          border: "#EAE5DA",
+          bg: "var(--bg-sidebar)",
+          color: "var(--text-secondary)",
+          border: "var(--border-subtle)",
         };
         return (
           <Tag
@@ -176,7 +176,7 @@ export default function SourcesPage() {
       width: 130,
       sorter: (a, b) => (a.rowsCount || 0) - (b.rowsCount || 0),
       render: (count: number | null) => (
-        <span style={{ fontFamily: "var(--font-mono)", color: "#1C1B18" }}>
+        <span style={{ fontFamily: "var(--font-mono)", color: "var(--text-primary)" }}>
           {count != null ? count.toLocaleString("id-ID") : "—"}
         </span>
       ),
@@ -190,7 +190,7 @@ export default function SourcesPage() {
       width: 120,
       sorter: (a, b) => (a.fileSize || 0) - (b.fileSize || 0),
       render: (bytes: number | null) => (
-        <span style={{ color: "#57534A", fontSize: 13 }}>
+        <span style={{ color: "var(--text-secondary)", fontSize: 13 }}>
           {formatBytes(bytes)}
         </span>
       ),
@@ -203,7 +203,7 @@ export default function SourcesPage() {
       width: 170,
       sorter: (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
       render: (date: string) => (
-        <span style={{ color: "#6E685C", fontSize: 12 }}>
+        <span style={{ color: "var(--text-muted)", fontSize: 12 }}>
           {formatDate(date)}
         </span>
       ),
@@ -266,7 +266,7 @@ export default function SourcesPage() {
       <Card
         style={{
           background: "#FFFFFF",
-          border: "1px solid #EAE5DA",
+          border: "1px solid var(--border-subtle)",
           borderRadius: 12,
           marginBottom: 16,
         }}
@@ -275,7 +275,7 @@ export default function SourcesPage() {
         <Space wrap style={{ width: "100%", justifyContent: "space-between" }}>
           <Space wrap size="middle">
             <Input
-              prefix={<SearchOutlined style={{ color: "#6E685C" }} />}
+              prefix={<SearchOutlined style={{ color: "var(--text-muted)" }} />}
               placeholder="Cari sumber berdasarkan nama..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -297,7 +297,7 @@ export default function SourcesPage() {
               ]}
             />
           </Space>
-          <span style={{ fontSize: 13, color: "#6E685C" }}>
+          <span style={{ fontSize: 13, color: "var(--text-muted)" }}>
             Menampilkan {filteredSources.length} dari {sources.length} sumber
           </span>
         </Space>
@@ -307,7 +307,7 @@ export default function SourcesPage() {
       <Card
         style={{
           background: "#FFFFFF",
-          border: "1px solid #EAE5DA",
+          border: "1px solid var(--border-subtle)",
           borderRadius: 12,
           overflow: "hidden",
         }}

@@ -51,7 +51,7 @@ export default function PublicDashboardPage({
     return (
       <div
         className="min-h-screen flex items-center justify-center"
-        style={{ background: "#FAF8F5", color: "#57534A" }}
+        style={{ background: "var(--bg-root)", color: "var(--text-secondary)" }}
       >
         <div style={{ textAlign: "center" }}>
           <div className="skeleton" style={{ width: 220, height: 28, margin: "0 auto 12px" }} />
@@ -65,7 +65,7 @@ export default function PublicDashboardPage({
     return (
       <div
         className="min-h-screen flex items-center justify-center px-6"
-        style={{ background: "#FAF8F5" }}
+        style={{ background: "var(--bg-root)" }}
       >
         <div
           className="card"
@@ -75,15 +75,15 @@ export default function PublicDashboardPage({
             padding: "40px 32px",
             textAlign: "center",
             background: "#FFFFFF",
-            borderColor: "#FECDCA",
+            borderColor: "var(--danger-border)",
           }}
         >
-          <Lock size={36} style={{ color: "#B42318", margin: "0 auto 16px" }} />
+          <Lock size={36} style={{ color: "var(--danger-700)", margin: "0 auto 16px" }} />
           <h2
             style={{
               fontFamily: "var(--font-display)",
               fontSize: 22,
-              color: "#B42318",
+              color: "var(--danger-700)",
               margin: "0 0 8px 0",
               fontStyle: "italic",
             }}
@@ -92,7 +92,7 @@ export default function PublicDashboardPage({
           </h2>
           <p
             style={{
-              color: "#6E685C",
+              color: "var(--text-muted)",
               fontSize: 14,
               margin: "0 0 20px 0",
               lineHeight: 1.5,
@@ -112,8 +112,8 @@ export default function PublicDashboardPage({
     <div
       className="min-h-screen flex flex-col page-enter"
       style={{
-        background: "#FAF8F5",
-        color: "#1C1B18",
+        background: "var(--bg-root)",
+        color: "var(--text-primary)",
         fontFamily: "var(--font-body)",
       }}
     >
@@ -123,7 +123,7 @@ export default function PublicDashboardPage({
           position: "sticky",
           top: 0,
           zIndex: 40,
-          borderBottom: "1px solid #EAE5DA",
+          borderBottom: "1px solid var(--border-subtle)",
           background: "rgba(250, 248, 245, 0.94)",
           backdropFilter: "blur(12px)",
           padding: "16px 24px",
@@ -141,7 +141,7 @@ export default function PublicDashboardPage({
           }}
         >
           <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0D5C46] bg-[#E6F2EE] border border-[#BCE3D6] rounded-full px-2.5 py-0.5 mb-1">
+            <div className="inline-flex items-center gap-1.5 text-xs font-medium text-(--emerald-700) bg-(--emerald-tint) border border-(--emerald-border) rounded-full px-2.5 py-0.5 mb-1">
               <ShieldCheck size={12} />
               <span>Tampilan publik GaungNusa, data pribadi disamarkan</span>
             </div>
@@ -151,16 +151,16 @@ export default function PublicDashboardPage({
                 fontSize: 24,
                 fontWeight: 500,
                 margin: 0,
-                color: "#1C1B18",
+                color: "var(--text-primary)",
               }}
             >
               {dashboard.name}
             </h1>
             {dashboard.description && (
-              <p className="text-xs text-[#6E685C] m-0 mt-0.5">{dashboard.description}</p>
+              <p className="text-xs text-(--text-muted) m-0 mt-0.5">{dashboard.description}</p>
             )}
           </div>
-          <span className="text-xs text-[#6E685C]">
+          <span className="text-xs text-(--text-muted)">
             {dashboard.widgets.length} widget
           </span>
         </div>
@@ -204,14 +204,14 @@ export default function PublicDashboardPage({
             return (
               <div
                 key={w.id}
-                className="public-fidelity-item bg-white border border-[#EAE5DA] rounded-xl shadow-xs flex flex-col overflow-hidden"
+                className="public-fidelity-item bg-white border border-(--border-subtle) rounded-xl shadow-xs flex flex-col overflow-hidden"
                 style={gridStyle}
               >
-                <div className="px-4 py-3 border-b border-[#EAE5DA] flex items-center justify-between gap-2 bg-white shrink-0">
-                  <h3 className="text-sm font-medium text-[#1C1B18] m-0 truncate">
+                <div className="px-4 py-3 border-b border-(--border-subtle) flex items-center justify-between gap-2 bg-white shrink-0">
+                  <h3 className="text-sm font-medium text-(--text-primary) m-0 truncate">
                     {w.title}
                   </h3>
-                  <span className="text-xs font-medium uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#F4F0E8] text-[#6E685C] shrink-0">
+                  <span className="text-xs font-medium uppercase tracking-wider px-2 py-0.5 rounded-full bg-(--bg-sidebar) text-(--text-muted) shrink-0">
                     {w.type}
                   </span>
                 </div>

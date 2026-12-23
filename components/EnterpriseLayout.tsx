@@ -135,7 +135,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
       label: (
         <Link href="/streaming" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
           <span>Monitor Streaming</span>
-          <Badge status="processing" color="#0D5C46" />
+          <Badge status="processing" color="var(--emerald-700)" />
         </Link>
       ),
     },
@@ -276,7 +276,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
   };
 
   return (
-    <Layout style={{ minHeight: "100vh", background: "#FAF8F5" }}>
+    <Layout style={{ minHeight: "100vh", background: "var(--bg-root)" }}>
       <a href="#konten-utama" className="skip-link">
         Lewati ke konten utama
       </a>
@@ -297,8 +297,8 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
         width={248}
         collapsedWidth={isMobile ? 0 : 68}
         style={{
-          background: "#F4F0E8",
-          borderRight: "1px solid #EAE5DA",
+          background: "var(--bg-sidebar)",
+          borderRight: "1px solid var(--border-subtle)",
           position: "fixed",
           left: 0,
           top: 0,
@@ -318,7 +318,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
             alignItems: "center",
             gap: 12,
             padding: collapsed ? "0 18px" : "0 20px",
-            borderBottom: "1px solid #EAE5DA",
+            borderBottom: "1px solid var(--border-subtle)",
             textDecoration: "none",
           }}
         >
@@ -335,7 +335,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
             <div style={{ display: "flex", flexDirection: "column" }}>
               <span
                 style={{
-                  color: "#1C1B18",
+                  color: "var(--text-primary)",
                   fontFamily: "var(--font-display)",
                   fontSize: 18,
                   fontWeight: 600,
@@ -347,7 +347,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
               </span>
               <span
                 style={{
-                  color: "#6E685C",
+                  color: "var(--text-muted)",
                   fontSize: 12,
                   letterSpacing: "0.1em",
                   textTransform: "uppercase",
@@ -386,19 +386,19 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
             left: 0,
             right: 0,
             height: 48,
-            borderTop: "1px solid #EAE5DA",
+            borderTop: "1px solid var(--border-subtle)",
             display: "flex",
             alignItems: "center",
             justifyContent: collapsed ? "center" : "flex-end",
             padding: collapsed ? "0" : "0 16px",
-            background: "#F4F0E8",
+            background: "var(--bg-sidebar)",
           }}
         >
           <Button
             type="text"
             icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
             onClick={() => setCollapsed(!collapsed)}
-            style={{ color: "#0D5C46" }}
+            style={{ color: "var(--emerald-700)" }}
             aria-label={collapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
           />
         </div>
@@ -410,7 +410,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
           marginLeft: isMobile ? 0 : collapsed ? 68 : 248,
           minWidth: 0,
           transition: "margin-left 0.2s ease",
-          background: "#FAF8F5",
+          background: "var(--bg-root)",
           minHeight: "100vh",
         }}
       >
@@ -421,7 +421,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
             gap: 8,
             background: "rgba(250, 248, 245, 0.92)",
             backdropFilter: "blur(10px)",
-            borderBottom: "1px solid #EAE5DA",
+            borderBottom: "1px solid var(--border-subtle)",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
@@ -435,7 +435,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
           {isMobile && (
             <Button
               type="text"
-              icon={<MenuUnfoldOutlined style={{ fontSize: 18, color: "#0D5C46" }} />}
+              icon={<MenuUnfoldOutlined style={{ fontSize: 18, color: "var(--emerald-700)" }} />}
               onClick={() => setMobileOpen(true)}
               aria-label="Buka menu"
               aria-expanded={mobileOpen}
@@ -461,11 +461,11 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
               return (
                 <React.Fragment key={`${segment}-${idx}`}>
                   {idx > 0 && (
-                    <span style={{ color: "#6E685C", userSelect: "none" }}>/</span>
+                    <span style={{ color: "var(--text-muted)", userSelect: "none" }}>/</span>
                   )}
                   <span
                     style={{
-                      color: isLast ? "#1C1B18" : "#6E685C",
+                      color: isLast ? "var(--text-primary)" : "var(--text-muted)",
                       fontWeight: isLast ? 600 : 400,
                       whiteSpace: "nowrap",
                       overflow: "hidden",
@@ -483,13 +483,13 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
           <div style={{ display: "flex", alignItems: "center", gap: isMobile ? 4 : 12, flexShrink: 0 }}>
             {/* Search Pill / Command Palette Launcher */}
             <Button
-              icon={<SearchOutlined style={{ color: "#0D5C46" }} />}
+              icon={<SearchOutlined style={{ color: "var(--emerald-700)" }} />}
               onClick={() => setPaletteOpen(true)}
               aria-label="Cari tabel, pipeline, perintah"
               style={{
-                background: "#EFECE4",
-                border: "1px solid #DDD6C7",
-                color: "#57534A",
+                background: "var(--bg-subtle)",
+                border: "1px solid var(--border-default)",
+                color: "var(--text-secondary)",
                 borderRadius: 8,
                 padding: "4px 12px",
                 height: 34,
@@ -504,8 +504,8 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
               {!isMobile && <kbd
                 style={{
                   background: "#FFFFFF",
-                  color: "#1C1B18",
-                  border: "1px solid #DDD6C7",
+                  color: "var(--text-primary)",
+                  border: "1px solid var(--border-default)",
                   padding: "1px 6px",
                   borderRadius: 4,
                   fontSize: 12,
@@ -519,10 +519,10 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
             {/* Asisten: satu-satunya pintu masuk, supaya tidak ada tombol mengambang yang menutupi konten */}
             <Button
               type="text"
-              icon={<CommentOutlined style={{ fontSize: 18, color: "#0D5C46" }} />}
+              icon={<CommentOutlined style={{ fontSize: 18, color: "var(--emerald-700)" }} />}
               onClick={() => window.dispatchEvent(new CustomEvent("gaung:toggle-copilot"))}
               aria-label="Buka/tutup Gaung AI Copilot"
-              style={{ color: "#0D5C46", fontWeight: 500 }}
+              style={{ color: "var(--emerald-700)", fontWeight: 500 }}
             >
               {!isMobile && "Gaung AI"}
             </Button>
@@ -531,7 +531,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
             <Badge count={unreadNotifs} size="small" offset={[-2, 4]}>
               <Button
                 type="text"
-                icon={<BellOutlined style={{ fontSize: 18, color: "#57534A" }} />}
+                icon={<BellOutlined style={{ fontSize: 18, color: "var(--text-secondary)" }} />}
                 onClick={() => setNotifOpen(true)}
                 aria-label="Buka notifikasi"
                 style={{
@@ -559,7 +559,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
               >
                 <Avatar
                   style={{
-                    backgroundColor: "#0D5C46",
+                    backgroundColor: "var(--emerald-700)",
                     color: "#FFFFFF",
                     fontWeight: 600,
                   }}
@@ -591,7 +591,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
             tabIndex={-1}
             style={{
               padding: isMobile ? "16px 12px" : "28px 36px",
-              background: "#FAF8F5",
+              background: "var(--bg-root)",
               minHeight: "calc(100vh - 56px)",
             }}
           >

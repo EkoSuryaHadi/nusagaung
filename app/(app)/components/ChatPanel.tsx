@@ -6,18 +6,18 @@ import { renderMarkdown } from "@/lib/chat-markdown";
 
 // ── Design Tokens (Nusantara Editorial Warm Light) ──────────────
 const TOKENS = {
-  bg: "#FAF8F5",
+  bg: "var(--bg-root)",
   surface: "#FFFFFF",
-  surfaceSubtle: "#F4F0E8",
-  emerald: "#0D5C46",
-  emeraldHover: "#127358",
-  emeraldTint: "#E6F2EE",
-  emeraldBorder: "#BCE3D6",
-  border: "#EAE5DA",
-  borderDefault: "#DDD6C7",
-  text: "#1C1B18",
-  secondary: "#57534A",
-  muted: "#6E685C",
+  surfaceSubtle: "var(--bg-sidebar)",
+  emerald: "var(--emerald-700)",
+  emeraldHover: "var(--emerald-600)",
+  emeraldTint: "var(--emerald-tint)",
+  emeraldBorder: "var(--emerald-border)",
+  border: "var(--border-subtle)",
+  borderDefault: "var(--border-default)",
+  text: "var(--text-primary)",
+  secondary: "var(--text-secondary)",
+  muted: "var(--text-muted)",
   font: "var(--font-body), 'DM Sans', system-ui, sans-serif",
 };
 

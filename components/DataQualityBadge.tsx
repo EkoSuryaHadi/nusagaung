@@ -37,18 +37,18 @@ export default function DataQualityBadge({ score = 100, details }: DataQualityBa
     parsedDetails = details;
   }
 
-  let badgeColor = "bg-[#E6F2EE] text-[#0D5C46] border-[#BCE3D6]";
-  let dotColor = "bg-[#0D5C46]";
+  let badgeColor = "bg-(--emerald-tint) text-(--emerald-700) border-(--emerald-border)";
+  let dotColor = "bg-(--emerald-700)";
   let label = "Bersih";
 
   const statusOverride = typeof parsedDetails.status === "string" ? parsedDetails.status.toUpperCase() : "";
   if (statusOverride === "DIRTY" || (!statusOverride && numScore < 70)) {
-    badgeColor = "bg-[#FEF3F2] text-[#B42318] border-[#FECDCA]";
-    dotColor = "bg-[#B42318]";
+    badgeColor = "bg-(--danger-tint) text-(--danger-700) border-(--danger-border)";
+    dotColor = "bg-(--danger-700)";
     label = "Kotor";
   } else if (statusOverride === "WARNING" || (!statusOverride && numScore < 95)) {
-    badgeColor = "bg-[#FCF5E3] text-[#8F5B14] border-[#EAD096]";
-    dotColor = "bg-[#C4841D]";
+    badgeColor = "bg-(--gold-tint) text-(--gold-700) border-(--gold-border)";
+    dotColor = "bg-(--gold-500)";
     label = "Perlu dibersihkan";
   }
 
@@ -73,39 +73,39 @@ export default function DataQualityBadge({ score = 100, details }: DataQualityBa
       </div>
 
       {showTooltip && (
-        <div className="absolute z-50 bottom-full mb-2 left-0 w-64 p-3 rounded-xl bg-white border border-[#DDD6C7] shadow-lg text-xs text-[#1C1B18]">
-          <div className="flex items-center justify-between font-semibold border-b border-[#EAE5DA] pb-2 mb-2">
-            <span className="flex items-center gap-1.5 text-[#0D5C46]">
+        <div className="absolute z-50 bottom-full mb-2 left-0 w-64 p-3 rounded-xl bg-white border border-(--border-default) shadow-lg text-xs text-(--text-primary)">
+          <div className="flex items-center justify-between font-semibold border-b border-(--border-subtle) pb-2 mb-2">
+            <span className="flex items-center gap-1.5 text-(--emerald-700)">
               <ShieldCheck className="w-4 h-4" /> Skor kualitas data
             </span>
-            <span className="font-mono text-sm text-[#1C1B18]">{numScore.toFixed(1)}%</span>
+            <span className="font-mono text-sm text-(--text-primary)">{numScore.toFixed(1)}%</span>
           </div>
           {issuesCount > 0 && (
-            <div className="mb-2 px-2 py-1 rounded bg-[#FCF5E3] text-[#8F5B14] text-xs font-medium">
+            <div className="mb-2 px-2 py-1 rounded bg-(--gold-tint) text-(--gold-700) text-xs font-medium">
               {issuesCount} temuan kualitas — klik untuk detail
             </div>
           )}
 
           <div className="space-y-1.5 font-mono">
             <div className="flex justify-between">
-              <span className="text-[#57534A]">Kelengkapan:</span>
-              <span className="text-[#1C1B18] font-semibold">{parsedDetails.completeness ?? 100}%</span>
+              <span className="text-(--text-secondary)">Kelengkapan:</span>
+              <span className="text-(--text-primary) font-semibold">{parsedDetails.completeness ?? 100}%</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-[#57534A]">Keunikan:</span>
-              <span className="text-[#1C1B18] font-semibold">{parsedDetails.uniqueness ?? 100}%</span>
+              <span className="text-(--text-secondary)">Keunikan:</span>
+              <span className="text-(--text-primary) font-semibold">{parsedDetails.uniqueness ?? 100}%</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-[#57534A]">Konsistensi:</span>
-              <span className="text-[#1C1B18] font-semibold">{parsedDetails.consistency ?? 100}%</span>
+              <span className="text-(--text-secondary)">Konsistensi:</span>
+              <span className="text-(--text-primary) font-semibold">{parsedDetails.consistency ?? 100}%</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-[#57534A]">Kesegaran:</span>
-              <span className="text-[#1C1B18] font-semibold">{parsedDetails.freshness ?? 100}%</span>
+              <span className="text-(--text-secondary)">Kesegaran:</span>
+              <span className="text-(--text-primary) font-semibold">{parsedDetails.freshness ?? 100}%</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-[#57534A]">Akurasi:</span>
-              <span className="text-[#1C1B18] font-semibold">{parsedDetails.accuracy ?? 100}%</span>
+              <span className="text-(--text-secondary)">Akurasi:</span>
+              <span className="text-(--text-primary) font-semibold">{parsedDetails.accuracy ?? 100}%</span>
             </div>
           </div>
         </div>

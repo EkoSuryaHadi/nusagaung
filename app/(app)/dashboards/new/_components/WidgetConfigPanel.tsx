@@ -28,11 +28,11 @@ export default function WidgetConfigPanel({
   removeWidget: (id: string) => void;
 }) {
   return (
-    <aside className="w-full md:w-76 shrink-0 bg-[#FAF8F5] border-t md:border-t-0 md:border-l border-[#EAE5DA] p-4 overflow-y-auto">
-      <h2 className="text-xs uppercase tracking-widest text-[#6E685C] font-semibold mb-3">
+    <aside className="w-full md:w-76 shrink-0 bg-(--bg-root) border-t md:border-t-0 md:border-l border-(--border-subtle) p-4 overflow-y-auto">
+      <h2 className="text-xs uppercase tracking-widest text-(--text-muted) font-semibold mb-3">
         Pengaturan Widget
       </h2>
-      <div className="bg-white rounded-xl border border-[#EAE5DA] p-3.5 max-h-[calc(100vh-160px)] overflow-y-auto">
+      <div className="bg-white rounded-xl border border-(--border-subtle) p-3.5 max-h-[calc(100vh-160px)] overflow-y-auto">
         <label style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 10 }}>
           <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>Judul</span>
           <input type="text" value={selectedWidget.title} onChange={(e) => updateWidget(selectedWidget.id, { title: e.target.value })} className="input" style={{ fontSize: 12, padding: "7px 10px" }} />
@@ -267,13 +267,13 @@ export default function WidgetConfigPanel({
 
         {/* Sort (ORDER BY) for Charts & Tables */}
         {selectedWidget.type !== "KPI" && selectedWidget.type !== "TEXT" && widgetColumns.length > 0 && (
-          <div className="bg-[#FAF8F5] border border-[#EAE5DA] rounded-lg p-3 mb-2.5">
-            <p className="text-xs uppercase tracking-[0.06em] text-[#0D5C46] font-semibold mb-2">
+          <div className="bg-(--bg-root) border border-(--border-subtle) rounded-lg p-3 mb-2.5">
+            <p className="text-xs uppercase tracking-[0.06em] text-(--emerald-700) font-semibold mb-2">
               Sort (ORDER BY)
             </p>
             <div className="grid grid-cols-2 gap-2">
               <label className="flex flex-col gap-1">
-                <span className="text-xs text-[#6E685C]">Urutkan Menurut</span>
+                <span className="text-xs text-(--text-muted)">Urutkan Menurut</span>
                 <div className="select-wrap">
                   <select
                     value={selectedWidget.config.sortField || ""}
@@ -304,7 +304,7 @@ export default function WidgetConfigPanel({
                 </div>
               </label>
               <label className="flex flex-col gap-1">
-                <span className="text-xs text-[#6E685C]">Arah</span>
+                <span className="text-xs text-(--text-muted)">Arah</span>
                 <div className="select-wrap">
                   <select
                     value={selectedWidget.config.sortDir || "ASC"}
@@ -322,13 +322,13 @@ export default function WidgetConfigPanel({
 
         {/* Number Formatting (Paket 4) + Chart Variants & BI Controls (Paket 5 & 6) */}
         {selectedWidget.type !== "TEXT" && selectedWidget.type !== "TABLE" && (
-          <div className="bg-[#FAF8F5] border border-[#EAE5DA] rounded-lg p-3 mb-2.5">
-            <p className="text-xs uppercase tracking-[0.06em] text-[#0D5C46] font-semibold mb-2">
+          <div className="bg-(--bg-root) border border-(--border-subtle) rounded-lg p-3 mb-2.5">
+            <p className="text-xs uppercase tracking-[0.06em] text-(--emerald-700) font-semibold mb-2">
               Format Angka & Varian
             </p>
             <div className="grid grid-cols-2 gap-2 mb-2">
               <label className="flex flex-col gap-1">
-                <span className="text-xs text-[#6E685C]">Format</span>
+                <span className="text-xs text-(--text-muted)">Format</span>
                 <div className="select-wrap">
                   <select
                     value={selectedWidget.config.numberFormat || "standard"}
@@ -343,7 +343,7 @@ export default function WidgetConfigPanel({
                 </div>
               </label>
               <label className="flex flex-col gap-1">
-                <span className="text-xs text-[#6E685C]">Desimal</span>
+                <span className="text-xs text-(--text-muted)">Desimal</span>
                 <input
                   type="number"
                   min={0}
@@ -362,7 +362,7 @@ export default function WidgetConfigPanel({
             </div>
             <div className="grid grid-cols-2 gap-2 mb-2">
               <label className="flex flex-col gap-1">
-                <span className="text-xs text-[#6E685C]">Awalan</span>
+                <span className="text-xs text-(--text-muted)">Awalan</span>
                 <input
                   type="text"
                   value={selectedWidget.config.prefix || ""}
@@ -373,7 +373,7 @@ export default function WidgetConfigPanel({
                 />
               </label>
               <label className="flex flex-col gap-1">
-                <span className="text-xs text-[#6E685C]">Akhiran</span>
+                <span className="text-xs text-(--text-muted)">Akhiran</span>
                 <input
                   type="text"
                   value={selectedWidget.config.suffix || ""}
@@ -388,7 +388,7 @@ export default function WidgetConfigPanel({
             {/* Time-Series Granularity (Paket 5) */}
             {(selectedWidget.type === "LINE" || selectedWidget.type === "AREA" || selectedWidget.type === "BAR" || selectedWidget.type === "COMBO") && (
               <label className="flex flex-col gap-1 mb-2">
-                <span className="text-xs text-[#6E685C]">Rentang Waktu (DATE_TRUNC)</span>
+                <span className="text-xs text-(--text-muted)">Rentang Waktu (DATE_TRUNC)</span>
                 <div className="select-wrap">
                   <select
                     value={selectedWidget.config.dateGranularity || "raw"}
@@ -411,7 +411,7 @@ export default function WidgetConfigPanel({
             {/* KPI / Gauge Target Value */}
             {(selectedWidget.type === "KPI" || selectedWidget.type === "GAUGE") && (
               <label className="flex flex-col gap-1 mb-2">
-                <span className="text-xs text-[#6E685C]">Nilai Target</span>
+                <span className="text-xs text-(--text-muted)">Nilai Target</span>
                 <input
                   type="number"
                   value={selectedWidget.config.targetValue ?? ""}
@@ -430,7 +430,7 @@ export default function WidgetConfigPanel({
             {/* Bar Orientation & Stacked toggles */}
             {selectedWidget.type === "BAR" && (
               <div className="flex items-center gap-3 pt-1">
-                <label className="inline-flex items-center gap-1.5 text-xs text-[#57534A] cursor-pointer">
+                <label className="inline-flex items-center gap-1.5 text-xs text-(--text-secondary) cursor-pointer">
                   <input
                     type="checkbox"
                     checked={selectedWidget.config.orientation === "horizontal"}
@@ -443,7 +443,7 @@ export default function WidgetConfigPanel({
                   />
                   <span>Horizontal</span>
                 </label>
-                <label className="inline-flex items-center gap-1.5 text-xs text-[#57534A] cursor-pointer">
+                <label className="inline-flex items-center gap-1.5 text-xs text-(--text-secondary) cursor-pointer">
                   <input
                     type="checkbox"
                     checked={Boolean(selectedWidget.config.stacked)}
@@ -456,7 +456,7 @@ export default function WidgetConfigPanel({
             )}
 
             {selectedWidget.type === "PIE" && (
-              <label className="inline-flex items-center gap-1.5 text-xs text-[#57534A] cursor-pointer pt-1">
+              <label className="inline-flex items-center gap-1.5 text-xs text-(--text-secondary) cursor-pointer pt-1">
                 <input
                   type="checkbox"
                   checked={selectedWidget.config.donut !== false}

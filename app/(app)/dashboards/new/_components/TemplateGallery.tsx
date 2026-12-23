@@ -53,15 +53,15 @@ export default function TemplateGallery({
   onApply: (widgets: GeneratedWidgetSpec[], suggestedName: string) => void;
 }) {
   return (
-    <div className="bg-white rounded-xl border border-[#EAE5DA] shadow-xs p-6 mb-4">
+    <div className="bg-white rounded-xl border border-(--border-subtle) shadow-xs p-6 mb-4">
       <div className="mb-5">
         <h2
-          className="text-xl text-[#1C1B18] m-0 mb-1.5"
+          className="text-xl text-(--text-primary) m-0 mb-1.5"
           style={{ fontFamily: "var(--font-display)" }}
         >
           Mulai dari Data
         </h2>
-        <p className="text-[#57534A] text-xs m-0">
+        <p className="text-(--text-secondary) text-xs m-0">
           Pilih tabel lakehouse, lalu pilih template — widget auto-generated berdasarkan struktur data
         </p>
       </div>
@@ -74,7 +74,7 @@ export default function TemplateGallery({
       {loadingColumns && <div className="skeleton" style={{ width: 200, height: 16, borderRadius: "var(--radius-sm)" }} />}
       {!loadingColumns && tableColumns.length > 0 && (
         <div>
-          <p className="text-xs text-[#6E685C] mb-3">
+          <p className="text-xs text-(--text-muted) mb-3">
             {tableColumns.length} kolom · {tableColumns.filter(c => c.type === "numeric").length} numerik · {tableColumns.filter(c => c.type === "date").length} tanggal
           </p>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -82,23 +82,23 @@ export default function TemplateGallery({
               <button
                 key={tmpl.id}
                 onClick={() => onGenerate(tmpl)}
-                className="p-4 text-left cursor-pointer rounded-xl bg-[#FAF8F5] border border-[#EAE5DA] hover:border-[#0D5C46] hover:bg-white transition-all"
+                className="p-4 text-left cursor-pointer rounded-xl bg-(--bg-root) border border-(--border-subtle) hover:border-(--emerald-700) hover:bg-white transition-all"
               >
-                <div className="text-[#0D5C46] mb-2">
+                <div className="text-(--emerald-700) mb-2">
                   {tmpl.icon === "LayoutDashboard" ? <LayoutDashboard size={20} /> : 
                    tmpl.icon === "TrendingUp" ? <TrendingUp size={20} /> : 
                    tmpl.icon === "Table2" ? <Table2 size={20} /> : <PenTool size={20} />}
                 </div>
-                <div className="text-sm font-medium text-[#1C1B18]" style={{ fontFamily: "var(--font-display)" }}>{tmpl.label}</div>
-                <div className="text-xs text-[#6E685C] mt-1 leading-relaxed">{tmpl.desc}</div>
+                <div className="text-sm font-medium text-(--text-primary)" style={{ fontFamily: "var(--font-display)" }}>{tmpl.label}</div>
+                <div className="text-xs text-(--text-muted) mt-1 leading-relaxed">{tmpl.desc}</div>
               </button>
             ))}
           </div>
 
           {/* Preset Gallery & Saved Templates */}
-          <div className="mt-6 pt-5 border-t border-[#EAE5DA]">
+          <div className="mt-6 pt-5 border-t border-(--border-subtle)">
             <div className="flex items-center justify-between flex-wrap gap-2 mb-3">
-              <div className="text-xs font-semibold text-[#1C1B18]">
+              <div className="text-xs font-semibold text-(--text-primary)">
                 Galeri Preset Industri &amp; Template Tim
               </div>
               <div className="flex items-center gap-1.5 flex-wrap">
@@ -109,8 +109,8 @@ export default function TemplateGallery({
                     onClick={() => setTemplateFilter(cat)}
                     className={`px-2.5 py-1 rounded-full text-xs font-semibold border cursor-pointer transition-all ${
                       templateFilter === cat
-                        ? "bg-[#0D5C46] text-white border-[#0D5C46]"
-                        : "bg-white text-[#57534A] border-[#DDD6C7] hover:border-[#0D5C46]"
+                        ? "bg-(--emerald-700) text-white border-(--emerald-700)"
+                        : "bg-white text-(--text-secondary) border-(--border-default) hover:border-(--emerald-700)"
                     }`}
                   >
                     {cat === "ALL" ? "Semua" : cat}
@@ -142,17 +142,17 @@ export default function TemplateGallery({
                       }}
                       className={`p-4 text-left rounded-xl border transition-all ${
                         check.compatible
-                          ? "bg-white border-[#EAE5DA] hover:border-[#0D5C46] cursor-pointer"
-                          : "bg-[#FAF8F5] border-[#EAE5DA] opacity-60 cursor-not-allowed"
+                          ? "bg-white border-(--border-subtle) hover:border-(--emerald-700) cursor-pointer"
+                          : "bg-(--bg-root) border-(--border-subtle) opacity-60 cursor-not-allowed"
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2 mb-1.5">
-                        <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-[#E6F2EE] text-[#0D5C46]">
+                        <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-(--emerald-tint) text-(--emerald-700)">
                           {preset.category}
                         </span>
                         <span
                           className={`text-xs font-medium ${
-                            check.compatible ? "text-[#0D5C46]" : "text-[#B42318]"
+                            check.compatible ? "text-(--emerald-700)" : "text-(--danger-700)"
                           }`}
                         >
                           {check.compatible
@@ -160,10 +160,10 @@ export default function TemplateGallery({
                             : `Kurang ${check.missingSlots.join(", ")}`}
                         </span>
                       </div>
-                      <div className="text-sm font-medium text-[#1C1B18]">
+                      <div className="text-sm font-medium text-(--text-primary)">
                         {preset.name}
                       </div>
-                      <div className="text-xs text-[#6E685C] mt-1 leading-relaxed">
+                      <div className="text-xs text-(--text-muted) mt-1 leading-relaxed">
                         {preset.description}
                       </div>
                     </button>
@@ -175,7 +175,7 @@ export default function TemplateGallery({
                 .map((tmpl) => (
                   <div
                     key={tmpl.id}
-                    className="p-4 rounded-xl bg-white border border-[#EAE5DA] hover:border-[#0D5C46] transition-all flex flex-col justify-between gap-2"
+                    className="p-4 rounded-xl bg-white border border-(--border-subtle) hover:border-(--emerald-700) transition-all flex flex-col justify-between gap-2"
                   >
                     <div
                       className="cursor-pointer"
@@ -185,15 +185,15 @@ export default function TemplateGallery({
                       }}
                     >
                       <div className="flex items-center justify-between gap-2 mb-1.5">
-                        <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-[#FCF5E3] text-[#8F5B14]">
+                        <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-(--gold-tint) text-(--gold-700)">
                           {tmpl.category}
                         </span>
-                        <span className="text-xs text-[#6E685C]">
+                        <span className="text-xs text-(--text-muted)">
                           {tmpl.isShared ? "Dibagikan ke Tim" : "Pribadi"}
                         </span>
                       </div>
-                      <div className="text-sm font-medium text-[#1C1B18]">{tmpl.name}</div>
-                      <div className="text-xs text-[#6E685C] mt-1">
+                      <div className="text-sm font-medium text-(--text-primary)">{tmpl.name}</div>
+                      <div className="text-xs text-(--text-muted) mt-1">
                         {tmpl.description || `${tmpl.widgets.length} widget tersimpan`}
                       </div>
                     </div>
@@ -208,7 +208,7 @@ export default function TemplateGallery({
                             setSavedTemplates((prev) => prev.filter((item) => item.id !== tmpl.id));
                           }
                         }}
-                        className="self-end text-xs text-[#B42318] hover:underline bg-transparent border-0 cursor-pointer"
+                        className="self-end text-xs text-(--danger-700) hover:underline bg-transparent border-0 cursor-pointer"
                       >
                         Hapus
                       </button>

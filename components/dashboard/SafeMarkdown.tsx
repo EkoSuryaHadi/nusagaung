@@ -16,7 +16,7 @@ function renderInlineBold(text: string): React.ReactNode[] {
   return parts.map((part, idx) => {
     if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
       return (
-        <strong key={idx} className="font-semibold text-[#1C1B18]">
+        <strong key={idx} className="font-semibold text-(--text-primary)">
           {part.slice(2, -2)}
         </strong>
       );
@@ -33,7 +33,7 @@ export function SafeMarkdown({ content }: { content: string }) {
   const flushBullets = (keyPrefix: number) => {
     if (bulletBuffer.length === 0) return;
     elements.push(
-      <ul key={`ul-${keyPrefix}`} className="list-disc pl-5 my-1.5 space-y-1 text-sm text-[#57534A]">
+      <ul key={`ul-${keyPrefix}`} className="list-disc pl-5 my-1.5 space-y-1 text-sm text-(--text-secondary)">
         {bulletBuffer.map((item, i) => (
           <li key={i}>{renderInlineBold(item)}</li>
         ))}
@@ -50,13 +50,13 @@ export function SafeMarkdown({ content }: { content: string }) {
     }
     if (/^---+$/.test(line)) {
       flushBullets(idx);
-      elements.push(<hr key={`hr-${idx}`} className="my-2.5 border-[#EAE5DA]" />);
+      elements.push(<hr key={`hr-${idx}`} className="my-2.5 border-(--border-subtle)" />);
       return;
     }
     if (line.startsWith("### ")) {
       flushBullets(idx);
       elements.push(
-        <h4 key={`h3-${idx}`} className="text-sm font-semibold text-[#1C1B18] mt-2 mb-1">
+        <h4 key={`h3-${idx}`} className="text-sm font-semibold text-(--text-primary) mt-2 mb-1">
           {renderInlineBold(line.slice(4))}
         </h4>
       );
@@ -65,7 +65,7 @@ export function SafeMarkdown({ content }: { content: string }) {
     if (line.startsWith("## ")) {
       flushBullets(idx);
       elements.push(
-        <h3 key={`h2-${idx}`} className="text-base font-semibold text-[#1C1B18] mt-2 mb-1">
+        <h3 key={`h2-${idx}`} className="text-base font-semibold text-(--text-primary) mt-2 mb-1">
           {renderInlineBold(line.slice(3))}
         </h3>
       );
@@ -76,7 +76,7 @@ export function SafeMarkdown({ content }: { content: string }) {
       elements.push(
         <h2
           key={`h1-${idx}`}
-          className="text-lg font-medium text-[#0D5C46] mt-1 mb-1.5"
+          className="text-lg font-medium text-(--emerald-700) mt-1 mb-1.5"
           style={{ fontFamily: "var(--font-display)" }}
         >
           {renderInlineBold(line.slice(2))}
@@ -90,7 +90,7 @@ export function SafeMarkdown({ content }: { content: string }) {
     }
     flushBullets(idx);
     elements.push(
-      <p key={`p-${idx}`} className="text-sm leading-relaxed text-[#57534A] my-1 wrap-break-word">
+      <p key={`p-${idx}`} className="text-sm leading-relaxed text-(--text-secondary) my-1 wrap-break-word">
         {renderInlineBold(line)}
       </p>
     );

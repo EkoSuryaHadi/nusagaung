@@ -149,7 +149,7 @@ export default function TanyaDataPage() {
 
       {/* ── Search Bar & Prompt Input ── */}
       <div
-        className="bg-[#FFFFFF] border border-[#EAE5DA] rounded-xl shadow-xs"
+        className="bg-[#FFFFFF] border border-(--border-subtle) rounded-xl shadow-xs"
         style={{ padding: "22px 24px", display: "flex", flexDirection: "column", gap: 16 }}
       >
         <form
@@ -165,14 +165,14 @@ export default function TanyaDataPage() {
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               placeholder="Contoh: tampilkan tren produksi harian"
-              className="input focus:border-[#0D5C46]"
+              className="input focus:border-(--emerald-700)"
               style={{
                 width: "100%",
                 padding: "13px 18px",
                 fontSize: 15,
                 background: "#FFFFFF",
-                borderColor: "#EAE5DA",
-                color: "#1C1B18",
+                borderColor: "var(--border-subtle)",
+                color: "var(--text-primary)",
                 borderRadius: "var(--radius-md)",
               }}
               disabled={loading}
@@ -211,8 +211,8 @@ export default function TanyaDataPage() {
         {/* Suggested Quick Prompts */}
         {!catalogLoading && suggestions.length > 0 && (
           <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-            <span style={{ fontSize: 12, color: "#6E685C", display: "flex", alignItems: "center", gap: 4 }}>
-              <Lightbulb size={13} style={{ color: "#8F5B14" }} />
+            <span style={{ fontSize: 12, color: "var(--text-muted)", display: "flex", alignItems: "center", gap: 4 }}>
+              <Lightbulb size={13} style={{ color: "var(--gold-700)" }} />
               Rekomendasi:
             </span>
             {suggestions.map((s, idx) => (
@@ -221,7 +221,7 @@ export default function TanyaDataPage() {
                 type="button"
                 onClick={() => handleAsk(s)}
                 disabled={loading}
-                className="bg-[#F4F0E8] hover:bg-[#E6F2EE] text-[#1C1B18] border border-[#EAE5DA] hover:border-[#BCE3D6] transition-colors cursor-pointer"
+                className="bg-(--bg-sidebar) hover:bg-(--emerald-tint) text-(--text-primary) border border-(--border-subtle) hover:border-(--emerald-border) transition-colors cursor-pointer"
                 style={{
                   fontSize: 12,
                   padding: "5px 12px",
@@ -241,9 +241,9 @@ export default function TanyaDataPage() {
           style={{
             padding: "14px 18px",
             borderRadius: "var(--radius-md)",
-            background: "#FEF3F2",
-            border: "1px solid #FECDCA",
-            color: "#B42318",
+            background: "var(--danger-tint)",
+            border: "1px solid var(--danger-border)",
+            color: "var(--danger-700)",
             fontSize: 14,
           }}
         >
@@ -256,17 +256,17 @@ export default function TanyaDataPage() {
         <div
           style={{
             background: "#FFFFFF",
-            border: "1px solid #EAE5DA",
+            border: "1px solid var(--border-subtle)",
             borderRadius: 12,
             padding: "64px 24px",
             textAlign: "center",
           }}
         >
-          <RefreshCw size={28} className="animate-spin" style={{ margin: "0 auto 16px", color: "#0D5C46" }} />
-          <h3 style={{ fontSize: 17, fontWeight: 500, color: "#1C1B18", margin: "0 0 6px" }}>
+          <RefreshCw size={28} className="animate-spin" style={{ margin: "0 auto 16px", color: "var(--emerald-700)" }} />
+          <h3 style={{ fontSize: 17, fontWeight: 500, color: "var(--text-primary)", margin: "0 0 6px" }}>
             Menyiapkan jawaban
           </h3>
-          <p style={{ color: "#6E685C", fontSize: 13, margin: 0 }}>
+          <p style={{ color: "var(--text-muted)", fontSize: 13, margin: 0 }}>
             Mencari tabel yang sesuai, menjalankan query, lalu membuat grafiknya.
           </p>
         </div>
@@ -278,25 +278,25 @@ export default function TanyaDataPage() {
           {/* ── NARRATIVE EXECUTIVE INSIGHT ── */}
           {result.narrative && (
             <div
-              className="bg-[#E6F2EE]/60 border-l-4 border-[#0D5C46] text-[#1C1B18]"
+              className="bg-(--emerald-tint)/60 border-l-4 border-(--emerald-700) text-(--text-primary)"
               style={{
                 padding: "18px 22px",
                 borderRadius: "0 var(--radius-md) var(--radius-md) 0",
-                borderTop: "1px solid #BCE3D6",
-                borderRight: "1px solid #BCE3D6",
-                borderBottom: "1px solid #BCE3D6",
+                borderTop: "1px solid var(--emerald-border)",
+                borderRight: "1px solid var(--emerald-border)",
+                borderBottom: "1px solid var(--emerald-border)",
                 display: "flex",
                 alignItems: "flex-start",
                 gap: 14,
               }}
             >
-              <Lightbulb size={20} style={{ color: "#0D5C46", flexShrink: 0, marginTop: 2 }} />
+              <Lightbulb size={20} style={{ color: "var(--emerald-700)", flexShrink: 0, marginTop: 2 }} />
               <div>
-                <div style={{ fontSize: 12, fontWeight: 600, color: "#0D5C46", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 4 }}>
+                <div style={{ fontSize: 12, fontWeight: 600, color: "var(--emerald-700)", textTransform: "uppercase", letterSpacing: "0.04em", marginBottom: 4 }}>
                   Ringkasan
                 </div>
                 <div
-                  style={{ fontSize: 14, color: "#1C1B18", lineHeight: 1.6 }}
+                  style={{ fontSize: 14, color: "var(--text-primary)", lineHeight: 1.6 }}
                   dangerouslySetInnerHTML={{
                     __html: escapeHtml(result.narrative).replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>"),
                   }}
@@ -311,9 +311,9 @@ export default function TanyaDataPage() {
               style={{
                 display: "inline-flex",
                 padding: "3px",
-                background: "#F4F0E8",
+                background: "var(--bg-sidebar)",
                 borderRadius: "var(--radius-md)",
-                border: "1px solid #EAE5DA",
+                border: "1px solid var(--border-subtle)",
                 gap: 4,
               }}
             >
@@ -331,7 +331,7 @@ export default function TanyaDataPage() {
                   border: "none",
                   cursor: "pointer",
                   background: activeTab === "chart" ? "#FFFFFF" : "transparent",
-                  color: activeTab === "chart" ? "#0D5C46" : "#57534A",
+                  color: activeTab === "chart" ? "var(--emerald-700)" : "var(--text-secondary)",
                   boxShadow: activeTab === "chart" ? "0 1px 2px rgba(28, 27, 24, 0.06)" : "none",
                 }}
               >
@@ -353,7 +353,7 @@ export default function TanyaDataPage() {
                   border: "none",
                   cursor: "pointer",
                   background: activeTab === "table" ? "#FFFFFF" : "transparent",
-                  color: activeTab === "table" ? "#0D5C46" : "#57534A",
+                  color: activeTab === "table" ? "var(--emerald-700)" : "var(--text-secondary)",
                   boxShadow: activeTab === "table" ? "0 1px 2px rgba(28, 27, 24, 0.06)" : "none",
                 }}
               >
@@ -375,7 +375,7 @@ export default function TanyaDataPage() {
                   border: "none",
                   cursor: "pointer",
                   background: activeTab === "sql" ? "#FFFFFF" : "transparent",
-                  color: activeTab === "sql" ? "#0D5C46" : "#57534A",
+                  color: activeTab === "sql" ? "var(--emerald-700)" : "var(--text-secondary)",
                   boxShadow: activeTab === "sql" ? "0 1px 2px rgba(28, 27, 24, 0.06)" : "none",
                 }}
               >
@@ -402,7 +402,7 @@ export default function TanyaDataPage() {
             <div
               style={{
                 background: "#FFFFFF",
-                border: "1px solid #EAE5DA",
+                border: "1px solid var(--border-subtle)",
                 borderRadius: 12,
                 boxShadow: "var(--shadow-card)",
                 padding: "28px",
@@ -410,10 +410,10 @@ export default function TanyaDataPage() {
             >
               <div style={{ marginBottom: 20, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                 <div>
-                  <h3 style={{ fontFamily: "var(--font-display)", fontSize: 20, color: "#1C1B18", margin: 0 }}>
+                  <h3 style={{ fontFamily: "var(--font-display)", fontSize: 20, color: "var(--text-primary)", margin: 0 }}>
                     {result.prompt || "Visualisasi Data"}
                   </h3>
-                  <span style={{ fontSize: 12, color: "#6E685C" }}>
+                  <span style={{ fontSize: 12, color: "var(--text-muted)" }}>
                     {result.rowCount.toLocaleString("id-ID")} baris data
                   </span>
                 </div>
@@ -422,10 +422,10 @@ export default function TanyaDataPage() {
               {/* KPI CARD */}
               {result.visualization.type === "KPI_CARD" && (
                 <div style={{ padding: "40px 20px", textAlign: "center" }}>
-                  <div style={{ fontSize: 13, color: "#6E685C", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8 }}>
+                  <div style={{ fontSize: 13, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: 8 }}>
                     {result.visualization.yKeys[0]?.replace(/_/g, " ")}
                   </div>
-                  <div style={{ fontSize: 48, fontWeight: 600, color: "#0D5C46" }}>
+                  <div style={{ fontSize: 48, fontWeight: 600, color: "var(--emerald-700)" }}>
                     {result.data[0]?.[result.visualization.yKeys[0]] ?? "—"}
                   </div>
                 </div>
@@ -534,7 +534,7 @@ export default function TanyaDataPage() {
 
               {/* Fallback Table when chart is not suitable */}
               {result.visualization.type === "TABLE" && (
-                <div style={{ padding: 20, textAlign: "center", color: "#6E685C" }}>
+                <div style={{ padding: 20, textAlign: "center", color: "var(--text-muted)" }}>
                   Data lebih optimal disajikan dalam format tabel. Buka tab <strong>Tabel Data</strong> untuk melihat rincian kolom.
                 </div>
               )}
@@ -546,7 +546,7 @@ export default function TanyaDataPage() {
             <div
               style={{
                 background: "#FFFFFF",
-                border: "1px solid #EAE5DA",
+                border: "1px solid var(--border-subtle)",
                 borderRadius: 12,
                 boxShadow: "var(--shadow-card)",
                 padding: "16px",
@@ -566,7 +566,7 @@ export default function TanyaDataPage() {
                     return String(a[col] || "").localeCompare(String(b[col] || ""));
                   },
                   render: (val: any) => (
-                    <span style={{ fontFamily: typeof val === "number" ? "var(--font-mono)" : "inherit", color: "#1C1B18" }}>
+                    <span style={{ fontFamily: typeof val === "number" ? "var(--font-mono)" : "inherit", color: "var(--text-primary)" }}>
                       {val !== null && val !== undefined ? String(val) : "—"}
                     </span>
                   ),
@@ -583,7 +583,7 @@ export default function TanyaDataPage() {
             <div
               style={{
                 background: "#FFFFFF",
-                border: "1px solid #EAE5DA",
+                border: "1px solid var(--border-subtle)",
                 borderRadius: 12,
                 boxShadow: "var(--shadow-card)",
                 padding: "24px",
@@ -599,9 +599,9 @@ export default function TanyaDataPage() {
                     fontWeight: 600,
                     padding: "3px 10px",
                     borderRadius: "12px",
-                    background: "#E6F2EE",
-                    color: "#0D5C46",
-                    border: "1px solid #BCE3D6",
+                    background: "var(--emerald-tint)",
+                    color: "var(--emerald-700)",
+                    border: "1px solid var(--emerald-border)",
                   }}
                 >
                   Query Guard: Read-Only SELECT
@@ -616,7 +616,7 @@ export default function TanyaDataPage() {
                     gap: 6,
                     background: "transparent",
                     border: "none",
-                    color: "#0D5C46",
+                    color: "var(--emerald-700)",
                     fontWeight: 500,
                     fontSize: 13,
                     cursor: "pointer",
@@ -629,14 +629,14 @@ export default function TanyaDataPage() {
 
               <pre
                 style={{
-                  background: "#F4F0E8",
+                  background: "var(--bg-sidebar)",
                   padding: "16px 20px",
                   borderRadius: "var(--radius-sm)",
                   fontFamily: "var(--font-mono)",
                   fontSize: 13,
-                  color: "#1C1B18",
+                  color: "var(--text-primary)",
                   overflowX: "auto",
-                  border: "1px solid #EAE5DA",
+                  border: "1px solid var(--border-subtle)",
                   margin: 0,
                   whiteSpace: "pre-wrap",
                 }}

@@ -39,9 +39,9 @@ export default function RegisterPage() {
     if (/\d/.test(p)) score += 1;
     if (/[^A-Za-z0-9]/.test(p)) score += 1;
 
-    if (score <= 2) return { label: "Lemah", color: "#B42318", percent: 33 };
-    if (score <= 3) return { label: "Cukup", color: "#8F5B14", percent: 66 };
-    return { label: "Kuat & Aman", color: "#0D5C46", percent: 100 };
+    if (score <= 2) return { label: "Lemah", color: "var(--danger-700)", percent: 33 };
+    if (score <= 3) return { label: "Cukup", color: "var(--gold-700)", percent: 66 };
+    return { label: "Kuat & Aman", color: "var(--emerald-700)", percent: 100 };
   }
 
   const strength = getPasswordStrength(password);
@@ -81,26 +81,26 @@ export default function RegisterPage() {
 
   const inputErrorStyle = error
     ? {
-        borderColor: "#B42318",
+        borderColor: "var(--danger-700)",
         boxShadow: "0 0 0 3px rgba(180, 35, 24, 0.10)",
       }
     : undefined;
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-12 bg-[#FAF8F5] text-[#1C1B18]">
+    <div className="min-h-screen grid lg:grid-cols-12 bg-(--bg-root) text-(--text-primary)">
       {/* ═══════════ LEFT: EDITORIAL BRAND PANEL ═══════════ */}
-      <div className="lg:col-span-5 bg-[#F4F0E8] border-b lg:border-b-0 lg:border-r border-[#EAE5DA] relative flex flex-col justify-between p-8 sm:p-10 lg:p-12 overflow-hidden">
+      <div className="lg:col-span-5 bg-(--bg-sidebar) border-b lg:border-b-0 lg:border-r border-(--border-subtle) relative flex flex-col justify-between p-8 sm:p-10 lg:p-12 overflow-hidden">
         {/* Subtle concentric echo rings */}
         <div
-          className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#DDD6C7]/50"
+          className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-(--border-default)/50"
           style={{ width: 440, height: 440 }}
         />
         <div
-          className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#DDD6C7]/70"
+          className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-(--border-default)/70"
           style={{ width: 310, height: 310 }}
         />
         <div
-          className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#C7BFA9]/60"
+          className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-(--border-strong)/60"
           style={{ width: 190, height: 190 }}
         />
 
@@ -109,13 +109,13 @@ export default function RegisterPage() {
           <Link href="/" className="inline-flex items-center gap-2.5 group no-underline">
             <img src="/logo-emblem.png" alt="" className="w-8 h-8 object-contain" />
             <span
-              className="text-sm font-medium tracking-wide text-[#1C1B18] group-hover:text-[#0D5C46] transition-colors"
+              className="text-sm font-medium tracking-wide text-(--text-primary) group-hover:text-(--emerald-700) transition-colors"
               style={{ fontFamily: "var(--font-display)" }}
             >
               GaungNusa
             </span>
           </Link>
-          <span className="text-xs font-mono uppercase tracking-widest text-[#6E685C]">
+          <span className="text-xs font-mono uppercase tracking-widest text-(--text-muted)">
             Workspace Baru
           </span>
         </div>
@@ -129,19 +129,19 @@ export default function RegisterPage() {
             style={{ filter: "drop-shadow(0 10px 24px rgba(28, 27, 24, 0.14))" }}
           />
           <h1
-            className="text-4xl lg:text-5xl font-normal italic text-[#0D5C46] tracking-tight m-0 leading-none"
+            className="text-4xl lg:text-5xl font-normal italic text-(--emerald-700) tracking-tight m-0 leading-none"
             style={{ fontFamily: "var(--font-display)" }}
           >
             GaungNusa
           </h1>
-          <p className="text-sm text-[#57534A] mt-3 max-w-xs mx-auto leading-relaxed">
+          <p className="text-sm text-(--text-secondary) mt-3 max-w-xs mx-auto leading-relaxed">
             Platform Lakehouse &amp; Visual Analytics mandiri untuk orkestrasi data modern.
           </p>
         </div>
 
         {/* Bottom Medallion 3-Tier Highlights */}
         <div className="relative z-10 space-y-2.5">
-          <p className="text-xs font-mono uppercase tracking-widest text-[#6E685C] text-center lg:text-left">
+          <p className="text-xs font-mono uppercase tracking-widest text-(--text-muted) text-center lg:text-left">
             Arsitektur Medallion 3-Tier
           </p>
           <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2">
@@ -167,15 +167,15 @@ export default function RegisterPage() {
 
       {/* ═══════════ RIGHT: FORM PANEL ═══════════ */}
       <div className="lg:col-span-7 flex items-center justify-center p-6 sm:p-10 lg:p-12">
-        <div className="w-full max-w-md bg-white border border-[#EAE5DA] rounded-2xl shadow-sm p-7 sm:p-9">
+        <div className="w-full max-w-md bg-white border border-(--border-subtle) rounded-2xl shadow-sm p-7 sm:p-9">
           <div className="mb-5">
             <h2
-              className="text-[28px] font-normal text-[#1C1B18] m-0 mb-1.5 leading-tight"
+              className="text-[28px] font-normal text-(--text-primary) m-0 mb-1.5 leading-tight"
               style={{ fontFamily: "var(--font-display)" }}
             >
               Buat Akun Baru
             </h2>
-            <p className="text-[13px] text-[#57534A] m-0">
+            <p className="text-[13px] text-(--text-secondary) m-0">
               Daftarkan diri Anda untuk mulai mengorkestrasi data lakehouse.
             </p>
           </div>
@@ -184,7 +184,7 @@ export default function RegisterPage() {
           <div className="mb-5">
             <a
               href="/api/auth/google"
-              className="w-full flex items-center justify-center gap-3 px-4 py-2.5 rounded-lg bg-white border border-[#DDD6C7] text-[#1C1B18] hover:bg-[#FAF8F5] hover:border-[#0D5C46] transition-all no-underline text-sm font-medium"
+              className="w-full flex items-center justify-center gap-3 px-4 py-2.5 rounded-lg bg-white border border-(--border-default) text-(--text-primary) hover:bg-(--bg-root) hover:border-(--emerald-700) transition-all no-underline text-sm font-medium"
             >
               <svg className="w-[18px] h-[18px]" viewBox="0 0 24 24">
                 <path
@@ -210,8 +210,8 @@ export default function RegisterPage() {
 
           {/* ════════ Divider ════════ */}
           <div className="relative text-center my-4">
-            <div className="absolute top-1/2 left-0 right-0 border-t border-[#EAE5DA]" />
-            <span className="relative px-3 bg-white text-xs font-mono text-[#6E685C] tracking-wider uppercase">
+            <div className="absolute top-1/2 left-0 right-0 border-t border-(--border-subtle)" />
+            <span className="relative px-3 bg-white text-xs font-mono text-(--text-muted) tracking-wider uppercase">
               atau pendaftaran email
             </span>
           </div>
@@ -219,7 +219,7 @@ export default function RegisterPage() {
           <form onSubmit={handleRegister}>
             {/* Name field */}
             <div className="mb-3.5">
-              <label className="block text-[13px] font-medium text-[#57534A] mb-1.5">
+              <label className="block text-[13px] font-medium text-(--text-secondary) mb-1.5">
                 Nama Lengkap
               </label>
               <input aria-label="Nama Lengkap"
@@ -238,7 +238,7 @@ export default function RegisterPage() {
 
             {/* Email field */}
             <div className="mb-3.5">
-              <label className="block text-[13px] font-medium text-[#57534A] mb-1.5">
+              <label className="block text-[13px] font-medium text-(--text-secondary) mb-1.5">
                 Email
               </label>
               <input aria-label="Email"
@@ -257,7 +257,7 @@ export default function RegisterPage() {
 
             {/* Password field */}
             <div className="mb-3.5">
-              <label className="block text-[13px] font-medium text-[#57534A] mb-1.5">
+              <label className="block text-[13px] font-medium text-(--text-secondary) mb-1.5">
                 Kata sandi (min. {MIN_PASSWORD_LENGTH} karakter)
               </label>
               <div className="relative">
@@ -280,7 +280,7 @@ export default function RegisterPage() {
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 bg-transparent border-0 text-[#6E685C] hover:text-[#1C1B18] cursor-pointer p-0 flex items-center"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 bg-transparent border-0 text-(--text-muted) hover:text-(--text-primary) cursor-pointer p-0 flex items-center"
                 >
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
@@ -289,7 +289,7 @@ export default function RegisterPage() {
               {/* Password Strength Meter */}
               {password && (
                 <div className="mt-1.5">
-                  <div className="h-1 w-full bg-[#EFECE4] rounded-full overflow-hidden">
+                  <div className="h-1 w-full bg-(--bg-subtle) rounded-full overflow-hidden">
                     <div
                       className="h-full transition-all duration-300"
                       style={{
@@ -310,7 +310,7 @@ export default function RegisterPage() {
 
             {/* Confirm Password field */}
             <div className={error ? "mb-3.5" : "mb-5"}>
-              <label className="block text-[13px] font-medium text-[#57534A] mb-1.5">
+              <label className="block text-[13px] font-medium text-(--text-secondary) mb-1.5">
                 Konfirmasi Kata sandi
               </label>
               <div className="relative">
@@ -333,7 +333,7 @@ export default function RegisterPage() {
                   type="button"
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                   aria-label={showConfirmPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 bg-transparent border-0 text-[#6E685C] hover:text-[#1C1B18] cursor-pointer p-0 flex items-center"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 bg-transparent border-0 text-(--text-muted) hover:text-(--text-primary) cursor-pointer p-0 flex items-center"
                 >
                   {showConfirmPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
@@ -344,7 +344,7 @@ export default function RegisterPage() {
             {error && (
               <div
                 role="alert"
-                className="mb-4 rounded-lg px-3.5 py-2.5 text-xs bg-[#FEF3F2] border border-[#FECDCA] text-[#B42318]"
+                className="mb-4 rounded-lg px-3.5 py-2.5 text-xs bg-(--danger-tint) border border-(--danger-border) text-(--danger-700)"
               >
                 {error}
               </div>
@@ -367,11 +367,11 @@ export default function RegisterPage() {
             </button>
 
             {/* Login link */}
-            <div className="mt-5 text-center text-[13px] text-[#6E685C]">
+            <div className="mt-5 text-center text-[13px] text-(--text-muted)">
               Sudah memiliki akun?{" "}
               <Link
                 href="/login"
-                className="text-[#0D5C46] hover:underline no-underline font-medium"
+                className="text-(--emerald-700) hover:underline no-underline font-medium"
               >
                 Masuk di sini
               </Link>

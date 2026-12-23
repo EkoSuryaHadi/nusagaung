@@ -32,7 +32,7 @@ export default function DatabaseForm({ state }: { state: ReturnType<typeof useDb
     <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
       {/* Connection Card */}
       <div
-        className="bg-white border border-[#EAE5DA] rounded-xl"
+        className="bg-white border border-(--border-subtle) rounded-xl"
         style={{
           padding: "24px",
           display: "flex",
@@ -46,20 +46,20 @@ export default function DatabaseForm({ state }: { state: ReturnType<typeof useDb
               width: "44px",
               height: "44px",
               borderRadius: "var(--radius-md)",
-              background: "#FCF5E3",
-              border: "1px solid #EAD096",
+              background: "var(--gold-tint)",
+              border: "1px solid var(--gold-border)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
             }}
           >
-            <Server size={22} style={{ color: "#8F5B14" }} />
+            <Server size={22} style={{ color: "var(--gold-700)" }} />
           </div>
           <div>
-            <h3 style={{ margin: 0, fontSize: "16px", color: "#1C1B18", fontWeight: 600 }}>
+            <h3 style={{ margin: 0, fontSize: "16px", color: "var(--text-primary)", fontWeight: 600 }}>
               Konektor Remote Relational Database
             </h3>
-            <p style={{ margin: "2px 0 0", fontSize: "12px", color: "#57534A" }}>
+            <p style={{ margin: "2px 0 0", fontSize: "12px", color: "var(--text-secondary)" }}>
               Hubungkan PostgreSQL, MySQL/MariaDB, atau ClickHouse eksternal, lakukan introspeksi schema tabel, dan stream data ke Bronze.
             </p>
           </div>
@@ -67,7 +67,7 @@ export default function DatabaseForm({ state }: { state: ReturnType<typeof useDb
 
         {/* Engine Selector */}
         <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-          <label style={{ fontSize: "12px", fontWeight: 500, color: "#57534A" }}>
+          <label style={{ fontSize: "12px", fontWeight: 500, color: "var(--text-secondary)" }}>
             Tipe Database Engine
           </label>
           <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
@@ -98,9 +98,9 @@ export default function DatabaseForm({ state }: { state: ReturnType<typeof useDb
                     fontSize: "13px",
                     fontWeight: 500,
                     cursor: "pointer",
-                    border: active ? "1px solid #0D5C46" : "1px solid #DDD6C7",
-                    background: active ? "#E6F2EE" : "#FFFFFF",
-                    color: active ? "#0D5C46" : "#57534A",
+                    border: active ? "1px solid var(--emerald-700)" : "1px solid var(--border-default)",
+                    background: active ? "var(--emerald-tint)" : "#FFFFFF",
+                    color: active ? "var(--emerald-700)" : "var(--text-secondary)",
                   }}
                 >
                   {eng.label} (:{eng.defaultPort})
@@ -113,7 +113,7 @@ export default function DatabaseForm({ state }: { state: ReturnType<typeof useDb
         {/* Connection Parameters Grid */}
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-            <label style={{ fontSize: "12px", fontWeight: 500, color: "#57534A" }}>
+            <label style={{ fontSize: "12px", fontWeight: 500, color: "var(--text-secondary)" }}>
               Host Database
             </label>
             <input aria-label="Host Database"
@@ -126,7 +126,7 @@ export default function DatabaseForm({ state }: { state: ReturnType<typeof useDb
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-            <label style={{ fontSize: "12px", fontWeight: 500, color: "#57534A" }}>
+            <label style={{ fontSize: "12px", fontWeight: 500, color: "var(--text-secondary)" }}>
               Port
             </label>
             <input aria-label="Port"
@@ -139,7 +139,7 @@ export default function DatabaseForm({ state }: { state: ReturnType<typeof useDb
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-            <label style={{ fontSize: "12px", fontWeight: 500, color: "#57534A" }}>
+            <label style={{ fontSize: "12px", fontWeight: 500, color: "var(--text-secondary)" }}>
               Nama Database
             </label>
             <input aria-label="Nama Database"
@@ -152,7 +152,7 @@ export default function DatabaseForm({ state }: { state: ReturnType<typeof useDb
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-            <label style={{ fontSize: "12px", fontWeight: 500, color: "#57534A" }}>
+            <label style={{ fontSize: "12px", fontWeight: 500, color: "var(--text-secondary)" }}>
               Nama Pengguna
             </label>
             <input aria-label="Nama Pengguna"
@@ -171,7 +171,7 @@ export default function DatabaseForm({ state }: { state: ReturnType<typeof useDb
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-            <label style={{ fontSize: "12px", fontWeight: 500, color: "#57534A" }}>
+            <label style={{ fontSize: "12px", fontWeight: 500, color: "var(--text-secondary)" }}>
               Kata Sandi
             </label>
             <input aria-label="Kata Sandi"
@@ -189,9 +189,9 @@ export default function DatabaseForm({ state }: { state: ReturnType<typeof useDb
               type="checkbox"
               checked={dbConfig.ssl}
               onChange={(e) => setDbConfig({ ...dbConfig, ssl: e.target.checked })}
-              style={{ cursor: "pointer", accentColor: "#0D5C46" }}
+              style={{ cursor: "pointer", accentColor: "var(--emerald-700)" }}
             />
-            <label htmlFor="dbSsl" style={{ fontSize: "13px", color: "#57534A", cursor: "pointer" }}>
+            <label htmlFor="dbSsl" style={{ fontSize: "13px", color: "var(--text-secondary)", cursor: "pointer" }}>
               Gunakan SSL / TLS Connection
             </label>
           </div>
@@ -227,7 +227,7 @@ export default function DatabaseForm({ state }: { state: ReturnType<typeof useDb
                 gap: "6px",
                 fontSize: "12px",
                 fontWeight: 500,
-                color: dbTestResult.success ? "#0D5C46" : "#B42318",
+                color: dbTestResult.success ? "var(--emerald-700)" : "var(--danger-700)",
               }}
             >
               {dbTestResult.success ? <Check size={15} /> : <AlertCircle size={15} />}
@@ -237,7 +237,7 @@ export default function DatabaseForm({ state }: { state: ReturnType<typeof useDb
         </div>
 
         {dbIntrospecting && (
-          <div style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "12px", color: "#57534A" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "12px", color: "var(--text-secondary)" }}>
             <Loader2 size={14} className="animate-spin" />
             <span>Membaca daftar tabel &amp; skema dari database...</span>
           </div>
@@ -251,12 +251,12 @@ export default function DatabaseForm({ state }: { state: ReturnType<typeof useDb
               gap: "10px",
               padding: "10px 14px",
               borderRadius: "var(--radius-md)",
-              background: "#FEF3F2",
-              border: "1px solid #FECDCA",
+              background: "var(--danger-tint)",
+              border: "1px solid var(--danger-border)",
             }}
           >
-            <AlertCircle size={15} style={{ color: "#B42318", flexShrink: 0 }} />
-            <p style={{ fontSize: "12px", color: "#B42318", margin: 0 }}>{dbError}</p>
+            <AlertCircle size={15} style={{ color: "var(--danger-700)", flexShrink: 0 }} />
+            <p style={{ fontSize: "12px", color: "var(--danger-700)", margin: 0 }}>{dbError}</p>
           </div>
         )}
 
@@ -265,10 +265,10 @@ export default function DatabaseForm({ state }: { state: ReturnType<typeof useDb
             style={{
               padding: "10px 14px",
               borderRadius: "var(--radius-md)",
-              background: "#FCF5E3",
-              border: "1px solid #EAD096",
+              background: "var(--gold-tint)",
+              border: "1px solid var(--gold-border)",
               fontSize: "12px",
-              color: "#8F5B14",
+              color: "var(--gold-700)",
             }}
           >
             Koneksi berhasil, namun tidak ditemukan tabel pada database &ldquo;{dbConfig.database}&rdquo;. Pastikan nama database dan hak akses user sudah sesuai.
@@ -286,19 +286,19 @@ export default function DatabaseForm({ state }: { state: ReturnType<typeof useDb
             display: "flex",
             flexDirection: "column",
             gap: "18px",
-            border: "1px solid #BCE3D6",
+            border: "1px solid var(--emerald-border)",
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            <Database size={18} style={{ color: "#0D5C46" }} />
-            <h4 style={{ margin: 0, fontSize: "15px", color: "#1C1B18", fontWeight: 600 }}>
+            <Database size={18} style={{ color: "var(--emerald-700)" }} />
+            <h4 style={{ margin: 0, fontSize: "15px", color: "var(--text-primary)", fontWeight: 600 }}>
               Pilih Tabel Sumber untuk Di-ingest
             </h4>
           </div>
 
           <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr 1fr", gap: "14px" }}>
             <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-              <label style={{ fontSize: "12px", fontWeight: 500, color: "#57534A" }}>
+              <label style={{ fontSize: "12px", fontWeight: 500, color: "var(--text-secondary)" }}>
                 Tabel Database ({dbTables.length} ditemukan)
               </label>
               <select aria-label="Tabel Database"
@@ -325,7 +325,7 @@ export default function DatabaseForm({ state }: { state: ReturnType<typeof useDb
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-              <label style={{ fontSize: "12px", fontWeight: 500, color: "#57534A" }}>
+              <label style={{ fontSize: "12px", fontWeight: 500, color: "var(--text-secondary)" }}>
                 Nama Sumber Data di Lakehouse
               </label>
               <input aria-label="Nama Sumber Data di Lakehouse"
@@ -339,7 +339,7 @@ export default function DatabaseForm({ state }: { state: ReturnType<typeof useDb
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-              <label style={{ fontSize: "12px", fontWeight: 500, color: "#57534A" }}>
+              <label style={{ fontSize: "12px", fontWeight: 500, color: "var(--text-secondary)" }}>
                 Batas Baris (Limit)
               </label>
               <input aria-label="Batas Baris"
@@ -349,7 +349,7 @@ export default function DatabaseForm({ state }: { state: ReturnType<typeof useDb
                 placeholder="10000"
                 className="input"
               />
-              <span style={{ fontSize: "12px", color: "#6E685C" }}>
+              <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
                 0 = Tanpa batas (semua baris)
               </span>
             </div>
@@ -362,11 +362,11 @@ export default function DatabaseForm({ state }: { state: ReturnType<typeof useDb
               gap: "10px",
               padding: "10px 14px",
               borderRadius: "var(--radius-md)",
-              background: "#E6F2EE",
-              border: "1px solid #BCE3D6",
+              background: "var(--emerald-tint)",
+              border: "1px solid var(--emerald-border)",
               cursor: "pointer",
               fontSize: "12px",
-              color: "#0D5C46",
+              color: "var(--emerald-700)",
               fontWeight: 500,
             }}
           >
@@ -388,12 +388,12 @@ export default function DatabaseForm({ state }: { state: ReturnType<typeof useDb
                 gap: "10px",
                 padding: "10px 14px",
                 borderRadius: "var(--radius-md)",
-                background: "#FEF3F2",
-                border: "1px solid #FECDCA",
+                background: "var(--danger-tint)",
+                border: "1px solid var(--danger-border)",
               }}
             >
-              <AlertCircle size={15} style={{ color: "#B42318" }} />
-              <p style={{ fontSize: "12px", color: "#B42318", margin: 0 }}>{dbError}</p>
+              <AlertCircle size={15} style={{ color: "var(--danger-700)" }} />
+              <p style={{ fontSize: "12px", color: "var(--danger-700)", margin: 0 }}>{dbError}</p>
             </div>
           )}
 

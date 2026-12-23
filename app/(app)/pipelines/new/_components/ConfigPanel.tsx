@@ -30,21 +30,21 @@ export function ConfigPanel({
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
-        <h3 className="font-semibold text-sm text-[#1C1B18] flex items-center gap-2">
-          <span className="w-6 h-6 rounded flex items-center justify-center bg-[#E6F2EE] text-[#0D5C46]">
+        <h3 className="font-semibold text-sm text-(--text-primary) flex items-center gap-2">
+          <span className="w-6 h-6 rounded flex items-center justify-center bg-(--emerald-tint) text-(--emerald-700)">
             <StepIcon type={node.type} size={14} />
           </span>
           {info.label} Pengaturan
         </h3>
         <button
           onClick={onDelete}
-          className="text-xs px-2.5 py-1 rounded-md bg-[#FEF3F2] text-[#B42318] hover:bg-[#FEE4E2] border border-[#FECDCA] transition-all cursor-pointer"
+          className="text-xs px-2.5 py-1 rounded-md bg-(--danger-tint) text-(--danger-700) hover:bg-[#FEE4E2] border border-(--danger-border) transition-all cursor-pointer"
         >
           Hapus
         </button>
       </div>
 
-      <div className="text-xs uppercase tracking-wider font-medium text-[#6E685C]">
+      <div className="text-xs uppercase tracking-wider font-medium text-(--text-muted)">
         Langkah #{node.order}
       </div>
 
@@ -70,7 +70,7 @@ export function ConfigPanel({
               onChange={(e) => set("stripWhitespace", e.target.checked)}
               className="checkbox"
             />
-            <span className="text-xs text-[#57534A]">Hapus Spasi Berlebih (Strip Whitespace)</span>
+            <span className="text-xs text-(--text-secondary)">Hapus Spasi Berlebih (Strip Whitespace)</span>
           </label>
           <label className="flex items-center gap-2 cursor-pointer">
             <input
@@ -79,7 +79,7 @@ export function ConfigPanel({
               onChange={(e) => set("deduplicate", e.target.checked)}
               className="checkbox"
             />
-            <span className="text-xs text-[#57534A]">Hapus Duplikat (Deduplicate)</span>
+            <span className="text-xs text-(--text-secondary)">Hapus Duplikat (Deduplicate)</span>
           </label>
           <label className="flex items-center gap-2 cursor-pointer">
             <input
@@ -88,7 +88,7 @@ export function ConfigPanel({
               onChange={(e) => set("fillNulls", e.target.checked)}
               className="checkbox"
             />
-            <span className="text-xs text-[#57534A]">Isi Nilai Kosong (Fill Nulls)</span>
+            <span className="text-xs text-(--text-secondary)">Isi Nilai Kosong (Fill Nulls)</span>
           </label>
           {config.fillNulls && (
             <Field label="Nilai Pengganti Null">
@@ -281,7 +281,7 @@ export function ConfigPanel({
               className="input"
             />
           </Field>
-          <div className="p-2.5 rounded-lg bg-[#FCF5E3] border border-[#EAD096] text-xs text-[#8F5B14]">
+          <div className="p-2.5 rounded-lg bg-(--gold-tint) border border-(--gold-border) text-xs text-(--gold-700)">
             ℹ️ Disematkan kolom <code className="font-mono">_anomaly_score</code> (0-1) dan <code className="font-mono">_anomaly_label</code> (NORMAL/ANOMALY) menggunakan algoritma <strong>IsolationForest</strong> ML.
           </div>
         </div>
@@ -302,9 +302,9 @@ export function ConfigPanel({
             </select>
           </Field>
           {(config.outputLayer ?? "SILVER") === "GOLD" && (
-            <div className="bg-[#FCF5E3] border border-[#EAD096] rounded-lg px-3 py-2 flex items-start gap-2">
+            <div className="bg-(--gold-tint) border border-(--gold-border) rounded-lg px-3 py-2 flex items-start gap-2">
               <span className="text-sm shrink-0 leading-4">⚠️</span>
-              <span className="text-xs text-[#8F5B14] leading-relaxed">
+              <span className="text-xs text-(--gold-700) leading-relaxed">
                 Output ke GOLD memerlukan AGGREGATE, JOIN, atau PIVOT step sebelumnya. Pastikan sudah ditambahkan!
               </span>
             </div>
