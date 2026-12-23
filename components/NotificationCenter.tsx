@@ -2,14 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { Drawer, Button, List, Tag, Empty } from "antd";
-import {
-  BellOutlined,
-  CheckCircleOutlined,
-  ExclamationCircleOutlined,
-  CloseCircleOutlined,
-  InfoCircleOutlined,
-  DeleteOutlined,
-} from "@ant-design/icons";
+import { Bell as BellIcon, CircleCheck, CircleAlert, CircleX, Info as InfoIcon, Trash2 } from "lucide-react";
 
 export interface StreamNotification {
   id: string;
@@ -94,13 +87,13 @@ export default function NotificationCenter({
   const getSeverityIcon = (sev: string) => {
     switch (sev) {
       case "ERROR":
-        return <CloseCircleOutlined style={{ color: "var(--danger-700)" }} />;
+        return <CircleX size="1em" className="anticon" style={{ color: "var(--danger-700)" }} />;
       case "WARN":
-        return <ExclamationCircleOutlined style={{ color: "#B45309" }} />;
+        return <CircleAlert size="1em" className="anticon" style={{ color: "#B45309" }} />;
       case "SUCCESS":
-        return <CheckCircleOutlined style={{ color: "#15803D" }} />;
+        return <CircleCheck size="1em" className="anticon" style={{ color: "#15803D" }} />;
       default:
-        return <InfoCircleOutlined style={{ color: "var(--emerald-700)" }} />;
+        return <InfoIcon size="1em" className="anticon" style={{ color: "var(--emerald-700)" }} />;
     }
   };
 
@@ -122,7 +115,7 @@ export default function NotificationCenter({
       title={
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <BellOutlined style={{ color: "var(--emerald-700)" }} />
+            <BellIcon size="1em" className="anticon" style={{ color: "var(--emerald-700)" }} />
             <span style={{ color: "var(--text-primary)", fontWeight: 600 }}>Pusat Notifikasi</span>
           </div>
           <div style={{ display: "flex", gap: 6 }}>
@@ -138,7 +131,7 @@ export default function NotificationCenter({
               size="small"
               type="text"
               danger
-              icon={<DeleteOutlined />}
+              icon={<Trash2 size="1em" className="anticon" />}
               onClick={clearHistory}
               style={{ fontSize: 12 }}
             >

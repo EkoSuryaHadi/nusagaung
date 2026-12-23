@@ -20,18 +20,6 @@ import {
   message,
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
-import {
-  DatabaseOutlined,
-  AppstoreOutlined,
-  ReloadOutlined,
-  SearchOutlined,
-  EyeOutlined,
-  SafetyCertificateOutlined,
-  ThunderboltOutlined,
-  TrophyOutlined,
-  ArrowUpOutlined,
-  ScanOutlined,
-} from "@ant-design/icons";
 import { authFetch } from "@/lib/auth-client";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { MEDALLION_BADGE_STYLES } from "@/lib/antd-theme";
@@ -40,6 +28,7 @@ import LakehouseDeleteButton from "./delete-button";
 import CanMutate from "@/components/CanMutate";
 import ErrorState from "@/components/ui/ErrorState";
 import PageHeader from "@/components/ui/PageHeader";
+import { Database as DatabaseIcon, LayoutGrid, RotateCw, Search as SearchIcon, Eye as EyeIcon, ShieldCheck, Zap as ZapIcon, Trophy, ArrowUp, ScanLine } from "lucide-react";
 
 type Layer = "bronze" | "silver" | "gold";
 
@@ -418,7 +407,7 @@ export default function LakehousePage() {
           {activeTab === "bronze" && (
             <CanMutate><Button
               size="small"
-              icon={<ArrowUpOutlined />}
+              icon={<ArrowUp size="1em" className="anticon" />}
               onClick={() => openPromoteModal(record)}
             >
               Ke Silver
@@ -426,7 +415,7 @@ export default function LakehousePage() {
           )}
           {!isMobile && (
             <Link href={`/lakehouse/${activeTab}/${record.tableName}`}>
-              <Button size="small" icon={<EyeOutlined />}>
+              <Button size="small" icon={<EyeIcon size="1em" className="anticon" />}>
                 Pratinjau
               </Button>
             </Link>
@@ -460,14 +449,14 @@ export default function LakehousePage() {
               {showQuarantine ? "Tutup Karantina" : "Baris Karantina"}
             </Button>
             <Button
-              icon={<ReloadOutlined />}
+              icon={<RotateCw size="1em" className="anticon" />}
               onClick={() => (showQuarantine ? fetchQuarantine(quarantineFilter) : fetchTables(activeTab))}
               loading={showQuarantine ? quarantineLoading : loading}
             >
               Muat Ulang
             </Button>
             <CanMutate><Link href="/pipelines/new">
-              <Button type="primary" icon={<ThunderboltOutlined />}>
+              <Button type="primary" icon={<ZapIcon size="1em" className="anticon" />}>
                 Buat Pipeline
               </Button>
             </Link></CanMutate>
@@ -603,7 +592,7 @@ export default function LakehousePage() {
             key: "bronze",
             label: (
               <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                <DatabaseOutlined style={{ color: MEDALLION_BADGE_STYLES.BRONZE.text }} />
+                <DatabaseIcon size="1em" className="anticon" style={{ color: MEDALLION_BADGE_STYLES.BRONZE.text }} />
                 <span>{MEDALLION_BADGE_STYLES.BRONZE.label}</span>
                 <Badge
                   count={layerCounts.bronze ?? "–"}
@@ -623,7 +612,7 @@ export default function LakehousePage() {
             key: "silver",
             label: (
               <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                <AppstoreOutlined style={{ color: MEDALLION_BADGE_STYLES.SILVER.text }} />
+                <LayoutGrid size="1em" className="anticon" style={{ color: MEDALLION_BADGE_STYLES.SILVER.text }} />
                 <span>{MEDALLION_BADGE_STYLES.SILVER.label}</span>
                 <Badge
                   count={layerCounts.silver ?? "–"}
@@ -643,7 +632,7 @@ export default function LakehousePage() {
             key: "gold",
             label: (
               <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                <TrophyOutlined style={{ color: MEDALLION_BADGE_STYLES.GOLD.text }} />
+                <Trophy size="1em" className="anticon" style={{ color: MEDALLION_BADGE_STYLES.GOLD.text }} />
                 <span>{MEDALLION_BADGE_STYLES.GOLD.label}</span>
                 <Badge
                   count={layerCounts.gold ?? "–"}
@@ -678,7 +667,7 @@ export default function LakehousePage() {
       >
         <Space wrap style={{ width: "100%", justifyContent: "space-between" }}>
           <Input
-            prefix={<SearchOutlined style={{ color: "var(--text-muted)" }} />}
+            prefix={<SearchIcon size="1em" className="anticon" style={{ color: "var(--text-muted)" }} />}
             placeholder="Cari nama tabel"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
@@ -718,7 +707,7 @@ export default function LakehousePage() {
       <Modal
         title={
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <SafetyCertificateOutlined style={{ color: "var(--emerald-700)", fontSize: 18 }} />
+            <ShieldCheck size="1em" className="anticon" style={{ color: "var(--emerald-700)", fontSize: 18 }} />
             <span style={{ color: "var(--text-primary)", fontFamily: "var(--font-display)", fontSize: 18, fontWeight: 500 }}>
               Audit Kualitas Data (5 Dimensi) — {selectedQualityTable?.displayName}
             </span>
@@ -763,7 +752,7 @@ export default function LakehousePage() {
                 <Space size="small">
                   <CanMutate><Button
                     size="small"
-                    icon={<ScanOutlined />}
+                    icon={<ScanLine size="1em" className="anticon" />}
                     loading={rescanning}
                     onClick={() => handleRescanQuality(selectedQualityTable)}
                   >
@@ -773,7 +762,7 @@ export default function LakehousePage() {
                     <CanMutate><Button
                       size="small"
                       type="primary"
-                      icon={<ArrowUpOutlined />}
+                      icon={<ArrowUp size="1em" className="anticon" />}
                       style={{ background: "var(--emerald-700)", borderColor: "var(--emerald-700)" }}
                       onClick={() => {
                         const target = selectedQualityTable;
@@ -883,7 +872,7 @@ export default function LakehousePage() {
       <Modal
         title={
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <ArrowUpOutlined style={{ color: "var(--emerald-700)", fontSize: 18 }} />
+            <ArrowUp size="1em" className="anticon" style={{ color: "var(--emerald-700)", fontSize: 18 }} />
             <span style={{ color: "var(--text-primary)", fontFamily: "var(--font-display)", fontSize: 18, fontWeight: 500 }}>
               Promote Bronze → Silver — {promoteTable?.displayName}
             </span>

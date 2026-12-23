@@ -14,18 +14,13 @@ import {
   message,
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
-import {
-  UploadOutlined,
-  ReloadOutlined,
-  SearchOutlined,
-  ThunderboltOutlined,
-} from "@ant-design/icons";
 import DeleteSourceButton from "./delete-button";
 import { authFetch } from "@/lib/auth-client";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import CanMutate from "@/components/CanMutate";
 import ErrorState from "@/components/ui/ErrorState";
 import PageHeader from "@/components/ui/PageHeader";
+import { Upload as UploadIcon, RotateCw, Search as SearchIcon, Zap as ZapIcon } from "lucide-react";
 
 interface DataSource {
   isOwner?: boolean;
@@ -217,7 +212,7 @@ export default function SourcesPage() {
           <CanMutate><Link href={`/pipelines/new?sourceId=${record.id}&sourceName=${encodeURIComponent(record.name)}`}>
             <Button
               size="small"
-              icon={<ThunderboltOutlined />}
+              icon={<ZapIcon size="1em" className="anticon" />}
             >
               {isMobile ? "Olah" : "Buat pipeline"}
             </Button>
@@ -240,7 +235,7 @@ export default function SourcesPage() {
         actions={
           <Space>
             <Button
-              icon={<ReloadOutlined />}
+              icon={<RotateCw size="1em" className="anticon" />}
               onClick={fetchSources}
               loading={loading}
             >
@@ -249,7 +244,7 @@ export default function SourcesPage() {
             <CanMutate><Link href="/sources/new">
               <Button
                 type="primary"
-                icon={<UploadOutlined />}
+                icon={<UploadIcon size="1em" className="anticon" />}
               >
                 Tambah Sumber
               </Button>
@@ -275,7 +270,7 @@ export default function SourcesPage() {
         <Space wrap style={{ width: "100%", justifyContent: "space-between" }}>
           <Space wrap size="middle">
             <Input
-              prefix={<SearchOutlined style={{ color: "var(--text-muted)" }} />}
+              prefix={<SearchIcon size="1em" className="anticon" style={{ color: "var(--text-muted)" }} />}
               placeholder="Cari sumber berdasarkan nama..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
