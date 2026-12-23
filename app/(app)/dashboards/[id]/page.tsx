@@ -4,13 +4,14 @@ import type { CSSProperties } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Pencil, Printer, Share2, Copy, Check, X, ExternalLink, Globe, RefreshCw, Filter, Calendar, MousePointerClick, Download } from "lucide-react";
+import { Pencil, Printer, Share2, Copy, Check, X, ExternalLink, Globe, RefreshCw, Filter, Calendar, MousePointerClick, Download } from "lucide-react";
 import { authFetch, clearAuth } from "@/lib/auth-client";
 import { StudioHeaderBar } from "@/components/pipeline/StudioHeaderBar";
 import { WidgetRenderer, type WidgetRenderConfig } from "@/components/dashboard/WidgetRenderer";
 import { downloadRowsAsCsv } from "@/lib/formatters";
 import type { DateRangeFilter, DateRangePreset, FilterOperator } from "@/lib/dashboard-query";
 import CanMutate from "@/components/CanMutate";
+import ErrorState from "@/components/ui/ErrorState";
 
 // ── Types ──
 interface Widget {
@@ -114,39 +115,21 @@ function LoadingSkeleton() {
   );
 }
 
-function ErrorState({ message }: { message: string }) {
+const NOT_FOUND = "NOT_FOUND";
+
+function LoadFailed({ notFound, message, onRetry }: { notFound: boolean; message: string; onRetry: () => void }) {
   return (
-    <div className="min-h-screen flex items-center justify-center px-6">
-      <div
-        className="card"
-        style={{
-          maxWidth: 420,
-          width: "100%",
-          padding: "40px 32px",
-          textAlign: "center",
-          borderColor: "var(--clay-dim)",
-          background: "var(--bg-surface)",
-        }}
-      >
-        <p
-          style={{
-            fontFamily: "var(--font-display)",
-            fontSize: 18,
-            fontStyle: "italic",
-            color: "var(--clay-400)",
-            marginBottom: 8,
-          }}
-        >
-          {message || "Tidak ditemukan"}
-        </p>
-        <p style={{ color: "var(--text-muted)", fontSize: 14, marginBottom: 20 }}>
-          Dashboard yang Anda cari tidak dapat dimuat.
-        </p>
-        <Link href="/dashboards" className="btn btn-secondary">
-          <ArrowLeft size={15} />
-          Kembali ke Dashboard
-        </Link>
-      </div>
+    <div className="max-w-xl mx-auto px-6 py-16">
+      <ErrorState
+        title={notFound ? "Dashboard tidak ditemukan" : "Dashboard gagal dimuat"}
+        message={notFound ? "Dashboard ini sudah dihapus atau Anda tidak punya akses." : message}
+        onRetry={notFound ? undefined : onRetry}
+        action={
+          <Link href="/dashboards" className="btn btn-secondary">
+            Ke daftar dashboard
+          </Link>
+        }
+      />
     </div>
   );
 }
@@ -159,6 +142,7 @@ export default function DashboardViewPage() {
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [widgetData, setWidgetData] = useState<Record<string, WidgetBatchResult>>({});
   const [loadingWidgets, setLoadingWidgets] = useState(false);
 
@@ -405,12 +389,17 @@ export default function DashboardViewPage() {
     setSelectedGlobalVal("");
 
     async function init() {
+      setLoading(true);
+      setError(null);
       try {
         const r = await authFetch("/api/dashboards/" + params.id);
         if (r.status === 401) {
           clearAuth();
           router.push("/login");
           return;
+        }
+        if (!r.ok && r.status !== 404) {
+          throw new Error(`Server sedang bermasalah (HTTP ${r.status}). Coba lagi sebentar lagi.`);
         }
         const d = await r.json();
         if (d && d.name) {
@@ -423,7 +412,7 @@ export default function DashboardViewPage() {
           discoverColumns(d);
           await loadWidgetData(d, globalFiltersRef.current);
         } else {
-          setError("Dashboard tidak ditemukan");
+          setError(NOT_FOUND);
           setLoading(false);
         }
       } catch (e: unknown) {
@@ -432,7 +421,7 @@ export default function DashboardViewPage() {
       }
     }
     init();
-  }, [params.id, router, discoverColumns, loadWidgetData]);
+  }, [params.id, reloadKey, router, discoverColumns, loadWidgetData]);
 
   // Fetch distinct values when selected global filter column changes
   useEffect(() => {
@@ -596,11 +585,19 @@ export default function DashboardViewPage() {
   if (loading) return <LoadingSkeleton />;
 
   // ── Error ──
-  if (error || !dashboard) return <ErrorState message={error || "Not found"} />;
+  if (error || !dashboard) {
+    return (
+      <LoadFailed
+        notFound={error === NOT_FOUND}
+        message={error || "Coba muat ulang halaman ini."}
+        onRetry={() => setReloadKey((k) => k + 1)}
+      />
+    );
+  }
 
   // ── Render ──
   return (
-    <div className="min-h-screen bg-[#FAF8F5] flex flex-col page-enter">
+    <div className="min-h-screen bg-(--bg-root) flex flex-col page-enter">
       {/* ── Studio Top Toolbar ── */}
       <StudioHeaderBar
         backHref="/dashboards"
@@ -610,7 +607,7 @@ export default function DashboardViewPage() {
         actions={
           <>
             {lastUpdatedAt && (
-              <span className="text-xs text-[#6E685C] tabular-nums hidden sm:inline">
+              <span className="text-xs text-(--text-muted) tabular-nums hidden sm:inline">
                 Diperbarui {lastUpdatedAt}
               </span>
             )}
@@ -619,19 +616,19 @@ export default function DashboardViewPage() {
               type="button"
               onClick={() => setCrossFilterEnabled((v) => !v)}
               className={`btn btn-secondary text-xs ${
-                crossFilterEnabled ? "border-[#BCE3D6] bg-[#E6F2EE] text-[#0D5C46]" : ""
+                crossFilterEnabled ? "border-(--emerald-border) bg-(--emerald-tint) text-(--emerald-700)" : ""
               }`}
               title="Klik bar/slice untuk menyaring seluruh widget"
             >
               <MousePointerClick size={14} />
-              Cross-Filter: {crossFilterEnabled ? "ON" : "OFF"}
+              Filter silang: {crossFilterEnabled ? "aktif" : "mati"}
             </button>
 
             <select
               aria-label="Interval muat ulang otomatis"
               value={autoRefreshSec}
               onChange={(e) => setAutoRefreshSec(Number(e.target.value) as AutoRefreshInterval)}
-              className="h-8 rounded-lg border border-[#DDD6C7] bg-white px-2.5 text-xs text-[#1C1B18] focus:border-[#0D5C46] focus:outline-none cursor-pointer"
+              className="h-8 rounded-lg border border-(--border-default) bg-white px-2.5 text-xs text-(--text-primary) focus:border-(--emerald-700) focus:outline-none cursor-pointer"
               title="Interval muat ulang otomatis"
             >
               <option value={0}>Otomatis: Mati</option>
@@ -648,7 +645,7 @@ export default function DashboardViewPage() {
               className="btn btn-secondary text-xs"
               title="Muat ulang data widget"
             >
-              <RefreshCw size={14} className={refreshing ? "animate-spin text-[#0D5C46]" : "text-[#0D5C46]"} />
+              <RefreshCw size={14} className={refreshing ? "animate-spin text-(--emerald-700)" : "text-(--emerald-700)"} />
               Muat Ulang
             </button>
 
@@ -662,15 +659,15 @@ export default function DashboardViewPage() {
               title="Tampilan Cetak / Ekspor PDF"
               target="_blank"
             >
-              <Printer size={14} className="text-[#8F5B14]" />
-              Print / PDF
+              <Printer size={14} className="text-(--gold-700)" />
+              Cetak / PDF
             </Link>
 
             <CanMutate owner={dashboard.isOwner}><button
               type="button"
               onClick={() => setShareModalOpen(true)}
               className={`btn btn-secondary text-xs ${
-                isShared ? "border-[#BCE3D6] bg-[#E6F2EE] text-[#0D5C46]" : ""
+                isShared ? "border-(--emerald-border) bg-(--emerald-tint) text-(--emerald-700)" : ""
               }`}
             >
               <Share2 size={14} />
@@ -679,7 +676,7 @@ export default function DashboardViewPage() {
 
             <CanMutate owner={dashboard.isOwner}><Link
               href={`/dashboards/new?edit=${dashboard.id}`}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0D5C46] hover:bg-[#127358] text-white text-xs font-medium shadow-xs transition-colors"
+              className="btn btn-primary text-xs"
             >
               <Pencil size={14} />
               Ubah
@@ -690,21 +687,21 @@ export default function DashboardViewPage() {
 
       {/* ── Global Dashboard Filter Bar ── */}
       {availableColumns.length > 0 && (
-        <div className="bg-white border-b border-[#EAE5DA] px-6 py-2.5">
+        <div className="bg-white border-b border-(--border-subtle) px-6 py-2.5">
           <div className="max-w-350 mx-auto flex flex-wrap items-center gap-2.5">
             <div className="inline-flex items-center gap-1.5 mr-1">
-              <Filter size={14} className="text-[#0D5C46]" />
-              <span className="text-xs font-semibold text-[#1C1B18]">Filter Global</span>
+              <Filter size={14} className="text-(--emerald-700)" />
+              <span className="text-xs font-semibold text-(--text-primary)">Filter Global</span>
             </div>
 
             {dateRangeField && (
-              <div className="inline-flex items-center gap-1.5 mr-2 pr-2.5 border-r border-[#EAE5DA]">
-                <Calendar size={13} className="text-[#8F5B14]" />
+              <div className="inline-flex items-center gap-1.5 mr-2 pr-2.5 border-r border-(--border-subtle)">
+                <Calendar size={13} className="text-(--gold-700)" />
                 <select
                   aria-label="Pilihan rentang tanggal"
                   value={dateRangePreset}
                   onChange={(e) => handleDateRangePresetChange(e.target.value as DateRangePreset | "")}
-                  className="h-8 rounded-lg border border-[#DDD6C7] bg-[#FAF8F5] px-2 text-xs text-[#1C1B18] focus:border-[#0D5C46] focus:bg-white focus:outline-none cursor-pointer"
+                  className="h-8 rounded-lg border border-(--border-default) bg-(--bg-root) px-2 text-xs text-(--text-primary) focus:border-(--emerald-700) focus:bg-white focus:outline-none cursor-pointer"
                 >
                   <option value="">Semua Waktu ({dateRangeField})</option>
                   <option value="7d">7 Hari Terakhir</option>
@@ -721,7 +718,7 @@ export default function DashboardViewPage() {
               aria-label="Kolom filter global"
               value={selectedGlobalCol}
               onChange={(e) => setSelectedGlobalCol(e.target.value)}
-              className="h-8 rounded-lg border border-[#DDD6C7] bg-[#FAF8F5] px-2.5 text-xs text-[#1C1B18] focus:border-[#0D5C46] focus:bg-white focus:outline-none cursor-pointer"
+              className="h-8 rounded-lg border border-(--border-default) bg-(--bg-root) px-2.5 text-xs text-(--text-primary) focus:border-(--emerald-700) focus:bg-white focus:outline-none cursor-pointer"
             >
               <option value="">Pilih kolom…</option>
               {availableColumns.map((col) => (
@@ -735,7 +732,7 @@ export default function DashboardViewPage() {
               aria-label="Operator filter global"
               value={selectedGlobalOp}
               onChange={(e) => setSelectedGlobalOp(e.target.value as FilterOperator)}
-              className="h-8 rounded-lg border border-[#DDD6C7] bg-[#FAF8F5] px-2 text-xs text-[#1C1B18] focus:border-[#0D5C46] focus:bg-white focus:outline-none cursor-pointer"
+              className="h-8 rounded-lg border border-(--border-default) bg-(--bg-root) px-2 text-xs text-(--text-primary) focus:border-(--emerald-700) focus:bg-white focus:outline-none cursor-pointer"
             >
               <option value="eq">=</option>
               <option value="neq">≠</option>
@@ -748,13 +745,13 @@ export default function DashboardViewPage() {
 
             {selectedGlobalCol ? (
               loadingGlobalDistinct ? (
-                <span className="text-xs text-[#6E685C] px-2">Memuat nilai…</span>
+                <span className="text-xs text-(--text-muted) px-2">Memuat nilai…</span>
               ) : globalDistinctVals.length > 0 ? (
                 <select
                   aria-label="Nilai filter global"
                   value={selectedGlobalVal}
                   onChange={(e) => setSelectedGlobalVal(e.target.value)}
-                  className="h-8 rounded-lg border border-[#DDD6C7] bg-[#FAF8F5] px-2.5 text-xs text-[#1C1B18] focus:border-[#0D5C46] focus:bg-white focus:outline-none cursor-pointer max-w-55"
+                  className="h-8 rounded-lg border border-(--border-default) bg-(--bg-root) px-2.5 text-xs text-(--text-primary) focus:border-(--emerald-700) focus:bg-white focus:outline-none cursor-pointer max-w-55"
                 >
                   <option value="">Pilih nilai…</option>
                   {globalDistinctVals.map((val) => (
@@ -773,7 +770,7 @@ export default function DashboardViewPage() {
                     if (e.key === "Enter") handleApplyGlobalFilter();
                   }}
                   placeholder="Ketik nilai filter…"
-                  className="h-8 rounded-lg border border-[#DDD6C7] bg-white px-2.5 text-xs text-[#1C1B18] focus:border-[#0D5C46] focus:outline-none w-44"
+                  className="h-8 rounded-lg border border-(--border-default) bg-white px-2.5 text-xs text-(--text-primary) focus:border-(--emerald-700) focus:outline-none w-44"
                 />
               )
             ) : (
@@ -782,7 +779,7 @@ export default function DashboardViewPage() {
                 disabled
                 value=""
                 placeholder="Pilih kolom dulu"
-                className="h-8 rounded-lg border border-[#EAE5DA] bg-[#FAF8F5] px-2.5 text-xs text-[#6E685C] opacity-60 w-40"
+                className="h-8 rounded-lg border border-(--border-subtle) bg-(--bg-root) px-2.5 text-xs text-(--text-muted) opacity-60 w-40"
               />
             )}
 
@@ -794,7 +791,7 @@ export default function DashboardViewPage() {
                 !selectedGlobalVal.trim() ||
                 (globalFilters.length >= 10 && !globalFilters.some((f) => f.field === selectedGlobalCol))
               }
-              className="inline-flex items-center gap-1 h-8 px-3 rounded-lg bg-[#0D5C46] hover:bg-[#127358] disabled:opacity-50 text-white text-xs font-medium transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 h-8 px-3 rounded-lg bg-(--emerald-700) hover:bg-(--emerald-600) disabled:opacity-50 text-white text-xs font-medium transition-colors cursor-pointer"
             >
               + Terapkan
             </button>
@@ -804,7 +801,7 @@ export default function DashboardViewPage() {
                 {globalFilters.map((f) => (
                   <span
                     key={f.field}
-                    className="bg-[#E6F2EE] text-[#0D5C46] border border-[#BCE3D6] rounded-full px-2.5 py-1 text-xs font-medium inline-flex items-center gap-1.5"
+                    className="bg-(--emerald-tint) text-(--emerald-700) border border-(--emerald-border) rounded-full px-2.5 py-1 text-xs font-medium inline-flex items-center gap-1.5"
                   >
                     <span>
                       {f.field}: <strong>{f.value}</strong>
@@ -813,7 +810,7 @@ export default function DashboardViewPage() {
                       type="button"
                       onClick={() => handleRemoveGlobalFilter(f.field)}
                       aria-label={`Hapus filter ${f.field}`}
-                      className="text-[#0D5C46] hover:text-[#B42318] bg-transparent border-0 p-0 cursor-pointer inline-flex items-center"
+                      className="text-(--emerald-700) hover:text-(--danger-700) bg-transparent border-0 p-0 cursor-pointer inline-flex items-center"
                     >
                       <X size={12} />
                     </button>
@@ -822,7 +819,7 @@ export default function DashboardViewPage() {
                 <button
                   type="button"
                   onClick={handleResetGlobalFilters}
-                  className="text-xs text-[#6E685C] hover:text-[#B42318] bg-transparent border-0 underline cursor-pointer ml-1"
+                  className="text-xs text-(--text-muted) hover:text-(--danger-700) bg-transparent border-0 underline cursor-pointer ml-1"
                 >
                   Atur Ulang
                 </button>
@@ -901,17 +898,17 @@ export default function DashboardViewPage() {
           onClick={() => setDrillDown((p) => ({ ...p, open: false }))}
         >
           <div
-            className="w-full max-w-3xl bg-white h-full shadow-2xl border-l border-[#EAE5DA] flex flex-col"
+            className="w-full max-w-3xl bg-white h-full shadow-2xl border-l border-(--border-subtle) flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-6 py-4 border-b border-[#EAE5DA] bg-[#FAF8F5] flex items-center justify-between gap-3">
+            <div className="px-6 py-4 border-b border-(--border-subtle) bg-(--bg-root) flex items-center justify-between gap-3">
               <div>
-                <p className="text-xs uppercase tracking-wider text-[#0D5C46] font-semibold m-0">
+                <p className="text-xs uppercase tracking-wider text-(--emerald-700) font-semibold m-0">
                   Drill-Down Data Mentah
                 </p>
-                <h3 className="text-base font-semibold text-[#1C1B18] m-0 mt-0.5">
+                <h3 className="text-base font-semibold text-(--text-primary) m-0 mt-0.5">
                   {drillDown.title} — {drillDown.field}:{" "}
-                  <span className="text-[#0D5C46]">{drillDown.value}</span>
+                  <span className="text-(--emerald-700)">{drillDown.value}</span>
                 </h3>
               </div>
               <div className="flex items-center gap-2">
@@ -924,7 +921,7 @@ export default function DashboardViewPage() {
                         `${drillDown.title}_${drillDown.field}_${drillDown.value}`
                       )
                     }
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#DDD6C7] bg-white hover:bg-[#F4F0E8] text-xs font-medium text-[#1C1B18] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-(--border-default) bg-white hover:bg-(--bg-sidebar) text-xs font-medium text-(--text-primary) cursor-pointer"
                   >
                     <Download size={13} /> Unduh CSV
                   </button>
@@ -932,7 +929,7 @@ export default function DashboardViewPage() {
                 <button aria-label="Tutup"
                   type="button"
                   onClick={() => setDrillDown((p) => ({ ...p, open: false }))}
-                  className="p-1.5 rounded-lg text-[#6E685C] hover:text-[#1C1B18] hover:bg-[#EAE5DA]/50 bg-transparent border-0 cursor-pointer"
+                  className="p-1.5 rounded-lg text-(--text-muted) hover:text-(--text-primary) hover:bg-(--border-subtle)/50 bg-transparent border-0 cursor-pointer"
                 >
                   <X size={18} />
                 </button>
@@ -941,26 +938,26 @@ export default function DashboardViewPage() {
 
             <div className="flex-1 overflow-auto p-5">
               {drillDown.loading ? (
-                <div className="text-xs text-[#6E685C] py-12 text-center">
+                <div className="text-xs text-(--text-muted) py-12 text-center">
                   Memuat hingga 100 baris data mentah...
                 </div>
               ) : drillDown.error ? (
-                <div className="bg-[#FEF3F2] border border-[#FECDCA] text-[#B42318] text-xs rounded-lg p-3">
+                <div className="bg-(--danger-tint) border border-(--danger-border) text-(--danger-700) text-xs rounded-lg p-3">
                   {drillDown.error}
                 </div>
               ) : drillDown.rows.length === 0 ? (
-                <div className="text-xs text-[#6E685C] py-12 text-center">
+                <div className="text-xs text-(--text-muted) py-12 text-center">
                   Tidak ada baris data mentah yang cocok.
                 </div>
               ) : (
-                <div className="overflow-auto border border-[#EAE5DA] rounded-lg">
+                <div className="overflow-auto border border-(--border-subtle) rounded-lg">
                   <table className="w-full border-collapse text-xs">
                     <thead>
-                      <tr className="bg-[#F4F0E8]">
+                      <tr className="bg-(--bg-sidebar)">
                         {Object.keys(drillDown.rows[0]).map((col) => (
                           <th
                             key={col}
-                            className="text-left font-semibold text-[#57534A] px-3 py-2 border-b border-[#EAE5DA] whitespace-nowrap"
+                            className="text-left font-semibold text-(--text-secondary) px-3 py-2 border-b border-(--border-subtle) whitespace-nowrap"
                           >
                             {col}
                           </th>
@@ -969,11 +966,11 @@ export default function DashboardViewPage() {
                     </thead>
                     <tbody>
                       {drillDown.rows.map((row, idx) => (
-                        <tr key={idx} className="border-b border-[#EAE5DA] hover:bg-[#FAF8F5]">
+                        <tr key={idx} className="border-b border-(--border-subtle) hover:bg-(--bg-root)">
                           {Object.keys(drillDown.rows[0]).map((col) => (
                             <td
                               key={col}
-                              className="px-3 py-1.5 text-[#1C1B18] whitespace-nowrap max-w-55 truncate"
+                              className="px-3 py-1.5 text-(--text-primary) whitespace-nowrap max-w-55 truncate"
                               title={row[col] == null ? "" : String(row[col])}
                             >
                               {row[col] == null ? "—" : String(row[col])}
@@ -1019,8 +1016,8 @@ export default function DashboardViewPage() {
           >
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <div style={{ width: 34, height: 34, borderRadius: "var(--radius-sm)", background: "#E6F2EE", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <Globe size={18} style={{ color: "#0D5C46" }} />
+                <div style={{ width: 34, height: 34, borderRadius: "var(--radius-sm)", background: "var(--emerald-tint)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <Globe size={18} style={{ color: "var(--emerald-700)" }} />
                 </div>
                 <div>
                   <h3 style={{ fontFamily: "var(--font-display)", fontSize: 20, margin: 0, color: "var(--text-primary)", fontStyle: "italic" }}>
@@ -1078,7 +1075,7 @@ export default function DashboardViewPage() {
                         borderRadius: "var(--radius-sm)",
                         background: "var(--bg-surface)",
                         border: "1px solid var(--border-default)",
-                        color: "#0D5C46",
+                        color: "var(--emerald-700)",
                         fontFamily: "var(--font-mono, monospace)",
                       }}
                     />

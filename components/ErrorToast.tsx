@@ -84,32 +84,32 @@ function ToastItem({ toast, onClose }: { toast: Toast; onClose: () => void }) {
   }, [toast.duration, onClose]);
 
   const icons = {
-    error: <AlertCircle size={18} style={{ color: "#B42318", flexShrink: 0, marginTop: 1 }} />,
+    error: <AlertCircle size={18} style={{ color: "var(--danger-700)", flexShrink: 0, marginTop: 1 }} />,
     warning: <AlertTriangle size={18} style={{ color: "#B45309", flexShrink: 0, marginTop: 1 }} />,
-    info: <Info size={18} style={{ color: "#3F4E63", flexShrink: 0, marginTop: 1 }} />,
-    success: <CheckCircle2 size={18} style={{ color: "#0D5C46", flexShrink: 0, marginTop: 1 }} />,
+    info: <Info size={18} style={{ color: "var(--silver-700)", flexShrink: 0, marginTop: 1 }} />,
+    success: <CheckCircle2 size={18} style={{ color: "var(--emerald-700)", flexShrink: 0, marginTop: 1 }} />,
   };
 
   const styles = {
     error: {
       background: "#FFFFFF",
-      border: "1px solid #EAE5DA",
-      borderLeft: "4px solid #B42318",
+      border: "1px solid var(--border-subtle)",
+      borderLeft: "4px solid var(--danger-700)",
     },
     warning: {
       background: "#FFFFFF",
-      border: "1px solid #EAE5DA",
+      border: "1px solid var(--border-subtle)",
       borderLeft: "4px solid #B45309",
     },
     info: {
       background: "#FFFFFF",
-      border: "1px solid #EAE5DA",
-      borderLeft: "4px solid #3F4E63",
+      border: "1px solid var(--border-subtle)",
+      borderLeft: "4px solid var(--silver-700)",
     },
     success: {
       background: "#FFFFFF",
-      border: "1px solid #EAE5DA",
-      borderLeft: "4px solid #0D5C46",
+      border: "1px solid var(--border-subtle)",
+      borderLeft: "4px solid var(--emerald-700)",
     },
   };
 
@@ -127,11 +127,11 @@ function ToastItem({ toast, onClose }: { toast: Toast; onClose: () => void }) {
       <div style={{ display: "flex", alignItems: "flex-start", gap: 12 }}>
         {icons[toast.type]}
         <div style={{ flex: 1 }}>
-          <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: "#1C1B18" }}>
+          <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: "var(--text-primary)" }}>
             {toast.title}
           </p>
           {toast.message && (
-            <p style={{ margin: "4px 0 0 0", fontSize: 12, color: "#57534A", lineHeight: 1.45 }}>
+            <p style={{ margin: "4px 0 0 0", fontSize: 12, color: "var(--text-secondary)", lineHeight: 1.45 }}>
               {toast.message}
             </p>
           )}
@@ -142,7 +142,7 @@ function ToastItem({ toast, onClose }: { toast: Toast; onClose: () => void }) {
                 marginTop: 8,
                 background: "transparent",
                 border: "none",
-                color: "#0D5C46",
+                color: "var(--emerald-700)",
                 fontSize: 12,
                 fontWeight: 600,
                 cursor: "pointer",
@@ -159,7 +159,7 @@ function ToastItem({ toast, onClose }: { toast: Toast; onClose: () => void }) {
           style={{
             background: "transparent",
             border: "none",
-            color: "#6E685C",
+            color: "var(--text-muted)",
             cursor: "pointer",
             padding: 2,
             marginLeft: 4,

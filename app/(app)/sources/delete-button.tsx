@@ -43,12 +43,12 @@ export default function DeleteSourceButton({
     {holder}
     <button
       onClick={handleDelete}
-      className="btn btn-danger"
-      style={{ padding: "6px 10px", fontSize: 13 }}
+      className="btn btn-ghost"
+      style={{ padding: "4px 8px" }}
       title="Hapus sumber data"
       aria-label="Hapus sumber data"
     >
-      <Trash2 size={15} />
+      <Trash2 size={14} />
     </button>
     </>
   );

@@ -29,6 +29,7 @@ import {
   CHART_AXIS_TICK,
   CHART_GRID_STROKE,
 } from "@/components/charts";
+import { axisFractionDigits } from "@/lib/chart-axis";
 import { SafeMarkdown } from "@/components/dashboard/SafeMarkdown";
 
 export type WidgetType =
@@ -108,7 +109,7 @@ export function formatKpiValue(
     return formatMetricValue(val, opts);
   }
   if (typeof val === "number") {
-    return Number.isNaN(val) ? "—" : val.toLocaleString("en-US");
+    return Number.isNaN(val) ? "—" : val.toLocaleString("id-ID", { maximumFractionDigits: 2 });
   }
   return String(val);
 }
@@ -156,7 +157,7 @@ function extractKpiRawValue(
 }
 
 function formatTooltipValue(value: unknown): string {
-  if (typeof value === "number") return value.toLocaleString("en-US");
+  if (typeof value === "number") return value.toLocaleString("id-ID", { maximumFractionDigits: 2 });
   if (value === null || value === undefined) return "—";
   return String(value);
 }
@@ -175,8 +176,8 @@ function EmptyHint({
       }`}
       style={{ minHeight: compact ? 120 : 180 }}
     >
-      <Database size={compact ? 18 : 22} className="text-[#6E685C] opacity-60 mb-2" />
-      <p className="text-xs text-[#6E685C] m-0">{message}</p>
+      <Database size={compact ? 18 : 22} className="text-(--text-muted) opacity-60 mb-2" />
+      <p className="text-xs text-(--text-muted) m-0">{message}</p>
     </div>
   );
 }
@@ -252,11 +253,11 @@ function WidgetTableBody({
       <div className="h-full w-full overflow-auto">
         <table className="w-full border-collapse text-xs">
           <thead>
-            <tr className="bg-[#F4F0E8] sticky top-0 z-10">
+            <tr className="bg-(--bg-sidebar) sticky top-0 z-10">
               {columns.map((col) => (
                 <th
                   key={col}
-                  className="text-left font-semibold text-[#57534A] px-2.5 py-2 border-b border-[#EAE5DA] whitespace-nowrap"
+                  className="text-left font-semibold text-(--text-secondary) px-2.5 py-2 border-b border-(--border-subtle) whitespace-nowrap"
                 >
                   {col}
                 </th>
@@ -267,14 +268,14 @@ function WidgetTableBody({
             {previewRows.map((row, rowIdx) => (
               <tr
                 key={rowIdx}
-                className="border-b border-[#EAE5DA] hover:bg-[#FAF8F5] transition-colors"
+                className="border-b border-(--border-subtle) hover:bg-(--bg-root) transition-colors"
               >
                 {columns.map((col) => {
                   const val = row[col];
                   return (
                     <td
                       key={col}
-                      className="px-2.5 py-1.5 text-[#1C1B18] whitespace-nowrap max-w-45 truncate"
+                      className="px-2.5 py-1.5 text-(--text-primary) whitespace-nowrap max-w-45 truncate"
                       title={val == null ? "" : String(val)}
                     >
                       {val == null ? "—" : formatTooltipValue(val)}
@@ -298,11 +299,11 @@ function WidgetTableBody({
 
   return (
     <div className="flex flex-col h-full w-full">
-      <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-[#EAE5DA] bg-[#FAF8F5]">
+      <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-(--border-subtle) bg-(--bg-root)">
         <div className="relative flex-1 max-w-xs">
           <Search
             size={14}
-            className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[#6E685C] pointer-events-none"
+            className="absolute left-2.5 top-1/2 -translate-y-1/2 text-(--text-muted) pointer-events-none"
           />
           <input aria-label="Cari data di tabel"
             type="text"
@@ -312,37 +313,37 @@ function WidgetTableBody({
               setPage(1);
             }}
             placeholder="Cari data..."
-            className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg bg-white border border-[#EAE5DA] text-[#1C1B18] placeholder:text-[#6E685C] focus:outline-none focus:border-[#0D5C46]"
+            className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg bg-white border border-(--border-subtle) text-(--text-primary) placeholder:text-(--text-muted) focus:outline-none focus:border-(--emerald-700)"
           />
         </div>
-        <span className="text-xs text-[#6E685C] whitespace-nowrap">
-          {sorted.length.toLocaleString("en-US")} baris
+        <span className="text-xs text-(--text-muted) whitespace-nowrap">
+          {sorted.length.toLocaleString("id-ID")} baris
         </span>
       </div>
 
       <div className="flex-1 min-h-0 overflow-auto">
         <table className="w-full border-collapse text-xs">
           <thead>
-            <tr className="bg-[#F4F0E8] sticky top-0 z-10">
+            <tr className="bg-(--bg-sidebar) sticky top-0 z-10">
               {columns.map((col) => {
                 const isActive = sortKey === col;
                 return (
                   <th
                     key={col}
-                    className="text-left font-semibold text-[#57534A] px-3 py-2.5 border-b border-[#EAE5DA] whitespace-nowrap"
+                    className="text-left font-semibold text-(--text-secondary) px-3 py-2.5 border-b border-(--border-subtle) whitespace-nowrap"
                   >
                     <button
                       type="button"
                       onClick={() => handleSort(col)}
-                      className="inline-flex items-center gap-1 text-left font-semibold text-[#57534A] hover:text-[#1C1B18] cursor-pointer bg-transparent border-0 p-0"
+                      className="inline-flex items-center gap-1 text-left font-semibold text-(--text-secondary) hover:text-(--text-primary) cursor-pointer bg-transparent border-0 p-0"
                     >
                       <span>{col}</span>
                       {isActive && sortDir === "asc" ? (
-                        <ArrowUp size={12} className="text-[#0D5C46]" />
+                        <ArrowUp size={12} className="text-(--emerald-700)" />
                       ) : isActive && sortDir === "desc" ? (
-                        <ArrowDown size={12} className="text-[#0D5C46]" />
+                        <ArrowDown size={12} className="text-(--emerald-700)" />
                       ) : (
-                        <ArrowUpDown size={11} className="text-[#6E685C] opacity-60" />
+                        <ArrowUpDown size={11} className="text-(--text-muted) opacity-60" />
                       )}
                     </button>
                   </th>
@@ -355,7 +356,7 @@ function WidgetTableBody({
               <tr>
                 <td
                   colSpan={Math.max(columns.length, 1)}
-                  className="px-4 py-8 text-center text-xs text-[#6E685C]"
+                  className="px-4 py-8 text-center text-xs text-(--text-muted)"
                 >
                   Tidak ada baris yang cocok dengan pencarian.
                 </td>
@@ -364,14 +365,14 @@ function WidgetTableBody({
               pagedRows.map((row, rowIdx) => (
                 <tr
                   key={rowIdx}
-                  className="border-b border-[#EAE5DA] hover:bg-[#FAF8F5] transition-colors"
+                  className="border-b border-(--border-subtle) hover:bg-(--bg-root) transition-colors"
                 >
                   {columns.map((col) => {
                     const val = row[col];
                     return (
                       <td
                         key={col}
-                        className="px-3 py-2 text-[#1C1B18] whitespace-nowrap max-w-65 truncate"
+                        className="px-3 py-2 text-(--text-primary) whitespace-nowrap max-w-65 truncate"
                         title={val == null ? "" : String(val)}
                       >
                         {val == null ? "—" : formatTooltipValue(val)}
@@ -386,7 +387,7 @@ function WidgetTableBody({
       </div>
 
       {totalPages > 1 && (
-        <div className="flex items-center justify-between px-4 py-2 border-t border-[#EAE5DA] bg-[#FAF8F5] text-xs text-[#57534A]">
+        <div className="flex items-center justify-between px-4 py-2 border-t border-(--border-subtle) bg-(--bg-root) text-xs text-(--text-secondary)">
           <span>
             {(safePage - 1) * FULL_TABLE_ROWS_PER_PAGE + 1}–
             {Math.min(safePage * FULL_TABLE_ROWS_PER_PAGE, sorted.length)} dari{" "}
@@ -397,18 +398,18 @@ function WidgetTableBody({
               type="button"
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={safePage <= 1}
-              className="px-2.5 py-1 rounded-md border border-[#EAE5DA] bg-white text-[#1C1B18] disabled:opacity-45 disabled:cursor-not-allowed hover:bg-[#F4F0E8] cursor-pointer text-xs"
+              className="px-2.5 py-1 rounded-md border border-(--border-subtle) bg-white text-(--text-primary) disabled:opacity-45 disabled:cursor-not-allowed hover:bg-(--bg-sidebar) cursor-pointer text-xs"
             >
               Sebelumnya
             </button>
-            <span className="px-2 text-xs font-medium text-[#57534A]">
+            <span className="px-2 text-xs font-medium text-(--text-secondary)">
               {safePage} / {totalPages}
             </span>
             <button
               type="button"
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               disabled={safePage >= totalPages}
-              className="px-2.5 py-1 rounded-md border border-[#EAE5DA] bg-white text-[#1C1B18] disabled:opacity-45 disabled:cursor-not-allowed hover:bg-[#F4F0E8] cursor-pointer text-xs"
+              className="px-2.5 py-1 rounded-md border border-(--border-subtle) bg-white text-(--text-primary) disabled:opacity-45 disabled:cursor-not-allowed hover:bg-(--bg-sidebar) cursor-pointer text-xs"
             >
               Berikutnya
             </button>
@@ -461,21 +462,6 @@ function WidgetRendererInner({
           suffix: config.suffix,
         })
       : formatTooltipValue(val);
-  const formatAxisTick = (val: unknown) =>
-    hasCustomFormat
-      ? formatMetricValue(val, {
-          numberFormat:
-            config.numberFormat === "currency_idr" || config.numberFormat === "compact"
-              ? config.numberFormat
-              : config.numberFormat,
-          decimals: config.decimals,
-          prefix: config.prefix,
-          suffix: config.suffix,
-        })
-      : typeof val === "number"
-      ? val.toLocaleString("id-ID", { notation: "compact", maximumFractionDigits: 1 })
-      : String(val ?? "");
-
   const { chartData, xKey, seriesKeys, isMultiSeries } = useMemo(() => {
     if (!rows || rows.length === 0) {
       return {
@@ -518,6 +504,22 @@ function WidgetRendererInner({
       isMultiSeries: effectiveSeriesKeys.length > 1,
     };
   }, [rows, config.groupBy, config.xField]);
+
+  const axisDecimals = useMemo(
+    () => axisFractionDigits(chartData.flatMap((row) => seriesKeys.map((key) => Number(row[key] ?? NaN)))),
+    [chartData, seriesKeys]
+  );
+  const formatAxisTick = (val: unknown) =>
+    hasCustomFormat
+      ? formatMetricValue(val, {
+          numberFormat: config.numberFormat,
+          decimals: config.decimals ?? (config.numberFormat === "compact" ? axisDecimals : undefined),
+          prefix: config.prefix,
+          suffix: config.suffix,
+        })
+      : typeof val === "number"
+      ? val.toLocaleString("id-ID", { notation: "compact", maximumFractionDigits: axisDecimals })
+      : String(val ?? "");
 
   const pieData = useMemo(() => {
     if (!rows || rows.length === 0) return [];
@@ -568,8 +570,8 @@ function WidgetRendererInner({
     if (error) {
       return (
         <div className={`w-full h-full flex items-center justify-center ${compact ? "p-3" : "p-5"}`}>
-          <div className="w-full bg-[#FEF3F2] text-[#B42318] border border-[#FECDCA] rounded-lg p-3 text-xs flex items-start gap-2">
-            <AlertCircle size={15} className="shrink-0 mt-0.5 text-[#B42318]" />
+          <div className="w-full bg-(--danger-tint) text-(--danger-700) border border-(--danger-border) rounded-lg p-3 text-xs flex items-start gap-2">
+            <AlertCircle size={15} className="shrink-0 mt-0.5 text-(--danger-700)" />
             <span className="wrap-break-word">{error}</span>
           </div>
         </div>
@@ -582,7 +584,7 @@ function WidgetRendererInner({
           {config.content && config.content.trim().length > 0 ? (
             <SafeMarkdown content={config.content} />
           ) : (
-            <p className="text-xs italic text-[#6E685C] m-0">
+            <p className="text-xs italic text-(--text-muted) m-0">
               Belum ada teks narasi. Tulis ringkasan atau catatan Markdown di panel properti.
             </p>
           )}
@@ -634,7 +636,7 @@ function WidgetRendererInner({
               {pct}%
             </text>
           </svg>
-          <p className="text-sm font-semibold text-[#1C1B18] m-0">
+          <p className="text-sm font-semibold text-(--text-primary) m-0">
             {formatKpiValue(rawValue, {
               numberFormat: config.numberFormat,
               decimals: config.decimals,
@@ -642,7 +644,7 @@ function WidgetRendererInner({
               suffix: config.suffix,
             })}
           </p>
-          <p className="text-xs text-[#6E685C] m-0 mt-0.5">
+          <p className="text-xs text-(--text-muted) m-0 mt-0.5">
             Target: {formatVal(target)}
           </p>
         </div>
@@ -700,8 +702,8 @@ function WidgetRendererInner({
               <span
                 className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
                   deltaPct >= 0
-                    ? "bg-[#E6F2EE] text-[#0D5C46]"
-                    : "bg-[#FEF3F2] text-[#B42318]"
+                    ? "bg-(--emerald-tint) text-(--emerald-700)"
+                    : "bg-(--danger-tint) text-(--danger-700)"
                 }`}
               >
                 {deltaPct >= 0 ? "▲" : "▼"} {Math.abs(deltaPct).toFixed(1)}%
@@ -710,11 +712,11 @@ function WidgetRendererInner({
           </div>
           {hasTarget ? (
             <div className="mt-3 w-full">
-              <div className="flex items-center justify-between text-xs text-[#57534A] mb-1">
+              <div className="flex items-center justify-between text-xs text-(--text-secondary) mb-1">
                 <span>Target: {formatVal(config.targetValue)}</span>
-                <span className="font-semibold text-[#0D5C46]">{targetPct}%</span>
+                <span className="font-semibold text-(--emerald-700)">{targetPct}%</span>
               </div>
-              <div className="w-full h-2 rounded-full bg-[#F4F0E8] overflow-hidden">
+              <div className="w-full h-2 rounded-full bg-(--bg-sidebar) overflow-hidden">
                 <div
                   className="h-full rounded-full transition-all"
                   style={{ width: `${targetPct}%`, backgroundColor: primaryColor }}
@@ -733,7 +735,7 @@ function WidgetRendererInner({
             />
           )}
           {config.aggregation && config.kpiField && (
-            <p className="mt-2 mb-0 text-xs text-[#6E685C] truncate">
+            <p className="mt-2 mb-0 text-xs text-(--text-muted) truncate">
               {config.aggregation.toUpperCase()}({config.kpiField})
             </p>
           )}
@@ -827,8 +829,8 @@ function WidgetRendererInner({
             </ResponsiveContainer>
             {isDonut && !compact && pieData.length > 0 && (
               <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center pb-5">
-                <span className="text-xs uppercase tracking-wider text-[#6E685C]">Total</span>
-                <span className="text-sm font-semibold text-[#1C1B18]">{formatVal(pieTotal)}</span>
+                <span className="text-xs uppercase tracking-wider text-(--text-muted)">Total</span>
+                <span className="text-sm font-semibold text-(--text-primary)">{formatVal(pieTotal)}</span>
               </div>
             )}
           </div>
@@ -1148,6 +1150,7 @@ function WidgetRendererInner({
                 axisLine={false}
                 tickLine={false}
                 domain={["auto", "auto"]}
+                tickFormatter={formatAxisTick}
               />
               <Tooltip
                 contentStyle={{ ...CHART_TOOLTIP_STYLE, fontSize: 12 }}
@@ -1226,12 +1229,12 @@ function WidgetRendererInner({
     normalizedType !== "KPI";
 
   return (
-    <div className="bg-white rounded-xl border border-[#EAE5DA] shadow-xs h-full flex flex-col overflow-hidden">
-      <div className="flex items-center justify-between gap-2 px-5 py-3.5 border-b border-[#EAE5DA] bg-[#FAF8F5] shrink-0">
-        <h3 className="text-sm font-semibold text-[#1C1B18] m-0 truncate">{title}</h3>
+    <div className="bg-white rounded-xl border border-(--border-subtle) shadow-xs h-full flex flex-col overflow-hidden">
+      <div className="flex items-center justify-between gap-2 px-5 py-3.5 border-b border-(--border-subtle) bg-(--bg-root) shrink-0">
+        <h3 className="text-sm font-semibold text-(--text-primary) m-0 truncate">{title}</h3>
         <div className="flex items-center gap-2 shrink-0">
           {showMultiSeriesBadge && (
-            <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-[#E6F2EE] text-[#0D5C46]">
+            <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-(--emerald-tint) text-(--emerald-700)">
               {seriesKeys.length} Series
             </span>
           )}
@@ -1242,7 +1245,7 @@ function WidgetRendererInner({
                 onDrillDown(String(config.groupBy || config.xField), String(activeFilterValue))
               }
               title="Lihat baris data mentah (Drill-Down)"
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[#BCE3D6] bg-[#E6F2EE] text-xs font-medium text-[#0D5C46] hover:bg-[#d5ebe3] cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-(--emerald-border) bg-(--emerald-tint) text-xs font-medium text-(--emerald-700) hover:bg-[#d5ebe3] cursor-pointer transition-colors"
             >
               <span>Detail</span>
             </button>
@@ -1253,7 +1256,7 @@ function WidgetRendererInner({
               onClick={() => downloadRowsAsCsv(rows, title)}
               title="Unduh CSV"
               aria-label={`Download CSV ${title}`}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[#EAE5DA] bg-white hover:bg-[#F4F0E8] text-xs text-[#57534A] hover:text-[#1C1B18] cursor-pointer transition-colors"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-(--border-subtle) bg-white hover:bg-(--bg-sidebar) text-xs text-(--text-secondary) hover:text-(--text-primary) cursor-pointer transition-colors"
             >
               <Download size={12} />
               <span className="hidden sm:inline">CSV</span>

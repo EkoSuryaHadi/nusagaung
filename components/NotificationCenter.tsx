@@ -31,24 +31,7 @@ export default function NotificationCenter({
   onClose,
   onCountChange,
 }: NotificationCenterProps) {
-  const [notifications, setNotifications] = useState<StreamNotification[]>([
-    {
-      id: "init-1",
-      title: "Mesin DuckDB Siap",
-      message: "Penyimpanan disk dan direktori spill aktif (batas 4GB).",
-      severity: "SUCCESS",
-      timestamp: new Date().toLocaleTimeString(),
-      read: false,
-    },
-    {
-      id: "init-2",
-      title: "Bus WebSocket Siap",
-      message: "Kanal ingest streaming menunggu event.",
-      severity: "INFO",
-      timestamp: new Date().toLocaleTimeString(),
-      read: false,
-    },
-  ]);
+  const [notifications, setNotifications] = useState<StreamNotification[]>([]);
 
   // Connect to SSE stream for live alerts
   useEffect(() => {
@@ -61,10 +44,10 @@ export default function NotificationCenter({
           const data = JSON.parse(e.data);
           const newNotification: StreamNotification = {
             id: `alert-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
-            title: data.title || "System Alert",
+            title: data.title || "Peringatan sistem",
             message: data.message || JSON.stringify(data),
-            severity: data.severity || "WARN",
-            timestamp: new Date().toLocaleTimeString(),
+            severity: data.severity || data.level || "WARN",
+            timestamp: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }),
             read: false,
           };
           setNotifications((prev) => [newNotification, ...prev]);
@@ -79,7 +62,7 @@ export default function NotificationCenter({
             title: `Pipeline: ${data.pipelineName || "ETL Run"}`,
             message: `Status: ${data.status || "Running"}`,
             severity: data.status === "FAILED" ? "ERROR" : "SUCCESS",
-            timestamp: new Date().toLocaleTimeString(),
+            timestamp: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }),
             read: false,
           };
           setNotifications((prev) => [newNotification, ...prev]);
@@ -111,13 +94,13 @@ export default function NotificationCenter({
   const getSeverityIcon = (sev: string) => {
     switch (sev) {
       case "ERROR":
-        return <CloseCircleOutlined style={{ color: "#B42318" }} />;
+        return <CloseCircleOutlined style={{ color: "var(--danger-700)" }} />;
       case "WARN":
         return <ExclamationCircleOutlined style={{ color: "#B45309" }} />;
       case "SUCCESS":
         return <CheckCircleOutlined style={{ color: "#15803D" }} />;
       default:
-        return <InfoCircleOutlined style={{ color: "#0D5C46" }} />;
+        return <InfoCircleOutlined style={{ color: "var(--emerald-700)" }} />;
     }
   };
 
@@ -139,15 +122,15 @@ export default function NotificationCenter({
       title={
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <BellOutlined style={{ color: "#0D5C46" }} />
-            <span style={{ color: "#1C1B18", fontWeight: 600 }}>Pusat Notifikasi</span>
+            <BellOutlined style={{ color: "var(--emerald-700)" }} />
+            <span style={{ color: "var(--text-primary)", fontWeight: 600 }}>Pusat Notifikasi</span>
           </div>
           <div style={{ display: "flex", gap: 6 }}>
             <Button
               size="small"
               type="text"
               onClick={markAllAsRead}
-              style={{ color: "#0D5C46", fontSize: 12, fontWeight: 500 }}
+              style={{ color: "var(--emerald-700)", fontSize: 12, fontWeight: 500 }}
             >
               Tandai Dibaca
             </Button>
@@ -169,12 +152,12 @@ export default function NotificationCenter({
       open={open}
       width={380}
       styles={{
-        header: { background: "#FFFFFF", borderBottom: "1px solid #EAE5DA" },
-        body: { background: "#FAF8F5", padding: "14px 16px" },
+        header: { background: "#FFFFFF", borderBottom: "1px solid var(--border-subtle)" },
+        body: { background: "var(--bg-root)", padding: "14px 16px" },
       }}
     >
       {notifications.length === 0 ? (
-        <Empty description="Tidak ada notifikasi" style={{ marginTop: 60 }} />
+        <Empty description="Belum ada notifikasi. Kegagalan pipeline akan muncul di sini." style={{ marginTop: 60 }} />
       ) : (
         <List
           itemLayout="vertical"
@@ -184,8 +167,8 @@ export default function NotificationCenter({
               key={item.id}
               style={{
                 background: "#FFFFFF",
-                border: item.read ? "1px solid #EAE5DA" : "1px solid #BCE3D6",
-                borderLeft: item.read ? "1px solid #EAE5DA" : "3px solid #0D5C46",
+                border: item.read ? "1px solid var(--border-subtle)" : "1px solid var(--emerald-border)",
+                borderLeft: item.read ? "1px solid var(--border-subtle)" : "3px solid var(--emerald-700)",
                 borderRadius: 8,
                 padding: "12px 14px",
                 marginBottom: 10,
@@ -203,7 +186,7 @@ export default function NotificationCenter({
               >
                 <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                   {getSeverityIcon(item.severity)}
-                  <span style={{ fontWeight: 600, fontSize: 13, color: "#1C1B18" }}>
+                  <span style={{ fontWeight: 600, fontSize: 13, color: "var(--text-primary)" }}>
                     {item.title}
                   </span>
                 </div>
@@ -211,10 +194,10 @@ export default function NotificationCenter({
                   {item.severity}
                 </Tag>
               </div>
-              <p style={{ margin: 0, fontSize: 12, color: "#57534A", lineHeight: 1.45 }}>
+              <p style={{ margin: 0, fontSize: 12, color: "var(--text-secondary)", lineHeight: 1.45 }}>
                 {item.message}
               </p>
-              <span style={{ fontSize: 12, color: "#6E685C", marginTop: 6, display: "block" }}>
+              <span style={{ fontSize: 12, color: "var(--text-muted)", marginTop: 6, display: "block" }}>
                 {item.timestamp}
               </span>
             </div>

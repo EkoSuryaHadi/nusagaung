@@ -48,13 +48,7 @@ export default function LakehouseDeleteButton({
     <button
       onClick={handleDelete}
       className="btn btn-ghost"
-      style={{
-        padding: "4px 8px",
-        position: "absolute",
-        top: "10px",
-        right: "10px",
-        zIndex: 2,
-      }}
+      style={{ padding: "4px 8px" }}
       title="Hapus tabel"
       aria-label="Hapus tabel"
     >

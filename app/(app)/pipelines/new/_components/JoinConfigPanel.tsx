@@ -123,8 +123,8 @@ export function JoinConfigPanel({
                 onClick={() => set("joinType", jt.value)}
                 className={`p-2 rounded-lg border text-left transition-all cursor-pointer ${
                   isSelected
-                    ? "border-[#0D5C46] bg-[#E6F2EE] text-[#0D5C46]"
-                    : "border-[#EAE5DA] bg-white text-[#57534A] hover:border-[#0D5C46]"
+                    ? "border-(--emerald-700) bg-(--emerald-tint) text-(--emerald-700)"
+                    : "border-(--border-subtle) bg-white text-(--text-secondary) hover:border-(--emerald-700)"
                 }`}
               >
                 <div className="text-xs font-bold">{jt.label}</div>
@@ -195,14 +195,14 @@ export function JoinConfigPanel({
       {/* ── 3. Multi-Key Mapping ── */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <label className="text-xs font-medium text-[#1C1B18] flex items-center gap-1.5">
+          <label className="text-xs font-medium text-(--text-primary) flex items-center gap-1.5">
             <span>Kunci Penggabungan (Join Keys)</span>
-            <span className="text-xs text-[#6E685C]">({mappings.length} kunci)</span>
+            <span className="text-xs text-(--text-muted)">({mappings.length} kunci)</span>
           </label>
           <button
             type="button"
             onClick={addMappingRow}
-            className="text-xs text-[#0D5C46] font-medium hover:underline flex items-center gap-1 cursor-pointer"
+            className="text-xs text-(--emerald-700) font-medium hover:underline flex items-center gap-1 cursor-pointer"
           >
             <Plus size={12} /> Tambah Kunci
           </button>
@@ -212,7 +212,7 @@ export function JoinConfigPanel({
           {mappings.map((m, idx) => (
             <div
               key={idx}
-              className="flex items-center gap-2 p-2 rounded-lg bg-white border border-[#EAE5DA]"
+              className="flex items-center gap-2 p-2 rounded-lg bg-white border border-(--border-subtle)"
             >
               <div className="flex-1">
                 <input aria-label="Kolom kunci tabel kiri"
@@ -223,7 +223,7 @@ export function JoinConfigPanel({
                   className="input text-xs w-full py-1 px-2 font-mono"
                 />
               </div>
-              <span className="text-xs font-bold text-[#0D5C46]">=</span>
+              <span className="text-xs font-bold text-(--emerald-700)">=</span>
               <div className="flex-1">
                 <input aria-label="Kolom kunci tabel kanan"
                   value={m.rightKey}
@@ -235,7 +235,7 @@ export function JoinConfigPanel({
               <button
                 type="button"
                 onClick={() => removeMappingRow(idx)}
-                className="p-1 rounded text-[#6E685C] hover:text-[#B42318] transition-colors cursor-pointer"
+                className="p-1 rounded text-(--text-muted) hover:text-(--danger-700) transition-colors cursor-pointer"
                 title="Hapus baris kunci"
               >
                 <Trash2 size={13} />
@@ -252,7 +252,7 @@ export function JoinConfigPanel({
       </div>
 
       {/* ── 4. Fuzzy Matching Card (Typo-Tolerant) ── */}
-      <div className="p-3 rounded-lg border border-[#EAD096] bg-[#FCF5E3]/70 space-y-3">
+      <div className="p-3 rounded-lg border border-(--gold-border) bg-(--gold-tint)/70 space-y-3">
         <div className="flex items-center justify-between">
           <label className="flex items-center gap-2 cursor-pointer">
             <input
@@ -261,24 +261,24 @@ export function JoinConfigPanel({
               onChange={(e) => set("fuzzyMatch", e.target.checked)}
               className="checkbox"
             />
-            <span className="text-xs font-semibold text-[#8F5B14]">
+            <span className="text-xs font-semibold text-(--gold-700)">
               Fuzzy Matching (Pencocokan Cerdas Teks / Typo)
             </span>
           </label>
-          <span className="text-xs px-1.5 py-0.5 rounded bg-white border border-[#EAD096] text-[#8F5B14] font-mono">
+          <span className="text-xs px-1.5 py-0.5 rounded bg-white border border-(--gold-border) text-(--gold-700) font-mono">
             difflib
           </span>
         </div>
 
         {config.fuzzyMatch && (
-          <div className="space-y-3 pt-2 border-t border-[#EAD096]">
-            <p className="text-xs text-[#57534A] leading-relaxed">
+          <div className="space-y-3 pt-2 border-t border-(--gold-border)">
+            <p className="text-xs text-(--text-secondary) leading-relaxed">
               Mencocokkan baris meskipun ada perbedaan penulisan, singkatan, atau typo (misal: <em>&ldquo;PT Indofood CBP Sukses&rdquo;</em> vs <em>&ldquo;PT. Indofood&rdquo;</em>).
             </p>
 
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="text-xs text-[#6E685C] block mb-0.5">Kolom Teks Kiri</label>
+                <label className="text-xs text-(--text-muted) block mb-0.5">Kolom Teks Kiri</label>
                 <input aria-label="Kolom Teks Kiri"
                   list="join-left-cols"
                   value={config.fuzzyLeftKey ?? mappings[0]?.leftKey ?? ""}
@@ -288,7 +288,7 @@ export function JoinConfigPanel({
                 />
               </div>
               <div>
-                <label className="text-xs text-[#6E685C] block mb-0.5">Kolom Teks Kanan</label>
+                <label className="text-xs text-(--text-muted) block mb-0.5">Kolom Teks Kanan</label>
                 <input aria-label="Kolom Teks Kanan"
                   value={config.fuzzyRightKey ?? mappings[0]?.rightKey ?? ""}
                   onChange={(e) => set("fuzzyRightKey", e.target.value)}
@@ -300,8 +300,8 @@ export function JoinConfigPanel({
 
             <div className="space-y-1">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-[#57534A]">Tingkat Kesamaan (Threshold):</span>
-                <span className="font-mono text-[#0D5C46] font-bold">{fuzzyThresholdPct}%</span>
+                <span className="text-(--text-secondary)">Tingkat Kesamaan (Threshold):</span>
+                <span className="font-mono text-(--emerald-700) font-bold">{fuzzyThresholdPct}%</span>
               </div>
               <input aria-label="Ambang kemiripan"
                 type="range"
@@ -310,9 +310,9 @@ export function JoinConfigPanel({
                 step="1"
                 value={fuzzyThresholdPct}
                 onChange={(e) => set("fuzzyThreshold", parseInt(e.target.value) / 100)}
-                className="w-full accent-[#0D5C46] cursor-pointer"
+                className="w-full accent-(--emerald-700) cursor-pointer"
               />
-              <div className="flex justify-between text-xs text-[#6E685C]">
+              <div className="flex justify-between text-xs text-(--text-muted)">
                 <span>60% (Lebih Longgar)</span>
                 <span>75% (Rekomendasi)</span>
                 <span>95% (Ketat)</span>

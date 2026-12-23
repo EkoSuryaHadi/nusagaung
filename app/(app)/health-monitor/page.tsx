@@ -11,8 +11,11 @@ import {
   Button,
   Space,
   Descriptions,
+  Modal,
   message,
 } from "antd";
+import ErrorState from "@/components/ui/ErrorState";
+import PageHeader from "@/components/ui/PageHeader";
 import {
   HeartOutlined,
   DatabaseOutlined,
@@ -26,17 +29,20 @@ export default function HealthMonitorPage() {
   const [loading, setLoading] = useState(true);
   const [cleaning, setCleaning] = useState(false);
   const [healthData, setHealthData] = useState<any>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [modal, modalHolder] = Modal.useModal();
 
   const fetchHealth = async () => {
     setLoading(true);
     try {
       const res = await fetch("/api/health-monitor");
-      if (res.ok) {
-        const data = await res.json();
-        setHealthData(data);
-      }
-    } catch (err: any) {
-      message.error("Failed to load health telemetry: " + err.message);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      setHealthData(await res.json());
+      setLoadError(false);
+    } catch {
+      // Status lama tidak lagi bisa dipercaya, jadi jangan ditampilkan sebagai kondisi sekarang.
+      setHealthData(null);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -70,6 +76,16 @@ export default function HealthMonitorPage() {
     }
   };
 
+  const confirmClearSpill = () =>
+    modal.confirm({
+      title: "Kosongkan direktori spill?",
+      content: "Query besar yang sedang berjalan bisa gagal karena file sementaranya dihapus.",
+      okText: "Kosongkan",
+      cancelText: "Batal",
+      okButtonProps: { danger: true },
+      onOk: handleClearSpill,
+    });
+
   const duckdb = healthData?.duckdb || {};
   const system = healthData?.system || {};
   const postgres = healthData?.postgres || {};
@@ -77,101 +93,97 @@ export default function HealthMonitorPage() {
 
   const cardStyle = {
     background: "#FFFFFF",
-    border: "1px solid #EAE5DA",
+    border: "1px solid var(--border-subtle)",
     borderRadius: 12,
     boxShadow: "var(--shadow-card)",
   };
 
-  const isHealthy = healthData?.status === "HEALTHY";
+  // Penyimpanan yang mati juga berarti sistem tidak sehat, walau API hanya menilai DuckDB dan PostgreSQL.
+  const isHealthy = healthData?.status === "HEALTHY" && minio.status === "UP";
   const hostMemPct = system.usedMemoryPct || 0;
 
   return (
     <div style={{ maxWidth: 1400, margin: "0 auto" }} className="page-enter">
-      {/* Header Bar */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: 24,
-          flexWrap: "wrap",
-          gap: 16,
-        }}
-      >
-        <div>
-          <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-            <h1
-              style={{
-                fontFamily: "var(--font-display)",
-                fontSize: 30,
-                fontWeight: 500,
-                color: "#1C1B18",
-                margin: 0,
-                lineHeight: 1.2,
-              }}
-            >
-              Monitor Kesehatan Sistem & Mesin DuckDB
-            </h1>
+      <PageHeader
+        title="Kesehatan Mesin"
+        description="Kondisi DuckDB, PostgreSQL, dan penyimpanan saat ini. Diperbarui setiap 10 detik."
+        badge={
             <Tag
               style={{
-                background: isHealthy ? "#E6F2EE" : "#FCF5E3",
-                color: isHealthy ? "#0D5C46" : "#8F5B14",
-                border: `1px solid ${isHealthy ? "#BCE3D6" : "#EAD096"}`,
+                background: isHealthy ? "var(--emerald-tint)" : "var(--gold-tint)",
+                color: isHealthy ? "var(--emerald-700)" : "var(--gold-700)",
+                border: `1px solid ${isHealthy ? "var(--emerald-border)" : "var(--gold-border)"}`,
                 fontWeight: 600,
               }}
             >
-              {healthData?.status || "MEMERIKSA..."}
+              {healthData ? (isHealthy ? "Sehat" : "Perlu perhatian") : loadError ? "Tidak diketahui" : "Memeriksa…"}
             </Tag>
+        }
+        actions={
+          <Space>
+            <Button
+              icon={<ReloadOutlined />}
+              onClick={fetchHealth}
+              loading={loading}
+              style={{
+                background: "#FFFFFF",
+                borderColor: "var(--border-default)",
+                color: "var(--text-primary)",
+              }}
+            >
+              Muat Ulang
+            </Button>
+            <Button
+              icon={<ClearOutlined />}
+              onClick={confirmClearSpill}
+              disabled={!healthData}
+              loading={cleaning}
+              style={{
+                background: "var(--danger-tint)",
+                borderColor: "var(--danger-border)",
+                color: "var(--danger-700)",
+                fontWeight: 600,
+              }}
+            >
+              Kosongkan Spill
+            </Button>
+          </Space>
+        }
+      />
+
+      {modalHolder}
+      {!healthData ? (
+        loadError ? (
+          <ErrorState
+            title="Status sistem tidak dapat dimuat"
+            message="Kondisi layanan saat ini tidak diketahui. Halaman mencoba lagi setiap 10 detik."
+            onRetry={fetchHealth}
+            retrying={loading}
+          />
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" aria-busy="true">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="skeleton" style={{ height: 128, borderRadius: 12 }} />
+            ))}
           </div>
-          <p style={{ color: "#57534A", margin: "6px 0 0 0", fontSize: 14 }}>
-            Telemetri mesin analitik, kapasitas spill, dan kesehatan penyimpanan secara real-time.
-          </p>
-        </div>
-
-        <Space>
-          <Button
-            icon={<ReloadOutlined />}
-            onClick={fetchHealth}
-            loading={loading}
-            style={{
-              background: "#FFFFFF",
-              borderColor: "#DDD6C7",
-              color: "#1C1B18",
-            }}
-          >
-            Muat Ulang
-          </Button>
-          <Button
-            icon={<ClearOutlined />}
-            onClick={handleClearSpill}
-            loading={cleaning}
-            style={{
-              background: "#FEF3F2",
-              borderColor: "#FECDCA",
-              color: "#B42318",
-              fontWeight: 600,
-            }}
-          >
-            Kosongkan Spill
-          </Button>
-        </Space>
-      </div>
-
+        )
+      ) : (
+      <>
       {/* KPI Cards */}
       <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
         <Col xs={24} sm={12} lg={6}>
           <Card style={cardStyle}>
             <Statistic
-              title={<span style={{ color: "#57534A", fontSize: 13 }}>Mesin DuckDB</span>}
-              value={duckdb.status === "UP" ? "ONLINE" : "OFFLINE"}
+              title={<span style={{ color: "var(--text-secondary)", fontSize: 13 }}>Mesin DuckDB</span>}
+              value={duckdb.status === "UP" ? "Aktif" : "Mati"}
               valueStyle={{
-                color: duckdb.status === "UP" ? "#0D5C46" : "#B42318",
+                color: duckdb.status === "UP" ? "var(--emerald-700)" : "var(--danger-700)",
                 fontWeight: 700,
               }}
               prefix={<DatabaseOutlined />}
             />
-            <div style={{ marginTop: 8, fontSize: 12, color: "#6E685C" }}>
-              Latensi: {duckdb.latencyMs || 0}ms (Query Guarded)
+            <div style={{ marginTop: 8, fontSize: 12, color: "var(--text-muted)" }}>
+              Latensi: {duckdb.latencyMs ?? "—"} ms
             </div>
           </Card>
         </Col>
@@ -179,13 +191,13 @@ export default function HealthMonitorPage() {
         <Col xs={24} sm={12} lg={6}>
           <Card style={cardStyle}>
             <Statistic
-              title={<span style={{ color: "#57534A", fontSize: 13 }}>Batas Memori</span>}
-              value={duckdb.maxMemory || "4GB"}
-              valueStyle={{ color: "#1C1B18", fontWeight: 700 }}
-              prefix={<HeartOutlined style={{ color: "#0D5C46" }} />}
+              title={<span style={{ color: "var(--text-secondary)", fontSize: 13 }}>Batas Memori</span>}
+              value={duckdb.maxMemory || "—"}
+              valueStyle={{ color: "var(--text-primary)", fontWeight: 700 }}
+              prefix={<HeartOutlined style={{ color: "var(--emerald-700)" }} />}
             />
-            <div style={{ marginTop: 8, fontSize: 12, color: "#6E685C" }}>
-              Thread dialokasikan: {duckdb.threads || 4} inti
+            <div style={{ marginTop: 8, fontSize: 12, color: "var(--text-muted)" }}>
+              Thread dialokasikan: {duckdb.threads ?? "—"} inti
             </div>
           </Card>
         </Col>
@@ -193,13 +205,13 @@ export default function HealthMonitorPage() {
         <Col xs={24} sm={12} lg={6}>
           <Card style={cardStyle}>
             <Statistic
-              title={<span style={{ color: "#57534A", fontSize: 13 }}>Ukuran Spill Disk</span>}
-              value={duckdb.spillSizeFormatted || "0.00 MB"}
-              valueStyle={{ color: "#8F5B14", fontWeight: 700 }}
+              title={<span style={{ color: "var(--text-secondary)", fontSize: 13 }}>Ukuran Spill Disk</span>}
+              value={duckdb.spillSizeFormatted || "—"}
+              valueStyle={{ color: "var(--gold-700)", fontWeight: 700 }}
               prefix={<HddOutlined />}
             />
-            <div style={{ marginTop: 8, fontSize: 12, color: "#6E685C" }}>
-              Spill disk siap untuk skala 10GB+
+            <div style={{ marginTop: 8, fontSize: 12, color: "var(--text-muted)" }}>
+              File sementara untuk query besar
             </div>
           </Card>
         </Col>
@@ -207,11 +219,11 @@ export default function HealthMonitorPage() {
         <Col xs={24} sm={12} lg={6}>
           <Card style={cardStyle}>
             <Statistic
-              title={<span style={{ color: "#57534A", fontSize: 13 }}>Pemakaian Memori Host</span>}
+              title={<span style={{ color: "var(--text-secondary)", fontSize: 13 }}>Pemakaian Memori Host</span>}
               value={hostMemPct}
               suffix="%"
               valueStyle={{
-                color: hostMemPct > 85 ? "#B42318" : "#0D5C46",
+                color: hostMemPct > 85 ? "var(--danger-700)" : "var(--emerald-700)",
                 fontWeight: 700,
               }}
               prefix={<CloudServerOutlined />}
@@ -219,8 +231,9 @@ export default function HealthMonitorPage() {
             <Progress
               percent={hostMemPct}
               showInfo={false}
-              strokeColor={hostMemPct > 85 ? "#B42318" : "#0D5C46"}
-              trailColor="#EFECE4"
+              aria-label="Pemakaian memori host"
+              strokeColor={hostMemPct > 85 ? "var(--danger-700)" : "var(--emerald-700)"}
+              trailColor="var(--bg-subtle)"
               size="small"
               style={{ marginTop: 8 }}
             />
@@ -232,55 +245,40 @@ export default function HealthMonitorPage() {
       <Row gutter={[16, 16]}>
         <Col xs={24} lg={12}>
           <Card
-            title={<span style={{ color: "#1C1B18", fontWeight: 600 }}>Konfigurasi Mesin DuckDB</span>}
+            title={<span style={{ color: "var(--text-primary)", fontWeight: 600 }}>Konfigurasi Mesin DuckDB</span>}
             style={{
               ...cardStyle,
               height: "100%",
             }}
           >
             <Descriptions column={1} bordered size="small">
-              <Descriptions.Item label={<span style={{ color: "#57534A", fontWeight: 500 }}>Lokasi Penyimpanan Database</span>}>
+              <Descriptions.Item label={<span style={{ color: "var(--text-secondary)", fontWeight: 500 }}>Lokasi Penyimpanan Database</span>}>
                 <code
                   style={{
                     fontFamily: "var(--font-mono)",
-                    color: "#1C1B18",
-                    background: "#F4F0E8",
+                    color: "var(--text-primary)",
+                    background: "var(--bg-sidebar)",
                     padding: "2px 6px",
                     borderRadius: 4,
                     fontSize: 12,
                   }}
                 >
-                  {duckdb.dbPath || "./data/gaungnusa.duckdb"}
+                  {duckdb.dbPath || "—"}
                 </code>
               </Descriptions.Item>
-              <Descriptions.Item label={<span style={{ color: "#57534A", fontWeight: 500 }}>Direktori Spill Sementara</span>}>
+              <Descriptions.Item label={<span style={{ color: "var(--text-secondary)", fontWeight: 500 }}>Direktori Spill Sementara</span>}>
                 <code
                   style={{
                     fontFamily: "var(--font-mono)",
-                    color: "#1C1B18",
-                    background: "#F4F0E8",
+                    color: "var(--text-primary)",
+                    background: "var(--bg-sidebar)",
                     padding: "2px 6px",
                     borderRadius: 4,
                     fontSize: 12,
                   }}
                 >
-                  {duckdb.tempDir || "./data/duckdb_temp"}
+                  {duckdb.tempDir || "—"}
                 </code>
-              </Descriptions.Item>
-              <Descriptions.Item label={<span style={{ color: "#57534A", fontWeight: 500 }}>Batas Spill Disk</span>}>
-                <Tag style={{ background: "#FCF5E3", color: "#8F5B14", border: "1px solid #EAD096", fontWeight: 500 }}>
-                  4GB Max Memory
-                </Tag>
-              </Descriptions.Item>
-              <Descriptions.Item label={<span style={{ color: "#57534A", fontWeight: 500 }}>Batas Waktu Query</span>}>
-                <Tag style={{ background: "#EEF2F6", color: "#3F4E63", border: "1px solid #CFD8E3", fontWeight: 500 }}>
-                  60,000 ms Default
-                </Tag>
-              </Descriptions.Item>
-              <Descriptions.Item label={<span style={{ color: "#57534A", fontWeight: 500 }}>Parquet Spill Compression</span>}>
-                <Tag style={{ background: "#E6F2EE", color: "#0D5C46", border: "1px solid #BCE3D6", fontWeight: 500 }}>
-                  SNAPPY Columnar
-                </Tag>
               </Descriptions.Item>
             </Descriptions>
           </Card>
@@ -288,52 +286,52 @@ export default function HealthMonitorPage() {
 
         <Col xs={24} lg={12}>
           <Card
-            title={<span style={{ color: "#1C1B18", fontWeight: 600 }}>Infrastruktur & Layanan Lakehouse</span>}
+            title={<span style={{ color: "var(--text-primary)", fontWeight: 600 }}>Infrastruktur & Layanan Lakehouse</span>}
             style={{
               ...cardStyle,
               height: "100%",
             }}
           >
             <Descriptions column={1} bordered size="small">
-              <Descriptions.Item label={<span style={{ color: "#57534A", fontWeight: 500 }}>PostgreSQL Metadata</span>}>
+              <Descriptions.Item label={<span style={{ color: "var(--text-secondary)", fontWeight: 500 }}>PostgreSQL Metadata</span>}>
                 <Tag
                   style={{
-                    background: postgres.status === "UP" ? "#E6F2EE" : "#FEF3F2",
-                    color: postgres.status === "UP" ? "#0D5C46" : "#B42318",
-                    border: `1px solid ${postgres.status === "UP" ? "#BCE3D6" : "#FECDCA"}`,
+                    background: postgres.status === "UP" ? "var(--emerald-tint)" : "var(--danger-tint)",
+                    color: postgres.status === "UP" ? "var(--emerald-700)" : "var(--danger-700)",
+                    border: `1px solid ${postgres.status === "UP" ? "var(--emerald-border)" : "var(--danger-border)"}`,
                     fontWeight: 600,
                   }}
                 >
-                  {postgres.status === "UP" ? "TERHUBUNG" : "TERPUTUS"}
+                  {postgres.status === "UP" ? "Terhubung" : "Terputus"}
                 </Tag>
-                <span style={{ fontSize: 12, color: "#6E685C", marginLeft: 8 }}>
-                  Latensi: {postgres.latencyMs || 0}ms
+                <span style={{ fontSize: 12, color: "var(--text-muted)", marginLeft: 8 }}>
+                  Latensi: {postgres.latencyMs ?? "—"} ms
                 </span>
               </Descriptions.Item>
-              <Descriptions.Item label={<span style={{ color: "#57534A", fontWeight: 500 }}>MinIO Object Storage</span>}>
+              <Descriptions.Item label={<span style={{ color: "var(--text-secondary)", fontWeight: 500 }}>MinIO Object Storage</span>}>
                 <Tag
                   style={{
-                    background: "#E6F2EE",
-                    color: "#0D5C46",
-                    border: "1px solid #BCE3D6",
+                    background: minio.status === "UP" ? "var(--emerald-tint)" : "var(--danger-tint)",
+                    color: minio.status === "UP" ? "var(--emerald-700)" : "var(--danger-700)",
+                    border: `1px solid ${minio.status === "UP" ? "var(--emerald-border)" : "var(--danger-border)"}`,
                     fontWeight: 600,
                   }}
                 >
-                  ONLINE
+                  {minio.status === "UP" ? "Terhubung" : "Terputus"}
                 </Tag>
-                <span style={{ fontSize: 12, color: "#6E685C", marginLeft: 8, fontFamily: "var(--font-mono)" }}>
+                <span style={{ fontSize: 12, color: "var(--text-muted)", marginLeft: 8, fontFamily: "var(--font-mono)" }}>
                   {minio.endpoint}
                 </span>
               </Descriptions.Item>
-              <Descriptions.Item label={<span style={{ color: "#57534A", fontWeight: 500 }}>MinIO Lakehouse Buckets</span>}>
+              <Descriptions.Item label={<span style={{ color: "var(--text-secondary)", fontWeight: 500 }}>Bucket MinIO</span>}>
                 <Space wrap direction="horizontal" size={[4, 4]}>
                   {minio.buckets?.map((b: string) => (
                     <Tag
                       key={b}
                       style={{
-                        background: "#F4F0E8",
-                        color: "#1C1B18",
-                        border: "1px solid #EAE5DA",
+                        background: "var(--bg-sidebar)",
+                        color: "var(--text-primary)",
+                        border: "1px solid var(--border-subtle)",
                         fontFamily: "var(--font-mono)",
                         fontSize: 12,
                       }}
@@ -343,20 +341,22 @@ export default function HealthMonitorPage() {
                   ))}
                 </Space>
               </Descriptions.Item>
-              <Descriptions.Item label={<span style={{ color: "#57534A", fontWeight: 500 }}>Host OS Platform</span>}>
-                <span style={{ color: "#1C1B18" }}>
-                  {system.platform} ({system.cpus} Cores)
+              <Descriptions.Item label={<span style={{ color: "var(--text-secondary)", fontWeight: 500 }}>Sistem operasi</span>}>
+                <span style={{ color: "var(--text-primary)" }}>
+                  {system.platform} ({system.cpus} inti)
                 </span>
               </Descriptions.Item>
-              <Descriptions.Item label={<span style={{ color: "#57534A", fontWeight: 500 }}>RAM Sistem</span>}>
-                <span style={{ color: "#1C1B18" }}>
-                  {system.totalMemoryMb ? (system.totalMemoryMb / 1024).toFixed(1) + " GB Total" : "N/A"}
+              <Descriptions.Item label={<span style={{ color: "var(--text-secondary)", fontWeight: 500 }}>RAM Sistem</span>}>
+                <span style={{ color: "var(--text-primary)" }}>
+                  {system.totalMemoryMb ? (system.totalMemoryMb / 1024).toFixed(1) + " GB" : "—"}
                 </span>
               </Descriptions.Item>
             </Descriptions>
           </Card>
         </Col>
       </Row>
+      </>
+      )}
     </div>
   );
 }

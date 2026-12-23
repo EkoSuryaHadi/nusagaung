@@ -3,10 +3,13 @@
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { BarChart3, Pencil, Clock, Plus, AlertCircle, RefreshCw } from "lucide-react";
+import { BarChart3, Pencil, Clock, Plus } from "lucide-react";
 import DeleteButton from "./delete-button";
 import { authFetch } from "@/lib/auth-client";
 import CanMutate from "@/components/CanMutate";
+import ErrorState from "@/components/ui/ErrorState";
+import PageHeader from "@/components/ui/PageHeader";
+import { timeAgo } from "@/lib/relative-time";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -19,38 +22,6 @@ interface Dashboard {
   description: string | null;
   updatedAt: string;
   widgets: { id: number }[];
-}
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-function timeAgo(date: string): string {
-  const now = Date.now();
-  const diff = now - new Date(date).getTime();
-  const mins = Math.floor(diff / 60_000);
-  if (mins < 1) return "baru saja";
-  if (mins < 60) return `${mins}m lalu`;
-  const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours}j lalu`;
-  const days = Math.floor(hours / 24);
-  if (days < 7) return `${days}h lalu`;
-  return new Date(date).toLocaleDateString("id-ID", {
-    day: "numeric",
-    month: "short",
-  });
-}
-
-// Asymmetric card weight assignment — not uniform, not predictable
-// Pattern: glow (heavy, span-2), echo (medium), card (light), card (light), echo (medium), glow (heavy)
-function getCardWeight(index: number): {
-  className: string;
-  span: number;
-} {
-  const p = index % 6;
-  if (p === 0 || p === 5) return { className: "card-glow", span: 2 };
-  if (p === 1 || p === 4) return { className: "card echo-ring", span: 1 };
-  return { className: "card", span: 1 };
 }
 
 // ---------------------------------------------------------------------------
@@ -90,480 +61,137 @@ export default function DashboardsPage() {
     fetchDashboards();
   }, [fetchDashboards]);
 
-  // ----- Loading skeleton -----
+  const header = (
+    <PageHeader
+      title="Dashboard"
+      description={
+        dashboards.length > 0
+          ? `${dashboards.length} dashboard, terakhir diperbarui ${timeAgo(dashboards[0].updatedAt)}`
+          : "Grafik, KPI, dan tabel dari data di lakehouse Anda."
+      }
+      actions={
+        <CanMutate>
+          <Link href="/dashboards/new" className="btn btn-primary">
+            <Plus size={16} />
+            Buat Dashboard
+          </Link>
+        </CanMutate>
+      }
+    />
+  );
+  const gridClass = "grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5";
+
   if (loading) {
     return (
-      <>
-        <style>{`
-          .dash-grid {
-            display: grid;
-            grid-template-columns: 1fr;
-            grid-auto-rows: minmax(140px, auto);
-            gap: 16px;
-          }
-          @media (min-width: 640px) {
-            .dash-grid { grid-template-columns: repeat(2, 1fr); gap: 20px; }
-          }
-          @media (min-width: 1024px) {
-            .dash-grid { grid-template-columns: repeat(3, 1fr); gap: 24px; }
-          }
-          @media (min-width: 1280px) {
-            .dash-grid { grid-template-columns: repeat(4, 1fr); }
-          }
-        `}</style>
-
-        <div
-          className="page-enter"
-          style={{
-            maxWidth: "1280px",
-            margin: "0 auto",
-            padding: "32px 24px",
-            display: "flex",
-            flexDirection: "column",
-            gap: "32px",
-          }}
-        >
-          {/* Header skeleton */}
-          <div
-            style={{
-              display: "flex",
-              alignItems: "flex-start",
-              justifyContent: "space-between",
-              flexWrap: "wrap",
-              gap: "16px",
-            }}
-          >
-            <div>
-              <div className="skeleton" style={{ width: 200, height: 34, marginBottom: 8 }} />
-              <div className="skeleton" style={{ width: 160, height: 16 }} />
-            </div>
-            <div className="skeleton" style={{ width: 150, height: 40, borderRadius: "var(--radius-md)" }} />
-          </div>
-          <hr className="divider" />
-          {/* Card skeletons */}
-          <div className="dash-grid stagger">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="card" style={{ padding: 24, display: "flex", flexDirection: "column", gap: 16 }}>
-                <div className="skeleton" style={{ width: "60%", height: 18 }} />
-                <div className="skeleton" style={{ width: "80%", height: 14 }} />
-                <div className="skeleton" style={{ width: "80%", height: 14 }} />
-                <div style={{ display: "flex", justifyContent: "space-between", paddingTop: 14, borderTop: "1px solid #EAE5DA" }}>
-                  <div className="skeleton" style={{ width: 80, height: 12 }} />
-                  <div className="skeleton" style={{ width: 60, height: 12 }} />
-                </div>
-              </div>
-            ))}
-          </div>
+      <div aria-busy="true">
+        {header}
+        <div className={gridClass}>
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="skeleton" style={{ height: 168, borderRadius: 12 }} />
+          ))}
         </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <>
+        {header}
+        <ErrorState title="Dashboard gagal dimuat" onRetry={fetchDashboards} />
       </>
     );
   }
 
-  // ----- Error state -----
-  if (error) {
-    return (
-      <div
-        className="page-enter"
-        style={{
-          maxWidth: "1280px",
-          margin: "0 auto",
-          padding: "32px 24px",
-          display: "flex",
-          flexDirection: "column",
-          gap: "32px",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "flex-start",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: "16px",
-          }}
-        >
-          <div>
-            <h1
-              style={{
-                fontFamily: "var(--font-display)",
-                fontSize: "34px",
-                fontWeight: 500,
-                color: "#1C1B18",
-                lineHeight: 1.15,
-                margin: 0,
-                letterSpacing: "-0.01em",
-              }}
-            >
-              Dashboard
-            </h1>
-          </div>
-        </div>
-        <div
-          style={{
-            background: "#FEF3F2",
-            border: "1px solid #FECDCA",
-            borderRadius: 12,
-            padding: 48,
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            gap: 16,
-          }}
-        >
-          <AlertCircle size={40} style={{ color: "#B42318" }} />
-          <p
-            style={{
-              color: "#B42318",
-              fontSize: 14,
-              margin: 0,
-            }}
-          >
-            {error}
-          </p>
-          <button onClick={fetchDashboards} className="btn btn-secondary">
-            <RefreshCw size={16} />
-            Coba Lagi
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  // ----- Main render -----
   return (
     <>
-      {/* Dashboard-card-specific styles — hover border, actions reveal */}
       <style>{`
-        .dash-card {
-          position: relative;
-          overflow: hidden;
-          padding: 24px;
-          display: flex;
-          flex-direction: column;
-          gap: 16px;
-          background: #FFFFFF;
-          transition: transform 280ms cubic-bezier(0.2, 0, 0, 1),
-                      box-shadow 280ms cubic-bezier(0.2, 0, 0, 1);
-        }
-        .dash-card::before {
-          content: '';
-          position: absolute;
-          left: 0;
-          top: 16px;
-          bottom: 16px;
-          width: 3px;
-          background: #0D5C46;
-          border-radius: 0 3px 3px 0;
-          transform: scaleY(0);
-          transform-origin: top;
-          transition: transform 280ms cubic-bezier(0.2, 0, 0, 1);
-        }
-        .dash-card:hover::before {
-          transform: scaleY(1);
-        }
-        .dash-card:hover {
-          transform: translateY(-3px);
-        }
-
-        /* Quick-actions — hidden, reveal on hover */
-        .dash-actions {
-          position: absolute;
-          top: 14px;
-          right: 14px;
-          z-index: 2;
-          display: flex;
-          gap: 4px;
-          opacity: 0;
-          transform: translateY(-6px);
-          transition: opacity 200ms cubic-bezier(0.2, 0, 0, 1),
-                      transform 200ms cubic-bezier(0.2, 0, 0, 1);
-        }
-        .dash-card:hover .dash-actions {
-          opacity: 1;
-          transform: translateY(0);
-        }
-
         .dash-action {
           display: flex;
           align-items: center;
           justify-content: center;
-          width: 32px;
-          height: 32px;
+          width: 36px;
+          height: 36px;
           border-radius: var(--radius-sm);
-          background: #FFFFFF;
-          border: 1px solid #DDD6C7;
-          color: #57534A;
+          background: transparent;
+          border: 1px solid transparent;
+          color: var(--text-muted);
           cursor: pointer;
-          transition: all 160ms;
-          text-decoration: none;
+          transition: color 160ms, background 160ms;
         }
         .dash-action:hover {
-          color: #0D5C46;
-          border-color: #0D5C46;
-          background: #E6F2EE;
-          box-shadow: var(--shadow-card);
+          color: var(--emerald-700);
+          background: var(--emerald-tint);
         }
         .dash-action--danger:hover {
-          color: #B42318;
-          border-color: #FECDCA;
-          background: #FEF3F2;
-        }
-
-        /* Card overlay link — covers entire card for navigation */
-        .dash-overlay {
-          position: absolute;
-          inset: 0;
-          z-index: 1;
-          text-decoration: none;
-        }
-
-        /* Masonry-style grid */
-        .dash-grid {
-          display: grid;
-          grid-template-columns: 1fr;
-          grid-auto-rows: minmax(140px, auto);
-          gap: 16px;
-        }
-        @media (min-width: 640px) {
-          .dash-grid {
-            grid-template-columns: repeat(2, 1fr);
-            gap: 20px;
-          }
-        }
-        @media (min-width: 1024px) {
-          .dash-grid {
-            grid-template-columns: repeat(3, 1fr);
-            gap: 24px;
-          }
-        }
-        @media (min-width: 1280px) {
-          .dash-grid {
-            grid-template-columns: repeat(4, 1fr);
-          }
-        }
-
-        /* Heavy card spans 2 rows */
-        .dash-card--span2 {
-          grid-row: span 2;
+          color: var(--danger-700);
+          background: var(--danger-tint);
         }
       `}</style>
-
-      <div
-        className="page-enter"
-        style={{
-          maxWidth: "1280px",
-          margin: "0 auto",
-          padding: "32px 24px",
-          display: "flex",
-          flexDirection: "column",
-          gap: "32px",
-        }}
-      >
-        {/* ── Header ── */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "flex-start",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: "16px",
-          }}
-        >
-          <div>
-            <h1
-              style={{
-                fontFamily: "var(--font-display)",
-                fontSize: "34px",
-                fontWeight: 500,
-                color: "#1C1B18",
-                lineHeight: 1.15,
-                margin: 0,
-                letterSpacing: "-0.01em",
-              }}
-            >
-              Dashboard
-            </h1>
-            <p
-              style={{
-                color: "#57534A",
-                fontSize: "14px",
-                marginTop: "6px",
-              }}
-            >
-              {dashboards.length} dashboard{dashboards.length !== 1 ? "s" : ""}
-              {dashboards.length > 0 && (
-                <span style={{ color: "#6E685C" }}>
-                  {" "}
-                  &middot; Terakhir diperbarui{" "}
-                  {timeAgo(dashboards[0].updatedAt)}
-                </span>
-              )}
-            </p>
-          </div>
-          <CanMutate><Link href="/dashboards/new" className="btn btn-primary">
-            <Plus size={16} />
-            Dashboard Baru
-          </Link></CanMutate>
-        </div>
-
-        {/* ── Divider ── */}
-        <hr className="divider" />
-
-        {/* ── Empty State ── */}
-        {dashboards.length === 0 ? (
-          <div className="empty-state">
-            <h3>Belum ada dashboard</h3>
-            <p
-              style={{
-                color: "#6E685C",
-                fontSize: "14px",
-                maxWidth: "360px",
-                position: "relative",
-                lineHeight: 1.6,
-              }}
-            >
-              Mulai visualisasikan data Anda dengan grafik, KPI, dan tabel
-              interaktif.
-            </p>
-            <CanMutate><Link
-              href="/dashboards/new"
-              className="btn btn-primary"
-              style={{ position: "relative" }}
-            >
+      {header}
+      {dashboards.length === 0 ? (
+        <div className="empty-state">
+          <h3>Belum ada dashboard</h3>
+          <p className="relative m-0 max-w-sm text-sm text-(--text-secondary)">
+            Pilih satu tabel, lalu GaungNusa menyusun grafik awalnya untuk Anda.
+          </p>
+          <CanMutate>
+            <Link href="/dashboards/new" className="btn btn-primary relative">
               <Plus size={16} />
               Buat Dashboard Pertama
-            </Link></CanMutate>
-          </div>
-        ) : (
-          /* ── Dashboard Grid ── */
-          <div className="dash-grid stagger">
-            {dashboards.map((dashboard, i) => {
-              const { className, span } = getCardWeight(i);
-              return (
-                <div
-                  key={dashboard.id}
-                  className={`dash-card ${className}${span === 2 ? " dash-card--span2" : ""}`}
+            </Link>
+          </CanMutate>
+        </div>
+      ) : (
+        <div className={gridClass}>
+          {dashboards.map((dashboard) => (
+            <article key={dashboard.id} className="card relative flex flex-col gap-3 p-5">
+              <h2 className="m-0 text-lg font-medium leading-snug" style={{ fontFamily: "var(--font-display)" }}>
+                {/* Tautan melebar ke seluruh kartu; tombol aksi berada di atasnya. */}
+                <Link
+                  href={`/dashboards/${dashboard.id}`}
+                  style={{ color: "var(--text-primary)" }}
+                  className="no-underline after:absolute after:inset-0 after:rounded-xl line-clamp-2"
                 >
-                  {/* Full-card navigation overlay */}
-                  <Link
-                    href={`/dashboards/${dashboard.id}`}
-                    className="dash-overlay"
-                    aria-label={dashboard.name}
-                  />
-
-                  {/* Quick actions — reveal on hover */}
-                  <div className="dash-actions">
-                    <CanMutate owner={dashboard.isOwner}><Link
+                  {dashboard.name}
+                </Link>
+              </h2>
+              <p className="m-0 flex-1 text-sm text-(--text-secondary) line-clamp-2">
+                {dashboard.description || "Tanpa deskripsi"}
+              </p>
+              <div className="flex items-center justify-between gap-3 pt-3 border-t border-(--border-subtle)">
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-(--text-muted)">
+                  <span className="inline-flex items-center gap-1.5">
+                    <BarChart3 size={14} aria-hidden="true" />
+                    {dashboard.widgets.length} widget
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Clock size={13} aria-hidden="true" />
+                    {timeAgo(dashboard.updatedAt)}
+                  </span>
+                </span>
+                <span className="relative z-1 flex gap-1">
+                  <CanMutate owner={dashboard.isOwner}>
+                    <Link
                       href={`/dashboards/new?edit=${dashboard.id}`}
                       className="dash-action"
-                      data-tooltip="Edit"
+                      data-tooltip="Ubah"
+                      aria-label={`Ubah dashboard ${dashboard.name}`}
                     >
-                      <Pencil size={14} />
-                    </Link></CanMutate>
-                    <CanMutate owner={dashboard.isOwner}><DeleteButton
+                      <Pencil size={15} />
+                    </Link>
+                    <DeleteButton
                       dashboardId={dashboard.id}
                       dashboardName={dashboard.name}
                       onDeleted={handleDashboardDeleted}
-                    /></CanMutate>
-                  </div>
-
-                  {/* Title */}
-                  <h3
-                    style={{
-                      fontFamily: "var(--font-display)",
-                      fontSize: span === 2 ? "20px" : "18px",
-                      fontWeight: 500,
-                      color: "#1C1B18",
-                      lineHeight: 1.3,
-                      margin: 0,
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                      whiteSpace: "nowrap",
-                      paddingRight: "64px",
-                      position: "relative",
-                      zIndex: 0,
-                    }}
-                  >
-                    {dashboard.name}
-                  </h3>
-
-                  {/* Description */}
-                  {dashboard.description ? (
-                    <p
-                      style={{
-                        color: "#57534A",
-                        fontSize: "13px",
-                        lineHeight: 1.55,
-                        margin: 0,
-                        display: "-webkit-box",
-                        WebkitLineClamp: span === 2 ? 3 : 2,
-                        WebkitBoxOrient: "vertical",
-                        overflow: "hidden",
-                        flex: 1,
-                        position: "relative",
-                        zIndex: 0,
-                      }}
-                    >
-                      {dashboard.description}
-                    </p>
-                  ) : (
-                    <p
-                      style={{
-                        color: "#6E685C",
-                        fontSize: "13px",
-                        fontStyle: "italic",
-                        margin: 0,
-                        flex: 1,
-                        position: "relative",
-                        zIndex: 0,
-                      }}
-                    >
-                      Tanpa deskripsi
-                    </p>
-                  )}
-
-                  {/* Meta row — widgets + time */}
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      paddingTop: "14px",
-                      borderTop: "1px solid #EAE5DA",
-                      fontSize: "12px",
-                      color: "#6E685C",
-                      position: "relative",
-                      zIndex: 0,
-                    }}
-                  >
-                    <span
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "6px",
-                      }}
-                    >
-                      <BarChart3 size={14} style={{ color: "#0D5C46" }} />
-                      {dashboard.widgets.length} widget
-                      {dashboard.widgets.length !== 1 ? "s" : ""}
-                    </span>
-                    <span
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "5px",
-                      }}
-                    >
-                      <Clock size={13} style={{ color: "#6E685C" }} />
-                      {timeAgo(dashboard.updatedAt)}
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+                    />
+                  </CanMutate>
+                </span>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
     </>
   );
 }

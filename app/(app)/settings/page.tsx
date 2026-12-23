@@ -13,6 +13,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { authFetch, getStoredAuth } from "@/lib/auth-client";
+import PageHeader from "@/components/ui/PageHeader";
 import { MIN_PASSWORD_LENGTH } from "@/lib/password-policy";
 
 interface UserItem {
@@ -122,16 +123,16 @@ export default function SettingsPage() {
   if (!isAdmin && !loading) {
     return (
       <div className="max-w-4xl mx-auto py-16 px-6 text-center space-y-4 page-enter">
-        <div className="w-12 h-12 rounded-full bg-[#FEF3F2] border border-[#FECDCA] text-[#B42318] flex items-center justify-center mx-auto">
+        <div className="w-12 h-12 rounded-full bg-(--danger-tint) border border-(--danger-border) text-(--danger-700) flex items-center justify-center mx-auto">
           <Lock size={24} />
         </div>
         <h2
-          className="text-2xl text-[#1C1B18]"
+          className="text-2xl text-(--text-primary)"
           style={{ fontFamily: "var(--font-display)" }}
         >
           Akses Terbatas
         </h2>
-        <p className="text-sm text-[#57534A] max-w-md mx-auto">
+        <p className="text-sm text-(--text-secondary) max-w-md mx-auto">
           Hanya Administrator sistem yang berwenang untuk mengakses panel konfigurasi dan manajemen pengguna.
         </p>
       </div>
@@ -139,51 +140,34 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto py-8 px-6 space-y-8 page-enter">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#EAE5DA] pb-6">
-        <div>
-          <span className="text-xs font-mono uppercase tracking-widest text-[#0D5C46] font-semibold">
-            PENGATURAN PLATFORM &bull; RBAC
-          </span>
-          <h1
-            className="text-2xl sm:text-3xl font-medium text-[#1C1B18] mt-1"
-            style={{ fontFamily: "var(--font-display)" }}
-          >
-            Manajemen Pengguna
-          </h1>
-          <p className="text-sm text-[#57534A] mt-1">
-            Kelola hak akses akun tim organisasi, peran analis, dan konfigurasi keamanan tenant.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <button
-            onClick={loadUsers}
-            disabled={loading}
-            className="btn btn-secondary text-xs py-2 px-3 inline-flex items-center gap-1.5"
-            title="Muat Ulang"
-          >
-            <RefreshCw size={14} className={loading ? "animate-spin text-[#0D5C46]" : ""} />
-            <span>Segarkan</span>
-          </button>
-
-          <button
-            onClick={() => {
-              setModalError("");
-              setIsModalOpen(true);
-            }}
-            className="btn btn-primary text-xs uppercase tracking-wider font-semibold py-2 px-4 shadow-sm inline-flex items-center gap-2"
-          >
-            <UserPlus size={14} />
-            <span>Tambah Pengguna</span>
-          </button>
-        </div>
-      </div>
+    <div className="space-y-5 page-enter">
+      <PageHeader
+        title="Pengguna"
+        description="Atur siapa yang bisa melihat dan mengubah data di workspace ini."
+        actions={
+          <>
+            <button type="button" onClick={loadUsers} disabled={loading} className="btn btn-secondary">
+              <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
+              Muat Ulang
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setModalError("");
+                setIsModalOpen(true);
+              }}
+              className="btn btn-primary"
+            >
+              <UserPlus size={15} />
+              Tambah Pengguna
+            </button>
+          </>
+        }
+      />
 
       {/* Success Notification */}
       {successNotice && (
-        <div className="p-3.5 rounded-lg bg-[#E6F2EE] border border-[#BCE3D6] text-xs text-[#0D5C46] flex items-center gap-2.5 font-medium">
+        <div className="p-3.5 rounded-lg bg-(--emerald-tint) border border-(--emerald-border) text-xs text-(--emerald-700) flex items-center gap-2.5 font-medium">
           <CheckCircle2 size={16} />
           <span>{successNotice}</span>
         </div>
@@ -191,7 +175,7 @@ export default function SettingsPage() {
 
       {/* Error Notification */}
       {error && (
-        <div className="p-3.5 rounded-lg bg-[#FEF3F2] border border-[#FECDCA] text-xs text-[#B42318] flex items-center gap-2.5 font-medium">
+        <div className="p-3.5 rounded-lg bg-(--danger-tint) border border-(--danger-border) text-xs text-(--danger-700) flex items-center gap-2.5 font-medium">
           <AlertCircle size={16} />
           <span>{error}</span>
         </div>
@@ -199,97 +183,98 @@ export default function SettingsPage() {
 
       {/* KPI Stats Strip */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-[#FFFFFF] border border-[#EAE5DA] rounded-xl p-4 space-y-1 shadow-xs">
-          <span className="text-xs font-mono text-[#6E685C] uppercase font-medium">TOTAL PENGGUNA</span>
-          <div className="text-2xl font-mono font-semibold text-[#1C1B18]">{users.length}</div>
-          <p className="text-xs text-[#6E685C]">Semua peran aktif</p>
+        <div className="bg-[#FFFFFF] border border-(--border-subtle) rounded-xl p-4 space-y-1 shadow-xs">
+          <span className="text-xs font-mono text-(--text-muted) uppercase font-medium">Total pengguna</span>
+          <div className="text-2xl font-mono font-semibold text-(--text-primary)">{users.length}</div>
+          <p className="text-xs text-(--text-muted)">Semua peran aktif</p>
         </div>
-        <div className="bg-[#FFFFFF] border border-[#EAE5DA] border-t-2 border-t-[#8F5B14] rounded-xl p-4 space-y-1 shadow-xs">
-          <span className="text-xs font-mono text-[#8F5B14] uppercase font-medium">ADMINISTRATOR</span>
-          <div className="text-2xl font-mono font-semibold text-[#8F5B14]">{totalAdmin}</div>
-          <p className="text-xs text-[#6E685C]">Hak akses penuh</p>
+        <div className="bg-[#FFFFFF] border border-(--border-subtle) border-t-2 border-t-(--gold-700) rounded-xl p-4 space-y-1 shadow-xs">
+          <span className="text-xs font-mono text-(--gold-700) uppercase font-medium">Administrator</span>
+          <div className="text-2xl font-mono font-semibold text-(--gold-700)">{totalAdmin}</div>
+          <p className="text-xs text-(--text-muted)">Hak akses penuh</p>
         </div>
-        <div className="bg-[#FFFFFF] border border-[#EAE5DA] border-t-2 border-t-[#0D5C46] rounded-xl p-4 space-y-1 shadow-xs">
-          <span className="text-xs font-mono text-[#0D5C46] uppercase font-medium">DATA ANALYST</span>
-          <div className="text-2xl font-mono font-semibold text-[#0D5C46]">{totalAnalyst}</div>
-          <p className="text-xs text-[#6E685C]">ETL &amp; visualisasi</p>
+        <div className="bg-[#FFFFFF] border border-(--border-subtle) border-t-2 border-t-(--emerald-700) rounded-xl p-4 space-y-1 shadow-xs">
+          <span className="text-xs font-mono text-(--emerald-700) uppercase font-medium">Analis data</span>
+          <div className="text-2xl font-mono font-semibold text-(--emerald-700)">{totalAnalyst}</div>
+          <p className="text-xs text-(--text-muted)">ETL &amp; visualisasi</p>
         </div>
-        <div className="bg-[#FFFFFF] border border-[#EAE5DA] border-t-2 border-t-[#3F4E63] rounded-xl p-4 space-y-1 shadow-xs">
-          <span className="text-xs font-mono text-[#3F4E63] uppercase font-medium">VIEWER</span>
-          <div className="text-2xl font-mono font-semibold text-[#3F4E63]">{totalViewer}</div>
-          <p className="text-xs text-[#6E685C]">Hanya membaca laporan</p>
+        <div className="bg-[#FFFFFF] border border-(--border-subtle) border-t-2 border-t-(--silver-700) rounded-xl p-4 space-y-1 shadow-xs">
+          <span className="text-xs font-mono text-(--silver-700) uppercase font-medium">Pengamat</span>
+          <div className="text-2xl font-mono font-semibold text-(--silver-700)">{totalViewer}</div>
+          <p className="text-xs text-(--text-muted)">Hanya membaca laporan</p>
         </div>
       </div>
 
       {/* Search & Filter Bar */}
-      <div className="bg-[#FFFFFF] border border-[#EAE5DA] rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+      <div className="bg-[#FFFFFF] border border-(--border-subtle) rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
         <div className="relative flex-1 max-w-sm">
-          <Search size={14} className="absolute left-3 top-2.5 text-[#6E685C]" />
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-(--text-muted)" aria-hidden="true" />
           <input aria-label="Cari pengguna"
             type="text"
             placeholder="Cari berdasarkan nama, email, atau peran..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="input text-xs pl-8 py-1.5 w-full bg-[#FFFFFF]"
+            className="input"
+            style={{ paddingLeft: 34 }}
           />
         </div>
-        <div className="text-xs font-mono text-[#6E685C]">
-          Menampilkan <span className="text-[#1C1B18] font-semibold">{filteredUsers.length}</span> dari {users.length} anggota
+        <div className="text-xs font-mono text-(--text-muted)">
+          Menampilkan <span className="text-(--text-primary) font-semibold">{filteredUsers.length}</span> dari {users.length} anggota
         </div>
       </div>
 
       {/* Users Table */}
-      <div className="bg-[#FFFFFF] rounded-xl overflow-hidden border border-[#EAE5DA] shadow-xs">
+      <div className="bg-[#FFFFFF] rounded-xl overflow-hidden border border-(--border-subtle) shadow-xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#F4F0E8] text-[#57534A] font-mono border-b border-[#EAE5DA]">
+            <thead className="bg-(--bg-sidebar) text-(--text-secondary) font-mono border-b border-(--border-subtle)">
               <tr>
-                <th className="p-3.5 font-semibold">NAMA LENGKAP</th>
-                <th className="p-3.5 font-semibold">EMAIL</th>
-                <th className="p-3.5 font-semibold">PERAN (ROLE)</th>
-                <th className="p-3.5 font-semibold">TANGGAL BERGABUNG</th>
-                <th className="p-3.5 font-semibold text-right">STATUS</th>
+                <th className="p-3.5 font-semibold">Nama</th>
+                <th className="p-3.5 font-semibold">Email</th>
+                <th className="p-3.5 font-semibold">Peran</th>
+                <th className="p-3.5 font-semibold">Bergabung</th>
+                <th className="p-3.5 font-semibold text-right">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EAE5DA] text-[#57534A]">
+            <tbody className="divide-y divide-(--border-subtle) text-(--text-secondary)">
               {loading ? (
                 <tr>
-                  <td colSpan={5} className="p-8 text-center text-[#6E685C] font-mono">
+                  <td colSpan={5} className="p-8 text-center text-(--text-muted) font-mono">
                     Memuat data pengguna...
                   </td>
                 </tr>
               ) : filteredUsers.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="p-8 text-center text-[#6E685C]">
+                  <td colSpan={5} className="p-8 text-center text-(--text-muted)">
                     Tidak ada pengguna yang sesuai dengan pencarian.
                   </td>
                 </tr>
               ) : (
                 filteredUsers.map((user) => (
-                  <tr key={user.id} className="hover:bg-[#FAF8F5] transition-colors">
+                  <tr key={user.id} className="hover:bg-(--bg-root) transition-colors">
                     <td className="p-3.5">
-                      <div className="font-medium text-[#1C1B18]">{user.name}</div>
-                      <div className="text-xs font-mono text-[#6E685C]">ID: #{user.id}</div>
+                      <div className="font-medium text-(--text-primary)">{user.name}</div>
+                      <div className="text-xs font-mono text-(--text-muted)">ID: #{user.id}</div>
                     </td>
-                    <td className="p-3.5 font-mono text-xs text-[#1C1B18]">{user.email}</td>
+                    <td className="p-3.5 font-mono text-xs text-(--text-primary)">{user.email}</td>
                     <td className="p-3.5">
                       {user.role === "ADMIN" ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-[#FCF5E3] text-[#8F5B14] border border-[#EAD096]">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-(--gold-tint) text-(--gold-700) border border-(--gold-border)">
                           <Shield size={11} />
                           ADMIN
                         </span>
                       ) : user.role === "ANALYST" ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-[#E6F2EE] text-[#0D5C46] border border-[#BCE3D6]">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-(--emerald-tint) text-(--emerald-700) border border-(--emerald-border)">
                           <Users size={11} />
                           ANALYST
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-[#EEF2F6] text-[#3F4E63] border border-[#CFD8E3]">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-(--silver-tint) text-(--silver-700) border border-(--silver-border)">
                           VIEWER
                         </span>
                       )}
                     </td>
-                    <td className="p-3.5 font-mono text-xs text-[#6E685C]">
+                    <td className="p-3.5 font-mono text-xs text-(--text-muted)">
                       {new Date(user.createdAt).toLocaleDateString("id-ID", {
                         day: "numeric",
                         month: "short",
@@ -297,8 +282,8 @@ export default function SettingsPage() {
                       })}
                     </td>
                     <td className="p-3.5 text-right">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-[#E6F2EE] text-[#0D5C46] border border-[#BCE3D6]">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#0D5C46]" />
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-mono font-semibold bg-(--emerald-tint) text-(--emerald-700) border border-(--emerald-border)">
+                        <span className="w-1.5 h-1.5 rounded-full bg-(--emerald-700)" />
                         Aktif
                       </span>
                     </td>
@@ -316,15 +301,15 @@ export default function SettingsPage() {
           className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-xs"
           style={{ background: "var(--bg-overlay)" }}
         >
-          <div className="bg-[#FFFFFF] w-full max-w-md p-6 rounded-xl border border-[#EAE5DA] shadow-lg space-y-5 relative animate-in fade-in zoom-in-95 duration-200">
+          <div className="bg-[#FFFFFF] w-full max-w-md p-6 rounded-xl border border-(--border-subtle) shadow-lg space-y-5 relative animate-in fade-in zoom-in-95 duration-200">
             {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-[#EAE5DA] pb-3">
+            <div className="flex items-center justify-between border-b border-(--border-subtle) pb-3">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-[#E6F2EE] border border-[#BCE3D6] flex items-center justify-center text-[#0D5C46]">
+                <div className="w-8 h-8 rounded-lg bg-(--emerald-tint) border border-(--emerald-border) flex items-center justify-center text-(--emerald-700)">
                   <UserPlus size={15} />
                 </div>
                 <h3
-                  className="text-lg font-medium text-[#1C1B18]"
+                  className="text-lg font-medium text-(--text-primary)"
                   style={{ fontFamily: "var(--font-display)" }}
                 >
                   Tambah Pengguna Baru
@@ -333,14 +318,14 @@ export default function SettingsPage() {
               <button aria-label="Tutup"
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="text-[#6E685C] hover:text-[#1C1B18] transition-colors p-1"
+                className="text-(--text-muted) hover:text-(--text-primary) transition-colors p-1"
               >
                 <X size={16} />
               </button>
             </div>
 
             {modalError && (
-              <div className="p-3 rounded-lg bg-[#FEF3F2] border border-[#FECDCA] text-xs text-[#B42318] flex items-center gap-2">
+              <div className="p-3 rounded-lg bg-(--danger-tint) border border-(--danger-border) text-xs text-(--danger-700) flex items-center gap-2">
                 <AlertCircle size={14} />
                 <span>{modalError}</span>
               </div>
@@ -348,7 +333,7 @@ export default function SettingsPage() {
 
             <form onSubmit={handleCreateUser} className="space-y-4 text-xs">
               <div>
-                <label className="block text-[#57534A] font-medium mb-1.5">
+                <label className="block text-(--text-secondary) font-medium mb-1.5">
                   Nama Lengkap
                 </label>
                 <input aria-label="Nama Lengkap"
@@ -362,7 +347,7 @@ export default function SettingsPage() {
               </div>
 
               <div>
-                <label className="block text-[#57534A] font-medium mb-1.5">
+                <label className="block text-(--text-secondary) font-medium mb-1.5">
                   Alamat Email
                 </label>
                 <input aria-label="Alamat Email"
@@ -376,7 +361,7 @@ export default function SettingsPage() {
               </div>
 
               <div>
-                <label className="block text-[#57534A] font-medium mb-1.5">
+                <label className="block text-(--text-secondary) font-medium mb-1.5">
                   Kata Sandi Sementara (min. {MIN_PASSWORD_LENGTH} karakter)
                 </label>
                 <input aria-label="Kata Sandi Sementara"
@@ -390,7 +375,7 @@ export default function SettingsPage() {
               </div>
 
               <div>
-                <label className="block text-[#57534A] font-medium mb-1.5">
+                <label className="block text-(--text-secondary) font-medium mb-1.5">
                   Peran Akses (Role)
                 </label>
                 <select aria-label="Peran Akses"
@@ -402,12 +387,12 @@ export default function SettingsPage() {
                   <option value="ADMIN">ADMIN — Pengaturan Penuh &amp; Tim</option>
                   <option value="VIEWER">VIEWER — Hanya Melihat Laporan</option>
                 </select>
-                <p className="text-xs text-[#6E685C] mt-1 leading-normal">
+                <p className="text-xs text-(--text-muted) mt-1 leading-normal">
                   Peran menentukan hak akses kueri lakehouse dan konfigurasi pipeline data.
                 </p>
               </div>
 
-              <div className="pt-3 border-t border-[#EAE5DA] flex items-center justify-end gap-2.5">
+              <div className="pt-3 border-t border-(--border-subtle) flex items-center justify-end gap-2.5">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}

@@ -17,7 +17,7 @@ export default function SuccessScreen({ success, onReset }: { success: ImportedS
           gap: "20px",
           padding: "40px 32px",
           textAlign: "center",
-          border: "1px solid #BCE3D6",
+          border: "1px solid var(--emerald-border)",
           background: "#FFFFFF",
         }}
       >
@@ -30,11 +30,11 @@ export default function SuccessScreen({ success, onReset }: { success: ImportedS
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            background: "#E6F2EE",
-            border: "2px solid #BCE3D6",
+            background: "var(--emerald-tint)",
+            border: "2px solid var(--emerald-border)",
           }}
         >
-          <Check size={34} style={{ color: "#0D5C46", strokeWidth: 3 }} />
+          <Check size={34} style={{ color: "var(--emerald-700)", strokeWidth: 3 }} />
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
@@ -43,14 +43,14 @@ export default function SuccessScreen({ success, onReset }: { success: ImportedS
               fontFamily: "var(--font-display)",
               fontSize: "22px",
               fontWeight: 500,
-              color: "#1C1B18",
+              color: "var(--text-primary)",
               margin: 0,
             }}
           >
             Data Berhasil Masuk ke Bronze Layer!
           </h2>
-          <p style={{ color: "#57534A", fontSize: "14px", margin: 0, maxWidth: 520 }}>
-            Data mentah telah di-ingest ke layer <strong style={{ color: "#9E472A" }}>Bronze</strong> di Lakehouse. Data tidak langsung diproses ke Silver agar Anda dapat menyesuaikan pipeline jika diperlukan.
+          <p style={{ color: "var(--text-secondary)", fontSize: "14px", margin: 0, maxWidth: 520 }}>
+            Data mentah telah di-ingest ke layer <strong style={{ color: "var(--bronze-700)" }}>Bronze</strong> di Lakehouse. Data tidak langsung diproses ke Silver agar Anda dapat menyesuaikan pipeline jika diperlukan.
           </p>
         </div>
 
@@ -61,43 +61,43 @@ export default function SuccessScreen({ success, onReset }: { success: ImportedS
             gap: "24px",
             padding: "16px 24px",
             borderRadius: "var(--radius-md)",
-            background: "#FAF8F5",
-            border: "1px solid #EAE5DA",
+            background: "var(--bg-root)",
+            border: "1px solid var(--border-subtle)",
             flexWrap: "wrap",
             justifyContent: "center",
             alignItems: "center",
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <Database size={16} style={{ color: "#0D5C46" }} />
-            <span style={{ fontSize: "13px", color: "#1C1B18", fontWeight: 600 }}>
+            <Database size={16} style={{ color: "var(--emerald-700)" }} />
+            <span style={{ fontSize: "13px", color: "var(--text-primary)", fontWeight: 600 }}>
               {success.name}
             </span>
           </div>
-          <div style={{ width: "1px", height: "24px", background: "#EAE5DA" }} />
+          <div style={{ width: "1px", height: "24px", background: "var(--border-subtle)" }} />
           {success.bronzeTable && (
             <>
               <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "2px" }}>
-                <span style={{ fontSize: "12px", fontFamily: "var(--font-mono)", color: "#9E472A", fontWeight: 600 }}>
+                <span style={{ fontSize: "12px", fontFamily: "var(--font-mono)", color: "var(--bronze-700)", fontWeight: 600 }}>
                   bronze.{success.bronzeTable}
                 </span>
-                <span style={{ fontSize: "12px", color: "#6E685C" }}>Tabel Bronze</span>
+                <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>Tabel Bronze</span>
               </div>
-              <div style={{ width: "1px", height: "24px", background: "#EAE5DA" }} />
+              <div style={{ width: "1px", height: "24px", background: "var(--border-subtle)" }} />
             </>
           )}
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "2px" }}>
-            <span style={{ fontSize: "16px", fontWeight: 600, color: "#0D5C46" }}>
-              {success.rows.toLocaleString()}
+            <span style={{ fontSize: "16px", fontWeight: 600, color: "var(--emerald-700)" }}>
+              {success.rows.toLocaleString("id-ID")}
             </span>
-            <span style={{ fontSize: "12px", color: "#6E685C" }}>Baris</span>
+            <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>Baris</span>
           </div>
-          <div style={{ width: "1px", height: "24px", background: "#EAE5DA" }} />
+          <div style={{ width: "1px", height: "24px", background: "var(--border-subtle)" }} />
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "2px" }}>
-            <span style={{ fontSize: "16px", fontWeight: 600, color: "#0D5C46" }}>
+            <span style={{ fontSize: "16px", fontWeight: 600, color: "var(--emerald-700)" }}>
               {success.columns}
             </span>
-            <span style={{ fontSize: "12px", color: "#6E685C" }}>Kolom</span>
+            <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>Kolom</span>
           </div>
         </div>
       </div>
@@ -118,7 +118,7 @@ export default function SuccessScreen({ success, onReset }: { success: ImportedS
               fontWeight: 500,
             }}
           >
-            <Database size={16} style={{ color: "#9E472A" }} />
+            <Database size={16} style={{ color: "var(--bronze-700)" }} />
             Lihat di Lakehouse (Bronze)
           </Link>
           <Link
@@ -160,7 +160,7 @@ export default function SuccessScreen({ success, onReset }: { success: ImportedS
           <button
             onClick={onReset}
             className="btn btn-ghost"
-            style={{ fontSize: "13px", padding: "10px 20px", color: "#6E685C" }}
+            style={{ fontSize: "13px", padding: "10px 20px", color: "var(--text-muted)" }}
           >
             <Upload size={14} />
             Unggah File Lain

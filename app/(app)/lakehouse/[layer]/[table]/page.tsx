@@ -137,7 +137,7 @@ export default function TableDetailPage() {
 
         if (!dataRes.ok) {
           const errData = await dataRes.json().catch(() => ({}));
-          throw new Error(errData.error || "Failed to load table data");
+          throw new Error(errData.error || "Data tabel gagal dimuat");
         }
 
         const data = await dataRes.json();
@@ -161,8 +161,8 @@ export default function TableDetailPage() {
   if (loading) {
     return (
       <div className="max-w-6xl mx-auto px-6 py-20 text-center">
-        <RefreshCw className="w-8 h-8 animate-spin mx-auto mb-3" style={{ color: "#0D5C46" }} />
-        <p style={{ color: "#6E685C" }}>Memuat tabel...</p>
+        <RefreshCw className="w-8 h-8 animate-spin mx-auto mb-3" style={{ color: "var(--emerald-700)" }} />
+        <p style={{ color: "var(--text-muted)" }}>Memuat tabel...</p>
       </div>
     );
   }
@@ -173,9 +173,9 @@ export default function TableDetailPage() {
       <div className="max-w-6xl mx-auto px-6 py-20 text-center space-y-4">
         <div
           className="bg-white border rounded-xl max-w-md mx-auto p-8 space-y-4"
-          style={{ borderColor: "#FECDCA" }}
+          style={{ borderColor: "var(--danger-border)" }}
         >
-          <p className="text-lg font-medium" style={{ color: "#B42318", fontFamily: "var(--font-display)" }}>
+          <p className="text-lg font-medium" style={{ color: "var(--danger-700)", fontFamily: "var(--font-display)" }}>
             {error || "Tabel tidak ditemukan"}
           </p>
           <Link href="/lakehouse" className="btn btn-secondary inline-flex items-center gap-1.5 text-sm">
@@ -196,11 +196,11 @@ export default function TableDetailPage() {
         <Link
           href="/lakehouse"
           className="inline-flex items-center gap-1.5 transition-colors hover:underline"
-          style={{ color: "#6E685C" }}
+          style={{ color: "var(--text-muted)" }}
         >
           <ArrowLeft className="w-4 h-4" /> Lakehouse
         </Link>
-        <span style={{ color: "#C7BFA9" }}>/</span>
+        <span style={{ color: "var(--border-strong)" }}>/</span>
         <span
           className="text-xs font-semibold px-2.5 py-0.5 rounded-full uppercase"
           style={{
@@ -211,14 +211,14 @@ export default function TableDetailPage() {
         >
           {meta.layer}
         </span>
-        <span style={{ color: "#C7BFA9" }}>/</span>
-        <span className="font-medium truncate" style={{ color: "#1C1B18" }}>
+        <span style={{ color: "var(--border-strong)" }}>/</span>
+        <span className="font-medium truncate" style={{ color: "var(--text-primary)" }}>
           {meta.displayName}
         </span>
       </div>
 
       {/* Header Card */}
-      <div className="bg-white border border-[#EAE5DA] rounded-xl p-6 space-y-5">
+      <div className="bg-white border border-(--border-subtle) rounded-xl p-6 space-y-5">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="flex items-center gap-3.5">
             <div
@@ -237,7 +237,7 @@ export default function TableDetailPage() {
                   fontFamily: "var(--font-display)",
                   fontSize: "clamp(22px, 2.5vw, 28px)",
                   fontWeight: 500,
-                  color: "#1C1B18",
+                  color: "var(--text-primary)",
                   margin: 0,
                   lineHeight: 1.2,
                 }}
@@ -246,7 +246,7 @@ export default function TableDetailPage() {
               </h1>
               <p
                 className="text-xs mt-1 mb-0"
-                style={{ color: "#6E685C", fontFamily: "var(--font-mono)" }}
+                style={{ color: "var(--text-muted)", fontFamily: "var(--font-mono)" }}
               >
                 {meta.tableName}
               </p>
@@ -285,9 +285,9 @@ export default function TableDetailPage() {
               href={`/dashboards/new?table=${meta.tableName}&layer=${meta.layer}`}
               className="btn btn-secondary"
               style={{
-                background: "#FCF5E3",
-                borderColor: "#EAD096",
-                color: "#8F5B14",
+                background: "var(--gold-tint)",
+                borderColor: "var(--gold-border)",
+                color: "var(--gold-700)",
               }}
             >
               <BarChart3 className="w-4 h-4" />
@@ -297,57 +297,57 @@ export default function TableDetailPage() {
         </div>
 
         {meta.description && (
-          <p className="text-sm m-0" style={{ color: "#57534A" }}>
+          <p className="text-sm m-0" style={{ color: "var(--text-secondary)" }}>
             {meta.description}
           </p>
         )}
 
         {/* Stats Row */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-          <div className="p-3.5 rounded-lg border border-[#EAE5DA]" style={{ background: "#FAF8F5" }}>
-            <p className="text-xs mb-1 font-medium" style={{ color: "#6E685C" }}>
+          <div className="p-3.5 rounded-lg border border-(--border-subtle)" style={{ background: "var(--bg-root)" }}>
+            <p className="text-xs mb-1 font-medium" style={{ color: "var(--text-muted)" }}>
               Total Baris
             </p>
             <div className="flex items-center gap-2">
-              <Rows3 className="w-4 h-4" style={{ color: "#0D5C46" }} />
+              <Rows3 className="w-4 h-4" style={{ color: "var(--emerald-700)" }} />
               <span
                 className="text-lg font-semibold"
-                style={{ color: "#1C1B18", fontFamily: "var(--font-mono)" }}
+                style={{ color: "var(--text-primary)", fontFamily: "var(--font-mono)" }}
               >
                 {formatNumber(totalRows)}
               </span>
             </div>
           </div>
 
-          <div className="p-3.5 rounded-lg border border-[#EAE5DA]" style={{ background: "#FAF8F5" }}>
-            <p className="text-xs mb-1 font-medium" style={{ color: "#6E685C" }}>
+          <div className="p-3.5 rounded-lg border border-(--border-subtle)" style={{ background: "var(--bg-root)" }}>
+            <p className="text-xs mb-1 font-medium" style={{ color: "var(--text-muted)" }}>
               Kolom
             </p>
             <div className="flex items-center gap-2">
-              <Table2 className="w-4 h-4" style={{ color: "#0D5C46" }} />
+              <Table2 className="w-4 h-4" style={{ color: "var(--emerald-700)" }} />
               <span
                 className="text-lg font-semibold"
-                style={{ color: "#1C1B18", fontFamily: "var(--font-mono)" }}
+                style={{ color: "var(--text-primary)", fontFamily: "var(--font-mono)" }}
               >
                 {columns.length}
               </span>
             </div>
           </div>
 
-          <div className="p-3.5 rounded-lg border border-[#EAE5DA]" style={{ background: "#FAF8F5" }}>
-            <p className="text-xs mb-1 font-medium" style={{ color: "#6E685C" }}>
+          <div className="p-3.5 rounded-lg border border-(--border-subtle)" style={{ background: "var(--bg-root)" }}>
+            <p className="text-xs mb-1 font-medium" style={{ color: "var(--text-muted)" }}>
               Ukuran
             </p>
             <div className="flex items-center gap-2">
-              <HardDrive className="w-4 h-4" style={{ color: "#8F5B14" }} />
-              <span className="text-lg font-semibold" style={{ color: "#1C1B18" }}>
+              <HardDrive className="w-4 h-4" style={{ color: "var(--gold-700)" }} />
+              <span className="text-lg font-semibold" style={{ color: "var(--text-primary)" }}>
                 {formatBytes(meta.sizeBytes)}
               </span>
             </div>
           </div>
 
-          <div className="p-3.5 rounded-lg border border-[#EAE5DA]" style={{ background: "#FAF8F5" }}>
-            <p className="text-xs mb-1.5 font-medium" style={{ color: "#6E685C" }}>
+          <div className="p-3.5 rounded-lg border border-(--border-subtle)" style={{ background: "var(--bg-root)" }}>
+            <p className="text-xs mb-1.5 font-medium" style={{ color: "var(--text-muted)" }}>
               Layer
             </p>
             <span
@@ -366,20 +366,20 @@ export default function TableDetailPage() {
 
       {/* Schema Section */}
       {schemaData && schemaData.columns.length > 0 && (
-        <div className="bg-white border border-[#EAE5DA] rounded-xl p-6 space-y-4">
+        <div className="bg-white border border-(--border-subtle) rounded-xl p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2
               style={{
                 fontFamily: "var(--font-display)",
                 fontSize: 20,
                 fontWeight: 500,
-                color: "#1C1B18",
+                color: "var(--text-primary)",
                 margin: 0,
               }}
             >
               Skema
             </h2>
-            <div className="flex items-center gap-4 text-xs" style={{ color: "#6E685C" }}>
+            <div className="flex items-center gap-4 text-xs" style={{ color: "var(--text-muted)" }}>
               <span className="flex items-center gap-1">
                 <Calendar className="w-3.5 h-3.5" />
                 Dibuat: {formatDate(schemaData.createdAt)}
@@ -402,13 +402,13 @@ export default function TableDetailPage() {
                 <TableRow key={i}>
                   <TableCell
                     className="text-sm font-medium"
-                    style={{ fontFamily: "var(--font-mono)", color: "#1C1B18" }}
+                    style={{ fontFamily: "var(--font-mono)", color: "var(--text-primary)" }}
                   >
                     {col.name}
                   </TableCell>
                   <TableCell
                     className="text-xs"
-                    style={{ fontFamily: "var(--font-mono)", color: "#0D5C46" }}
+                    style={{ fontFamily: "var(--font-mono)", color: "var(--emerald-700)" }}
                   >
                     {col.type}
                   </TableCell>
@@ -420,21 +420,21 @@ export default function TableDetailPage() {
       )}
 
       {/* Data Table */}
-      <div className="bg-white border border-[#EAE5DA] rounded-xl p-6 space-y-4">
+      <div className="bg-white border border-(--border-subtle) rounded-xl p-6 space-y-4">
         <div className="flex items-center justify-between">
           <h2
             style={{
               fontFamily: "var(--font-display)",
               fontSize: 20,
               fontWeight: 500,
-              color: "#1C1B18",
+              color: "var(--text-primary)",
               margin: 0,
             }}
           >
             Data
           </h2>
-          <p className="text-xs m-0" style={{ color: "#6E685C" }}>
-            Menampilkan {rows.length} of {formatNumber(totalRows)} baris
+          <p className="text-xs m-0" style={{ color: "var(--text-muted)" }}>
+            Menampilkan {rows.length} dari {formatNumber(totalRows)} baris
           </p>
         </div>
 
@@ -444,7 +444,7 @@ export default function TableDetailPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-12" style={{ color: "#6E685C" }}>
+                    <TableHead className="w-12" style={{ color: "var(--text-muted)" }}>
                       #
                     </TableHead>
                     {columns.map((col) => (
@@ -459,7 +459,7 @@ export default function TableDetailPage() {
                     <TableRow key={i}>
                       <TableCell
                         className="text-xs"
-                        style={{ color: "#6E685C", fontFamily: "var(--font-mono)" }}
+                        style={{ color: "var(--text-muted)", fontFamily: "var(--font-mono)" }}
                       >
                         {i + 1}
                       </TableCell>
@@ -470,7 +470,7 @@ export default function TableDetailPage() {
                           title={row[col] === null ? "null" : String(row[col])}
                         >
                           {row[col] === null ? (
-                            <span className="italic" style={{ color: "#6E685C" }}>
+                            <span className="italic" style={{ color: "var(--text-muted)" }}>
                               null
                             </span>
                           ) : (
@@ -486,14 +486,14 @@ export default function TableDetailPage() {
           </div>
         ) : (
           <div
-            className="text-center py-12 rounded-xl border border-[#EAE5DA]"
-            style={{ background: "#FAF8F5" }}
+            className="text-center py-12 rounded-xl border border-(--border-subtle)"
+            style={{ background: "var(--bg-root)" }}
           >
-            <Table2 className="w-10 h-10 mx-auto mb-3" style={{ color: "#6E685C" }} />
-            <p className="font-medium m-0" style={{ color: "#1C1B18" }}>
+            <Table2 className="w-10 h-10 mx-auto mb-3" style={{ color: "var(--text-muted)" }} />
+            <p className="font-medium m-0" style={{ color: "var(--text-primary)" }}>
               No data available
             </p>
-            <p className="text-xs mt-1 mb-4" style={{ color: "#6E685C" }}>
+            <p className="text-xs mt-1 mb-4" style={{ color: "var(--text-muted)" }}>
               Jalankan pipeline untuk mengisi tabel ini
             </p>
             <CanMutate><Link
