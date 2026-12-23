@@ -33,6 +33,7 @@ import {
   CHART_AXIS_TICK,
   CHART_GRID_STROKE,
 } from "@/components/charts";
+import { escapeHtml } from "@/lib/chat-markdown";
 import { Table as AntTable } from "antd";
 
 interface QueryResult {
@@ -654,7 +655,7 @@ export default function TanyaDataPage() {
                 <div
                   style={{ fontSize: 14, color: "#1C1B18", lineHeight: 1.6 }}
                   dangerouslySetInnerHTML={{
-                    __html: result.narrative.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>"),
+                    __html: escapeHtml(result.narrative).replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>"),
                   }}
                 />
               </div>

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { validateSafeLakehouseSelect } from "../queryGuard";
+import { validateSafeLakehouseSelect } from "../ai-sql-guard";
 import {
   assertSafeOutboundUrl,
   isPrivateOrReservedIp,
@@ -17,8 +17,8 @@ describe("P0-2: validateSafeLakehouseSelect", () => {
     "bronze.raw_sales",
   ]);
 
-  it("allows valid SELECT on tenant-registered gold/silver/bronze tables", () => {
-    const res = validateSafeLakehouseSelect(
+  it("allows valid SELECT on tenant-registered gold/silver/bronze tables", async () => {
+    const res = await validateSafeLakehouseSelect(
       'SELECT device_id, AVG("temp") AS avg_temp FROM "gold"."iot_daily_metrics" GROUP BY device_id LIMIT 20;',
       allowed
     );
@@ -26,90 +26,90 @@ describe("P0-2: validateSafeLakehouseSelect", () => {
     expect(res.sanitizedSql).not.toContain(";");
   });
 
-  it("allows valid JOIN between two authorized tenant tables", () => {
-    const res = validateSafeLakehouseSelect(
+  it("allows valid JOIN between two authorized tenant tables", async () => {
+    const res = await validateSafeLakehouseSelect(
       'SELECT a.id, b.amount FROM "silver"."cleaned_orders" a JOIN bronze.raw_sales b ON a.id = b.id LIMIT 10',
       allowed
     );
     expect(res.safe).toBe(true);
   });
 
-  it("allows WITH CTE querying authorized tenant table", () => {
-    const res = validateSafeLakehouseSelect(
+  it("allows WITH CTE querying authorized tenant table", async () => {
+    const res = await validateSafeLakehouseSelect(
       'WITH daily AS (SELECT device_id, temp FROM "gold"."iot_daily_metrics") SELECT * FROM daily LIMIT 10',
       allowed
     );
     expect(res.safe).toBe(true);
   });
 
-  it("blocks access to public.User and public schema tables", () => {
-    const r1 = validateSafeLakehouseSelect('SELECT email, password FROM public."User"', allowed);
+  it("blocks access to public.User and public schema tables", async () => {
+    const r1 = await validateSafeLakehouseSelect('SELECT email, password FROM public."User"', allowed);
     expect(r1.safe).toBe(false);
 
-    const r2 = validateSafeLakehouseSelect('SELECT * FROM "public"."ApiConnector"', allowed);
+    const r2 = await validateSafeLakehouseSelect('SELECT * FROM "public"."ApiConnector"', allowed);
     expect(r2.safe).toBe(false);
   });
 
-  it("blocks unqualified table names that could resolve to public schema", () => {
-    const res = validateSafeLakehouseSelect('SELECT * FROM "User"', allowed);
+  it("blocks unqualified table names that could resolve to public schema", async () => {
+    const res = await validateSafeLakehouseSelect('SELECT * FROM "User"', allowed);
     expect(res.safe).toBe(false);
   });
 
-  it("blocks information_schema and pg_catalog system schemas", () => {
+  it("blocks information_schema and pg_catalog system schemas", async () => {
     expect(
-      validateSafeLakehouseSelect("SELECT * FROM information_schema.tables", allowed).safe
+      (await validateSafeLakehouseSelect("SELECT * FROM information_schema.tables", allowed)).safe
     ).toBe(false);
     expect(
-      validateSafeLakehouseSelect("SELECT * FROM pg_catalog.pg_shadow", allowed).safe
+      (await validateSafeLakehouseSelect("SELECT * FROM pg_catalog.pg_shadow", allowed)).safe
     ).toBe(false);
   });
 
-  it("blocks tables belonging to another tenant (not in allowedTables)", () => {
-    const res = validateSafeLakehouseSelect(
+  it("blocks tables belonging to another tenant (not in allowedTables)", async () => {
+    const res = await validateSafeLakehouseSelect(
       'SELECT * FROM "gold"."other_tenant_secrets" LIMIT 10',
       allowed
     );
     expect(res.safe).toBe(false);
   });
 
-  it("blocks stacked queries, SQL comments, DML/DDL, and dangerous PG functions", () => {
+  it("blocks stacked queries, SQL comments, DML/DDL, and dangerous PG functions", async () => {
     expect(
-      validateSafeLakehouseSelect(
+      (await validateSafeLakehouseSelect(
         'SELECT * FROM "gold"."iot_daily_metrics"; DROP TABLE "gold"."iot_daily_metrics"',
         allowed
-      ).safe
+      )).safe
     ).toBe(false);
 
     expect(
-      validateSafeLakehouseSelect(
+      (await validateSafeLakehouseSelect(
         'SELECT * FROM "gold"."iot_daily_metrics" -- bypass',
         allowed
-      ).safe
+      )).safe
     ).toBe(false);
 
     expect(
-      validateSafeLakehouseSelect(
+      (await validateSafeLakehouseSelect(
         'SELECT * FROM /* comment */ "gold"."iot_daily_metrics"',
         allowed
-      ).safe
+      )).safe
     ).toBe(false);
 
     expect(
-      validateSafeLakehouseSelect("SELECT pg_read_file('/etc/passwd')", allowed).safe
+      (await validateSafeLakehouseSelect("SELECT pg_read_file('/etc/passwd')", allowed)).safe
     ).toBe(false);
 
     expect(
-      validateSafeLakehouseSelect(
+      (await validateSafeLakehouseSelect(
         'SELECT pg_sleep(10) FROM "gold"."iot_daily_metrics"',
         allowed
-      ).safe
+      )).safe
     ).toBe(false);
 
     expect(
-      validateSafeLakehouseSelect(
+      (await validateSafeLakehouseSelect(
         "SELECT * FROM dblink('host=127.0.0.1', 'SELECT 1') AS t(a int)",
         allowed
-      ).safe
+      )).safe
     ).toBe(false);
   });
 });

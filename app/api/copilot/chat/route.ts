@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession, type SessionData } from "@/lib/auth";
 import prisma from "@/lib/prisma";
-import { validateSafeLakehouseSelect } from "@/lib/queryGuard";
+import { validateSafeLakehouseSelect } from "@/lib/ai-sql-guard";
+import { prepareLakehouseSql } from "@/lib/lakehouse-query";
 import { getAiConfig } from "@/lib/ai-config";
 import { runReadOnlyQuery } from "@/lib/readonly-query";
 
@@ -213,7 +214,7 @@ async function handleQueryData(
   );
 
   // Strict security guard: only SELECT/WITH on tenant's registered bronze/silver/gold tables
-  const guardResult = validateSafeLakehouseSelect(sql, allowedTables);
+  const guardResult = await validateSafeLakehouseSelect(sql, allowedTables);
   if (!guardResult.safe || !guardResult.sanitizedSql) {
     return `ERROR: ${guardResult.reason || "Hanya query SELECT pada tabel Lakehouse terdaftar yang diizinkan."}`;
   }
@@ -230,7 +231,10 @@ async function handleQueryData(
   }
 
   try {
-    const rows = await runReadOnlyQuery(limitedSql);
+    // Re-validated and, for non-ADMIN roles, rewritten to read masked PII.
+    const prepared = await prepareLakehouseSql(limitedSql, allowedTables, session.role);
+    if (!prepared.safe || !prepared.sanitizedSql) return `ERROR: ${prepared.reason}`;
+    const rows = await runReadOnlyQuery(prepared.sanitizedSql);
 
     if (rows.length === 0) {
       return "Query berhasil tapi tidak ada data yang cocok (0 baris).";
@@ -375,7 +379,12 @@ export async function POST(req: NextRequest) {
       conversationId?: string;
     };
 
-    if (!userMessages || !Array.isArray(userMessages) || userMessages.length === 0) {
+    // Only user/assistant turns come from the client; system and tool messages are ours.
+    const history = (Array.isArray(userMessages) ? userMessages : []).filter(
+      (m) => (m?.role === "user" || m?.role === "assistant") && typeof m.content === "string"
+    );
+
+    if (history.length === 0) {
       return NextResponse.json(
         { error: "messages array is required" },
         { status: 400 }
@@ -385,7 +394,7 @@ export async function POST(req: NextRequest) {
     // 3. Build message array
     const chatMessages: ChatMessage[] = [
       { role: "system", content: SYSTEM_PROMPT },
-      ...userMessages.map((m) => ({
+      ...history.map((m) => ({
         role: m.role as "user" | "assistant",
         content: m.content,
       })),

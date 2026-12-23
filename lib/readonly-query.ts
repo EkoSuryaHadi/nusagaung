@@ -4,8 +4,8 @@
  * `validateSafeLakehouseSelect` stays the first gate; this is the second one, enforced by
  * PostgreSQL itself:
  *  - the statement runs in a READ ONLY transaction with a statement timeout;
- *  - when `AI_DATABASE_URL` is set, it runs as that (SELECT-only) role instead of the app
- *    role. See scripts/create-ai-readonly-role.sql.
+ *  - it runs as the SELECT-only role in `AI_DATABASE_URL`, which is mandatory in production
+ *    (development falls back to the app role). See scripts/create-ai-readonly-role.sql.
  */
 
 import { PrismaClient } from "@prisma/client";
@@ -17,7 +17,13 @@ const globalForAi = globalThis as unknown as { aiPrisma?: PrismaClient };
 
 function getQueryClient(): PrismaClient {
   const url = process.env.AI_DATABASE_URL;
-  if (!url) return prisma;
+  if (!url) {
+    // The app role can read users and credentials; never run AI SQL with it in production.
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("AI_DATABASE_URL belum diatur. Hubungi admin.");
+    }
+    return prisma;
+  }
   globalForAi.aiPrisma ??= new PrismaClient({ datasources: { db: { url } } });
   return globalForAi.aiPrisma;
 }

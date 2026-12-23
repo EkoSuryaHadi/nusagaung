@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { validateSafeLakehouseSelect } from "@/lib/queryGuard";
+import { prepareLakehouseSql } from "@/lib/lakehouse-query";
 import { runReadOnlyQuery } from "@/lib/readonly-query";
 
 interface ColumnInfo {
@@ -96,7 +96,6 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const prompt: string = (body.prompt || "").trim();
-    const explicitSql: string | undefined = body.sql?.trim();
 
     // 1. Fetch tables context
     const rawTables = await prisma.lakehouseTable.findMany({
@@ -126,35 +125,33 @@ export async function POST(req: NextRequest) {
       };
     });
 
-    let targetSql = explicitSql || "";
+    // 2. Generate SQL from the question (client-supplied SQL is deliberately not accepted)
+    if (!prompt) {
+      return NextResponse.json({ error: "Pertanyaan wajib diisi." }, { status: 400 });
+    }
 
-    // 2. Generate SQL if prompt provided and explicitSql is not provided
+    let targetSql = "";
+
+    // Try DeepSeek LLM if key is present
+    const deepseekKey = process.env.DEEPSEEK_API_KEY;
+    if (deepseekKey) {
+      try {
+        targetSql = await generateSqlWithLLM(prompt, tables, deepseekKey);
+      } catch (llmErr) {
+        console.warn("[TanyaData] LLM failed, using semantic parser fallback:", llmErr);
+      }
+    }
+
+    // Fallback: Smart Semantic Heuristic Parser
     if (!targetSql) {
-      if (!prompt) {
-        return NextResponse.json({ error: "Pertanyaan atau query SQL wajib diisi." }, { status: 400 });
-      }
-
-      // Try DeepSeek LLM if key is present
-      const deepseekKey = process.env.DEEPSEEK_API_KEY;
-      if (deepseekKey) {
-        try {
-          targetSql = await generateSqlWithLLM(prompt, tables, deepseekKey);
-        } catch (llmErr) {
-          console.warn("[TanyaData] LLM failed, using semantic parser fallback:", llmErr);
-        }
-      }
-
-      // Fallback: Smart Semantic Heuristic Parser
-      if (!targetSql) {
-        targetSql = generateSqlWithHeuristics(prompt, tables);
-      }
+      targetSql = generateSqlWithHeuristics(prompt, tables);
     }
 
     // 3. Strict Lakehouse SQL Security Guard check (P0-2)
     const allowedTables = new Set(
       tables.map((t) => `${t.layer.toLowerCase()}.${t.tableName.toLowerCase()}`)
     );
-    const guardResult = validateSafeLakehouseSelect(targetSql, allowedTables);
+    const guardResult = await prepareLakehouseSql(targetSql, allowedTables, session.role);
     if (!guardResult.safe || !guardResult.sanitizedSql) {
       return NextResponse.json(
         { error: guardResult.reason || "Query ditolak oleh security guard." },

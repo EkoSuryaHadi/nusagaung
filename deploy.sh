@@ -145,6 +145,7 @@ ensure_secret MINIO_ACCESS_KEY "gaung$(rand_str 10)"
 ensure_secret MINIO_SECRET_KEY "$(rand_str 40)"
 ensure_secret GRAFANA_ADMIN_PASSWORD "$(rand_str 24)"
 ensure_secret ADMIN_PASSWORD "$(rand_str 20)"
+ensure_secret AI_DB_PASSWORD "$(rand_str 32)"
 
 echo -e "${GREEN}  ✓ File .env terkonfigurasi untuk mode PRODUCTION.${NC}"
 
