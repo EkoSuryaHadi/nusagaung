@@ -4,13 +4,14 @@ import type { CSSProperties } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Pencil, Printer, Share2, Copy, Check, X, ExternalLink, Globe, RefreshCw, Filter, Calendar, MousePointerClick, Download } from "lucide-react";
+import { Pencil, Printer, Share2, Copy, Check, X, ExternalLink, Globe, RefreshCw, Filter, Calendar, MousePointerClick, Download } from "lucide-react";
 import { authFetch, clearAuth } from "@/lib/auth-client";
 import { StudioHeaderBar } from "@/components/pipeline/StudioHeaderBar";
 import { WidgetRenderer, type WidgetRenderConfig } from "@/components/dashboard/WidgetRenderer";
 import { downloadRowsAsCsv } from "@/lib/formatters";
 import type { DateRangeFilter, DateRangePreset, FilterOperator } from "@/lib/dashboard-query";
 import CanMutate from "@/components/CanMutate";
+import ErrorState from "@/components/ui/ErrorState";
 
 // ── Types ──
 interface Widget {
@@ -114,39 +115,21 @@ function LoadingSkeleton() {
   );
 }
 
-function ErrorState({ message }: { message: string }) {
+const NOT_FOUND = "NOT_FOUND";
+
+function LoadFailed({ notFound, message, onRetry }: { notFound: boolean; message: string; onRetry: () => void }) {
   return (
-    <div className="min-h-screen flex items-center justify-center px-6">
-      <div
-        className="card"
-        style={{
-          maxWidth: 420,
-          width: "100%",
-          padding: "40px 32px",
-          textAlign: "center",
-          borderColor: "var(--clay-dim)",
-          background: "var(--bg-surface)",
-        }}
-      >
-        <p
-          style={{
-            fontFamily: "var(--font-display)",
-            fontSize: 18,
-            fontStyle: "italic",
-            color: "var(--clay-400)",
-            marginBottom: 8,
-          }}
-        >
-          {message || "Tidak ditemukan"}
-        </p>
-        <p style={{ color: "var(--text-muted)", fontSize: 14, marginBottom: 20 }}>
-          Dashboard yang Anda cari tidak dapat dimuat.
-        </p>
-        <Link href="/dashboards" className="btn btn-secondary">
-          <ArrowLeft size={15} />
-          Kembali ke Dashboard
-        </Link>
-      </div>
+    <div className="max-w-xl mx-auto px-6 py-16">
+      <ErrorState
+        title={notFound ? "Dashboard tidak ditemukan" : "Dashboard gagal dimuat"}
+        message={notFound ? "Dashboard ini sudah dihapus atau Anda tidak punya akses." : message}
+        onRetry={notFound ? undefined : onRetry}
+        action={
+          <Link href="/dashboards" className="btn btn-secondary">
+            Ke daftar dashboard
+          </Link>
+        }
+      />
     </div>
   );
 }
@@ -159,6 +142,7 @@ export default function DashboardViewPage() {
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [widgetData, setWidgetData] = useState<Record<string, WidgetBatchResult>>({});
   const [loadingWidgets, setLoadingWidgets] = useState(false);
 
@@ -405,12 +389,17 @@ export default function DashboardViewPage() {
     setSelectedGlobalVal("");
 
     async function init() {
+      setLoading(true);
+      setError(null);
       try {
         const r = await authFetch("/api/dashboards/" + params.id);
         if (r.status === 401) {
           clearAuth();
           router.push("/login");
           return;
+        }
+        if (!r.ok && r.status !== 404) {
+          throw new Error(`Server sedang bermasalah (HTTP ${r.status}). Coba lagi sebentar lagi.`);
         }
         const d = await r.json();
         if (d && d.name) {
@@ -423,7 +412,7 @@ export default function DashboardViewPage() {
           discoverColumns(d);
           await loadWidgetData(d, globalFiltersRef.current);
         } else {
-          setError("Dashboard tidak ditemukan");
+          setError(NOT_FOUND);
           setLoading(false);
         }
       } catch (e: unknown) {
@@ -432,7 +421,7 @@ export default function DashboardViewPage() {
       }
     }
     init();
-  }, [params.id, router, discoverColumns, loadWidgetData]);
+  }, [params.id, reloadKey, router, discoverColumns, loadWidgetData]);
 
   // Fetch distinct values when selected global filter column changes
   useEffect(() => {
@@ -596,7 +585,15 @@ export default function DashboardViewPage() {
   if (loading) return <LoadingSkeleton />;
 
   // ── Error ──
-  if (error || !dashboard) return <ErrorState message={error || "Not found"} />;
+  if (error || !dashboard) {
+    return (
+      <LoadFailed
+        notFound={error === NOT_FOUND}
+        message={error || "Coba muat ulang halaman ini."}
+        onRetry={() => setReloadKey((k) => k + 1)}
+      />
+    );
+  }
 
   // ── Render ──
   return (

@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { MEDALLION_BADGE_STYLES } from "@/lib/antd-theme";
 import CanMutate from "@/components/CanMutate";
+import ErrorState from "@/components/ui/ErrorState";
 
 interface LakehouseTableItem {
   id: number;
@@ -64,6 +65,7 @@ export default function ReverseEtlPage() {
   const [destinations, setDestinations] = useState<DestinationItem[]>([]);
   const [lakehouseTables, setLakehouseTables] = useState<LakehouseTableItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [syncingId, setSyncingId] = useState<number | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [selectedLogsDest, setSelectedLogsDest] = useState<DestinationItem | null>(null);
@@ -93,12 +95,11 @@ export default function ReverseEtlPage() {
   async function fetchDestinations() {
     try {
       const res = await fetch("/api/reverse-etl");
-      if (res.ok) {
-        const data = await res.json();
-        setDestinations(data);
-      }
-    } catch (err) {
-      console.error("Failed to load reverse ETL destinations:", err);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      setDestinations(await res.json());
+      setLoadError(false);
+    } catch {
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -229,7 +230,7 @@ export default function ReverseEtlPage() {
   const syncSuccessRate =
     destinations.filter((d) => d.lastSyncStatus).length > 0
       ? Math.round((successCount / destinations.filter((d) => d.lastSyncStatus).length) * 100)
-      : 100;
+      : null;
 
   return (
     <div
@@ -336,8 +337,8 @@ export default function ReverseEtlPage() {
           <span style={{ fontSize: 12, color: "#6E685C", textTransform: "uppercase", letterSpacing: "0.04em", fontWeight: 500 }}>
             Tingkat Sukses Sinkronisasi
           </span>
-          <p style={{ fontSize: 28, fontWeight: 600, color: syncSuccessRate >= 90 ? "#0D5C46" : "#B42318", margin: "4px 0 0 0" }}>
-            {syncSuccessRate}%
+          <p style={{ fontSize: 28, fontWeight: 600, color: syncSuccessRate == null ? "#6E685C" : syncSuccessRate >= 90 ? "#0D5C46" : "#B42318", margin: "4px 0 0 0" }}>
+            {syncSuccessRate == null ? "—" : `${syncSuccessRate}%`}
           </p>
         </div>
       </div>
@@ -384,6 +385,8 @@ export default function ReverseEtlPage() {
           <RefreshCw size={24} className="animate-spin" style={{ margin: "0 auto 12px", color: "#0D5C46" }} />
           Memuat destinasi Reverse ETL...
         </div>
+      ) : loadError ? (
+        <ErrorState title="Destinasi gagal dimuat" onRetry={fetchDestinations} />
       ) : destinations.length === 0 ? (
         <div
           style={{

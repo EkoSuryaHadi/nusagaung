@@ -64,6 +64,7 @@ export default function StreamingMonitorPage() {
   });
 
   const [events, setEvents] = useState<StreamEventItem[]>([]);
+  const [connection, setConnection] = useState<"checking" | "online" | "offline">("checking");
   const [isPaused, setIsPaused] = useState(false);
   const [isTestModalOpen, setIsTestModalOpen] = useState(false);
   const [injecting, setInjecting] = useState(false);
@@ -93,11 +94,14 @@ export default function StreamingMonitorPage() {
             setTelemetry(sData.telemetry);
             setThroughputHistory((prev) => [
               ...prev.slice(1),
-              sData.telemetry.eventsPerSecond || Math.floor(Math.random() * 8) + 1,
+              Number(sData.telemetry.eventsPerSecond) || 0,
             ]);
           }
         }
-      } catch (err) {}
+        setConnection(res.ok && streamRes.ok ? "online" : "offline");
+      } catch {
+        setConnection("offline");
+      }
     };
 
     fetchStatus();
@@ -126,7 +130,8 @@ export default function StreamingMonitorPage() {
       eventSource.addEventListener("telemetry", (e: MessageEvent) => {
         try {
           const data = JSON.parse(e.data);
-          setTelemetry(data);
+          // Kanal ini juga membawa kabar pipeline yang tidak berisi angka laju.
+          if (typeof data.eventsPerSecond === "number") setTelemetry(data);
         } catch {}
       });
     } catch {}
@@ -410,14 +415,13 @@ export default function StreamingMonitorPage() {
               Aktivitas Laju Ingest (20 Interval Terakhir)
             </span>
             <Tag
-              style={{
-                background: "#E6F2EE",
-                color: "#0D5C46",
-                border: "1px solid #BCE3D6",
-                fontWeight: 600,
-              }}
+              style={
+                connection === "offline"
+                  ? { background: "#FEF3F2", color: "#B42318", border: "1px solid #FECDCA", fontWeight: 600 }
+                  : { background: "#E6F2EE", color: "#0D5C46", border: "1px solid #BCE3D6", fontWeight: 600 }
+              }
             >
-              ONLINE
+              {connection === "online" ? "Terhubung" : connection === "offline" ? "Terputus" : "Memeriksa…"}
             </Tag>
           </div>
         }
@@ -474,7 +478,7 @@ export default function StreamingMonitorPage() {
           columns={tableColumns}
           rowKey="id"
           pagination={{ pageSize: 10 }}
-          locale={{ emptyText: "Waiting for stream events... Send a test event to see live data!" }}
+          locale={{ emptyText: "Belum ada event. Kirim event uji untuk melihat data masuk." }}
           size="middle"
         />
       </Card>

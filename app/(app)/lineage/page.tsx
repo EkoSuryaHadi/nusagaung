@@ -22,6 +22,7 @@ import {
   Search,
 } from "lucide-react";
 import { authFetch } from "@/lib/auth-client";
+import ErrorState from "@/components/ui/ErrorState";
 import { MEDALLION_BADGE_STYLES } from "@/lib/antd-theme";
 import { StudioHeaderBar } from "@/components/pipeline/StudioHeaderBar";
 
@@ -95,6 +96,7 @@ export default function LineagePage() {
   const [loadingColumnLineage, setLoadingColumnLineage] = useState(false);
   const [selectedColumnName, setSelectedColumnName] = useState<string | null>(null);
   const [columnSearchQuery, setColumnSearchQuery] = useState("");
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     fetchLineage();
@@ -107,11 +109,14 @@ export default function LineagePage() {
         router.push("/login");
         return;
       }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
+      setLoadError(false);
       setNodes(data.nodes || []);
       setEdges(data.edges || []);
     } catch (error) {
-      console.error("Failed to fetch lineage:", error);
+      console.error("Gagal memuat silsilah:", error);
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -170,6 +175,14 @@ export default function LineagePage() {
           <div className="lg:col-span-2 card" style={{ height: 420 }} />
           <div className="card" style={{ height: 420 }} />
         </div>
+      </div>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <div className="max-w-3xl mx-auto px-6 py-10">
+        <ErrorState title="Silsilah data gagal dimuat" onRetry={fetchLineage} />
       </div>
     );
   }

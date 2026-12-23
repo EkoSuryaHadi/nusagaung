@@ -28,8 +28,8 @@ interface Message {
 }
 
 const WELCOME_EXAMPLES = [
-  "List semua tabel",
-  "Schema tabel bank_rekon_clean_silver",
+  "Tampilkan semua tabel",
+  "Tabel mana yang paling banyak barisnya?",
   "Rekap data per status",
 ];
 
@@ -51,6 +51,17 @@ export default function ChatPanel() {
     window.addEventListener("gaung:toggle-copilot", handler);
     return () => window.removeEventListener("gaung:toggle-copilot", handler);
   }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const focusTimer = setTimeout(() => textareaRef.current?.focus(), 320);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setIsOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      clearTimeout(focusTimer);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [isOpen]);
 
   // Auto-scroll to bottom
   useEffect(() => {
@@ -103,7 +114,7 @@ export default function ChatPanel() {
         {
           id: generateId(),
           role: "assistant",
-          content: `❌ Maaf, terjadi kesalahan: ${err.message || "Coba lagi nanti ya!"}`,
+          content: `Maaf, terjadi kesalahan: ${err.message || "Coba lagi nanti ya!"}`,
         },
       ]);
     } finally {
@@ -127,59 +138,25 @@ export default function ChatPanel() {
 
   return (
     <>
-      {/* ── Trigger Button ── */}
-      <button
-        onClick={() => setIsOpen(!isOpen)}
-        style={{
-          position: "fixed",
-          bottom: 24,
-          right: 24,
-          zIndex: 1000,
-          width: 56,
-          height: 56,
-          borderRadius: "50%",
-          backgroundColor: TOKENS.emerald,
-          border: "none",
-          color: "#FFFFFF",
-          fontSize: "1.4rem",
-          cursor: "pointer",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          boxShadow: "0 4px 18px rgba(13, 92, 70, 0.28)",
-          transition: "transform 0.2s, box-shadow 0.2s, background-color 0.2s",
-          fontFamily: TOKENS.font,
-        }}
-        onMouseEnter={(e) => {
-          (e.currentTarget as HTMLElement).style.transform = "scale(1.06)";
-          (e.currentTarget as HTMLElement).style.backgroundColor = TOKENS.emeraldHover;
-          (e.currentTarget as HTMLElement).style.boxShadow = "0 6px 24px rgba(13, 92, 70, 0.38)";
-        }}
-        onMouseLeave={(e) => {
-          (e.currentTarget as HTMLElement).style.transform = "scale(1)";
-          (e.currentTarget as HTMLElement).style.backgroundColor = TOKENS.emerald;
-          (e.currentTarget as HTMLElement).style.boxShadow = "0 4px 18px rgba(13, 92, 70, 0.28)";
-        }}
-        aria-label={isOpen ? "Tutup chat" : "Buka chat"}
-      >
-        {isOpen ? "✕" : "💬"}
-      </button>
-
       {/* ── Slide Panel ── */}
       <div
+        role="dialog"
+        aria-label="Gaung AI"
         style={{
           position: "fixed",
           top: 0,
           right: 0,
           zIndex: 999,
-          width: 384,
-          height: "100vh",
+          width: "min(384px, 100vw)",
+          height: "100dvh",
           backgroundColor: TOKENS.bg,
           borderLeft: `1px solid ${TOKENS.border}`,
           display: "flex",
           flexDirection: "column",
+          // Panel tertutup dikeluarkan dari urutan Tab dan pembaca layar.
+          visibility: isOpen ? "visible" : "hidden",
           transform: isOpen ? "translateX(0)" : "translateX(100%)",
-          transition: "transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
+          transition: "transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.3s",
           boxShadow: isOpen ? "-8px 0 32px rgba(28, 27, 24, 0.12)" : "none",
           fontFamily: TOKENS.font,
         }}
@@ -207,7 +184,7 @@ export default function ChatPanel() {
               gap: 8,
             }}
           >
-            🤖 Gaung AI
+            Gaung AI
           </h2>
           <button
             onClick={() => setIsOpen(false)}
@@ -255,7 +232,7 @@ export default function ChatPanel() {
                 }}
               >
                 <p style={{ margin: 0, color: TOKENS.text, lineHeight: 1.6, fontSize: "0.9rem" }}>
-                  Halo! Tanya data lakehouse kamu:
+                  Tanyakan apa saja tentang data di lakehouse Anda. Contoh:
                 </p>
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 4 }}>

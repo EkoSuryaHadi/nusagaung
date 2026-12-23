@@ -31,24 +31,7 @@ export default function NotificationCenter({
   onClose,
   onCountChange,
 }: NotificationCenterProps) {
-  const [notifications, setNotifications] = useState<StreamNotification[]>([
-    {
-      id: "init-1",
-      title: "Mesin DuckDB Siap",
-      message: "Penyimpanan disk dan direktori spill aktif (batas 4GB).",
-      severity: "SUCCESS",
-      timestamp: new Date().toLocaleTimeString(),
-      read: false,
-    },
-    {
-      id: "init-2",
-      title: "Bus WebSocket Siap",
-      message: "Kanal ingest streaming menunggu event.",
-      severity: "INFO",
-      timestamp: new Date().toLocaleTimeString(),
-      read: false,
-    },
-  ]);
+  const [notifications, setNotifications] = useState<StreamNotification[]>([]);
 
   // Connect to SSE stream for live alerts
   useEffect(() => {
@@ -61,10 +44,10 @@ export default function NotificationCenter({
           const data = JSON.parse(e.data);
           const newNotification: StreamNotification = {
             id: `alert-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
-            title: data.title || "System Alert",
+            title: data.title || "Peringatan sistem",
             message: data.message || JSON.stringify(data),
-            severity: data.severity || "WARN",
-            timestamp: new Date().toLocaleTimeString(),
+            severity: data.severity || data.level || "WARN",
+            timestamp: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }),
             read: false,
           };
           setNotifications((prev) => [newNotification, ...prev]);
@@ -79,7 +62,7 @@ export default function NotificationCenter({
             title: `Pipeline: ${data.pipelineName || "ETL Run"}`,
             message: `Status: ${data.status || "Running"}`,
             severity: data.status === "FAILED" ? "ERROR" : "SUCCESS",
-            timestamp: new Date().toLocaleTimeString(),
+            timestamp: new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }),
             read: false,
           };
           setNotifications((prev) => [newNotification, ...prev]);
@@ -174,7 +157,7 @@ export default function NotificationCenter({
       }}
     >
       {notifications.length === 0 ? (
-        <Empty description="Tidak ada notifikasi" style={{ marginTop: 60 }} />
+        <Empty description="Belum ada notifikasi. Kegagalan pipeline akan muncul di sini." style={{ marginTop: 60 }} />
       ) : (
         <List
           itemLayout="vertical"

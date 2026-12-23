@@ -85,7 +85,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
   }, [mobileOpen]);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
-  const [unreadNotifs, setUnreadNotifs] = useState(2);
+  const [unreadNotifs, setUnreadNotifs] = useState(0);
   const [userRole, setUserRole] = useState("ADMIN");
   const [userName, setUserName] = useState("Admin User");
 
@@ -389,24 +389,11 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
             borderTop: "1px solid #EAE5DA",
             display: "flex",
             alignItems: "center",
-            justifyContent: collapsed ? "center" : "space-between",
+            justifyContent: collapsed ? "center" : "flex-end",
             padding: collapsed ? "0" : "0 16px",
             background: "#F4F0E8",
           }}
         >
-          {!collapsed && (
-            <span
-              style={{
-                fontSize: 12,
-                color: "#6E685C",
-                textTransform: "uppercase",
-                letterSpacing: "0.06em",
-                fontWeight: 500,
-              }}
-            >
-              DuckDB Scale
-            </span>
-          )}
           <Button
             type="text"
             icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
@@ -528,35 +515,6 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
                 Ctrl+K
               </kbd>}
             </Button>
-
-            {/* Status Engine Pill */}
-            {!isMobile && <Tooltip title="Mesin DuckDB (spill & out-of-core) aktif">
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 6,
-                  padding: "4px 10px",
-                  borderRadius: 16,
-                  background: "#E6F2EE",
-                  border: "1px solid #BCE3D6",
-                  fontSize: 12,
-                  fontWeight: 500,
-                  color: "#0D5C46",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                <span
-                  style={{
-                    width: 6,
-                    height: 6,
-                    borderRadius: "50%",
-                    background: "#0D5C46",
-                  }}
-                />
-                <span>DuckDB 10GB+ Aktif</span>
-              </div>
-            </Tooltip>}
 
             {/* AI Copilot Trigger */}
             <Tooltip title="Buka Gaung AI Copilot">

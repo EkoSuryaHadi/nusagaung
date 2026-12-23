@@ -28,6 +28,7 @@ import { RunPipelineButton } from "./run-button";
 import { authFetch } from "@/lib/auth-client";
 import { MEDALLION_BADGE_STYLES } from "@/lib/antd-theme";
 import CanMutate from "@/components/CanMutate";
+import ErrorState from "@/components/ui/ErrorState";
 
 interface PipelineStep {
   id: number;
@@ -83,6 +84,7 @@ export default function PipelinesPage() {
   const router = useRouter();
   const [pipelines, setPipelines] = useState<Pipeline[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
 
@@ -94,11 +96,12 @@ export default function PipelinesPage() {
         router.push("/login");
         return;
       }
-      if (!res.ok) throw new Error(`Failed to fetch pipelines (${res.status})`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       setPipelines(data.pipelines ?? []);
-    } catch (err: any) {
-      message.error(err.message || "Gagal memuat pipeline");
+      setLoadError(false);
+    } catch {
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -334,6 +337,10 @@ export default function PipelinesPage() {
         </Space>
       </div>
 
+      {loadError ? (
+        <ErrorState title="Pipeline gagal dimuat" onRetry={fetchPipelines} retrying={loading} />
+      ) : (
+        <>
       {/* Filter Toolbar */}
       <Card
         style={{
@@ -382,6 +389,8 @@ export default function PipelinesPage() {
           }}
         />
       </Card>
+        </>
+      )}
     </div>
   );
 }

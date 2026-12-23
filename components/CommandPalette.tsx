@@ -13,7 +13,6 @@ import {
   SendOutlined,
   RobotOutlined,
   PlayCircleOutlined,
-  ClearOutlined,
 } from "@ant-design/icons";
 import { useRouter } from "next/navigation";
 
@@ -123,19 +122,6 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
           }
         } catch (e: any) {
           message.error("Error: " + e.message);
-        }
-      },
-    },
-    {
-      key: "action-clear-cache",
-      title: "Kosongkan Cache Query DuckDB",
-      category: "Action",
-      icon: <ClearOutlined style={{ color: "#8F5B14" }} />,
-      action: async () => {
-        try {
-          message.info("Cache query DuckDB dikosongkan");
-        } catch (e: any) {
-          message.error(e.message);
         }
       },
     },

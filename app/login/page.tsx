@@ -264,7 +264,7 @@ function LoginForm() {
                 htmlFor="rememberMe"
                 className="text-xs text-[#57534A] cursor-pointer select-none"
               >
-                Ingat saya selama 30 hari
+                Ingat saya selama 7 hari
               </label>
             </div>
 
@@ -289,7 +289,7 @@ function LoginForm() {
               ) : (
                 <>
                   <LogIn size={16} />
-                  Bergema
+                  Masuk
                 </>
               )}
             </button>

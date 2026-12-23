@@ -24,6 +24,7 @@ import {
 import DeleteSourceButton from "./delete-button";
 import { authFetch } from "@/lib/auth-client";
 import CanMutate from "@/components/CanMutate";
+import ErrorState from "@/components/ui/ErrorState";
 
 interface DataSource {
   isOwner?: boolean;
@@ -74,6 +75,7 @@ export default function SourcesPage() {
   const router = useRouter();
   const [sources, setSources] = useState<DataSource[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedType, setSelectedType] = useState<string>("ALL");
 
@@ -85,11 +87,12 @@ export default function SourcesPage() {
         router.push("/login");
         return;
       }
-      if (!res.ok) throw new Error(`Failed to fetch sources (${res.status})`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       setSources(data.sources ?? data ?? []);
-    } catch (err: any) {
-      message.error(err.message || "Gagal memuat sumber data");
+      setLoadError(false);
+    } catch {
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -270,6 +273,10 @@ export default function SourcesPage() {
         </Space>
       </div>
 
+      {loadError ? (
+        <ErrorState title="Sumber data gagal dimuat" onRetry={fetchSources} retrying={loading} />
+      ) : (
+        <>
       {/* Filter Toolbar */}
       <Card
         style={{
@@ -329,6 +336,8 @@ export default function SourcesPage() {
           locale={{ emptyText: "No data sources found. Click 'Upload New' to connect a data source." }}
         />
       </Card>
+        </>
+      )}
     </div>
   );
 }

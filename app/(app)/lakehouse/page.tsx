@@ -37,6 +37,7 @@ import { MEDALLION_BADGE_STYLES } from "@/lib/antd-theme";
 import DataQualityBadge from "@/components/DataQualityBadge";
 import LakehouseDeleteButton from "./delete-button";
 import CanMutate from "@/components/CanMutate";
+import ErrorState from "@/components/ui/ErrorState";
 
 type Layer = "bronze" | "silver" | "gold";
 
@@ -75,6 +76,7 @@ export default function LakehousePage() {
   const [activeTab, setActiveTab] = useState<Layer>("bronze");
   const [tables, setTables] = useState<LakehouseTableSummary[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [layerCounts, setLayerCounts] = useState<Record<Layer, number>>({
     bronze: 0,
@@ -146,12 +148,13 @@ export default function LakehousePage() {
       if (!res.ok) throw new Error("Gagal memuat tabel");
       const data = await res.json();
       setTables(data.tables || []);
+      setLoadError(null);
       setLayerCounts((prev) => ({
         ...prev,
         [layer]: (data.tables || []).length,
       }));
     } catch (err: any) {
-      message.error(err.message || "Gagal mengambil daftar tabel");
+      setLoadError(err.message || "Gagal mengambil daftar tabel");
       setTables([]);
     } finally {
       setLoading(false);
@@ -401,7 +404,8 @@ export default function LakehousePage() {
       key: "qualityScore",
       width: 185,
       render: (_, record) => {
-        if (record.qualityScore == null) {
+        // Skor bawaan 100 tanpa detail berarti tabel belum pernah diaudit.
+        if (record.qualityScore == null || !record.qualityDetails) {
           return <span style={{ color: "#6E685C", fontSize: 12 }}>Belum Diaudit</span>;
         }
         return (
@@ -709,6 +713,10 @@ export default function LakehousePage() {
         ]}
       />
 
+      {loadError ? (
+        <ErrorState title="Daftar tabel gagal dimuat" onRetry={() => fetchTables(activeTab)} retrying={loading} />
+      ) : (
+        <>
       {/* Filter Toolbar */}
       <Card
         style={{
@@ -753,6 +761,9 @@ export default function LakehousePage() {
           locale={{ emptyText: `No tables populated in ${activeTab} layer yet.` }}
         />
       </Card>
+
+        </>
+      )}
 
       {/* 5-Dimension Data Quality Modal */}
       <Modal

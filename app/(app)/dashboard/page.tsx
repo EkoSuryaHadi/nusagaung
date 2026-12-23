@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Database,
@@ -17,6 +17,7 @@ import {
 import { authFetch } from "@/lib/auth-client";
 import { MEDALLION_BADGE_STYLES } from "@/lib/antd-theme";
 import CanMutate from "@/components/CanMutate";
+import ErrorState from "@/components/ui/ErrorState";
 
 interface DashboardData {
   session?: {
@@ -33,13 +34,21 @@ export default function DashboardPage() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    authFetch("/api/dashboard")
-      .then((r) => r.json())
-      .then(setData)
-      .catch(() => {})
-      .finally(() => setLoading(false));
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await authFetch("/api/dashboard");
+      setData(res.ok ? await res.json() : null);
+    } catch {
+      setData(null);
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
 
   if (loading) {
     return (
@@ -60,11 +69,8 @@ export default function DashboardPage() {
 
   if (!data?.session) {
     return (
-      <div
-        className="max-w-6xl mx-auto px-6 py-8"
-        style={{ color: "var(--text-muted)" }}
-      >
-        Memuat ringkasan workspace...
+      <div className="max-w-3xl mx-auto py-8">
+        <ErrorState title="Beranda gagal dimuat" onRetry={load} />
       </div>
     );
   }
