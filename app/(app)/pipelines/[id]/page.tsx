@@ -249,7 +249,7 @@ export default function PipelineDetailPage() {
           <>
             <CanMutate><Link
               href={`/pipelines/new?sourceId=${pipeline.sourceId}`}
-              className="btn btn-secondary text-xs uppercase tracking-wider font-medium"
+              className="btn btn-secondary text-xs"
               title="Salin atau buat pipeline baru dari sumber ini"
             >
               Varian Baru
@@ -258,7 +258,7 @@ export default function PipelineDetailPage() {
             <CanMutate owner={pipeline.isOwner}><button
               onClick={handleRun}
               disabled={running}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-(--emerald-700) hover:bg-(--emerald-600) disabled:opacity-60 text-white text-xs uppercase tracking-wider font-semibold shadow-xs transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-(--emerald-700) hover:bg-(--emerald-600) disabled:opacity-60 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
             >
               {running ? (
                 <>

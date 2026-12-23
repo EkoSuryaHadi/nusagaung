@@ -636,7 +636,7 @@ function NewPipelineContent() {
                           {src.name}
                         </p>
                         <p className="text-xs text-(--text-muted) mt-1">
-                          {src.rowsCount != null ? `${src.rowsCount} baris` : ""}
+                          {src.rowsCount != null ? `${Number(src.rowsCount ?? 0).toLocaleString("id-ID")} baris` : ""}
                           {src.columnsCount != null ? ` • ${src.columnsCount} kolom` : ""}
                         </p>
                       </button>
@@ -692,7 +692,7 @@ function NewPipelineContent() {
                             {tbl.displayName || tbl.tableName}
                           </p>
                           <p className="text-xs text-(--text-muted) mt-1">
-                            {tbl.rowsCount != null ? `${tbl.rowsCount} baris` : ""}
+                            {tbl.rowsCount != null ? `${Number(tbl.rowsCount ?? 0).toLocaleString("id-ID")} baris` : ""}
                           </p>
                         </button>
                       );

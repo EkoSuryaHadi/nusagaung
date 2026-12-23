@@ -181,7 +181,7 @@ export default function StreamingMonitorPage() {
   };
 
   const chartData = throughputHistory.map((val, idx) => ({
-    interval: `-${(throughputHistory.length - 1 - idx) * 3} dtk`,
+    interval: idx === throughputHistory.length - 1 ? "Kini" : `-${(throughputHistory.length - 1 - idx) * 3} dtk`,
     eps: val,
   }));
 
