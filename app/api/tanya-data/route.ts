@@ -3,6 +3,7 @@ import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { prepareLakehouseSql } from "@/lib/lakehouse-query";
 import { runReadOnlyQuery } from "@/lib/readonly-query";
+import { getAiConfig, type AiConfig } from "@/lib/ai-config";
 
 interface ColumnInfo {
   name: string;
@@ -132,17 +133,18 @@ export async function POST(req: NextRequest) {
 
     let targetSql = "";
 
-    // Try DeepSeek LLM if key is present
-    const deepseekKey = process.env.DEEPSEEK_API_KEY;
-    if (deepseekKey) {
+    // Same provider and model settings as Gaung AI, so the two answer from one source.
+    const ai = getAiConfig("copilot");
+    if (ai.apiKey) {
       try {
-        targetSql = await generateSqlWithLLM(prompt, tables, deepseekKey);
+        targetSql = await generateSqlWithLLM(prompt, tables, ai);
       } catch (llmErr) {
         console.warn("[TanyaData] LLM failed, using semantic parser fallback:", llmErr);
       }
     }
 
     // Fallback: Smart Semantic Heuristic Parser
+    const generatedBy = targetSql ? "ai" : "rules";
     if (!targetSql) {
       targetSql = generateSqlWithHeuristics(prompt, tables);
     }
@@ -215,6 +217,7 @@ export async function POST(req: NextRequest) {
       data: cleanedRows,
       visualization: visualRecommendation,
       narrative,
+      generatedBy,
     });
   } catch (err: any) {
     console.error("[TanyaData] Execution error:", err);
@@ -292,7 +295,7 @@ function generateSqlWithHeuristics(prompt: string, tables: TableCatalog[]): stri
 }
 
 // ── LLM Text-to-SQL Generator ─────────────────────────────────────────────────
-async function generateSqlWithLLM(prompt: string, tables: TableCatalog[], apiKey: string): Promise<string> {
+async function generateSqlWithLLM(prompt: string, tables: TableCatalog[], ai: AiConfig): Promise<string> {
   const schemaSummary = tables.map((t) => {
     const cols = t.columns.map((c) => `  - ${c.name} (${c.type})`).join("\n");
     return `Tabel: "${t.layer.toLowerCase()}"."${t.tableName}"\nKolom:\n${cols}`;
@@ -308,14 +311,14 @@ ATURAN WAJIB:
 3. Hanya perintah SELECT read-only.
 4. Berikan LIMIT maksimal 50 jika tidak ada klausa LIMIT.`;
 
-  const resp = await fetch("https://ai.sumopod.com/v1/chat/completions", {
+  const resp = await fetch(`${ai.baseUrl}/chat/completions`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
+      Authorization: `Bearer ${ai.apiKey}`,
     },
     body: JSON.stringify({
-      model: "deepseek-v4-pro",
+      model: ai.model,
       messages: [
         { role: "system", content: systemMsg },
         { role: "user", content: prompt },

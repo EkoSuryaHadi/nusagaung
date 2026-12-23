@@ -23,7 +23,7 @@ export default function ReadOnlyRouteGuard({ children }: { children: ReactNode }
         akses membuat atau mengubah.
       </p>
       <Link href="/dashboard" className="btn btn-secondary">
-        Kembali ke Dashboard
+        Kembali ke Beranda
       </Link>
     </div>
   );

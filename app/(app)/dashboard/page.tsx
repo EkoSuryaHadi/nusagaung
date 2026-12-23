@@ -9,6 +9,7 @@ import { MEDALLION_BADGE_STYLES } from "@/lib/antd-theme";
 import { timeAgo } from "@/lib/relative-time";
 import type { AttentionItem } from "@/lib/attention";
 import CanMutate from "@/components/CanMutate";
+import { useCanMutate } from "@/hooks/useCanMutate";
 import ErrorState from "@/components/ui/ErrorState";
 import PageHeader from "@/components/ui/PageHeader";
 import StatusBadge from "@/components/ui/StatusBadge";
@@ -56,6 +57,7 @@ function Panel({ title, href, children }: { title: string; href?: string; childr
 }
 
 export default function HomePage() {
+  const canEdit = useCanMutate();
   const [data, setData] = useState<HomeData | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -102,7 +104,9 @@ export default function HomePage() {
         title={`Halo, ${session.name}`}
         description={
           isNew
-            ? "Mulai dengan menghubungkan data pertama Anda."
+            ? canEdit
+              ? "Mulai dengan menghubungkan data pertama Anda."
+              : "Belum ada data. Administrator atau analis perlu menghubungkannya."
             : attentionTotal > 0
               ? `${attentionTotal} hal perlu Anda periksa.`
               : "Tidak ada masalah yang terdeteksi."

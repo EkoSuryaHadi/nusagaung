@@ -1,5 +1,6 @@
 "use client";
 
+import CanMutate from "@/components/CanMutate";
 import React, { useState, useEffect, useRef } from "react";
 import PageHeader from "@/components/ui/PageHeader";
 import {
@@ -283,6 +284,7 @@ export default function StreamingMonitorPage() {
             >
               {isPaused ? "Lanjutkan" : "Jeda"}
             </Button>
+            <CanMutate>
             <Button
               type="primary"
               icon={<SendOutlined />}
@@ -296,6 +298,7 @@ export default function StreamingMonitorPage() {
             >
               Kirim Event Uji
             </Button>
+            </CanMutate>
           </Space>
         }
       />

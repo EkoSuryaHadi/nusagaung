@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { TANYA_DATA_EVENT, takeTanyaDataQuestion } from "@/lib/tanya-data-handoff";
 import {
   Sparkles,
   RefreshCw,
@@ -50,6 +51,7 @@ interface QueryResult {
     yKeys: string[];
   };
   narrative: string;
+  generatedBy?: "ai" | "rules";
 }
 
 export default function TanyaDataPage() {
@@ -64,6 +66,21 @@ export default function TanyaDataPage() {
 
   useEffect(() => {
     fetchSuggestions();
+  }, []);
+
+  // Pertanyaan yang dibawa dari Gaung AI langsung dijalankan.
+  const askRef = useRef<(question: string) => void>(() => {});
+  useEffect(() => {
+    askRef.current = handleAsk;
+  });
+  useEffect(() => {
+    const run = () => {
+      const question = takeTanyaDataQuestion();
+      if (question) askRef.current(question);
+    };
+    run();
+    window.addEventListener(TANYA_DATA_EVENT, run);
+    return () => window.removeEventListener(TANYA_DATA_EVENT, run);
   }, []);
 
   async function fetchSuggestions() {
@@ -275,6 +292,15 @@ export default function TanyaDataPage() {
       {/* ── Results Area ── */}
       {!loading && result && (
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+          {result.generatedBy === "rules" && (
+            <div
+              role="status"
+              className="rounded-lg border border-(--border-default) bg-(--bg-sidebar) px-4 py-3 text-sm text-(--text-primary)"
+            >
+              <strong>AI sedang tidak tersedia.</strong> Query ini dibuat dengan aturan sederhana dan
+              mungkin tidak menjawab pertanyaan Anda. Periksa tab Query SQL sebelum memakai hasilnya.
+            </div>
+          )}
           {/* ── NARRATIVE EXECUTIVE INSIGHT ── */}
           {result.narrative && (
             <div

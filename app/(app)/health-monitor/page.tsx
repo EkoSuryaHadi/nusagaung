@@ -1,5 +1,6 @@
 "use client";
 
+import { useIsAdmin } from "@/hooks/useIsAdmin";
 import React, { useState, useEffect } from "react";
 import {
   Card,
@@ -26,6 +27,7 @@ import {
 } from "@ant-design/icons";
 
 export default function HealthMonitorPage() {
+  const isAdmin = useIsAdmin();
   const [loading, setLoading] = useState(true);
   const [cleaning, setCleaning] = useState(false);
   const [healthData, setHealthData] = useState<any>(null);
@@ -133,20 +135,22 @@ export default function HealthMonitorPage() {
             >
               Muat Ulang
             </Button>
-            <Button
-              icon={<ClearOutlined />}
-              onClick={confirmClearSpill}
-              disabled={!healthData}
-              loading={cleaning}
-              style={{
-                background: "var(--danger-tint)",
-                borderColor: "var(--danger-border)",
-                color: "var(--danger-700)",
-                fontWeight: 600,
-              }}
-            >
-              Kosongkan Spill
-            </Button>
+            {isAdmin && (
+              <Button
+                icon={<ClearOutlined />}
+                onClick={confirmClearSpill}
+                disabled={!healthData}
+                loading={cleaning}
+                style={{
+                  background: "var(--danger-tint)",
+                  borderColor: "var(--danger-border)",
+                  color: "var(--danger-700)",
+                  fontWeight: 600,
+                }}
+              >
+                Kosongkan Spill
+              </Button>
+            )}
           </Space>
         }
       />
