@@ -13,31 +13,13 @@ import {
   Dropdown,
 } from "antd";
 import type { MenuProps } from "antd";
-import {
-  DashboardOutlined,
-  DatabaseOutlined,
-  PartitionOutlined,
-  ThunderboltOutlined,
-  HeartOutlined,
-  BranchesOutlined,
-  SendOutlined,
-  RobotOutlined,
-  CommentOutlined,
-  BarChartOutlined,
-  SettingOutlined,
-  SearchOutlined,
-  BellOutlined,
-  LogoutOutlined,
-  UserOutlined,
-  MenuUnfoldOutlined,
-  MenuFoldOutlined,
-} from "@ant-design/icons";
 import { isStudioPathname, resolveBreadcrumbs } from "@/lib/antd-theme";
 import CommandPalette from "./CommandPalette";
 import NotificationCenter from "./NotificationCenter";
 import { getStoredAuth, logoutClient } from "@/lib/auth-client";
 import { pageTitle } from "@/lib/page-titles";
 import TenantSelector from "./TenantSelector";
+import { Gauge as GaugeIcon, Database as DatabaseIcon, Workflow as WorkflowIcon, Zap as ZapIcon, Heart as HeartIcon, GitBranch, Send as SendIcon, Bot as BotIcon, MessagesSquare, ChartColumn, Settings as SettingsIcon, Search as SearchIcon, Bell as BellIcon, LogOut, User as UserIcon, PanelLeftOpen, PanelLeftClose } from "lucide-react";
 
 const { Header, Sider, Content } = Layout;
 
@@ -113,7 +95,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
   const ringkasanItems: NonNullable<MenuProps["items"]> = [
     {
       key: "/dashboard",
-      icon: <DashboardOutlined />,
+      icon: <GaugeIcon size="1em" className="anticon" />,
       label: <Link href="/dashboard">Beranda</Link>,
     },
   ];
@@ -121,17 +103,17 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
   const rekayasaItems: NonNullable<MenuProps["items"]> = [
     {
       key: "/sources",
-      icon: <DatabaseOutlined />,
+      icon: <DatabaseIcon size="1em" className="anticon" />,
       label: <Link href="/sources">Sumber Data</Link>,
     },
     {
       key: "/pipelines",
-      icon: <PartitionOutlined />,
+      icon: <WorkflowIcon size="1em" className="anticon" />,
       label: <Link href="/pipelines">Pipeline ETL</Link>,
     },
     {
       key: "/streaming",
-      icon: <ThunderboltOutlined />,
+      icon: <ZapIcon size="1em" className="anticon" />,
       label: (
         <Link href="/streaming" style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
           <span>Monitor Streaming</span>
@@ -144,17 +126,17 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
   const lakehouseItems: NonNullable<MenuProps["items"]> = [
     {
       key: "/lakehouse",
-      icon: <DatabaseOutlined />,
+      icon: <DatabaseIcon size="1em" className="anticon" />,
       label: <Link href="/lakehouse">Penjelajah Lakehouse</Link>,
     },
     {
       key: "/lineage",
-      icon: <BranchesOutlined />,
+      icon: <GitBranch size="1em" className="anticon" />,
       label: <Link href="/lineage">Silsilah Data</Link>,
     },
     {
       key: "/health-monitor",
-      icon: <HeartOutlined />,
+      icon: <HeartIcon size="1em" className="anticon" />,
       label: <Link href="/health-monitor">Kesehatan Mesin</Link>,
     },
   ];
@@ -162,17 +144,17 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
   const analitikItems: NonNullable<MenuProps["items"]> = [
     {
       key: "/dashboards",
-      icon: <BarChartOutlined />,
+      icon: <ChartColumn size="1em" className="anticon" />,
       label: <Link href="/dashboards">Dashboard</Link>,
     },
     {
       key: "/tanya-data",
-      icon: <RobotOutlined />,
+      icon: <BotIcon size="1em" className="anticon" />,
       label: <Link href="/tanya-data">Tanya Data</Link>,
     },
     {
       key: "/reverse-etl",
-      icon: <SendOutlined />,
+      icon: <SendIcon size="1em" className="anticon" />,
       label: <Link href="/reverse-etl">Reverse ETL</Link>,
     },
   ];
@@ -182,7 +164,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
       ? [
           {
             key: "/settings",
-            icon: <SettingOutlined />,
+            icon: <SettingsIcon size="1em" className="anticon" />,
             label: <Link href="/settings">Pengaturan</Link>,
           },
         ]
@@ -254,7 +236,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
     items: [
       {
         key: "profile",
-        icon: <UserOutlined />,
+        icon: <UserIcon size="1em" className="anticon" />,
         label: (
           <span>
             {userName} ({userRole})
@@ -267,7 +249,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
       },
       {
         key: "logout",
-        icon: <LogoutOutlined />,
+        icon: <LogOut size="1em" className="anticon" />,
         danger: true,
         label: "Keluar",
         onClick: () => logoutClient(),
@@ -396,7 +378,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
         >
           <Button
             type="text"
-            icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+            icon={collapsed ? <PanelLeftOpen size="1em" className="anticon" /> : <PanelLeftClose size="1em" className="anticon" />}
             onClick={() => setCollapsed(!collapsed)}
             style={{ color: "var(--emerald-700)" }}
             aria-label={collapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
@@ -435,7 +417,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
           {isMobile && (
             <Button
               type="text"
-              icon={<MenuUnfoldOutlined style={{ fontSize: 18, color: "var(--emerald-700)" }} />}
+              icon={<PanelLeftOpen size="1em" className="anticon" style={{ fontSize: 18, color: "var(--emerald-700)" }} />}
               onClick={() => setMobileOpen(true)}
               aria-label="Buka menu"
               aria-expanded={mobileOpen}
@@ -483,7 +465,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
           <div style={{ display: "flex", alignItems: "center", gap: isMobile ? 4 : 12, flexShrink: 0 }}>
             {/* Search Pill / Command Palette Launcher */}
             <Button
-              icon={<SearchOutlined style={{ color: "var(--emerald-700)" }} />}
+              icon={<SearchIcon size="1em" className="anticon" style={{ color: "var(--emerald-700)" }} />}
               onClick={() => setPaletteOpen(true)}
               aria-label="Cari tabel, pipeline, perintah"
               style={{
@@ -519,7 +501,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
             {/* Asisten: satu-satunya pintu masuk, supaya tidak ada tombol mengambang yang menutupi konten */}
             <Button
               type="text"
-              icon={<CommentOutlined style={{ fontSize: 18, color: "var(--emerald-700)" }} />}
+              icon={<MessagesSquare size="1em" className="anticon" style={{ fontSize: 18, color: "var(--emerald-700)" }} />}
               onClick={() => window.dispatchEvent(new CustomEvent("gaung:toggle-copilot"))}
               aria-label="Buka/tutup Gaung AI Copilot"
               style={{ color: "var(--emerald-700)", fontWeight: 500 }}
@@ -531,7 +513,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
             <Badge count={unreadNotifs} size="small" offset={[-2, 4]}>
               <Button
                 type="text"
-                icon={<BellOutlined style={{ fontSize: 18, color: "var(--text-secondary)" }} />}
+                icon={<BellIcon size="1em" className="anticon" style={{ fontSize: 18, color: "var(--text-secondary)" }} />}
                 onClick={() => setNotifOpen(true)}
                 aria-label="Buka notifikasi"
                 style={{

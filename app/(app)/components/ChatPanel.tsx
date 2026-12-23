@@ -3,6 +3,8 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { authFetch } from "@/lib/auth-client";
 import { renderMarkdown } from "@/lib/chat-markdown";
+import { useRouter } from "next/navigation";
+import { askTanyaData } from "@/lib/tanya-data-handoff";
 
 // ── Design Tokens (Nusantara Editorial Warm Light) ──────────────
 const TOKENS = {
@@ -25,6 +27,8 @@ interface Message {
   id: string;
   role: "user" | "assistant";
   content: string;
+  /** Pertanyaan yang dijawab pesan ini; kosong untuk pesan error. */
+  question?: string;
 }
 
 const WELCOME_EXAMPLES = [
@@ -38,6 +42,7 @@ function generateId() {
 }
 
 export default function ChatPanel() {
+  const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -106,7 +111,7 @@ export default function ChatPanel() {
       const data = await res.json();
       setMessages((prev) => [
         ...prev,
-        { id: generateId(), role: "assistant", content: data.content },
+        { id: generateId(), role: "assistant", content: data.content, question: content },
       ]);
     } catch (err: any) {
       setMessages((prev) => [
@@ -275,7 +280,9 @@ export default function ChatPanel() {
                 key={msg.id}
                 style={{
                   display: "flex",
-                  justifyContent: msg.role === "user" ? "flex-end" : "flex-start",
+                  flexDirection: "column",
+                  gap: 4,
+                  alignItems: msg.role === "user" ? "flex-end" : "flex-start",
                 }}
               >
                 <div
@@ -306,6 +313,18 @@ export default function ChatPanel() {
                 >
                   {msg.role === "user" ? msg.content : undefined}
                 </div>
+                {msg.question && (
+                  <button
+                    type="button"
+                    className="border-0 bg-transparent px-1 py-1 text-xs font-semibold text-(--emerald-700) cursor-pointer hover:underline"
+                    onClick={() => {
+                      setIsOpen(false);
+                      askTanyaData(msg.question!, (path) => router.push(path));
+                    }}
+                  >
+                    Buka di Tanya Data untuk grafik dan SQL →
+                  </button>
+                )}
               </div>
             ))
           )}

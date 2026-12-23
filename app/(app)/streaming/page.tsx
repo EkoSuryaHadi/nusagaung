@@ -1,5 +1,6 @@
 "use client";
 
+import CanMutate from "@/components/CanMutate";
 import React, { useState, useEffect, useRef } from "react";
 import PageHeader from "@/components/ui/PageHeader";
 import {
@@ -18,15 +19,6 @@ import {
   message,
 } from "antd";
 import {
-  ThunderboltOutlined,
-  CloudUploadOutlined,
-  DashboardOutlined,
-  PlayCircleOutlined,
-  PauseCircleOutlined,
-  SendOutlined,
-  SyncOutlined,
-} from "@ant-design/icons";
-import {
   AreaChart,
   Area,
   XAxis,
@@ -38,6 +30,7 @@ import {
   CHART_AXIS_TICK,
   CHART_GRID_STROKE,
 } from "@/components/charts";
+import { Zap as ZapIcon, CloudUpload, Gauge as GaugeIcon, CirclePlay, CirclePause, Send as SendIcon, RefreshCw } from "lucide-react";
 
 interface StreamEventItem {
   id: string;
@@ -273,7 +266,7 @@ export default function StreamingMonitorPage() {
         actions={
           <Space>
             <Button
-              icon={isPaused ? <PlayCircleOutlined /> : <PauseCircleOutlined />}
+              icon={isPaused ? <CirclePlay size="1em" className="anticon" /> : <CirclePause size="1em" className="anticon" />}
               onClick={() => setIsPaused(!isPaused)}
               style={{
                 background: "#FFFFFF",
@@ -283,9 +276,10 @@ export default function StreamingMonitorPage() {
             >
               {isPaused ? "Lanjutkan" : "Jeda"}
             </Button>
+            <CanMutate>
             <Button
               type="primary"
-              icon={<SendOutlined />}
+              icon={<SendIcon size="1em" className="anticon" />}
               onClick={() => setIsTestModalOpen(true)}
               style={{
                 background: "var(--emerald-700)",
@@ -296,6 +290,7 @@ export default function StreamingMonitorPage() {
             >
               Kirim Event Uji
             </Button>
+            </CanMutate>
           </Space>
         }
       />
@@ -309,7 +304,7 @@ export default function StreamingMonitorPage() {
               value={telemetry.eventsPerSecond}
               suffix={<span style={{ fontSize: 14, color: "var(--emerald-700)" }}>event/dtk</span>}
               valueStyle={{ color: "var(--emerald-700)", fontWeight: 700 }}
-              prefix={<ThunderboltOutlined />}
+              prefix={<ZapIcon size="1em" className="anticon" />}
             />
             <div style={{ marginTop: 8, fontSize: 12, color: "var(--text-muted)" }}>
               Laju ingest per 1 detik
@@ -324,7 +319,7 @@ export default function StreamingMonitorPage() {
               value={bufferStatus.queueLength}
               suffix={<span style={{ fontSize: 14, color: "var(--text-muted)" }}>/ {bufferStatus.maxRecords}</span>}
               valueStyle={{ color: "var(--gold-700)", fontWeight: 700 }}
-              prefix={<DashboardOutlined />}
+              prefix={<GaugeIcon size="1em" className="anticon" />}
             />
             <div style={{ marginTop: 8, fontSize: 12, color: "var(--text-muted)" }}>
               Ditulis tiap 5 detik atau 5.000 baris
@@ -338,7 +333,7 @@ export default function StreamingMonitorPage() {
               title={<span style={{ color: "var(--text-secondary)", fontSize: 13 }}>Baris tersimpan</span>}
               value={bufferStatus.totalFlushed}
               valueStyle={{ color: "var(--text-primary)", fontWeight: 700 }}
-              prefix={<CloudUploadOutlined style={{ color: "var(--emerald-700)" }} />}
+              prefix={<CloudUpload size="1em" className="anticon" style={{ color: "var(--emerald-700)" }} />}
             />
             <div style={{ marginTop: 8, fontSize: 12, color: "var(--text-muted)" }}>
               Tersimpan di Bronze
@@ -352,7 +347,7 @@ export default function StreamingMonitorPage() {
               title={<span style={{ color: "var(--text-secondary)", fontSize: 13 }}>Klien terhubung</span>}
               value={telemetry.activeSubscribers}
               valueStyle={{ color: "var(--silver-700)", fontWeight: 700 }}
-              prefix={<SyncOutlined spin={!isPaused} style={{ color: "var(--emerald-700)" }} />}
+              prefix={<RefreshCw size="1em" className={isPaused ? "anticon" : "anticon animate-spin"} style={{ color: "var(--emerald-700)" }} />}
             />
             <div style={{ marginTop: 8, fontSize: 12, color: "var(--text-muted)" }}>
               Kanal WebSocket & SSE

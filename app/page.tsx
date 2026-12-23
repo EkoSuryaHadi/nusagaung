@@ -62,7 +62,7 @@ export default function LandingPage() {
             </Link>
             <Link
               href="/login"
-              className="btn btn-primary text-xs uppercase tracking-wider font-semibold py-2 px-4 shadow-sm"
+              className="btn btn-primary text-xs font-semibold py-2 px-4 shadow-sm"
             >
               <span>Buka Platform</span>
               <ArrowRight size={13} />
@@ -100,14 +100,14 @@ export default function LandingPage() {
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-4">
             <Link
               href="/login"
-              className="btn btn-primary text-xs uppercase tracking-wider font-semibold py-3 px-6 w-full sm:w-auto shadow-sm"
+              className="btn btn-primary text-xs font-semibold py-3 px-6 w-full sm:w-auto shadow-sm"
             >
               <span>Mulai Bangun Pipeline</span>
               <ArrowRight size={14} />
             </Link>
             <a
               href="#architecture"
-              className="btn btn-secondary text-xs uppercase tracking-wider font-medium py-3 px-6 w-full sm:w-auto"
+              className="btn btn-secondary text-xs font-medium py-3 px-6 w-full sm:w-auto"
             >
               <span>Pelajari Arsitektur</span>
               <ChevronRight size={14} />
@@ -507,7 +507,7 @@ export default function LandingPage() {
           <div className="pt-2">
             <Link
               href="/login"
-              className="btn btn-primary text-xs uppercase tracking-wider font-semibold py-3.5 px-8 inline-flex shadow-sm"
+              className="btn btn-primary text-xs font-semibold py-3.5 px-8 inline-flex shadow-sm"
             >
               <span>Masuk ke Konsol Gaung</span>
               <ArrowRight size={14} />

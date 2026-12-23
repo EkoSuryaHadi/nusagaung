@@ -14,15 +14,6 @@ import {
   message,
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
-import {
-  PlusOutlined,
-  ReloadOutlined,
-  SearchOutlined,
-  EyeOutlined,
-  CheckCircleOutlined,
-  CloseCircleOutlined,
-  ClockCircleOutlined,
-} from "@ant-design/icons";
 import { DeletePipelineButton } from "./delete-button";
 import { RunPipelineButton } from "./run-button";
 import { authFetch } from "@/lib/auth-client";
@@ -33,6 +24,7 @@ import { timeAgo } from "@/lib/relative-time";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import ErrorState from "@/components/ui/ErrorState";
 import PageHeader from "@/components/ui/PageHeader";
+import { Plus as PlusIcon, RotateCw, Search as SearchIcon, Eye as EyeIcon, CircleCheck, CircleX, Clock as ClockIcon } from "lucide-react";
 
 interface PipelineStep {
   id: number;
@@ -224,11 +216,11 @@ export default function PipelinesPage() {
         return (
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
             {isSuccess ? (
-              <CheckCircleOutlined style={{ color: "var(--emerald-700)" }} />
+              <CircleCheck size="1em" className="anticon" style={{ color: "var(--emerald-700)" }} />
             ) : isFailed ? (
-              <CloseCircleOutlined style={{ color: "var(--danger-700)" }} />
+              <CircleX size="1em" className="anticon" style={{ color: "var(--danger-700)" }} />
             ) : (
-              <ClockCircleOutlined style={{ color: "var(--gold-700)" }} />
+              <ClockIcon size="1em" className="anticon" style={{ color: "var(--gold-700)" }} />
             )}
             <span style={{ fontSize: 12, color: "var(--text-primary)" }}>
               {statusLabel(lastRun.status)} · <span style={{ color: "var(--text-muted)" }}>{timeAgo(lastRun.createdAt)}</span>
@@ -246,7 +238,7 @@ export default function PipelinesPage() {
           <CanMutate owner={record.isOwner}><RunPipelineButton pipelineId={record.id} pipelineName={record.name} /></CanMutate>
           {!isMobile && (
             <Link href={`/pipelines/${record.id}`}>
-              <Button size="small" icon={<EyeOutlined />}>
+              <Button size="small" icon={<EyeIcon size="1em" className="anticon" />}>
                 Lihat
               </Button>
             </Link>
@@ -276,7 +268,7 @@ export default function PipelinesPage() {
         actions={
           <Space>
             <Button
-              icon={<ReloadOutlined />}
+              icon={<RotateCw size="1em" className="anticon" />}
               onClick={fetchPipelines}
               loading={loading}
               style={{
@@ -290,7 +282,7 @@ export default function PipelinesPage() {
             <CanMutate><Link href="/pipelines/new">
               <Button
                 type="primary"
-                icon={<PlusOutlined />}
+                icon={<PlusIcon size="1em" className="anticon" />}
                 style={{
                   background: "var(--emerald-700)",
                   borderColor: "var(--emerald-700)",
@@ -320,7 +312,7 @@ export default function PipelinesPage() {
         <Space wrap style={{ width: "100%", justifyContent: "space-between" }}>
           <Space wrap size="middle">
             <Input
-              prefix={<SearchOutlined style={{ color: "var(--text-muted)" }} />}
+              prefix={<SearchIcon size="1em" className="anticon" style={{ color: "var(--text-muted)" }} />}
               placeholder="Cari pipeline berdasarkan nama..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}

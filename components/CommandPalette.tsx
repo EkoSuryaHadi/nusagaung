@@ -4,25 +4,11 @@ import React, { useEffect, useId, useRef, useState } from "react";
 import { Modal, message } from "antd";
 import type { InputRef } from "antd";
 import { Input } from "antd";
-import {
-  BarChartOutlined,
-  BranchesOutlined,
-  DashboardOutlined,
-  DatabaseOutlined,
-  HeartOutlined,
-  PartitionOutlined,
-  PlayCircleOutlined,
-  PlusOutlined,
-  RobotOutlined,
-  SearchOutlined,
-  SendOutlined,
-  TableOutlined,
-  ThunderboltOutlined,
-} from "@ant-design/icons";
 import { useRouter } from "next/navigation";
 import { authFetch } from "@/lib/auth-client";
 import { useCanMutate } from "@/hooks/useCanMutate";
 import type { SearchResult } from "@/app/api/search/route";
+import { ChartColumn, GitBranch, Gauge as GaugeIcon, Database as DatabaseIcon, Heart as HeartIcon, Workflow as WorkflowIcon, CirclePlay, Plus as PlusIcon, Bot as BotIcon, Search as SearchIcon, Send as SendIcon, Table2, Zap as ZapIcon } from "lucide-react";
 
 interface CommandItem {
   key: string;
@@ -40,23 +26,23 @@ interface CommandPaletteProps {
 }
 
 const RESULT_ICONS: Record<SearchResult["type"], React.ReactNode> = {
-  table: <TableOutlined />,
-  pipeline: <PartitionOutlined />,
-  source: <DatabaseOutlined />,
-  dashboard: <BarChartOutlined />,
+  table: <Table2 size="1em" className="anticon" />,
+  pipeline: <WorkflowIcon size="1em" className="anticon" />,
+  source: <DatabaseIcon size="1em" className="anticon" />,
+  dashboard: <ChartColumn size="1em" className="anticon" />,
 };
 
 const PAGES: { href: string; title: string; icon: React.ReactNode; keywords?: string }[] = [
-  { href: "/dashboard", title: "Beranda", icon: <DashboardOutlined />, keywords: "ringkasan home" },
-  { href: "/sources", title: "Sumber Data", icon: <DatabaseOutlined />, keywords: "unggah upload ingest" },
-  { href: "/pipelines", title: "Pipeline ETL", icon: <PartitionOutlined />, keywords: "transformasi" },
-  { href: "/streaming", title: "Monitor Streaming", icon: <ThunderboltOutlined />, keywords: "event real-time" },
-  { href: "/lakehouse", title: "Penjelajah Lakehouse", icon: <DatabaseOutlined />, keywords: "bronze silver gold tabel" },
-  { href: "/lineage", title: "Silsilah Data", icon: <BranchesOutlined />, keywords: "lineage dampak" },
-  { href: "/health-monitor", title: "Kesehatan Mesin", icon: <HeartOutlined />, keywords: "duckdb minio status" },
-  { href: "/dashboards", title: "Dashboard", icon: <BarChartOutlined />, keywords: "penyusun visual grafik laporan" },
-  { href: "/tanya-data", title: "Tanya Data", icon: <RobotOutlined />, keywords: "ai sql pertanyaan" },
-  { href: "/reverse-etl", title: "Reverse ETL", icon: <SendOutlined />, keywords: "webhook kirim" },
+  { href: "/dashboard", title: "Beranda", icon: <GaugeIcon size="1em" className="anticon" />, keywords: "ringkasan home" },
+  { href: "/sources", title: "Sumber Data", icon: <DatabaseIcon size="1em" className="anticon" />, keywords: "unggah upload ingest" },
+  { href: "/pipelines", title: "Pipeline ETL", icon: <WorkflowIcon size="1em" className="anticon" />, keywords: "transformasi" },
+  { href: "/streaming", title: "Monitor Streaming", icon: <ZapIcon size="1em" className="anticon" />, keywords: "event real-time" },
+  { href: "/lakehouse", title: "Penjelajah Lakehouse", icon: <DatabaseIcon size="1em" className="anticon" />, keywords: "bronze silver gold tabel" },
+  { href: "/lineage", title: "Silsilah Data", icon: <GitBranch size="1em" className="anticon" />, keywords: "lineage dampak" },
+  { href: "/health-monitor", title: "Kesehatan Mesin", icon: <HeartIcon size="1em" className="anticon" />, keywords: "duckdb minio status" },
+  { href: "/dashboards", title: "Dashboard", icon: <ChartColumn size="1em" className="anticon" />, keywords: "penyusun visual grafik laporan" },
+  { href: "/tanya-data", title: "Tanya Data", icon: <BotIcon size="1em" className="anticon" />, keywords: "ai sql pertanyaan" },
+  { href: "/reverse-etl", title: "Reverse ETL", icon: <SendIcon size="1em" className="anticon" />, keywords: "webhook kirim" },
 ];
 
 export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
@@ -124,10 +110,10 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
     })),
     ...(canEdit
       ? [
-          { key: "new-source", title: "Tambah sumber data", icon: <PlusOutlined />, action: () => router.push("/sources/new") },
-          { key: "new-pipeline", title: "Buat pipeline", icon: <PlusOutlined />, action: () => router.push("/pipelines/new") },
-          { key: "new-dashboard", title: "Buat dashboard", icon: <PlusOutlined />, action: () => router.push("/dashboards/new") },
-          { key: "test-event", title: "Kirim event uji streaming", icon: <PlayCircleOutlined />, action: sendTestEvent },
+          { key: "new-source", title: "Tambah sumber data", icon: <PlusIcon size="1em" className="anticon" />, action: () => router.push("/sources/new") },
+          { key: "new-pipeline", title: "Buat pipeline", icon: <PlusIcon size="1em" className="anticon" />, action: () => router.push("/pipelines/new") },
+          { key: "new-dashboard", title: "Buat dashboard", icon: <PlusIcon size="1em" className="anticon" />, action: () => router.push("/dashboards/new") },
+          { key: "test-event", title: "Kirim event uji streaming", icon: <CirclePlay size="1em" className="anticon" />, action: sendTestEvent },
         ].map((c) => ({ ...c, group: "Aksi" as const }))
       : []),
   ];
@@ -196,7 +182,7 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
     >
       <Input
         ref={inputRef}
-        prefix={<SearchOutlined style={{ color: "var(--emerald-700)", fontSize: 18, marginRight: 8 }} />}
+        prefix={<SearchIcon size="1em" className="anticon" style={{ color: "var(--emerald-700)", fontSize: 18, marginRight: 8 }} />}
         placeholder="Cari tabel, pipeline, sumber data, dashboard, atau halaman"
         value={term}
         onChange={(e) => {

@@ -1,5 +1,6 @@
 "use client";
 
+import { useIsAdmin } from "@/hooks/useIsAdmin";
 import React, { useState, useEffect } from "react";
 import {
   Card,
@@ -16,16 +17,10 @@ import {
 } from "antd";
 import ErrorState from "@/components/ui/ErrorState";
 import PageHeader from "@/components/ui/PageHeader";
-import {
-  HeartOutlined,
-  DatabaseOutlined,
-  CloudServerOutlined,
-  ClearOutlined,
-  ReloadOutlined,
-  HddOutlined,
-} from "@ant-design/icons";
+import { Heart as HeartIcon, Database as DatabaseIcon, Server as ServerIcon, Eraser, RotateCw, HardDrive } from "lucide-react";
 
 export default function HealthMonitorPage() {
+  const isAdmin = useIsAdmin();
   const [loading, setLoading] = useState(true);
   const [cleaning, setCleaning] = useState(false);
   const [healthData, setHealthData] = useState<any>(null);
@@ -122,7 +117,7 @@ export default function HealthMonitorPage() {
         actions={
           <Space>
             <Button
-              icon={<ReloadOutlined />}
+              icon={<RotateCw size="1em" className="anticon" />}
               onClick={fetchHealth}
               loading={loading}
               style={{
@@ -133,20 +128,22 @@ export default function HealthMonitorPage() {
             >
               Muat Ulang
             </Button>
-            <Button
-              icon={<ClearOutlined />}
-              onClick={confirmClearSpill}
-              disabled={!healthData}
-              loading={cleaning}
-              style={{
-                background: "var(--danger-tint)",
-                borderColor: "var(--danger-border)",
-                color: "var(--danger-700)",
-                fontWeight: 600,
-              }}
-            >
-              Kosongkan Spill
-            </Button>
+            {isAdmin && (
+              <Button
+                icon={<Eraser size="1em" className="anticon" />}
+                onClick={confirmClearSpill}
+                disabled={!healthData}
+                loading={cleaning}
+                style={{
+                  background: "var(--danger-tint)",
+                  borderColor: "var(--danger-border)",
+                  color: "var(--danger-700)",
+                  fontWeight: 600,
+                }}
+              >
+                Kosongkan Spill
+              </Button>
+            )}
           </Space>
         }
       />
@@ -180,7 +177,7 @@ export default function HealthMonitorPage() {
                 color: duckdb.status === "UP" ? "var(--emerald-700)" : "var(--danger-700)",
                 fontWeight: 700,
               }}
-              prefix={<DatabaseOutlined />}
+              prefix={<DatabaseIcon size="1em" className="anticon" />}
             />
             <div style={{ marginTop: 8, fontSize: 12, color: "var(--text-muted)" }}>
               Latensi: {duckdb.latencyMs ?? "—"} ms
@@ -194,7 +191,7 @@ export default function HealthMonitorPage() {
               title={<span style={{ color: "var(--text-secondary)", fontSize: 13 }}>Batas Memori</span>}
               value={duckdb.maxMemory || "—"}
               valueStyle={{ color: "var(--text-primary)", fontWeight: 700 }}
-              prefix={<HeartOutlined style={{ color: "var(--emerald-700)" }} />}
+              prefix={<HeartIcon size="1em" className="anticon" style={{ color: "var(--emerald-700)" }} />}
             />
             <div style={{ marginTop: 8, fontSize: 12, color: "var(--text-muted)" }}>
               Thread dialokasikan: {duckdb.threads ?? "—"} inti
@@ -208,7 +205,7 @@ export default function HealthMonitorPage() {
               title={<span style={{ color: "var(--text-secondary)", fontSize: 13 }}>Ukuran Spill Disk</span>}
               value={duckdb.spillSizeFormatted || "—"}
               valueStyle={{ color: "var(--gold-700)", fontWeight: 700 }}
-              prefix={<HddOutlined />}
+              prefix={<HardDrive size="1em" className="anticon" />}
             />
             <div style={{ marginTop: 8, fontSize: 12, color: "var(--text-muted)" }}>
               File sementara untuk query besar
@@ -226,7 +223,7 @@ export default function HealthMonitorPage() {
                 color: hostMemPct > 85 ? "var(--danger-700)" : "var(--emerald-700)",
                 fontWeight: 700,
               }}
-              prefix={<CloudServerOutlined />}
+              prefix={<ServerIcon size="1em" className="anticon" />}
             />
             <Progress
               percent={hostMemPct}
