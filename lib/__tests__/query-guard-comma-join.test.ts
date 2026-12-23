@@ -1,12 +1,12 @@
 // @vitest-environment node
 import { describe, it, expect } from "vitest";
-import { validateSafeLakehouseSelect } from "../queryGuard";
+import { validateSafeLakehouseSelect } from "../ai-sql-guard";
 
 // Regression: tables after a comma in the FROM list (implicit cross join) used to
 // skip validation, so an unqualified `"User"` resolved to public."User".
 describe("validateSafeLakehouseSelect: comma-joined FROM items", () => {
   const allowed = new Set(["gold.sales", "silver.orders"]);
-  const safe = (sql: string) => validateSafeLakehouseSelect(sql, allowed).safe;
+  const safe = async (sql: string) => (await validateSafeLakehouseSelect(sql, allowed)).safe;
 
   it.each([
     'SELECT * FROM gold.sales, "User"',
@@ -23,8 +23,8 @@ describe("validateSafeLakehouseSelect: comma-joined FROM items", () => {
     'SELECT * FROM (SELECT * FROM gold.sales, "User") t',
     'SELECT * FROM gold.sales WHERE id IN (SELECT id FROM silver.orders o, "User" u)',
     "SELECT * FROM gold.sales, generate_series(1, 3)",
-  ])("blocks %s", (sql) => {
-    expect(safe(sql)).toBe(false);
+  ])("blocks %s", async (sql) => {
+    expect(await safe(sql)).toBe(false);
   });
 
   it.each([
@@ -36,7 +36,7 @@ describe("validateSafeLakehouseSelect: comma-joined FROM items", () => {
     "WITH d AS (SELECT * FROM gold.sales) SELECT * FROM d, silver.orders o",
     "SELECT a, b FROM gold.sales GROUP BY a, b",
     "SELECT COALESCE(a, b) FROM gold.sales ORDER BY a, b",
-  ])("allows %s", (sql) => {
-    expect(safe(sql)).toBe(true);
+  ])("allows %s", async (sql) => {
+    expect(await safe(sql)).toBe(true);
   });
 });

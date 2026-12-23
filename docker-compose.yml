@@ -94,6 +94,8 @@ services:
       PORT: "3000"
       DATABASE_URL: "postgresql://${POSTGRES_USER:-gaung}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD wajib diisi di .env}@postgres:5432/${POSTGRES_DB:-gaungnusa}?schema=public"
       NODE_ENV: "production"
+      AI_DB_PASSWORD: "${AI_DB_PASSWORD:?AI_DB_PASSWORD wajib diisi di .env}"
+      AI_DATABASE_URL: "postgresql://gaung_ai_readonly:${AI_DB_PASSWORD:?AI_DB_PASSWORD wajib diisi di .env}@postgres:5432/${POSTGRES_DB:-gaungnusa}?schema=public"
       NEXT_TELEMETRY_DISABLED: "1"
       SESSION_SECRET: "${SESSION_SECRET:?SESSION_SECRET wajib diisi di .env (min. 32 karakter)}"
       MINIO_ENDPOINT: minio
