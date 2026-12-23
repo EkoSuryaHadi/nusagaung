@@ -87,6 +87,31 @@ export function validateIdentifier(name: unknown, label = "Identifier"): string 
 }
 
 /**
+ * Validate a SQL column identifier (always interpolated inside double quotes `"col"`).
+ * Supports real-world CSV/Excel/DB column headers containing spaces, dots, parentheses,
+ * slashes, percent signs, etc. (e.g. "Purchase Date", "Aging Inventory.1", "Margin (%)"),
+ * while strictly blocking quotes, semicolons, comments, control characters, and SQL injection tokens.
+ */
+export function validateColumnIdentifier(name: unknown, label = "Column"): string {
+  if (typeof name !== "string" || name.trim() === "") {
+    throw new TypeError(`${label} must be a non-empty string.`);
+  }
+  const trimmed = name.trim();
+  if (trimmed.length > 128) {
+    throw new TypeError(`${label} "${trimmed.slice(0, 32)}…" exceeds maximum length (128).`);
+  }
+  if (
+    /["'`;$\\]|--|\/\*|\*\/|[\x00-\x1F\x7F]/.test(trimmed) ||
+    !/^[A-Za-z0-9_\u00C0-\u024F .()/%+#&:-]+$/.test(trimmed)
+  ) {
+    throw new TypeError(
+      `${label} "${trimmed}" contains unsafe characters.`
+    );
+  }
+  return trimmed;
+}
+
+/**
  * Validate an aggregate function name for use in KPI widget queries.
  * Throws a TypeError if the function is not in the safe whitelist.
  */
@@ -144,7 +169,7 @@ export function buildWidgetQuery(
   const safeTable = validateIdentifier(table, "Table name");
 
   if (type === "KPI" && xField && yField) {
-    const safeCol = validateIdentifier(xField, "xField");
+    const safeCol = validateColumnIdentifier(xField, "xField");
     const safeAgg = validateAggFn(yField);
     return `SELECT ${safeAgg}("${safeCol}") as "${safeCol}" FROM "${safeLayer}"."${safeTable}"`;
   }

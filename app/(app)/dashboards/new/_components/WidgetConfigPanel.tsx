@@ -50,9 +50,24 @@ export default function WidgetConfigPanel({
           <label style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 10 }}>
             <span style={{ fontSize: 12, color: "var(--text-secondary)" }}>Sumber Data</span>
             <div className="select-wrap">
-              <select value={selectedWidget.config.dataSource} onChange={(e) => updateWidgetConfig(selectedWidget.id, { dataSource: e.target.value })} style={{ fontSize: 12, padding: "7px 10px" }}>
+              <select
+                value={
+                  selectedWidget.config.dataSource && selectedWidget.config.dataSource.includes("/")
+                    ? `${selectedWidget.config.dataSource.split("/")[0].toLowerCase()}/${selectedWidget.config.dataSource.split("/").slice(1).join("/")}`
+                    : selectedWidget.config.dataSource
+                }
+                onChange={(e) => updateWidgetConfig(selectedWidget.id, { dataSource: e.target.value })}
+                style={{ fontSize: 12, padding: "7px 10px" }}
+              >
                 <option value="">Pilih sumber…</option>
-                {tables.map(t => <option key={t.layer + "/" + t.tableName} value={t.layer + "/" + t.tableName}>{t.displayName || t.tableName}</option>)}
+                {tables.map((t) => {
+                  const key = `${String(t.layer || "").toLowerCase()}/${t.tableName}`;
+                  return (
+                    <option key={key} value={key}>
+                      [{String(t.layer || "").toUpperCase()}] {t.displayName || t.tableName}
+                    </option>
+                  );
+                })}
               </select>
             </div>
           </label>

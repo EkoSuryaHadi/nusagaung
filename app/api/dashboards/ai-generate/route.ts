@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { validateIdentifier, validateLayer } from "@/lib/queryGuard";
+import { getAiConfig } from "@/lib/ai-config";
 import { buildHeuristicDashboard, type SchemaCol } from "@/lib/ai-dashboard-generator";
 import { buildLiveVisualProfile, formatProfileForPrompt } from "@/lib/ai-data-profile";
 import { describeIntent, parsePromptIntent } from "@/lib/ai-prompt-parser";
@@ -9,7 +10,7 @@ import {
   MIN_VALID_AI_WIDGETS,
   validateAndRepairWidgets,
 } from "@/lib/ai-widget-validator";
-import { getAiConfig } from "@/lib/ai-config";
+import { packDashboardRows } from "@/lib/dashboard-layout";
 
 export async function POST(req: NextRequest) {
   const session = await getSession();
@@ -55,27 +56,40 @@ export async function POST(req: NextRequest) {
     const normalizedSource = `${layer}/${table}`;
     const displayName = tableMeta.displayName || table;
     const liveProfile = await buildLiveVisualProfile(layer, table, columns);
-    const intent = parsePromptIntent(String(prompt || ""), {
+    const trimmedPrompt = String(prompt || "").trim();
+    const intent = parsePromptIntent(trimmedPrompt, {
       columns,
       sampleValues: liveProfile.sampleValues,
     });
 
     const { apiKey: deepseekKey, baseUrl, model } = getAiConfig("dashboard");
 
-    if (deepseekKey && String(prompt).trim() && columns.length > 0) {
+    // Always invoke LLM when an API key is configured — even if the user left the optional prompt blank!
+    if (deepseekKey && columns.length > 0) {
       try {
         const profileSummary = formatProfileForPrompt(columns, liveProfile);
         const intentNote = !intent.isEmpty ? `\nIntent terdeteksi: ${describeIntent(intent)}` : "";
-        const sysPrompt = `Kamu adalah arsitek BI. Buat JSON dashboard 12-kolom untuk tabel "${normalizedSource}".
+        const userGoal =
+          trimmedPrompt ||
+          `Susun dashboard eksekutif dan operasional terbaik (6-7 widget beragam) untuk tabel "${displayName}" berdasarkan profil kolom di atas.`;
+
+        const sysPrompt = `Kamu adalah Principal BI Architect. Susun JSON dashboard 12-kolom untuk tabel "${normalizedSource}".
+
 ${profileSummary}${intentNote}
 
 ATURAN WAJIB:
-- Tipe widget hanya: KPI | BAR | LINE | AREA | PIE | COMBO | GAUGE | TABLE | TEXT.
-- Agregasi hanya: SUM | AVG | COUNT | MIN | MAX.
-- Untuk metrik sensor kontinu (temp/suhu, humidity, pressure, voltage, rpm, ph, co2, battery), gunakan AVG atau MAX, JANGAN SUM.
-- Gunakan HANYA nama kolom yang ada di daftar kolom di atas.
-- Sertakan "dataSource":"${normalizedSource}" pada setiap widget data.
-- Output HANYA JSON valid: {"name":"...","widgets":[{"type":"...","title":"...","gridX":0,"gridY":0,"gridW":4,"gridH":3,"config":{...}}]}.`;
+1. Tipe widget hanya: KPI | BAR | LINE | AREA | PIE | COMBO | GAUGE | TABLE | TEXT.
+2. Agregasi hanya: SUM | AVG | COUNT | MIN | MAX.
+3. JANGAN PERNAH melakukan SUM/AVG pada kolom Tanggal/Waktu, Tahun/Bulan (mis. SalesYear, PurchaseMonth), atau kolom ID/Kode Unik (mis. RecordNo, LicensePlate, No Chasis, _source_id).
+4. JANGAN gunakan kolom ID/Kode Unik sebagai sumbu X pada BAR atau PIE — pilih Kolom Kategori/Dimensi dengan jumlah unik rendah-menengah (mis. Brand, Category, Status, Region, Unit Type).
+5. Untuk metrik sensor kontinu (temp/suhu, humidity, voltage) ATAU metrik durasi/umur/aging (AgingDays, DaysInInventory), gunakan agregasi "AVG" (bukan SUM). Jika tidak ada metrik aditif, gunakan aggregation "COUNT" dan yField "COUNT(*)".
+6. Gunakan HANYA nama kolom persis seperti di daftar (termasuk spasi bila ada) dan sertakan "dataSource":"${normalizedSource}" pada setiap widget data.
+7. Tata letak 12-kolom rapi tanpa celah:
+   - Baris atas (gridY=0, gridH=2): 3 atau 4 kartu KPI/TEXT yang total gridW = 12.
+   - Baris tengah (gridY=2, gridH=4): 2 chart berdampingan (mis. LINE/AREA/COMBO gridW=7 + PIE/GAUGE gridW=5).
+   - Baris bawah (gridY=6, gridH=4): BAR horizontal (gridW=6) + TABLE/BAR kedua (gridW=6), atau TABLE penuh (gridW=12).
+8. Output HANYA JSON valid tanpa markdown:
+{"name":"...","widgets":[{"type":"...","title":"...","gridX":0,"gridY":0,"gridW":4,"gridH":2,"config":{...}}]}`;
 
         const llmRes = await fetch(`${baseUrl}/chat/completions`, {
           method: "POST",
@@ -87,11 +101,12 @@ ATURAN WAJIB:
             model,
             messages: [
               { role: "system", content: sysPrompt },
-              { role: "user", content: String(prompt).trim() },
+              { role: "user", content: userGoal },
             ],
             temperature: 0.2,
+            max_tokens: 2500,
           }),
-          signal: AbortSignal.timeout(12000),
+          signal: AbortSignal.timeout(25000),
         });
 
         if (llmRes.ok) {
@@ -106,26 +121,28 @@ ATURAN WAJIB:
               parsed.widgets,
               columns,
               normalizedSource,
-              { timeSpanHours: liveProfile.timeSpanHours }
+              {
+                timeSpanHours: liveProfile.timeSpanHours,
+                columnStats: liveProfile.columnStats,
+              }
             );
             if (validated.widgets.length >= MIN_VALID_AI_WIDGETS) {
               return NextResponse.json({
                 source: "llm",
                 domain: liveProfile.domain,
                 name: parsed.name || `Dashboard ${displayName}`,
-                widgets: validated.widgets,
+                widgets: packDashboardRows(validated.widgets),
                 warnings: validated.warnings,
                 dropped: validated.dropped,
                 repaired: validated.repaired,
                 understood: describeIntent(intent),
               });
             }
-            // Too few valid widgets after repair — fall through to heuristic
             const fallback = buildHeuristicDashboard(
               normalizedSource,
               displayName,
               columns,
-              String(prompt || ""),
+              trimmedPrompt,
               liveProfile,
               intent
             );
@@ -144,8 +161,8 @@ ATURAN WAJIB:
             });
           }
         }
-      } catch {
-        // Fall through cleanly to offline heuristic generator
+      } catch (llmErr) {
+        console.warn("[AI-GENERATE] LLM call fell back to heuristic:", llmErr);
       }
     }
 
@@ -153,7 +170,7 @@ ATURAN WAJIB:
       normalizedSource,
       displayName,
       columns,
-      String(prompt || ""),
+      trimmedPrompt,
       liveProfile,
       intent
     );

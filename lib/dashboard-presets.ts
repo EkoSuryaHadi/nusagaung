@@ -10,6 +10,7 @@ import {
   isCategoryColumn,
   isDateColumn,
   isNumericColumn,
+  rankCategoryColumns,
   type SchemaCol,
 } from "@/lib/ai-column-match";
 import { flowLayout } from "@/lib/dashboard-layout";
@@ -373,9 +374,10 @@ export function bindPresetToTable(
   profile?: VisualDataProfile
 ): PresetBindingResult {
   const detected = detectTableDomain(columns);
-  const dateCols = columns.filter(isDateColumn);
-  const catCols = columns.filter(isCategoryColumn);
-  const numCols = columns.filter(isNumericColumn);
+  const statsMap = profile?.columnStats;
+  const dateCols = columns.filter((c) => isDateColumn(c, statsMap?.[c.name]));
+  const catCols = rankCategoryColumns(columns, statsMap);
+  const numCols = columns.filter((c) => isNumericColumn(c, statsMap?.[c.name]));
 
   const bound: Record<string, string> = {};
   const missingSlots: string[] = [];

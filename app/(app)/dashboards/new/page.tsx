@@ -21,6 +21,8 @@ import { SaveTemplateModal } from "@/components/dashboard/builder/SaveTemplateMo
 import { BUILTIN_PRESETS, type DashboardPresetSpec, type PresetWidgetTemplate, type TemplateCategory } from "@/lib/dashboard-presets";
 import type { GeneratedWidgetSpec } from "@/lib/ai-dashboard-generator";
 import { isContinuousSensorMetric } from "@/lib/ai-dashboard-generator";
+import { isDateColumn, isNumericColumn } from "@/lib/ai-column-match";
+import { packDashboardRows, packWidgetIntoGrid } from "@/lib/dashboard-layout";
 
 /* ──────────────────────────────────────────────
    Main Page Component
@@ -115,7 +117,14 @@ export default function NewDashboardPage() {
     authFetch("/api/lakehouse/tables")
       .then((r) => r.json())
       .then((data: TableOption[]) => {
-        if (Array.isArray(data)) setTables(data);
+        if (Array.isArray(data)) {
+          setTables(
+            data.map((t) => ({
+              ...t,
+              layer: String(t.layer || "").toLowerCase(),
+            }))
+          );
+        }
       })
       .catch(() => {});
     authFetch("/api/dashboard-templates")
@@ -223,27 +232,10 @@ export default function NewDashboardPage() {
 
   /* ── Detect column category from name + type ── */
   function detectColumnType(name: string, pgType: string): string {
-    const dt = (pgType || "").toLowerCase();
-    const n = name.toLowerCase();
-
-    // Categorical override: int columns that are IDs/codes, not metrics
-    const categoricalNames = [
-      "category", "type", "status", "class", "tier", "region", "brand", "vendor",
-      "store", "size", "volume", "direction", "currency",
-    ];
-    const categoricalPatterns = [
-      /_id$/, /_no$/, /_account$/, /_code$/, /_key$/, /^id$/,
-    ];
-    const isCategorical = categoricalNames.some(k => n.includes(k)) ||
-      categoricalPatterns.some(p => p.test(n));
-    if (isCategorical) return "categorical";
-
-    if (dt.includes("int") || dt.includes("float") || dt.includes("double") || dt.includes("numeric") || dt.includes("decimal"))
-      return "numeric";
-    if (dt.includes("timestamp") || dt.includes("date"))
-      return "date";
-
-    return "text";
+    const col = { name, type: pgType || "TEXT" };
+    if (isDateColumn(col)) return "date";
+    if (isNumericColumn(col)) return "numeric";
+    return "categorical";
   }
 
   /* ── Generate widgets based on template + column analysis ── */
@@ -536,7 +528,10 @@ export default function NewDashboardPage() {
               }
               const merged: WidgetConfig = { ...DEFAULT_CONFIG, ...parsed };
               if (!merged.dataSource && parsed.layer && parsed.table) {
-                merged.dataSource = `${parsed.layer}/${parsed.table}`;
+                merged.dataSource = `${String(parsed.layer).toLowerCase()}/${parsed.table}`;
+              } else if (merged.dataSource && merged.dataSource.includes("/")) {
+                const [l, ...rest] = merged.dataSource.split("/");
+                merged.dataSource = `${l.toLowerCase()}/${rest.join("/")}`;
               }
               return {
                 id: "widget-" + w.id,
@@ -1141,29 +1136,39 @@ export default function NewDashboardPage() {
         onClose={() => setAiModalOpen(false)}
         onGenerated={({ name: genName, widgets: genWidgets, source, repaired, warnings, understood }) => {
           if (genName && !name.trim()) setName(genName);
-          const mapped: Widget[] = genWidgets.map((w: any, i: number) => ({
-            id: generateWidgetId(),
-            type: (w.type || "BAR") as WidgetType,
-            title: w.title || `Widget ${i + 1}`,
-            gridX: typeof w.gridX === "number" ? w.gridX : (i * 4) % 12,
-            gridY: typeof w.gridY === "number" ? w.gridY : Math.floor(i / 3) * 3,
-            gridW: typeof w.gridW === "number" ? w.gridW : 4,
-            gridH: typeof w.gridH === "number" ? w.gridH : 3,
-            config: { ...DEFAULT_CONFIG, ...(w.config || {}) },
-          }));
-          setWidgets(mapped);
+          const rawMapped: Widget[] = genWidgets.map((w: any, i: number) => {
+            const rawCfg = { ...DEFAULT_CONFIG, ...(w.config || {}) };
+            if (rawCfg.dataSource && rawCfg.dataSource.includes("/")) {
+              const [l, ...rest] = String(rawCfg.dataSource).split("/");
+              rawCfg.dataSource = `${l.toLowerCase()}/${rest.join("/")}`;
+            }
+            return {
+              id: generateWidgetId(),
+              type: (w.type || "BAR") as WidgetType,
+              title: w.title || `Widget ${i + 1}`,
+              gridX: typeof w.gridX === "number" ? w.gridX : (i * 4) % 12,
+              gridY: typeof w.gridY === "number" ? w.gridY : Math.floor(i / 3) * 3,
+              gridW: typeof w.gridW === "number" ? w.gridW : 4,
+              gridH: typeof w.gridH === "number" ? w.gridH : 3,
+              config: rawCfg,
+            };
+          });
+          const packed = packDashboardRows(rawMapped);
+          previewKeyRef.current = {};
+          setPreviewData({});
+          setWidgets(packed);
           setShowTemplates(false);
-          if (mapped[0]) setSelectedWidgetId(mapped[0].id);
+          if (packed[0]) setSelectedWidgetId(packed[0].id);
 
           const modeLabel =
             source === "llm"
-              ? "LLM"
+              ? "AI LLM"
               : source === "heuristic_fallback"
               ? "Fallback Offline"
-              : "Generator Offline";
+              : "Smart Engine";
           const parts = [`Dashboard dibuat (${modeLabel})`];
           if (understood) parts.push(`Dipahami: ${understood}`);
-          if (repaired && repaired > 0) parts.push(`${repaired} widget diperbaiki otomatis`);
+          if (repaired && repaired > 0) parts.push(`${repaired} widget disesuaikan`);
           setAiNotice({
             text: parts.join(" · "),
             tone: (warnings && warnings.length > 0) || source === "heuristic_fallback" ? "warn" : "ok",
@@ -1188,36 +1193,61 @@ export default function NewDashboardPage() {
       <AiRecommendPanel
         open={aiRecommendOpen}
         tables={tables}
-        defaultSource={selectedWidget?.config.dataSource || undefined}
+        defaultSource={selectedWidget?.config.dataSource || selectedTableKey || undefined}
         onClose={() => setAiRecommendOpen(false)}
         onAddWidget={(w) => {
-          const maxY = widgets.reduce((m, item) => Math.max(m, item.gridY + item.gridH), 0);
-          const newW: Widget = {
-            id: generateWidgetId(),
-            type: (w.type || "LINE") as WidgetType,
-            title: w.title || "AI Recommended Widget",
-            gridX: 0,
-            gridY: maxY,
-            gridW: w.gridW || 6,
-            gridH: w.gridH || 4,
-            config: { ...DEFAULT_CONFIG, ...(w.config || {}) },
-          };
-          setWidgets((prev) => [...prev, newW]);
+          const rawCfg = { ...DEFAULT_CONFIG, ...(w.config || {}) };
+          if (rawCfg.dataSource && rawCfg.dataSource.includes("/")) {
+            const [l, ...rest] = String(rawCfg.dataSource).split("/");
+            rawCfg.dataSource = `${l.toLowerCase()}/${rest.join("/")}`;
+          }
+          const defaultW = w.type === "KPI" ? 3 : w.type === "TABLE" ? 12 : w.gridW || 6;
+          const defaultH = w.type === "KPI" ? 2 : w.gridH || 4;
+          const newId = generateWidgetId();
+          setWidgets((prev) => {
+            const placed = packWidgetIntoGrid(prev, {
+              id: newId,
+              type: (w.type || "LINE") as WidgetType,
+              title: w.title || "Widget Rekomendasi AI",
+              gridX: 0,
+              gridY: 0,
+              gridW: defaultW,
+              gridH: defaultH,
+              config: rawCfg,
+            });
+            return [...prev, placed];
+          });
           setShowTemplates(false);
-          setSelectedWidgetId(newW.id);
+          setSelectedWidgetId(newId);
         }}
         onAddAll={(recWidgets) => {
-          const mapped: Widget[] = recWidgets.map((w, i) => ({
-            id: generateWidgetId(),
-            type: (w.type || "LINE") as WidgetType,
-            title: w.title || `Widget ${i + 1}`,
-            gridX: typeof w.gridX === "number" ? w.gridX : (i * 6) % 12,
-            gridY: typeof w.gridY === "number" ? w.gridY : Math.floor(i / 2) * 4,
-            gridW: typeof w.gridW === "number" ? w.gridW : 6,
-            gridH: typeof w.gridH === "number" ? w.gridH : 4,
-            config: { ...DEFAULT_CONFIG, ...(w.config || {}) },
-          }));
-          setWidgets((prev) => [...prev, ...mapped]);
+          const mapped: Widget[] = recWidgets.map((w, i) => {
+            const rawCfg = { ...DEFAULT_CONFIG, ...(w.config || {}) };
+            if (rawCfg.dataSource && rawCfg.dataSource.includes("/")) {
+              const [l, ...rest] = String(rawCfg.dataSource).split("/");
+              rawCfg.dataSource = `${l.toLowerCase()}/${rest.join("/")}`;
+            }
+            return {
+              id: generateWidgetId(),
+              type: (w.type || "LINE") as WidgetType,
+              title: w.title || `Widget ${i + 1}`,
+              gridX: 0,
+              gridY: 0,
+              gridW: w.type === "KPI" ? 3 : w.type === "TABLE" ? 12 : w.gridW || 6,
+              gridH: w.type === "KPI" ? 2 : w.gridH || 4,
+              config: rawCfg,
+            };
+          });
+          setWidgets((prev) => {
+            if (prev.length === 0) {
+              return packDashboardRows(mapped);
+            }
+            const next = [...prev];
+            for (const item of mapped) {
+              next.push(packWidgetIntoGrid(next, item));
+            }
+            return next;
+          });
           setShowTemplates(false);
           if (mapped[0]) setSelectedWidgetId(mapped[0].id);
         }}

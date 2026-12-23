@@ -2,15 +2,18 @@ import { GAUNG_CHART_COLORS } from "@/lib/antd-theme";
 import { detectTableDomain } from "@/lib/data-quality";
 import {
   chooseDefaultAggregation,
-  isContinuousSensorMetric,
+  isAveragePreferredMetric,
   type GeneratedWidgetSpec,
 } from "@/lib/ai-dashboard-generator";
 import {
-  isCategoryColumn,
   isCountToken,
   isDateColumn,
+  isIdentifierOrCodeName,
   isNumericColumn,
+  isSystemMetaColumn,
+  rankCategoryColumns,
   resolveColumn,
+  type ColumnProfileHint,
   type SchemaCol,
 } from "@/lib/ai-column-match";
 import { normalizeLayout } from "@/lib/dashboard-layout";
@@ -85,6 +88,7 @@ export interface ValidationResult {
 interface Ctx {
   dataSource: string;
   columns: SchemaCol[];
+  columnStats?: Record<string, ColumnProfileHint>;
   numericCols: SchemaCol[];
   dateCols: SchemaCol[];
   categoryCols: SchemaCol[];
@@ -101,10 +105,17 @@ function pickGranularity(ctx: Ctx): string {
   if (typeof h === "number" && Number.isFinite(h) && h > 0) {
     if (h <= 6) return "minute";
     if (h <= 168) return "hour";
-    if (h <= 24 * 180) return "day";
+    if (h <= 24 * 120) return "day";
     return "month";
   }
   return ctx.domain === "IOT_TELEMETRY" ? "hour" : "day";
+}
+
+function isBadDimensionColumn(col: SchemaCol, ctx: Ctx): boolean {
+  if (isSystemMetaColumn(col.name)) return true;
+  const hint = ctx.columnStats?.[col.name];
+  if (hint?.isUniqueId || hint?.inferredKind === "id") return true;
+  return isIdentifierOrCodeName(col.name);
 }
 
 function sanitizeWidget(
@@ -231,13 +242,15 @@ function sanitizeWidget(
     config.limit = Math.min(500, Math.max(1, Math.floor(rawConfig.limit)));
   }
 
-  // ── Aggregation helper ──
   const normalizeAgg = (value: unknown): string | undefined => {
     const up = String(value ?? "").trim().toUpperCase();
     if (!up) return undefined;
     const mapped = AGG_ALIASES[up] ?? up;
     return VALID_AGGS.has(mapped) ? mapped : undefined;
   };
+
+  const isMetric = (col: SchemaCol) => isNumericColumn(col, ctx.columnStats?.[col.name]);
+  const isDate = (col: SchemaCol) => isDateColumn(col, ctx.columnStats?.[col.name]);
 
   // ── KPI / GAUGE ──
   if (type === "KPI" || type === "GAUGE") {
@@ -249,14 +262,14 @@ function sanitizeWidget(
       agg = "COUNT";
     } else {
       const col = resolveColumn(rawField, ctx.columns);
-      if (col && isNumericColumn(col)) {
+      if (col && isMetric(col)) {
         field = col.name;
-      } else if (ctx.numericCols[0] && !col) {
+      } else if (ctx.numericCols[0]) {
         field = ctx.numericCols[0].name;
-        notes.push(`kolom KPI "${String(rawField)}" tidak ada, diganti ${field}`);
+        notes.push(`kolom KPI "${String(rawField)}" bukan metrik valid, diganti ${field}`);
       } else {
         agg = "COUNT";
-        if (rawField) notes.push(`kolom "${String(rawField)}" bukan numerik, KPI memakai COUNT(*)`);
+        if (rawField) notes.push(`kolom "${String(rawField)}" bukan metrik numerik, KPI memakai COUNT(*)`);
       }
     }
 
@@ -264,9 +277,9 @@ function sanitizeWidget(
       field = "COUNT(*)";
     } else {
       agg = agg ?? chooseDefaultAggregation(field, ctx.domain);
-      if (agg === "SUM" && isContinuousSensorMetric(field)) {
+      if (agg === "SUM" && isAveragePreferredMetric(field)) {
         agg = "AVG";
-        notes.push(`SUM pada sensor ${field} diganti AVG`);
+        notes.push(`SUM pada metrik intensif/durasi ${field} diganti AVG`);
       }
     }
     config.kpiField = field;
@@ -294,10 +307,18 @@ function sanitizeWidget(
       dropReason: `"${title}": tidak ada kolom untuk sumbu X`,
     };
   }
-  if (xCol && isNumericColumn(xCol) && ctx.categoryCols[0] && type !== "LINE" && type !== "AREA") {
-    // Numeric x on a categorical chart is almost always a mistake.
-    notes.push(`xField numerik "${xCol.name}" diganti ${ctx.categoryCols[0].name}`);
+
+  // Prevent Bar/Pie charts from plotting unique IDs (RecordNo, LicensePlate, No Chasis) or pure metrics on X
+  if (
+    (type === "BAR" || type === "PIE") &&
+    ctx.categoryCols[0] &&
+    (isMetric(xCol) || isBadDimensionColumn(xCol, ctx))
+  ) {
+    notes.push(`xField "${xCol.name}" (ID/metrik) diganti dimensi ${ctx.categoryCols[0].name}`);
     xCol = ctx.categoryCols[0];
+  } else if (wantsTime && ctx.dateCols[0] && isBadDimensionColumn(xCol, ctx)) {
+    notes.push(`xField "${xCol.name}" diganti kolom waktu ${ctx.dateCols[0].name}`);
+    xCol = ctx.dateCols[0];
   }
 
   const candidates: unknown[] = [
@@ -309,23 +330,23 @@ function sanitizeWidget(
   for (const cand of candidates) {
     if (cand === undefined || cand === null || cand === "" || isCountToken(cand)) continue;
     const col = resolveColumn(cand, ctx.columns);
-    if (col && isNumericColumn(col)) {
+    if (col && isMetric(col)) {
       if (!ys.includes(col.name)) ys.push(col.name);
     } else {
       sawNonNumeric = true;
-      notes.push(`kolom nilai "${String(cand)}" tidak valid/non-numerik dibuang`);
+      notes.push(`kolom nilai "${String(cand)}" bukan metrik numerik valid, dibuang`);
     }
   }
 
-  let agg = normalizeAgg(rawConfig.aggregation);
+  const agg = normalizeAgg(rawConfig.aggregation);
   let countMode = false;
-  if (ys.length === 0) {
+  if (ys.length === 0 || agg === "COUNT") {
     countMode = true;
-    if (sawNonNumeric) notes.push("tidak ada metrik numerik valid, memakai COUNT(*)");
+    if (sawNonNumeric && agg !== "COUNT") notes.push("tidak ada metrik numerik valid, memakai COUNT(*)");
   }
 
   if (type === "COMBO" && ys.length < 2) {
-    type = isDateColumn(xCol) ? "LINE" : "BAR";
+    type = isDate(xCol) ? "LINE" : "BAR";
     notes.push(`COMBO butuh 2 metrik, diubah menjadi ${type}`);
   }
   if (type === "PIE" && ys.length > 1) ys.length = 1;
@@ -339,15 +360,15 @@ function sanitizeWidget(
     config.yFields = ys;
     let finalAgg = agg ?? chooseDefaultAggregation(ys[0], ctx.domain);
     if (finalAgg === "COUNT") finalAgg = chooseDefaultAggregation(ys[0], ctx.domain);
-    if (finalAgg === "SUM" && ys.some((y) => isContinuousSensorMetric(y))) {
+    if (finalAgg === "SUM" && ys.some((y) => isAveragePreferredMetric(y))) {
       finalAgg = "AVG";
-      notes.push(`SUM pada sensor ${ys[0]} diganti AVG`);
+      notes.push(`SUM pada metrik intensif/durasi ${ys[0]} diganti AVG`);
     }
     config.aggregation = finalAgg;
   }
   config.xField = xCol.name;
 
-  if (isDateColumn(xCol)) {
+  if (isDate(xCol)) {
     const g = asString(rawConfig.dateGranularity);
     if (g && VALID_GRANULARITY.has(g)) config.dateGranularity = g;
     else {
@@ -369,16 +390,16 @@ function sanitizeWidget(
 
 /**
  * Validate and auto-repair widgets produced by an LLM.
- * - unknown columns are fuzzy-matched or the widget is dropped
- * - invalid types / aggregations / granularities are repaired
- * - dataSource is always forced to the user-selected source
- * - layout is clamped to the 12-column grid and de-overlapped
  */
 export function validateAndRepairWidgets(
   rawWidgets: unknown,
   columns: SchemaCol[],
   dataSource: string,
-  opts: { timeSpanHours?: number; maxWidgets?: number } = {}
+  opts: {
+    timeSpanHours?: number;
+    maxWidgets?: number;
+    columnStats?: Record<string, ColumnProfileHint>;
+  } = {}
 ): ValidationResult {
   const warnings: string[] = [];
   const dropped: string[] = [];
@@ -389,12 +410,14 @@ export function validateAndRepairWidgets(
   }
 
   const domain = detectTableDomain(columns).domain;
+  const statsMap = opts.columnStats;
   const ctx: Ctx = {
     dataSource,
     columns,
-    numericCols: columns.filter(isNumericColumn),
-    dateCols: columns.filter(isDateColumn),
-    categoryCols: columns.filter(isCategoryColumn),
+    columnStats: statsMap,
+    numericCols: columns.filter((c) => isNumericColumn(c, statsMap?.[c.name])),
+    dateCols: columns.filter((c) => isDateColumn(c, statsMap?.[c.name])),
+    categoryCols: rankCategoryColumns(columns, statsMap),
     domain,
     timeSpanHours: opts.timeSpanHours,
   };

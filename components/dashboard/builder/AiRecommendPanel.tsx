@@ -42,6 +42,7 @@ export function AiRecommendPanel({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [domain, setDomain] = useState<string>("");
+  const [sourceEngine, setSourceEngine] = useState<string>("");
   const [summary, setSummary] = useState<string>("");
   const [recommendations, setRecommendations] = useState<WidgetRecommendation[]>([]);
   const [addedIds, setAddedIds] = useState<Set<string>>(new Set());
@@ -50,7 +51,10 @@ export function AiRecommendPanel({
   useEffect(() => {
     if (!open) return;
     if (defaultSource) {
-      setSelectedSource(defaultSource);
+      const norm = defaultSource.includes("/")
+        ? `${defaultSource.split("/")[0].toLowerCase()}/${defaultSource.split("/").slice(1).join("/")}`
+        : defaultSource;
+      setSelectedSource(norm);
     } else if (!selectedSource && tables.length > 0) {
       const preferred =
         tables.find((t) => t.layer.toLowerCase() === "silver") ||
@@ -76,6 +80,7 @@ export function AiRecommendPanel({
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Gagal memuat rekomendasi visual");
         setDomain(data.domain || "");
+        setSourceEngine(data.source || "");
         setSummary(data.summary || "");
         setRecommendations(data.recommendations || []);
         setAddedIds(new Set());
@@ -177,13 +182,20 @@ export function AiRecommendPanel({
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
           {summary && (
             <div className="p-3 rounded-xl bg-[#E6F2EE] border border-[#BCE3D6] text-xs text-[#0D5C46]">
-              <div className="flex items-center gap-1.5 font-semibold mb-1">
-                <Cpu size={13} />
-                <span>
-                  {domain === "IOT_TELEMETRY"
-                    ? "Terdeteksi Data IoT Telemetry"
-                    : "Hasil Analisa Profil Data"}
+              <div className="flex items-center justify-between gap-1.5 font-semibold mb-1">
+                <span className="flex items-center gap-1.5">
+                  <Cpu size={13} />
+                  <span>
+                    {domain === "IOT_TELEMETRY"
+                      ? "Terdeteksi Data IoT Telemetry"
+                      : "Hasil Analisa Profil Data"}
+                  </span>
                 </span>
+                {sourceEngine && (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] bg-white/80 text-[#0D5C46] border border-[#BCE3D6]">
+                    {sourceEngine === "llm" ? "AI LLM" : "Smart Engine"}
+                  </span>
+                )}
               </div>
               <p className="m-0 leading-relaxed text-[#1C4A3B]">{summary}</p>
             </div>

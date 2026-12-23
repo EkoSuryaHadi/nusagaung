@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { validateIdentifier, validateLayer } from "@/lib/queryGuard";
+import { getAiConfig } from "@/lib/ai-config";
 import {
   recommendWidgetsForSource,
   type SchemaCol,
@@ -9,7 +10,6 @@ import {
 import { buildLiveVisualProfile, formatProfileForPrompt } from "@/lib/ai-data-profile";
 import { describeIntent, parsePromptIntent } from "@/lib/ai-prompt-parser";
 import { validateAndRepairWidgets } from "@/lib/ai-widget-validator";
-import { getAiConfig } from "@/lib/ai-config";
 
 export async function POST(req: NextRequest) {
   const session = await getSession();
@@ -60,7 +60,8 @@ export async function POST(req: NextRequest) {
     const normalizedSource = `${layer}/${table}`;
     const displayName = tableMeta.displayName || table;
     const liveProfile = await buildLiveVisualProfile(layer, table, columns);
-    const intent = parsePromptIntent(String(prompt || ""), {
+    const trimmedPrompt = String(prompt || "").trim();
+    const intent = parsePromptIntent(trimmedPrompt, {
       columns,
       sampleValues: liveProfile.sampleValues,
     });
@@ -75,17 +76,26 @@ export async function POST(req: NextRequest) {
 
     const { apiKey: deepseekKey, baseUrl, model } = getAiConfig("dashboard");
 
-    if (deepseekKey && String(prompt).trim() && columns.length > 0) {
+    // Always invoke LLM when an API key is configured — even when user opens panel without typing a prompt!
+    if (deepseekKey && columns.length > 0) {
       try {
         const profileSummary = formatProfileForPrompt(columns, liveProfile);
-        const sysPrompt = `Kamu adalah arsitek BI spesialis IoT & Analitik. Berikan 4-6 rekomendasi widget untuk tabel "${normalizedSource}".
+        const userGoal =
+          trimmedPrompt ||
+          `Berikan 5-6 rekomendasi visualisasi BI terbaik, beragam (KPI, Tren, Perbandingan Kategori, Proporsi Donut, Tabel), dan paling bermakna untuk tabel "${displayName}".`;
+
+        const sysPrompt = `Kamu adalah Principal BI Architect. Berikan 5-6 rekomendasi widget untuk tabel "${normalizedSource}".
+
 ${profileSummary}
-ATURAN PENTING:
-- Tipe widget hanya: KPI | LINE | BAR | PIE | AREA | COMBO | GAUGE | TABLE.
-- Untuk metrik sensor kontinu (suhu/temp, humidity, pressure, voltage, rpm, ph, co2, battery), WAJIB pakai agregasi "AVG" atau "MAX", JANGAN "SUM".
-- Gunakan dateGranularity "minute" atau "hour" untuk IoT.
-- Gunakan HANYA nama kolom dari daftar di atas.
-Output HANYA JSON valid: {"summary":"...","recommendations":[{"id":"...","category":"trend|threshold|comparison|distribution|kpi|detail","reason":"...","confidence":0.95,"recommendedAgg":"AVG","widget":{"type":"...","title":"...","gridX":0,"gridY":0,"gridW":6,"gridH":4,"config":{"dataSource":"${normalizedSource}"}}}]}.`;
+
+ATURAN WAJIB:
+1. Tipe widget hanya: KPI | LINE | BAR | PIE | AREA | COMBO | GAUGE | TABLE.
+2. JANGAN PERNAH melakukan SUM/AVG pada kolom Tanggal/Waktu, Tahun/Bulan (SalesYear, PurchaseMonth), atau kolom ID/Kode Unik (RecordNo, LicensePlate, No Chasis, _source_id).
+3. JANGAN gunakan kolom ID/Kode Unik sebagai sumbu X pada BAR atau PIE — pilih Kolom Kategori/Dimensi (mis. Brand, Category, Status, Region, Unit Type).
+4. Untuk sensor kontinu (suhu/temp, humidity, voltage) ATAU durasi/aging (AgingDays, DaysInInventory), gunakan agregasi "AVG" (bukan SUM). Bila mengukur jumlah unit/transaksi, gunakan aggregation "COUNT" dan yField "COUNT(*)".
+5. Gunakan HANYA nama kolom persis seperti di daftar di atas (termasuk spasi bila ada) dan sertakan "dataSource":"${normalizedSource}".
+6. Output HANYA JSON valid tanpa markdown:
+{"summary":"...","recommendations":[{"id":"...","category":"trend|threshold|comparison|distribution|kpi|detail","reason":"...","confidence":0.95,"recommendedAgg":"AVG|SUM|COUNT|MAX|MIN","widget":{"type":"...","title":"...","gridX":0,"gridY":0,"gridW":6,"gridH":4,"config":{"dataSource":"${normalizedSource}"}}}]}`;
 
         const llmRes = await fetch(`${baseUrl}/chat/completions`, {
           method: "POST",
@@ -97,11 +107,12 @@ Output HANYA JSON valid: {"summary":"...","recommendations":[{"id":"...","catego
             model,
             messages: [
               { role: "system", content: sysPrompt },
-              { role: "user", content: String(prompt).trim() },
+              { role: "user", content: userGoal },
             ],
             temperature: 0.2,
+            max_tokens: 2500,
           }),
-          signal: AbortSignal.timeout(12000),
+          signal: AbortSignal.timeout(25000),
         });
 
         if (llmRes.ok) {
@@ -112,21 +123,32 @@ Output HANYA JSON valid: {"summary":"...","recommendations":[{"id":"...","catego
             .trim();
           const parsed = JSON.parse(rawText);
           if (parsed && Array.isArray(parsed.recommendations) && parsed.recommendations.length > 0) {
-            const rawWidgets = parsed.recommendations.map((r: any) => r?.widget).filter(Boolean);
+            const keptMeta: any[] = [];
+            const rawWidgets: any[] = [];
+            for (const r of parsed.recommendations) {
+              if (r?.widget) {
+                rawWidgets.push(r.widget);
+                keptMeta.push(r);
+              }
+            }
             const validated = validateAndRepairWidgets(
               rawWidgets,
               columns,
               normalizedSource,
-              { timeSpanHours: liveProfile.timeSpanHours, maxWidgets: 6 }
+              {
+                timeSpanHours: liveProfile.timeSpanHours,
+                maxWidgets: 6,
+                columnStats: liveProfile.columnStats,
+              }
             );
-            if (validated.widgets.length > 0) {
+            if (validated.widgets.length >= 3) {
               const mapped = validated.widgets.map((w, idx) => {
-                const orig = parsed.recommendations[idx] || {};
+                const orig = keptMeta[idx] || {};
                 return {
                   id: String(orig.id || `rec-llm-${idx}`),
                   category: orig.category || "comparison",
                   reason: String(orig.reason || "Rekomendasi AI berdasarkan profil data."),
-                  confidence: typeof orig.confidence === "number" ? orig.confidence : 0.9,
+                  confidence: typeof orig.confidence === "number" ? orig.confidence : 0.92,
                   recommendedAgg: String(w.config.aggregation || "RAW"),
                   widget: w,
                 };
@@ -144,8 +166,8 @@ Output HANYA JSON valid: {"summary":"...","recommendations":[{"id":"...","catego
             }
           }
         }
-      } catch {
-        // Fall through cleanly to offline IoT-aware heuristic
+      } catch (llmErr) {
+        console.warn("[AI-RECOMMEND] LLM call fell back to heuristic:", llmErr);
       }
     }
 
