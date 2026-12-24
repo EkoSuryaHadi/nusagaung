@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
 @import "tailwindcss";
 
 /* ═══════════════════════════════════════════════════
@@ -48,6 +48,12 @@
   --silver-700: #3F4E63;
   --silver-tint: #EEF2F6;
   --silver-border: #CFD8E3;
+
+  /* Landing page tiles — solid medallion colours with dark text on top */
+  --tile-gold: #F4C343;
+  --tile-bronze: #EBA984;
+  --tile-silver: #C9D6E2;
+  --kawung-shade: #0A4A38;
 
   /* Sage & Danger semantics */
   --sage-400: #0D5C46;
