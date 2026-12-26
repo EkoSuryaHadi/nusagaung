@@ -13,7 +13,8 @@ function ingestToBronze(
   filePath: string,
   sourceId: number,
   fileSize: number,
-  tableName: string
+  tableName: string,
+  sheetName?: string
 ): Promise<{
   success: boolean;
   tableName: string;
@@ -25,14 +26,19 @@ function ingestToBronze(
     const scriptPath = path.join(process.cwd(), "worker", "etl_runner.py");
     const pythonCmd = process.env.PYTHON_PATH || (process.platform === "win32" ? "python" : "python3");
 
-    const proc = spawn(pythonCmd, [
+    const args = [
       scriptPath,
       "--ingest-bronze",
       filePath,
       String(sourceId),
       String(fileSize),
       tableName,
-    ], {
+    ];
+    if (sheetName) {
+      args.push(sheetName);
+    }
+
+    const proc = spawn(pythonCmd, args, {
       env: { ...process.env },
       timeout: 300000,
     });
@@ -124,14 +130,21 @@ export async function POST(req: NextRequest) {
     const buffer = Buffer.from(await file.arrayBuffer());
     await writeFile(filePath, buffer);
 
+    const requestedSheet = String(formData.get("sheetName") || "").trim();
+
     // Parse file to count rows and columns
     let rowsCount = 0;
     let columnsCount = 0;
+    let selectedSheet: string | undefined;
     try {
       if (fileType === "EXCEL") {
         const workbook = XLSX.read(buffer, { type: "buffer" });
-        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-        const data = XLSX.utils.sheet_to_json(firstSheet, { header: 1 }) as any[][];
+        selectedSheet =
+          requestedSheet && workbook.SheetNames.includes(requestedSheet)
+            ? requestedSheet
+            : workbook.SheetNames[0];
+        const targetSheet = selectedSheet ? workbook.Sheets[selectedSheet] : undefined;
+        const data = targetSheet ? (XLSX.utils.sheet_to_json(targetSheet, { header: 1 }) as any[][]) : [];
         rowsCount = Math.max(0, data.length - 1); // minus header row
         columnsCount = data.length > 0 ? (data[0] as any[]).length : 0;
       } else {
@@ -162,7 +175,10 @@ export async function POST(req: NextRequest) {
         rowsCount,
         columnsCount,
         status: "UPLOADING",
-        config: JSON.stringify({ originalName: file.name }),
+        config: JSON.stringify({
+          originalName: file.name,
+          ...(selectedSheet ? { sheetName: selectedSheet } : {}),
+        }),
       },
     });
 
@@ -177,7 +193,13 @@ export async function POST(req: NextRequest) {
     );
 
     // Perform Bronze Ingestion
-    const bronzeResult = await ingestToBronze(fileName, source.id, buffer.length, targetBronzeTable);
+    const bronzeResult = await ingestToBronze(
+      fileName,
+      source.id,
+      buffer.length,
+      targetBronzeTable,
+      selectedSheet
+    );
 
     let finalRowsCount = rowsCount;
     let finalColumnsCount = columnsCount;

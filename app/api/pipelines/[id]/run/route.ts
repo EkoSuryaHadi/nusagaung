@@ -325,6 +325,17 @@ export async function POST(
       sourceInfo.filePath = pipeline.source.filePath;
       sourceInfo.fileSize = pipeline.source.fileSize;
       sourceInfo.fileName = pipeline.source.fileName;
+      try {
+        const parsedCfg =
+          typeof pipeline.source.config === "string"
+            ? JSON.parse(pipeline.source.config || "{}")
+            : pipeline.source.config || {};
+        if (parsedCfg?.sheetName) {
+          sourceInfo.sheetName = parsedCfg.sheetName;
+        }
+      } catch {
+        // ignore malformed source config JSON
+      }
     } else {
       const sourceStep = pipeline.steps.find((s: any) => s.type === "SOURCE");
       const sourceConfig = sourceStep

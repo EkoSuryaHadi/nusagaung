@@ -364,7 +364,11 @@ def load_source(source: dict) -> pd.DataFrame:
     print(f"[SOURCE] Loading {file_path.name} ({file_size} bytes)")
 
     if ext in (".xlsx", ".xls"):
-        df = pd.read_excel(file_path)
+        sheet_name = source.get("sheetName")
+        if sheet_name:
+            df = pd.read_excel(file_path, sheet_name=sheet_name)
+        else:
+            df = pd.read_excel(file_path)
     else:
         # Detect delimiter and encoding from a small sample
         csv_params = _detect_csv_params(file_path)
@@ -1726,7 +1730,13 @@ def write_output(df: pd.DataFrame, config: dict, pipeline_context: dict | None =
         conn.close()
 
 
-def ingest_csv_to_bronze(file_path: str, source_id: int, file_size: int | None = None, table_name: str | None = None) -> tuple[str, int, list[dict]]:
+def ingest_csv_to_bronze(
+    file_path: str,
+    source_id: int,
+    file_size: int | None = None,
+    table_name: str | None = None,
+    sheet_name: str | None = None,
+) -> tuple[str, int, list[dict]]:
     """Ingest a CSV/Excel file into the Bronze layer.
     
     This ensures all data sources go through Bronze first, maintaining
@@ -1737,7 +1747,9 @@ def ingest_csv_to_bronze(file_path: str, source_id: int, file_size: int | None =
     import psycopg2
     import psycopg2.extras as extras
 
-    source = {"filePath": file_path, "fileSize": file_size}
+    source: dict = {"filePath": file_path, "fileSize": file_size}
+    if sheet_name:
+        source["sheetName"] = sheet_name
     df = load_source(source)
     
     if df.empty:
@@ -1818,7 +1830,11 @@ def step_source(_df: None, config: dict, source_data: dict) -> pd.DataFrame:
     if not file_path:
         raise ValueError("No filePath in source config and no lakehouse sourceTable")
 
-    return load_source({"filePath": file_path, "fileSize": config.get("fileSize")})
+    source_payload: dict = {"filePath": file_path, "fileSize": config.get("fileSize")}
+    sheet_name = config.get("sheetName") or source_data.get("sheetName")
+    if sheet_name:
+        source_payload["sheetName"] = sheet_name
+    return load_source(source_payload)
 
 
 def compute_data_quality(df: pd.DataFrame) -> dict:
@@ -2289,8 +2305,9 @@ if __name__ == "__main__":
         source_id = int(sys.argv[3])
         file_size = int(sys.argv[4]) if len(sys.argv) > 4 and sys.argv[4].isdigit() else None
         table_name = sys.argv[5] if len(sys.argv) > 5 else None
+        sheet_name = sys.argv[6] if len(sys.argv) > 6 and sys.argv[6] else None
 
-        tbl, count, cols = ingest_csv_to_bronze(file_path, source_id, file_size, table_name)
+        tbl, count, cols = ingest_csv_to_bronze(file_path, source_id, file_size, table_name, sheet_name)
         print(json.dumps({"success": True, "tableName": tbl, "rows": count, "columns": cols}))
         sys.exit(0)
 

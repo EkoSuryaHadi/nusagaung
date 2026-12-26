@@ -9,6 +9,7 @@ import os
 sys.path.insert(0, os.path.dirname(__file__))
 
 from etl_runner import (
+    load_source,
     to_numeric_clean,
     step_validate,
     translate_format,
@@ -190,6 +191,38 @@ class TestDateParsing(unittest.TestCase):
         self.assertEqual(res.loc[0, "_validation_issues"], "PASS")
         self.assertIn("Invalid date format in d", res.loc[1, "_validation_issues"])
         self.assertEqual(res.loc[2, "_validation_issues"], "PASS")
+
+
+class TestExcelSheetSelection(unittest.TestCase):
+    def test_load_source_reads_requested_sheet(self):
+        import tempfile
+        from pathlib import Path
+
+        try:
+            import openpyxl  # noqa: F401
+        except ImportError:
+            self.skipTest("openpyxl not installed in local test environment")
+
+        uploads_dir = Path(os.getcwd()) / "uploads"
+        uploads_dir.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=uploads_dir, suffix=".xlsx", delete=False) as tmp:
+            tmp_path = Path(tmp.name)
+
+        try:
+            with pd.ExcelWriter(tmp_path, engine="openpyxl") as writer:
+                pd.DataFrame({"sheet1_col": [1, 2]}).to_excel(writer, sheet_name="First", index=False)
+                pd.DataFrame({"produk": ["Kopi", "Teh"], "qty": [5, 3]}).to_excel(
+                    writer, sheet_name="Detail", index=False
+                )
+
+            df_default = load_source({"filePath": tmp_path.name})
+            self.assertEqual(list(df_default.columns), ["sheet1_col"])
+
+            df_second = load_source({"filePath": tmp_path.name, "sheetName": "Detail"})
+            self.assertEqual(list(df_second.columns), ["produk", "qty"])
+            self.assertEqual(list(df_second["produk"]), ["Kopi", "Teh"])
+        finally:
+            tmp_path.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
