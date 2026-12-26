@@ -9,7 +9,7 @@ import { authFetch, clearAuth } from "@/lib/auth-client";
 import { StudioHeaderBar } from "@/components/pipeline/StudioHeaderBar";
 import { WidgetRenderer, type WidgetRenderConfig } from "@/components/dashboard/WidgetRenderer";
 import { downloadRowsAsCsv } from "@/lib/formatters";
-import type { DateRangeFilter, DateRangePreset, FilterOperator } from "@/lib/dashboard-query";
+import type { DateRangeFilter, DateRangePreset, FilterOperator, TruncationInfo } from "@/lib/dashboard-query";
 import CanMutate from "@/components/CanMutate";
 import ErrorState from "@/components/ui/ErrorState";
 
@@ -37,6 +37,7 @@ interface Dashboard {
 
 interface WidgetBatchResult {
   rows: Record<string, unknown>[];
+  truncation?: TruncationInfo;
   error?: string;
 }
 
@@ -166,6 +167,9 @@ export default function DashboardViewPage() {
   // Date Range & Cross-Filter & Drill-Down state (Paket 5)
   const [dateRangePreset, setDateRangePreset] = useState<DateRangePreset | "">("");
   const [dateRangeField, setDateRangeField] = useState("");
+  const [customFrom, setCustomFrom] = useState("");
+  const [customTo, setCustomTo] = useState("");
+  const [appliedRange, setAppliedRange] = useState<DateRangeFilter | undefined>();
   const dateRangeRef = useRef<DateRangeFilter | undefined>(undefined);
   const [crossFilterEnabled, setCrossFilterEnabled] = useState(true);
   const [drillDown, setDrillDown] = useState<DrillDownState>({
@@ -377,6 +381,8 @@ export default function DashboardViewPage() {
             initialDr = parsedDr;
             setDateRangeField(parsedDr.field);
             setDateRangePreset(parsedDr.preset);
+            setCustomFrom(typeof parsedDr.from === "string" ? parsedDr.from : "");
+            setCustomTo(typeof parsedDr.to === "string" ? parsedDr.to : "");
           }
         }
       } catch {}
@@ -384,6 +390,7 @@ export default function DashboardViewPage() {
 
     globalFiltersRef.current = initialFilters;
     dateRangeRef.current = initialDr;
+    setAppliedRange(initialDr);
     setGlobalFilters(initialFilters);
     setSelectedGlobalCol("");
     setSelectedGlobalVal("");
@@ -502,8 +509,11 @@ export default function DashboardViewPage() {
     if (!dashboard) return;
     globalFiltersRef.current = [];
     dateRangeRef.current = undefined;
+    setAppliedRange(undefined);
     setGlobalFilters([]);
     setDateRangePreset("");
+    setCustomFrom("");
+    setCustomTo("");
     setSelectedGlobalCol("");
     setSelectedGlobalVal("");
     syncUrlParams([], undefined);
@@ -512,15 +522,27 @@ export default function DashboardViewPage() {
 
   function handleDateRangePresetChange(preset: DateRangePreset | "") {
     setDateRangePreset(preset);
+    // Custom dates apply on their own button, once they are filled in.
+    if (preset === "custom") return;
+    applyDateRange(preset && dateRangeField ? { field: dateRangeField, preset } : undefined);
+  }
+
+  const customRangeInvalid = Boolean(customFrom && customTo && customFrom > customTo);
+
+  function handleApplyCustomRange() {
+    if (!dateRangeField || customRangeInvalid || (!customFrom && !customTo)) return;
+    applyDateRange({
+      field: dateRangeField,
+      preset: "custom",
+      ...(customFrom ? { from: customFrom } : {}),
+      ...(customTo ? { to: customTo } : {}),
+    });
+  }
+
+  function applyDateRange(nextDr: DateRangeFilter | undefined) {
     if (!dashboard) return;
-    if (!preset || !dateRangeField) {
-      dateRangeRef.current = undefined;
-      syncUrlParams(globalFiltersRef.current, undefined);
-      loadWidgetData(dashboard, globalFiltersRef.current, { dateRange: undefined });
-      return;
-    }
-    const nextDr: DateRangeFilter = { field: dateRangeField, preset };
     dateRangeRef.current = nextDr;
+    setAppliedRange(nextDr);
     syncUrlParams(globalFiltersRef.current, nextDr);
     loadWidgetData(dashboard, globalFiltersRef.current, { dateRange: nextDr });
   }
@@ -595,6 +617,11 @@ export default function DashboardViewPage() {
     );
   }
 
+  const printParams = new URLSearchParams();
+  if (globalFilters.length > 0) printParams.set("gf", JSON.stringify(globalFilters));
+  if (appliedRange) printParams.set("dr", JSON.stringify(appliedRange));
+  const printHref = `/dashboards/${dashboard.id}/print${printParams.size > 0 ? `?${printParams}` : ""}`;
+
   // ── Render ──
   return (
     <div className="min-h-screen bg-(--bg-root) flex flex-col page-enter">
@@ -650,11 +677,7 @@ export default function DashboardViewPage() {
             </button>
 
             <Link
-              href={
-                globalFilters.length > 0
-                  ? `/dashboards/${dashboard.id}/print?gf=${encodeURIComponent(JSON.stringify(globalFilters))}`
-                  : `/dashboards/${dashboard.id}/print`
-              }
+              href={printHref}
               className="btn btn-secondary text-xs"
               title="Tampilan Cetak / Ekspor PDF"
               target="_blank"
@@ -710,7 +733,48 @@ export default function DashboardViewPage() {
                   <option value="mtd">Bulan Ini (MTD)</option>
                   <option value="qtd">Kuartal Ini (QTD)</option>
                   <option value="ytd">Tahun Ini (YTD)</option>
+                  <option value="custom">Pilih tanggal…</option>
                 </select>
+                {dateRangePreset === "custom" && (
+                  <form
+                    className="inline-flex flex-wrap items-center gap-1.5"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      handleApplyCustomRange();
+                    }}
+                  >
+                    <label className="inline-flex items-center gap-1 text-xs text-(--text-secondary)">
+                      Dari
+                      <input
+                        type="date"
+                        value={customFrom}
+                        onChange={(e) => setCustomFrom(e.target.value)}
+                        className="h-8 rounded-lg border border-(--border-default) bg-white px-2 text-xs text-(--text-primary) focus:border-(--emerald-700) focus:outline-none"
+                      />
+                    </label>
+                    <label className="inline-flex items-center gap-1 text-xs text-(--text-secondary)">
+                      Sampai
+                      <input
+                        type="date"
+                        value={customTo}
+                        onChange={(e) => setCustomTo(e.target.value)}
+                        className="h-8 rounded-lg border border-(--border-default) bg-white px-2 text-xs text-(--text-primary) focus:border-(--emerald-700) focus:outline-none"
+                      />
+                    </label>
+                    <button
+                      type="submit"
+                      disabled={customRangeInvalid || (!customFrom && !customTo)}
+                      className="h-8 px-3 rounded-lg bg-(--emerald-700) hover:bg-(--emerald-600) disabled:opacity-50 text-white text-xs font-medium transition-colors cursor-pointer"
+                    >
+                      Terapkan
+                    </button>
+                    {customRangeInvalid && (
+                      <span role="alert" className="text-xs text-(--danger-700)">
+                        Tanggal &quot;Dari&quot; harus sebelum &quot;Sampai&quot;.
+                      </span>
+                    )}
+                  </form>
+                )}
               </div>
             )}
 
@@ -879,6 +943,7 @@ export default function DashboardViewPage() {
                   rows={live?.rows}
                   loading={w.type !== "TEXT" && loadingWidgets}
                   error={live?.error}
+                  truncation={live?.truncation}
                   compact={false}
                   onDataPointClick={crossFilterEnabled ? handleCrossFilterClick : undefined}
                   activeFilterValue={activeWidgetFilter}

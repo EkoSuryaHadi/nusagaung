@@ -6,6 +6,8 @@ import Link from "next/link";
 import { Lock, ShieldCheck } from "lucide-react";
 import { WidgetRenderer, type WidgetRenderConfig } from "@/components/dashboard/WidgetRenderer";
 
+import type { TruncationInfo } from "@/lib/dashboard-query";
+
 interface PublicWidgetData {
   id: number;
   type: string;
@@ -16,6 +18,7 @@ interface PublicWidgetData {
   gridH?: number;
   cfg: WidgetRenderConfig;
   rows: Record<string, unknown>[];
+  truncation?: TruncationInfo;
 }
 
 export default function PublicDashboardPage({
@@ -221,6 +224,7 @@ export default function PublicDashboardPage({
                     title={w.title}
                     config={w.cfg || {}}
                     rows={w.rows || []}
+                    truncation={w.truncation}
                     showExportCsv={w.type !== "TEXT" && w.type !== "KPI"}
                   />
                 </div>

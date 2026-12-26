@@ -81,7 +81,7 @@ const AGG_ALIASES: Record<string, string> = {
   MINIMUM: "MIN",
 };
 const VALID_AGGS = new Set(["SUM", "AVG", "COUNT", "MIN", "MAX"]);
-const VALID_GRANULARITY = new Set(["raw", "minute", "hour", "day", "week", "month", "quarter", "year"]);
+const VALID_GRANULARITY = new Set(["auto", "raw", "minute", "hour", "day", "week", "month", "quarter", "year"]);
 const VALID_FORMATS = new Set(["standard", "compact", "currency_idr", "percent"]);
 const VALID_OPERATORS = new Set(["eq", "neq", "gt", "gte", "lt", "lte", "contains", "in"]);
 const VALID_PRESETS = new Set(["7d", "30d", "90d", "mtd", "qtd", "ytd", "custom"]);

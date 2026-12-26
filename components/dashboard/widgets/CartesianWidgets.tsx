@@ -37,6 +37,9 @@ function frame(compact: boolean) {
   };
 }
 
+/** Above this many points the dots merge into a thick band, so only the line is drawn. */
+const MAX_DOTTED_POINTS = 60;
+
 function useAxisTick(chartData: Record<string, unknown>[], seriesKeys: string[], config: WidgetRenderConfig) {
   const axisDecimals = useMemo(
     () => axisFractionDigits(chartData.flatMap((row) => seriesKeys.map((key) => Number(row[key] ?? NaN)))),
@@ -116,7 +119,7 @@ export function ComboWidget({ rows, config, colors, compact, formatValue }: Widg
               name={lk}
               stroke={colors[(idx + 1) % colors.length]}
               strokeWidth={2.25}
-              dot={{ r: 3.5, fill: colors[(idx + 1) % colors.length] }}
+              dot={chartData.length <= MAX_DOTTED_POINTS && { r: 3.5, fill: colors[(idx + 1) % colors.length] }}
             />
           ))}
           <Legend
@@ -133,7 +136,8 @@ export function BarWidget({ rows, config, color, colors, compact, formatValue, o
   const { chartData, xKey, seriesKeys, isMultiSeries } = useMemo(() => resolveSeries(rows, config), [rows, config]);
   const formatAxisTick = useAxisTick(chartData, seriesKeys, config);
   const { wrapper: chartWrapperClass, minHeight: chartMinHeight } = frame(compact);
-  const clickField = config.groupBy || config.xField || "";
+  // An automatic period label ("2025-03") matches no stored date, so it cannot act as a filter.
+  const clickField = config.dateGranularity === "auto" ? "" : config.groupBy || config.xField || "";
   const isHorizontal = config.orientation === "horizontal";
   const stackId = config.stacked && isMultiSeries ? "stack" : undefined;
   // Bar length encodes the value, so the axis keeps Recharts' zero baseline. Its default
@@ -300,7 +304,7 @@ export function LineWidget({ rows, config, color, colors, compact, formatValue }
                   name={key}
                   stroke={strokeColor}
                   strokeWidth={2}
-                  dot={{ r: compact ? 2.5 : 3.5, fill: strokeColor }}
+                  dot={chartData.length <= MAX_DOTTED_POINTS && { r: compact ? 2.5 : 3.5, fill: strokeColor }}
                   activeDot={{ r: 5 }}
                 />
               );
@@ -311,7 +315,7 @@ export function LineWidget({ rows, config, color, colors, compact, formatValue }
               dataKey={seriesKeys[0] || "value"}
               stroke={color}
               strokeWidth={2.25}
-              dot={{ r: compact ? 3 : 4, fill: color }}
+              dot={chartData.length <= MAX_DOTTED_POINTS && { r: compact ? 3 : 4, fill: color }}
               activeDot={{ r: 5 }}
             />
           )}

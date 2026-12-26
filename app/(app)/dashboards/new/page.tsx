@@ -326,7 +326,7 @@ export default function NewDashboardPage() {
             type: "LINE",
             title: `${numCols[0].name.replace(/_/g, " ")} Trend`,
             gridX: 0, gridY: 6, gridW: 12, gridH: 4,
-            config: { ...DEFAULT_CONFIG, dataSource, xField: dateCols[0].name, yField: numCols[0].name, aggregation: agg, color: GAUNG_CHART_COLORS[4] },
+            config: { ...DEFAULT_CONFIG, dataSource, xField: dateCols[0].name, dateGranularity: "auto", yField: numCols[0].name, aggregation: agg, color: GAUNG_CHART_COLORS[4] },
           });
         }
       } else if (template.layout === "table") {

@@ -36,6 +36,7 @@ import {
   buildSafeWidgetSql,
   serializeQueryRows,
   executeSafeWidgetQuery,
+  pickAutoGranularity,
   validateSortDir,
 } from "@/lib/dashboard-query";
 import { PUT as putDashboard } from "@/app/api/dashboards/[id]/route";
@@ -154,7 +155,7 @@ describe("dashboard-query: buildSafeWidgetSql", () => {
       aggregation: "SUM",
     });
     expect(line!.sql).toBe(
-      `SELECT "date" as name, SUM("visits") as value FROM "silver"."metrics" GROUP BY "date" ORDER BY "date" ASC LIMIT 200`
+      `SELECT * FROM (SELECT "date" as name, SUM("visits") as value FROM "silver"."metrics" GROUP BY "date" ORDER BY "date" DESC NULLS LAST LIMIT 200) latest ORDER BY name ASC`
     );
 
     const area = buildSafeWidgetSql("AREA", {
@@ -165,7 +166,7 @@ describe("dashboard-query: buildSafeWidgetSql", () => {
       aggregation: "COUNT",
     });
     expect(area!.sql).toBe(
-      `SELECT "date" as name, COUNT(*) as value FROM "silver"."metrics" GROUP BY "date" ORDER BY "date" ASC LIMIT 200`
+      `SELECT * FROM (SELECT "date" as name, COUNT(*) as value FROM "silver"."metrics" GROUP BY "date" ORDER BY "date" DESC NULLS LAST LIMIT 200) latest ORDER BY name ASC`
     );
   });
 
@@ -591,6 +592,95 @@ describe("dashboard-query: executeSafeWidgetQuery", () => {
       "Surabaya"
     );
     expect(result.rows).toEqual([{ revenue: 250 }]);
+  });
+});
+
+describe("dashboard-query: chart point limit", () => {
+  const cfg = { layer: "silver", table: "metrics", xField: "date", yField: "visits", aggregation: "SUM" };
+  const points = (n: number) => Array.from({ length: n }, (_, i) => ({ name: `p${i}`, value: i }));
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it("reports how many points were cut, and that a timeline keeps its latest ones", async () => {
+    mockQueryRawUnsafe.mockResolvedValueOnce(points(200)).mockResolvedValueOnce([{ total: BigInt(1540) }]);
+    const { truncation } = await executeSafeWidgetQuery("LINE", cfg);
+    expect(truncation).toEqual({ shown: 200, total: 1540, keeps: "latest" });
+  });
+
+  it("reports nothing when exactly all points fit, and skips the count below the limit", async () => {
+    mockQueryRawUnsafe.mockResolvedValueOnce(points(200)).mockResolvedValueOnce([{ total: BigInt(200) }]);
+    expect((await executeSafeWidgetQuery("LINE", cfg)).truncation).toBeUndefined();
+
+    mockQueryRawUnsafe.mockReset().mockResolvedValueOnce(points(199));
+    expect((await executeSafeWidgetQuery("LINE", cfg)).truncation).toBeUndefined();
+    expect(mockQueryRawUnsafe).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not report a limit the author chose", async () => {
+    mockQueryRawUnsafe.mockResolvedValueOnce(points(10));
+    expect((await executeSafeWidgetQuery("BAR", { ...cfg, limit: 10 })).truncation).toBeUndefined();
+    expect(mockQueryRawUnsafe).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the chart when counting fails", async () => {
+    mockQueryRawUnsafe.mockResolvedValueOnce(points(200)).mockRejectedValueOnce(new Error("timeout"));
+    const result = await executeSafeWidgetQuery("LINE", cfg);
+    expect(result.rows).toHaveLength(200);
+    expect(result.truncation).toBeUndefined();
+  });
+});
+
+describe("dashboard-query: automatic time grouping", () => {
+  const cfg = {
+    layer: "silver", table: "metrics", xField: "date", yField: "visits", aggregation: "SUM",
+    dateGranularity: "auto" as const,
+  };
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it("picks a grouping from the span", () => {
+    expect(pickAutoGranularity(2, false)).toBe("minute");
+    expect(pickAutoGranularity(48, false)).toBe("hour");
+    expect(pickAutoGranularity(48, true)).toBe("day");
+    expect(pickAutoGranularity(24 * 90, true)).toBe("day");
+    expect(pickAutoGranularity(24 * 365, false)).toBe("month");
+    expect(pickAutoGranularity(24 * 365 * 20, true)).toBe("quarter");
+    expect(pickAutoGranularity(24 * 365 * 60, true)).toBe("year");
+  });
+
+  it("measures the span inside the active date range", async () => {
+    mockQueryRawUnsafe.mockResolvedValueOnce([{ hours: 24 * 365, date_only: true }]).mockResolvedValueOnce([]);
+    const { sql } = await executeSafeWidgetQuery("LINE", {
+      ...cfg,
+      dateRange: { field: "date", preset: "custom", from: "2025-01-01", to: "2025-12-31" },
+    });
+    expect(mockQueryRawUnsafe.mock.calls[0].slice(1)).toEqual(["2025-01-01 00:00:00", "2025-12-31 23:59:59"]);
+    expect(sql).toContain("DATE_TRUNC('month'");
+  });
+
+  it("falls back to plain values when the column is not a date", async () => {
+    mockQueryRawUnsafe
+      .mockRejectedValueOnce(new Error("cannot cast type integer to timestamp"))
+      .mockResolvedValueOnce([]);
+    const { sql } = await executeSafeWidgetQuery("LINE", cfg);
+    expect(sql).not.toContain("DATE_TRUNC");
+  });
+});
+
+describe("dashboard-query: date range across tables", () => {
+  it("skips the range for a table without that column", async () => {
+    vi.resetAllMocks();
+    mockFindFirst.mockResolvedValueOnce({ id: 1, schema: JSON.stringify([{ name: "stock", type: "int" }]) });
+    mockQueryRawUnsafe.mockResolvedValueOnce([{ stock: 5 }]);
+    const { sql } = await executeSafeWidgetQuery("KPI", {
+      layer: "gold", table: "inventory", kpiField: "stock", aggregation: "SUM",
+      dateRange: { field: "order_date", preset: "custom", from: "2025-01-01" },
+    });
+    expect(sql).not.toContain("WHERE");
   });
 });
 

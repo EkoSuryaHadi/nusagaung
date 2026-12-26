@@ -20,7 +20,7 @@ export type FilterOperator =
   | "contains"
   | "in";
 
-export type DateGranularity = "raw" | "minute" | "hour" | "day" | "week" | "month" | "quarter" | "year";
+export type DateGranularity = "auto" | "raw" | "minute" | "hour" | "day" | "week" | "month" | "quarter" | "year";
 export type DateRangePreset = "7d" | "30d" | "90d" | "mtd" | "qtd" | "ytd" | "custom";
 
 export interface DateRangeFilter {
@@ -70,7 +70,19 @@ export interface SafeSqlPlan {
   params: unknown[];
   layer: string;
   table: string;
+  /** Set for charts that cut their points: how many are kept, which ones, and how to count all */
+  cut?: { limit: number; keeps: TruncationInfo["keeps"]; countSql: string };
 }
+
+/** Reported when a chart has more points than it can draw. */
+export interface TruncationInfo {
+  shown: number;
+  total: number;
+  /** "latest": the end of the timeline; "top": the first ones in the chart's sort order */
+  keeps: "latest" | "top";
+}
+
+const MAX_CHART_POINTS = 200;
 
 function isCountAllToken(value: unknown): boolean {
   if (typeof value !== "string") return false;
@@ -112,7 +124,7 @@ export function validateSortDir(dir?: string): "ASC" | "DESC" {
   return typeof dir === "string" && dir.toUpperCase().trim() === "DESC" ? "DESC" : "ASC";
 }
 
-const VALID_DATE_GRANULARITIES: Record<Exclude<DateGranularity, "raw">, string> = {
+const VALID_DATE_GRANULARITIES: Record<Exclude<DateGranularity, "raw" | "auto">, string> = {
   minute: "YYYY-MM-DD HH24:MI",
   hour: "YYYY-MM-DD HH24:00",
   day: "YYYY-MM-DD",
@@ -122,11 +134,31 @@ const VALID_DATE_GRANULARITIES: Record<Exclude<DateGranularity, "raw">, string> 
   year: "YYYY",
 };
 
-export function validateDateGranularity(raw?: string): DateGranularity {
+/**
+ * "auto" needs the data's time span, so executeSafeWidgetQuery resolves it first;
+ * here, without a database, it means no grouping.
+ */
+export function validateDateGranularity(raw?: string): Exclude<DateGranularity, "auto"> {
   if (!raw || typeof raw !== "string") return "raw";
-  const norm = raw.toLowerCase().trim() as DateGranularity;
+  const norm = raw.toLowerCase().trim() as Exclude<DateGranularity, "auto">;
+  if ((norm as string) === "auto") return "raw";
   if (norm === "raw" || norm in VALID_DATE_GRANULARITIES) return norm;
   throw new TypeError(`Invalid dateGranularity "${raw}".`);
+}
+
+/** Coarsest-needed grouping that keeps a timeline readable (under about 180 points). */
+export function pickAutoGranularity(
+  spanHours: number,
+  dateOnly: boolean
+): Exclude<DateGranularity, "auto"> {
+  if (!Number.isFinite(spanHours) || spanHours < 0) return "raw";
+  if (!dateOnly && spanHours <= 3) return "minute";
+  if (!dateOnly && spanHours <= 24 * 4) return "hour";
+  const days = spanHours / 24;
+  if (days <= 180) return "day";
+  if (days <= 366 * 10) return "month";
+  if (days <= 366 * 40) return "quarter";
+  return "year";
 }
 
 export function validateFilterOperator(raw?: string): FilterOperator {
@@ -613,6 +645,34 @@ export function buildSafeWidgetSql(
       ? [cfg.yField]
       : [];
 
+  // Charts draw a limited number of points. A timeline keeps its end, not its start,
+  // so new data never silently falls off the chart.
+  const pointsPlan = (grouped: string, labelExpr: string, orderBy: string, bucketed: boolean): SafeSqlPlan => {
+    const limit = clampLimit(cfg.limit, MAX_CHART_POINTS, MAX_CHART_POINTS);
+    const timeline =
+      (bucketed || type === "LINE" || type === "AREA") &&
+      ["name ASC", '"name" ASC', `"${safeLabel}" ASC`].includes(orderBy);
+    // A limit the author chose (e.g. top 10) is intended, so only the built-in one is reported.
+    const ownLimit = typeof cfg.limit === "number" && cfg.limit <= MAX_CHART_POINTS;
+    return {
+      sql: timeline
+        ? `SELECT * FROM (${grouped} ORDER BY ${orderBy.replace(/ASC$/, "DESC NULLS LAST")} LIMIT ${limit}) latest ORDER BY name ASC`
+        : `${grouped} ORDER BY ${orderBy} LIMIT ${limit}`,
+      params,
+      layer: safeLayer,
+      table: safeTable,
+      ...(ownLimit
+        ? {}
+        : {
+            cut: {
+              limit,
+              keeps: timeline ? ("latest" as const) : ("top" as const),
+              countSql: `SELECT COUNT(*) as total FROM (SELECT 1 ${fromClause}${whereClause} GROUP BY ${labelExpr}) points`,
+            },
+          }),
+    };
+  };
+
   if (distinct) {
     const column = rawYFields[0];
     if (!column || isCountAllToken(column)) return null;
@@ -630,15 +690,15 @@ export function buildSafeWidgetSql(
             safeLabel: "name",
             defaultOrderBy: type === "LINE" || type === "AREA" ? "name ASC" : "value DESC",
           });
-    const maxRows = type === "PIE" ? 50 : clampLimit(cfg.limit, 200, 200);
     const counted = distinctCountSql({
       column: validateColumnIdentifier(column, "yField"),
       from: `${fromClause}${whereClause}`,
       alias: "value",
       key: { expr: labelExpr, alias: "name" },
     });
+    if (type !== "PIE") return pointsPlan(counted, labelExpr, orderBy, bucketed);
     return {
-      sql: `${counted} ORDER BY ${orderBy} LIMIT ${maxRows}`,
+      sql: `${counted} ORDER BY ${orderBy} LIMIT 50`,
       params,
       layer: safeLayer,
       table: safeTable,
@@ -679,7 +739,6 @@ export function buildSafeWidgetSql(
   }
 
   if (type === "BAR" || type === "LINE" || type === "AREA" || type === "COMBO") {
-    const safeLimit = clampLimit(cfg.limit, 200, 200);
     const granularity = validateDateGranularity(cfg.dateGranularity);
     const labelExpr =
       granularity !== "raw"
@@ -702,12 +761,12 @@ export function buildSafeWidgetSql(
               safeLabel: granularity !== "raw" ? "name" : safeLabel,
               defaultOrderBy: defaultSingleOrderBy,
             });
-      return {
-        sql: `SELECT ${labelExpr} as name, COUNT(*) as value ${fromClause}${whereClause} GROUP BY ${labelExpr} ORDER BY ${orderBy} LIMIT ${safeLimit}`,
-        params,
-        layer: safeLayer,
-        table: safeTable,
-      };
+      return pointsPlan(
+        `SELECT ${labelExpr} as name, COUNT(*) as value ${fromClause}${whereClause} GROUP BY ${labelExpr}`,
+        labelExpr,
+        orderBy,
+        granularity !== "raw"
+      );
     }
 
     if (rawYFields.length > 1) {
@@ -725,12 +784,12 @@ export function buildSafeWidgetSql(
               defaultOrderBy: granularity !== "raw" ? "name ASC" : `"${safeLabel}" ASC`,
               safeYFields,
             });
-      return {
-        sql: `SELECT ${labelExpr} as name, ${metricSelects} ${fromClause}${whereClause} GROUP BY ${labelExpr} ORDER BY ${multiOrderBy} LIMIT ${safeLimit}`,
-        params,
-        layer: safeLayer,
-        table: safeTable,
-      };
+      return pointsPlan(
+        `SELECT ${labelExpr} as name, ${metricSelects} ${fromClause}${whereClause} GROUP BY ${labelExpr}`,
+        labelExpr,
+        multiOrderBy,
+        granularity !== "raw"
+      );
     }
 
     const rawVal = rawYFields[0] || safeLabel;
@@ -744,12 +803,12 @@ export function buildSafeWidgetSql(
               safeLabel: granularity !== "raw" ? "name" : safeLabel,
               defaultOrderBy: defaultSingleOrderBy,
             });
-      return {
-        sql: `SELECT ${labelExpr} as name, COUNT(*) as value ${fromClause}${whereClause} GROUP BY ${labelExpr} ORDER BY ${orderBy} LIMIT ${safeLimit}`,
-        params,
-        layer: safeLayer,
-        table: safeTable,
-      };
+      return pointsPlan(
+        `SELECT ${labelExpr} as name, COUNT(*) as value ${fromClause}${whereClause} GROUP BY ${labelExpr}`,
+        labelExpr,
+        orderBy,
+        granularity !== "raw"
+      );
     }
 
     const safeVal = validateColumnIdentifier(rawVal, "yField");
@@ -763,12 +822,12 @@ export function buildSafeWidgetSql(
             defaultOrderBy: defaultSingleOrderBy,
             safeVal,
           });
-    return {
-      sql: `SELECT ${labelExpr} as name, ${safeAgg}("${safeVal}") as value ${fromClause}${whereClause} GROUP BY ${labelExpr} ORDER BY ${orderBy} LIMIT ${safeLimit}`,
-      params,
-      layer: safeLayer,
-      table: safeTable,
-    };
+    return pointsPlan(
+      `SELECT ${labelExpr} as name, ${safeAgg}("${safeVal}") as value ${fromClause}${whereClause} GROUP BY ${labelExpr}`,
+      labelExpr,
+      orderBy,
+      granularity !== "raw"
+    );
   }
 
   const fallbackLimit = clampLimit(cfg.limit, 500, 500);
@@ -821,13 +880,72 @@ export function serializeQueryRows(rows: unknown[]): Record<string, unknown>[] {
 }
 
 /**
+ * Bronze CSV tables often store numbers and dates as TEXT, possibly blank. This makes
+ * aggregates and casts skip values that do not parse instead of failing the query.
+ */
+function coerceTextColumns(sql: string): string {
+  return sql
+    .replace(
+      /\b(SUM|AVG|MIN|MAX)\("([^"]+)"\)/g,
+      (_m, fn: string, col: string) =>
+        `${fn}(CASE WHEN TRIM(CAST("${col}" AS TEXT)) ~ '^-?[0-9]+(\\.[0-9]+)?$' THEN CAST(TRIM(CAST("${col}" AS TEXT)) AS DOUBLE PRECISION) ELSE NULL END)`
+    )
+    .replace(
+      /CAST\("([^"]+)" AS TIMESTAMP\)/g,
+      (_m, col: string) =>
+        `(CASE WHEN TRIM(CAST("${col}" AS TEXT)) ~ '^[0-9]{4}[-/][0-9]{1,2}[-/][0-9]{1,2}' THEN CAST(TRIM(CAST("${col}" AS TEXT)) AS TIMESTAMP) ELSE NULL END)`
+    )
+    .replace(
+      /CAST\("([^"]+)" AS DOUBLE PRECISION\)/g,
+      (_m, col: string) =>
+        `(CASE WHEN TRIM(CAST("${col}" AS TEXT)) ~ '^-?[0-9]+(\\.[0-9]+)?$' THEN CAST(TRIM(CAST("${col}" AS TEXT)) AS DOUBLE PRECISION) ELSE NULL END)`
+    );
+}
+
+const TEXT_COLUMN_ERROR_RE =
+  /function (sum|avg)\(|invalid input syntax for type (timestamp|double precision|numeric)/i;
+
+async function runWithCoercion(sql: string, params: unknown[]): Promise<{ rows: unknown[]; sql: string }> {
+  try {
+    return { rows: await prisma.$queryRawUnsafe<unknown[]>(sql, ...params), sql };
+  } catch (err: unknown) {
+    if (!TEXT_COLUMN_ERROR_RE.test(err instanceof Error ? err.message : "")) throw err;
+    const coerced = coerceTextColumns(sql);
+    return { rows: await prisma.$queryRawUnsafe<unknown[]>(coerced, ...params), sql: coerced };
+  }
+}
+
+/** Reads the time span left after filters and picks a grouping for it. */
+async function resolveAutoGranularity(cfg: WidgetQueryConfig): Promise<DateGranularity> {
+  const source = parseWidgetSource(cfg);
+  const column = cfg.groupBy || cfg.xField;
+  if (!source || !column) return "raw";
+  const safeCol = validateColumnIdentifier(column, "xField");
+  const { whereClause, params } = buildWhereClause(cfg);
+  try {
+    const { rows } = await runWithCoercion(
+      `SELECT CAST(EXTRACT(EPOCH FROM MAX(t) - MIN(t)) AS DOUBLE PRECISION) / 3600 as hours, ` +
+        `BOOL_AND(t = DATE_TRUNC('day', t)) as date_only ` +
+        `FROM (SELECT CAST("${safeCol}" AS TIMESTAMP) as t FROM "${source.layer}"."${source.table}"${whereClause}) span`,
+      params
+    );
+    const span = rows[0] as { hours?: unknown; date_only?: unknown } | undefined;
+    if (span?.hours === null || span?.hours === undefined) return "raw";
+    return pickAutoGranularity(Number(span.hours), span.date_only === true);
+  } catch {
+    // Not a date column: draw its values as they are.
+    return "raw";
+  }
+}
+
+/**
  * Build, optionally tenant-verify, and execute a safe parameterized widget query.
  */
 export async function executeSafeWidgetQuery(
   widgetType: string,
   cfg: WidgetQueryConfig,
   options?: { tenantId?: number; verifyTenantTable?: boolean }
-): Promise<{ rows: Record<string, unknown>[]; sql: string }> {
+): Promise<{ rows: Record<string, unknown>[]; sql: string; truncation?: TruncationInfo }> {
   if ((widgetType || "").toUpperCase() === "TEXT") {
     return { rows: [], sql: "" };
   }
@@ -838,9 +956,10 @@ export async function executeSafeWidgetQuery(
   }
 
   const hasGlobalFilters = Array.isArray(cfg.globalFilters) && cfg.globalFilters.length > 0;
+  const dateField = cfg.dateRange?.field?.trim();
   let effectiveCfg: WidgetQueryConfig = cfg;
 
-  if (options?.verifyTenantTable || hasGlobalFilters) {
+  if (options?.verifyTenantTable || hasGlobalFilters || dateField) {
     const tableMeta = await prisma.lakehouseTable.findFirst({
       where: {
         layer: source.layer.toUpperCase(),
@@ -858,17 +977,26 @@ export async function executeSafeWidgetQuery(
       throw new Error("Table not accessible for this tenant");
     }
 
-    if (hasGlobalFilters && tableMeta?.schema) {
+    // Dashboard-wide filters skip widgets whose table lacks the column.
+    if ((hasGlobalFilters || dateField) && tableMeta?.schema) {
       const schemaCols = extractSchemaColumnNames(tableMeta.schema);
       if (schemaCols.size > 0) {
-        effectiveCfg = {
-          ...cfg,
-          globalFilters: cfg.globalFilters!.filter(
+        effectiveCfg = { ...cfg };
+        if (hasGlobalFilters) {
+          effectiveCfg.globalFilters = cfg.globalFilters!.filter(
             (gf) => gf && typeof gf.field === "string" && schemaCols.has(gf.field.trim())
-          ),
-        };
+          );
+        }
+        if (dateField && !schemaCols.has(dateField)) delete effectiveCfg.dateRange;
       }
     }
+  }
+
+  if (
+    String(effectiveCfg.dateGranularity ?? "").toLowerCase() === "auto" &&
+    ["BAR", "LINE", "AREA", "COMBO"].includes(widgetType.toUpperCase())
+  ) {
+    effectiveCfg = { ...effectiveCfg, dateGranularity: await resolveAutoGranularity(effectiveCfg) };
   }
 
   const plan = buildSafeWidgetSql(widgetType, effectiveCfg);
@@ -876,42 +1004,25 @@ export async function executeSafeWidgetQuery(
     return { rows: [], sql: "" };
   }
 
-  let rawRows: unknown[];
+  const result = await runWithCoercion(plan.sql, plan.params);
+  const rows = serializeQueryRows(result.rows);
+  const truncation =
+    plan.cut && rows.length >= plan.cut.limit ? await countCutPoints(plan.cut, plan.params) : undefined;
+  return { rows, sql: result.sql, ...(truncation ? { truncation } : {}) };
+}
+
+async function countCutPoints(
+  cut: NonNullable<SafeSqlPlan["cut"]>,
+  params: unknown[]
+): Promise<TruncationInfo | undefined> {
   try {
-    rawRows = await prisma.$queryRawUnsafe<unknown[]>(plan.sql, ...plan.params);
-  } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : "";
-    // Bronze CSV tables often store numeric & date values in TEXT columns (with possible blanks).
-    // Safely coerce numeric aggregates and timestamp casts on retry so widgets render cleanly.
-    if (/function (sum|avg)\(|invalid input syntax for type (timestamp|double precision|numeric)/i.test(msg)) {
-      const coercedSql = plan.sql
-        .replace(
-          /\b(SUM|AVG|MIN|MAX)\("([^"]+)"\)/g,
-          (_m, fn: string, col: string) =>
-            `${fn}(CASE WHEN TRIM(CAST("${col}" AS TEXT)) ~ '^-?[0-9]+(\\.[0-9]+)?$' THEN CAST(TRIM(CAST("${col}" AS TEXT)) AS DOUBLE PRECISION) ELSE NULL END)`
-        )
-        .replace(
-          /CAST\("([^"]+)" AS TIMESTAMP\)/g,
-          (_m, col: string) =>
-            `(CASE WHEN TRIM(CAST("${col}" AS TEXT)) ~ '^[0-9]{4}[-/][0-9]{1,2}[-/][0-9]{1,2}' THEN CAST(TRIM(CAST("${col}" AS TEXT)) AS TIMESTAMP) ELSE NULL END)`
-        )
-        .replace(
-          /CAST\("([^"]+)" AS DOUBLE PRECISION\)/g,
-          (_m, col: string) =>
-            `(CASE WHEN TRIM(CAST("${col}" AS TEXT)) ~ '^-?[0-9]+(\\.[0-9]+)?$' THEN CAST(TRIM(CAST("${col}" AS TEXT)) AS DOUBLE PRECISION) ELSE NULL END)`
-        );
-      rawRows = await prisma.$queryRawUnsafe<unknown[]>(coercedSql, ...plan.params);
-      return {
-        rows: serializeQueryRows(rawRows),
-        sql: coercedSql,
-      };
-    }
-    throw err;
+    const { rows } = await runWithCoercion(cut.countSql, params);
+    const total = Number((rows[0] as { total?: unknown } | undefined)?.total);
+    return total > cut.limit ? { shown: cut.limit, total, keeps: cut.keeps } : undefined;
+  } catch {
+    // The chart itself loaded; a missing count must not turn it into an error.
+    return undefined;
   }
-  return {
-    rows: serializeQueryRows(rawRows),
-    sql: plan.sql,
-  };
 }
 
 /**

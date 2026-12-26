@@ -154,7 +154,14 @@ export default function WidgetConfigPanel({
                 {selectedWidget.type === "PIE" ? "Label" : selectedWidget.type === "TABLE" ? "Tampilkan kolom" : "Sumbu X"}
               </span>
               <div className="select-wrap">
-                <select value={selectedWidget.config.xField} onChange={(e) => updateWidgetConfig(selectedWidget.id, { xField: e.target.value })} style={{ fontSize: 12, padding: "7px 10px" }}>
+                <select value={selectedWidget.config.xField} onChange={(e) => {
+                  const isDate = widgetColumns.find((c) => c.name === e.target.value)?.type === "date";
+                  const current = selectedWidget.config.dateGranularity;
+                  updateWidgetConfig(selectedWidget.id, {
+                    xField: e.target.value,
+                    dateGranularity: isDate ? (current && current !== "raw" ? current : "auto") : "",
+                  });
+                }} style={{ fontSize: 12, padding: "7px 10px" }}>
                   <option value="">Pilih kolom…</option>
                   {selectedWidget.type === "LINE" || selectedWidget.type === "AREA" 
                     ? widgetColumns.filter(c => c.type === "date" || c.type === "numeric").map(c => <option key={c.name} value={c.name}>{c.name}</option>)
@@ -421,14 +428,15 @@ export default function WidgetConfigPanel({
             {/* Time-Series Granularity (Paket 5) */}
             {(selectedWidget.type === "LINE" || selectedWidget.type === "AREA" || selectedWidget.type === "BAR" || selectedWidget.type === "COMBO") && (
               <label className="flex flex-col gap-1 mb-2">
-                <span className="text-xs text-(--text-muted)">Rentang Waktu (DATE_TRUNC)</span>
+                <span className="text-xs text-(--text-muted)">Kelompokkan waktu</span>
                 <div className="select-wrap">
                   <select
                     value={selectedWidget.config.dateGranularity || "raw"}
                     onChange={(e) => updateWidgetConfig(selectedWidget.id, { dateGranularity: e.target.value })}
                     style={{ fontSize: 12, padding: "5px 8px" }}
                   >
-                    <option value="raw">Asli (Tanpa Bucketing)</option>
+                    <option value="auto">Otomatis (sesuai rentang data)</option>
+                    <option value="raw">Asli (tanpa pengelompokan)</option>
                     <option value="minute">Per Menit (YYYY-MM-DD HH:MM)</option>
                     <option value="hour">Per Jam (YYYY-MM-DD HH:00)</option>
                     <option value="day">Harian (YYYY-MM-DD)</option>

@@ -12,6 +12,7 @@ import {
   resolveSeries,
   type WidgetRenderConfig,
 } from "@/components/dashboard/widgets/shared";
+import type { TruncationInfo } from "@/lib/dashboard-query";
 import type { WidgetType } from "@/lib/widget-types";
 
 export { buildWidgetSeriesColors, formatKpiValue } from "@/components/dashboard/widgets/shared";
@@ -24,6 +25,8 @@ export interface WidgetRendererProps {
   rows?: Record<string, unknown>[];
   loading?: boolean;
   error?: string | null;
+  /** set when the chart shows only part of its points */
+  truncation?: TruncationInfo;
   compact?: boolean;
   showExportCsv?: boolean;
   onDataPointClick?: (field: string, value: string) => void;
@@ -38,6 +41,7 @@ function WidgetRendererInner({
   rows = [],
   loading = false,
   error = null,
+  truncation,
   compact = false,
   showExportCsv,
   onDataPointClick,
@@ -177,6 +181,13 @@ function WidgetRendererInner({
         </div>
       </div>
       <div className="flex-1 min-h-0 overflow-hidden flex flex-col">{renderBody()}</div>
+      {truncation && !loading && !error && (
+        <p className="m-0 px-5 py-2 border-t border-(--border-subtle) bg-(--bg-root) text-xs text-(--text-secondary) shrink-0">
+          Menampilkan {truncation.shown.toLocaleString("id-ID")} data{" "}
+          {truncation.keeps === "latest" ? "terakhir" : "pertama"} dari{" "}
+          {truncation.total.toLocaleString("id-ID")}.
+        </p>
+      )}
     </div>
   );
 }
