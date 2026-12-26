@@ -1140,7 +1140,7 @@ export default function NewDashboardPage() {
         open={aiModalOpen}
         tables={tables}
         onClose={() => setAiModalOpen(false)}
-        onGenerated={({ name: genName, widgets: genWidgets, source, repaired, warnings, understood }) => {
+        onGenerated={({ name: genName, widgets: genWidgets, source, aiNotice: engineNotice, repaired, warnings, understood }) => {
           if (genName && !name.trim()) setName(genName);
           const rawMapped: Widget[] = genWidgets.map((w: any, i: number) => {
             const rawCfg = { ...DEFAULT_CONFIG, ...(w.config || {}) };
@@ -1173,11 +1173,12 @@ export default function NewDashboardPage() {
               ? "Fallback Offline"
               : "Smart Engine";
           const parts = [`Dashboard dibuat (${modeLabel})`];
+          if (engineNotice) parts.push(engineNotice);
           if (understood) parts.push(`Dipahami: ${understood}`);
           if (repaired && repaired > 0) parts.push(`${repaired} widget disesuaikan`);
           setAiNotice({
             text: parts.join(" · "),
-            tone: (warnings && warnings.length > 0) || source === "heuristic_fallback" ? "warn" : "ok",
+            tone: engineNotice || (warnings && warnings.length > 0) || source === "heuristic_fallback" ? "warn" : "ok",
           });
         }}
       />

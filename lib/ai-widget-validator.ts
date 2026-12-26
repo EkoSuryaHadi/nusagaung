@@ -17,6 +17,8 @@ import {
   type SchemaCol,
 } from "@/lib/ai-column-match";
 import { normalizeLayout } from "@/lib/dashboard-layout";
+import { parseBucketEdges } from "@/lib/widget-shapes";
+import { isAnalyticType } from "@/lib/widget-types";
 
 export const MAX_AI_WIDGETS = 8;
 export const MIN_VALID_AI_WIDGETS = 3;
@@ -31,12 +33,20 @@ const ALLOWED_TYPES = new Set<GeneratedWidgetSpec["type"]>([
   "TEXT",
   "COMBO",
   "GAUGE",
+  "HISTOGRAM",
+  "BOXPLOT",
+  "TREEMAP",
+  "PIVOT",
+  "SCATTER",
 ]);
 
 const TYPE_ALIASES: Record<string, GeneratedWidgetSpec["type"]> = {
   COLUMN: "BAR",
   COLUMN_CHART: "BAR",
-  HISTOGRAM: "BAR",
+  BOX_PLOT: "BOXPLOT",
+  TREE_MAP: "TREEMAP",
+  HEATMAP: "PIVOT",
+  SCATTER_PLOT: "SCATTER",
   STACKED_BAR: "BAR",
   HORIZONTAL_BAR: "BAR",
   DONUT: "PIE",
@@ -83,6 +93,8 @@ export interface ValidationResult {
   warnings: string[];
   dropped: string[];
   repaired: number;
+  /** for each accepted widget, its index in the input, so callers can match metadata */
+  sources: number[];
 }
 
 interface Ctx {
@@ -284,8 +296,63 @@ function sanitizeWidget(
     }
     config.kpiField = field;
     config.aggregation = agg;
+    const compareCol = type === "KPI" ? resolveColumn(rawConfig.compareDateField, ctx.dateCols) : null;
+    if (compareCol) {
+      config.compareDateField = compareCol.name;
+      const period = String(rawConfig.comparePeriod ?? "");
+      config.comparePeriod = ["day", "week", "month", "quarter", "year"].includes(period) ? period : "month";
+      if (rawConfig.lowerIsBetter === true) config.lowerIsBetter = true;
+    }
     if (typeof rawConfig.targetValue === "number" && Number.isFinite(rawConfig.targetValue)) {
       config.targetValue = rawConfig.targetValue;
+    }
+    return { widget: { type, title, ...(geometry as any), config }, notes };
+  }
+
+  // ── Analytic widgets: nothing is guessed, incomplete specs are dropped ──
+  if (isAnalyticType(type)) {
+    const metric = (value: unknown) => {
+      const col = resolveColumn(value, ctx.columns);
+      return col && isMetric(col) ? col.name : undefined;
+    };
+    const dimension = (value: unknown) => {
+      const col = resolveColumn(value, ctx.columns);
+      return col && !isMetric(col) && !isDate(col) && !isBadDimensionColumn(col, ctx) ? col.name : undefined;
+    };
+    const incomplete = { widget: null, notes, dropReason: `"${title}": kolom untuk ${type} tidak lengkap` };
+
+    if (type === "HISTOGRAM") {
+      const x = metric(rawConfig.xField);
+      if (!x) return incomplete;
+      config.xField = x;
+      if (asString(rawConfig.bucketEdges)) config.bucketEdges = parseBucketEdges(rawConfig.bucketEdges).join(",");
+    } else if (type === "BOXPLOT") {
+      const x = dimension(rawConfig.xField);
+      const y = metric(rawConfig.yField);
+      if (!x || !y) return incomplete;
+      config.xField = x;
+      config.yField = y;
+    } else if (type === "SCATTER") {
+      const x = metric(rawConfig.xField);
+      const y = metric(rawConfig.yField);
+      if (!x || !y || x === y) return incomplete;
+      config.xField = x;
+      config.yField = y;
+    } else {
+      // TREEMAP and PIVOT
+      const x = dimension(rawConfig.xField);
+      const column = dimension(rawConfig.columnField);
+      if (!x || (type === "PIVOT" && (!column || column === x))) return incomplete;
+      config.xField = x;
+      if (column && column !== x) config.columnField = column;
+      let agg = normalizeAgg(rawConfig.aggregation) ?? "COUNT";
+      const y = metric(rawConfig.yField);
+      // Treemap areas must add up; summing a duration or sensor reading is meaningless.
+      if (!y || (type === "TREEMAP" && agg !== "SUM") || (agg === "SUM" && isAveragePreferredMetric(y))) {
+        agg = type === "PIVOT" && y && agg !== "COUNT" ? "AVG" : "COUNT";
+      }
+      config.aggregation = agg;
+      if (agg !== "COUNT") config.yField = y;
     }
     return { widget: { type, title, ...(geometry as any), config }, notes };
   }
@@ -406,7 +473,7 @@ export function validateAndRepairWidgets(
   let repaired = 0;
 
   if (!Array.isArray(rawWidgets)) {
-    return { widgets: [], warnings, dropped: ["Output AI bukan array widget"], repaired };
+    return { widgets: [], warnings, dropped: ["Output AI bukan array widget"], repaired, sources: [] };
   }
 
   const domain = detectTableDomain(columns).domain;
@@ -424,6 +491,7 @@ export function validateAndRepairWidgets(
 
   const max = opts.maxWidgets ?? MAX_AI_WIDGETS;
   const accepted: GeneratedWidgetSpec[] = [];
+  const sources: number[] = [];
 
   rawWidgets.slice(0, max + 8).forEach((raw, i) => {
     if (accepted.length >= max) {
@@ -440,6 +508,7 @@ export function validateAndRepairWidgets(
       warnings.push(`"${widget.title}": ${notes.join("; ")}`);
     }
     accepted.push(widget);
+    sources.push(i);
   });
 
   return {
@@ -447,5 +516,6 @@ export function validateAndRepairWidgets(
     warnings,
     dropped,
     repaired,
+    sources,
   };
 }

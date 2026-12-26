@@ -3,6 +3,7 @@ import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { validateIdentifier, validateLayer } from "@/lib/queryGuard";
 import { getAiConfig } from "@/lib/ai-config";
+import { AI_ANSWER_UNUSABLE, AI_KEY_MISSING, describeAiException, describeAiHttpError } from "@/lib/ai-status";
 import {
   recommendWidgetsForSource,
   type SchemaCol,
@@ -76,6 +77,9 @@ export async function POST(req: NextRequest) {
 
     const { apiKey: deepseekKey, baseUrl, model } = getAiConfig("dashboard");
 
+    // Why the rule engine answered instead of the AI; shown to the user.
+    let aiNotice = deepseekKey ? AI_ANSWER_UNUSABLE : AI_KEY_MISSING;
+
     // Always invoke LLM when an API key is configured — even when user opens panel without typing a prompt!
     if (deepseekKey && columns.length > 0) {
       try {
@@ -89,7 +93,14 @@ export async function POST(req: NextRequest) {
 ${profileSummary}
 
 ATURAN WAJIB:
-1. Tipe widget hanya: KPI | LINE | BAR | PIE | AREA | COMBO | GAUGE | TABLE.
+1. Tipe widget hanya: KPI | LINE | BAR | PIE | AREA | COMBO | GAUGE | TABLE | HISTOGRAM | BOXPLOT | TREEMAP | PIVOT | SCATTER.
+   Widget analitik tambahan (pakai bila datanya cocok):
+   - HISTOGRAM: sebaran satu kolom angka. config: xField (angka), bucketEdges (mis. "30,60,90").
+   - BOXPLOT: sebaran angka per kategori. config: xField (kategori), yField (angka).
+   - TREEMAP: komposisi. config: xField (kategori), columnField (sub-kategori, opsional), aggregation COUNT atau SUM + yField.
+   - PIVOT: heatmap dua dimensi. config: xField (baris), columnField (kolom), aggregation, yField (bila bukan COUNT).
+   - SCATTER: hubungan dua angka. config: xField, yField.
+   - KPI boleh punya compareDateField (kolom tanggal), comparePeriod (month|week|day) dan lowerIsBetter (true untuk umur/aging).
 2. JANGAN PERNAH melakukan SUM/AVG pada kolom Tanggal/Waktu, Tahun/Bulan (SalesYear, PurchaseMonth), atau kolom ID/Kode Unik (RecordNo, LicensePlate, No Chasis, _source_id).
 3. JANGAN gunakan kolom ID/Kode Unik sebagai sumbu X pada BAR atau PIE — pilih Kolom Kategori/Dimensi (mis. Brand, Category, Status, Region, Unit Type).
 4. Untuk sensor kontinu (suhu/temp, humidity, voltage) ATAU durasi/aging (AgingDays, DaysInInventory), gunakan agregasi "AVG" (bukan SUM). Bila mengukur jumlah unit/transaksi, gunakan aggregation "COUNT" dan yField "COUNT(*)".
@@ -114,6 +125,11 @@ ATURAN WAJIB:
           }),
           signal: AbortSignal.timeout(25000),
         });
+
+        if (!llmRes.ok) {
+          aiNotice = describeAiHttpError(llmRes.status);
+          console.warn("[AI-RECOMMEND] LLM request failed with status", llmRes.status);
+        }
 
         if (llmRes.ok) {
           const data = await llmRes.json();
@@ -141,9 +157,11 @@ ATURAN WAJIB:
                 columnStats: liveProfile.columnStats,
               }
             );
-            if (validated.widgets.length >= 3) {
+            // A specific question can be fully answered by one or two widgets.
+            if (validated.widgets.length >= (trimmedPrompt ? 1 : 3)) {
+              const seen = new Set<string>();
               const mapped = validated.widgets.map((w, idx) => {
-                const orig = keptMeta[idx] || {};
+                const orig = keptMeta[validated.sources[idx]] || {};
                 return {
                   id: String(orig.id || `rec-llm-${idx}`),
                   category: orig.category || "comparison",
@@ -152,6 +170,12 @@ ATURAN WAJIB:
                   recommendedAgg: String(w.config.aggregation || "RAW"),
                   widget: w,
                 };
+              }).filter(({ widget }) => {
+                // The model sometimes proposes the same chart twice.
+                const signature = JSON.stringify([widget.type, { ...widget.config, color: undefined }]);
+                if (seen.has(signature)) return false;
+                seen.add(signature);
+                return true;
               });
               return NextResponse.json({
                 source: "llm",
@@ -167,12 +191,14 @@ ATURAN WAJIB:
           }
         }
       } catch (llmErr) {
+        aiNotice = describeAiException(llmErr);
         console.warn("[AI-RECOMMEND] LLM call fell back to heuristic:", llmErr);
       }
     }
 
     return NextResponse.json({
       source: "heuristic",
+      aiNotice,
       domain: heuristic.domain,
       summary: heuristic.summary,
       profile: liveProfile,

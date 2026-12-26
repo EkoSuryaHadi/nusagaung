@@ -18,6 +18,7 @@ interface AiGenerateModalProps {
     name: string;
     widgets: any[];
     source?: string;
+    aiNotice?: string;
     warnings?: string[];
     repaired?: number;
     understood?: string;
@@ -56,6 +57,7 @@ export function AiGenerateModal({
         name: data.name,
         widgets: data.widgets || [],
         source: data.source,
+        aiNotice: data.aiNotice,
         warnings: data.warnings || [],
         repaired: data.repaired || 0,
         understood: data.understood || "",
