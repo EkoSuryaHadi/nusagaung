@@ -52,11 +52,11 @@ describe("AI answer bookkeeping", () => {
 });
 
 describe("misleading AI widgets", () => {
-  it("drops a distinct count it cannot compute", () => {
+  it("counts different values only when it knows the column", () => {
+    expect(run("KPI", { kpiField: "Brand", aggregation: "COUNT_DISTINCT" }).config).toMatchObject({ kpiField: "Brand", aggregation: "COUNT_DISTINCT" });
+    expect(run("BAR", { xField: "Status", yField: "Brand", aggregation: "COUNT_DISTINCT" }).config).toMatchObject({ yField: "Brand", aggregation: "COUNT_DISTINCT" });
     expect(run("KPI", { kpiField: "COUNT(*)", aggregation: "COUNT_DISTINCT" })).toBeUndefined();
-    expect(
-      validateAndRepairWidgets([{ type: "KPI", title: "Jumlah Brand Unik", config: { aggregation: "COUNT" } }], columns, "silver/bikes").widgets
-    ).toEqual([]);
+    expect(run("TREEMAP", { xField: "Brand", aggregation: "COUNT_DISTINCT" })).toBeUndefined();
   });
 
   it("turns a category line into bars and a targetless gauge into a KPI", () => {

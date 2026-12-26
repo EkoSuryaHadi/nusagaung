@@ -18,7 +18,7 @@ import {
 } from "@/lib/ai-column-match";
 import { normalizeLayout } from "@/lib/dashboard-layout";
 import { parseBucketEdges } from "@/lib/widget-shapes";
-import { isAnalyticType } from "@/lib/widget-types";
+import { DISTINCT_AGG, isAnalyticType, supportsDistinctCount } from "@/lib/widget-types";
 
 export const MAX_AI_WIDGETS = 8;
 export const MIN_VALID_AI_WIDGETS = 3;
@@ -79,7 +79,6 @@ const AGG_ALIASES: Record<string, string> = {
   TOTAL: "SUM",
   MAXIMUM: "MAX",
   MINIMUM: "MIN",
-  COUNT_DISTINCT: "COUNT",
 };
 const VALID_AGGS = new Set(["SUM", "AVG", "COUNT", "MIN", "MAX"]);
 const VALID_GRANULARITY = new Set(["raw", "minute", "hour", "day", "week", "month", "quarter", "year"]);
@@ -110,6 +109,10 @@ interface Ctx {
 
 function asString(v: unknown): string | undefined {
   return typeof v === "string" && v.trim() ? v.trim() : undefined;
+}
+
+function isDistinctRequest(aggregation: unknown): boolean {
+  return /distinct/i.test(String(aggregation ?? ""));
 }
 
 function pickGranularity(ctx: Ctx): string {
@@ -270,15 +273,16 @@ function sanitizeWidget(
     let agg = normalizeAgg(rawConfig.aggregation);
     let field = "COUNT(*)";
 
-    // Distinct counts are not supported: a row count under that title would be a wrong number.
     const wantsDistinct =
-      /distinct/i.test(String(rawConfig.aggregation ?? "")) ||
+      isDistinctRequest(rawConfig.aggregation) ||
       ((agg === "COUNT" || isCountToken(rawField)) && /\b(unik|unique|distinct)\b/i.test(title));
     if (wantsDistinct) {
-      return { widget: null, notes, dropReason: `"${title}": hitung nilai unik belum didukung` };
-    }
-
-    if (isCountToken(rawField) || agg === "COUNT") {
+      const col = resolveColumn(rawConfig.kpiField ?? rawConfig.yField ?? rawConfig.xField, ctx.columns);
+      // Without a column, a row count under that title would be a wrong number.
+      if (!col) return { widget: null, notes, dropReason: `"${title}": kolom untuk hitung unik tidak ada` };
+      agg = DISTINCT_AGG;
+      field = col.name;
+    } else if (isCountToken(rawField) || agg === "COUNT") {
       agg = "COUNT";
     } else {
       const col = resolveColumn(rawField, ctx.columns);
@@ -295,7 +299,7 @@ function sanitizeWidget(
 
     if (agg === "COUNT") {
       field = "COUNT(*)";
-    } else {
+    } else if (agg !== DISTINCT_AGG) {
       agg = agg ?? chooseDefaultAggregation(field, ctx.domain);
       if (agg === "SUM" && isAveragePreferredMetric(field)) {
         agg = "AVG";
@@ -315,7 +319,7 @@ function sanitizeWidget(
       config.targetValue = rawConfig.targetValue;
     }
     // A gauge only means something against a target.
-    if (type === "GAUGE" && config.targetValue === undefined && agg === "COUNT") {
+    if (type === "GAUGE" && config.targetValue === undefined && (agg === "COUNT" || agg === DISTINCT_AGG)) {
       type = "KPI";
       notes.push("gauge tanpa target diubah menjadi KPI");
     }
@@ -324,6 +328,9 @@ function sanitizeWidget(
 
   // ── Analytic widgets: nothing is guessed, incomplete specs are dropped ──
   if (isAnalyticType(type)) {
+    if (isDistinctRequest(rawConfig.aggregation)) {
+      return { widget: null, notes, dropReason: `"${title}": ${type} tidak mendukung hitung unik` };
+    }
     const metric = (value: unknown) => {
       const col = resolveColumn(value, ctx.columns);
       return col && isMetric(col) ? col.name : undefined;
@@ -412,7 +419,17 @@ function sanitizeWidget(
     type = "BAR";
   }
 
-  const candidates: unknown[] = [
+  const distinct = isDistinctRequest(rawConfig.aggregation);
+  let distinctColumn: string | undefined;
+  if (distinct) {
+    distinctColumn = resolveColumn(rawConfig.yField ?? rawConfig.yFields?.[0], ctx.columns)?.name;
+    if (!distinctColumn) {
+      return { widget: null, notes, dropReason: `"${title}": kolom untuk hitung unik tidak ada` };
+    }
+    if (type === "COMBO") type = isDate(xCol) ? "LINE" : "BAR";
+  }
+
+  const candidates: unknown[] = distinct ? [] : [
     ...(Array.isArray(rawConfig.yFields) ? rawConfig.yFields : []),
     rawConfig.yField,
   ];
@@ -442,7 +459,11 @@ function sanitizeWidget(
   }
   if (type === "PIE" && ys.length > 1) ys.length = 1;
 
-  if (countMode) {
+  if (distinct && supportsDistinctCount(type)) {
+    config.yField = distinctColumn;
+    config.yFields = [distinctColumn];
+    config.aggregation = DISTINCT_AGG;
+  } else if (countMode) {
     config.yField = "COUNT(*)";
     config.yFields = [];
     config.aggregation = "COUNT";

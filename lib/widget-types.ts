@@ -27,3 +27,10 @@ export type WidgetType =
 export function isAnalyticType(type: string): type is AnalyticWidgetType {
   return (ANALYTIC_WIDGET_TYPES as readonly string[]).includes(type);
 }
+
+/** Counts different values in a column. Not additive, so only these widgets offer it. */
+export const DISTINCT_AGG = "COUNT_DISTINCT";
+
+export function supportsDistinctCount(type: string): boolean {
+  return ["KPI", "GAUGE", "BAR", "LINE", "AREA", "PIE"].includes(type);
+}

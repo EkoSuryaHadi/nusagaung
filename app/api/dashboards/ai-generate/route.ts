@@ -90,7 +90,7 @@ ATURAN WAJIB:
    - PIVOT: heatmap dua dimensi. config: xField (baris), columnField (kolom), aggregation, yField (bila bukan COUNT).
    - SCATTER: hubungan dua angka. config: xField, yField.
    - KPI boleh punya compareDateField (kolom tanggal), comparePeriod (month|week|day) dan lowerIsBetter (true untuk umur/aging).
-2. Agregasi hanya: SUM | AVG | COUNT | MIN | MAX.
+2. Agregasi hanya: SUM | AVG | COUNT | MIN | MAX | COUNT_DISTINCT. Untuk menghitung nilai berbeda (mis. jumlah brand atau pelanggan unik) gunakan aggregation COUNT_DISTINCT beserta kolomnya (kpiField pada KPI/GAUGE, yField pada BAR/LINE/AREA/PIE); tidak berlaku untuk tipe lain.
 3. JANGAN PERNAH melakukan SUM/AVG pada kolom Tanggal/Waktu, Tahun/Bulan (mis. SalesYear, PurchaseMonth), atau kolom ID/Kode Unik (mis. RecordNo, LicensePlate, No Chasis, _source_id).
 4. JANGAN gunakan kolom ID/Kode Unik sebagai sumbu X pada BAR atau PIE — pilih Kolom Kategori/Dimensi dengan jumlah unik rendah-menengah (mis. Brand, Category, Status, Region, Unit Type).
 5. Untuk metrik sensor kontinu (temp/suhu, humidity, voltage) ATAU metrik durasi/umur/aging (AgingDays, DaysInInventory), gunakan agregasi "AVG" (bukan SUM). Jika tidak ada metrik aditif, gunakan aggregation "COUNT" dan yField "COUNT(*)".

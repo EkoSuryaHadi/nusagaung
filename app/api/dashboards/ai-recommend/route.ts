@@ -101,12 +101,12 @@ ATURAN WAJIB:
    - PIVOT: heatmap dua dimensi. config: xField (baris), columnField (kolom), aggregation, yField (bila bukan COUNT).
    - SCATTER: hubungan dua angka. config: xField, yField.
    - KPI boleh punya compareDateField (kolom tanggal), comparePeriod (month|week|day) dan lowerIsBetter (true untuk umur/aging).
-2. JANGAN PERNAH melakukan SUM/AVG pada kolom Tanggal/Waktu, Tahun/Bulan (SalesYear, PurchaseMonth), atau kolom ID/Kode Unik (RecordNo, LicensePlate, No Chasis, _source_id).
+2. JANGAN PERNAH melakukan SUM/AVG pada kolom Tanggal/Waktu, Tahun/Bulan (SalesYear, PurchaseMonth), atau kolom ID/Kode Unik (RecordNo, LicensePlate, No Chasis, _source_id). Untuk menghitung nilai berbeda (mis. jumlah brand atau pelanggan unik) gunakan aggregation COUNT_DISTINCT beserta kolomnya (kpiField pada KPI/GAUGE, yField pada BAR/LINE/AREA/PIE); tidak berlaku untuk tipe lain.
 3. JANGAN gunakan kolom ID/Kode Unik sebagai sumbu X pada BAR atau PIE — pilih Kolom Kategori/Dimensi (mis. Brand, Category, Status, Region, Unit Type).
 4. Untuk sensor kontinu (suhu/temp, humidity, voltage) ATAU durasi/aging (AgingDays, DaysInInventory), gunakan agregasi "AVG" (bukan SUM). Bila mengukur jumlah unit/transaksi, gunakan aggregation "COUNT" dan yField "COUNT(*)".
 5. Gunakan HANYA nama kolom persis seperti di daftar di atas (termasuk spasi bila ada) dan sertakan "dataSource":"${normalizedSource}".
 6. Output HANYA JSON valid tanpa markdown:
-{"summary":"...","recommendations":[{"id":"...","category":"trend|threshold|comparison|distribution|kpi|detail","reason":"...","confidence":0.95,"recommendedAgg":"AVG|SUM|COUNT|MAX|MIN","widget":{"type":"...","title":"...","gridX":0,"gridY":0,"gridW":6,"gridH":4,"config":{"dataSource":"${normalizedSource}"}}}]}`;
+{"summary":"...","recommendations":[{"id":"...","category":"trend|threshold|comparison|distribution|kpi|detail","reason":"...","confidence":0.95,"recommendedAgg":"AVG|SUM|COUNT|MAX|MIN|COUNT_DISTINCT","widget":{"type":"...","title":"...","gridX":0,"gridY":0,"gridW":6,"gridH":4,"config":{"dataSource":"${normalizedSource}"}}}]}`;
 
         const llmRes = await fetch(`${baseUrl}/chat/completions`, {
           method: "POST",

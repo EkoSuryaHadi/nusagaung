@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer, CHART_TOOLTIP_STYLE } from "@/components/charts";
+import { DISTINCT_AGG } from "@/lib/widget-types";
 import type { WidgetProps } from "./shared";
 
 export default function PieWidget({ rows, config, colors, compact, formatValue, onDataPointClick, activeFilterValue }: WidgetProps) {
@@ -85,7 +86,8 @@ export default function PieWidget({ rows, config, colors, compact, formatValue, 
           />
         </PieChart>
       </ResponsiveContainer>
-      {isDonut && !compact && pieData.length > 0 && (
+      {/* unique counts do not add up across slices, so no total for them */}
+      {isDonut && !compact && pieData.length > 0 && config.aggregation !== DISTINCT_AGG && (
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center pb-5">
           <span className="text-xs uppercase tracking-wider text-(--text-muted)">Total</span>
           <span className="text-sm font-semibold text-(--text-primary)">{formatValue(pieTotal)}</span>

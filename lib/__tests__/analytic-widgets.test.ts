@@ -118,3 +118,25 @@ describe("boxplot", () => {
     expect(parseBoxplot(rows, "Brand")).toEqual([{ name: "Honda", stats: [1, 2, 3, 4, 5], count: 5, outliers: 1 }]);
   });
 });
+
+describe("unique counts", () => {
+  const source = { layer: "silver", table: "bikes", aggregation: "COUNT_DISTINCT" };
+  const expr = `COUNT(DISTINCT NULLIF(TRIM(CAST("Brand" AS TEXT)), ''))`;
+
+  it("counts different values for KPI and grouped charts", () => {
+    expect(buildSafeWidgetSql("KPI", { ...source, kpiField: "Brand" })!.sql).toContain(`${expr} as "count"`);
+    expect(buildSafeWidgetSql("BAR", { ...source, xField: "Status", yField: "Brand" })!.sql).toContain(
+      `"Status" as name, ${expr} as value`
+    );
+    expect(buildSafeWidgetSql("PIE", { ...source, xField: "Status", yFields: ["Brand"] })!.sql).toContain("LIMIT 50");
+    expect(
+      buildSafeWidgetSql("KPI", { ...source, kpiField: "Brand", compareDateField: "PurchaseDate" })!.sql
+    ).toContain(`${expr} as value`);
+  });
+
+  it("waits for a column and rejects unsafe names", () => {
+    expect(buildSafeWidgetSql("KPI", { ...source })).toBeNull();
+    expect(buildSafeWidgetSql("BAR", { ...source, xField: "Status" })).toBeNull();
+    expect(() => buildSafeWidgetSql("BAR", { ...source, xField: "Status", yField: 'a"; DROP' })).toThrow();
+  });
+});

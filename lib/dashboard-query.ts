@@ -6,7 +6,7 @@ import {
   validateLayer,
 } from "@/lib/queryGuard";
 import { parseBucketEdges, TREEMAP_MAX_ITEMS, TREEMAP_OTHER_LABEL, BOXPLOT_MAX_GROUPS } from "@/lib/widget-shapes";
-import type { WidgetType } from "@/lib/widget-types";
+import { DISTINCT_AGG, supportsDistinctCount, type WidgetType } from "@/lib/widget-types";
 
 export type DashboardWidgetType = WidgetType;
 
@@ -84,6 +84,11 @@ function clampLimit(value: unknown, defaultLimit: number, maxLimit: number): num
   }
   const floored = Math.floor(value);
   return Math.min(Math.max(floored, 1), maxLimit);
+}
+
+/** Blank text counts as no value, so CSV tables do not gain an extra "unique" entry. */
+function distinctCountExpr(column: string): string {
+  return `COUNT(DISTINCT NULLIF(TRIM(CAST("${column}" AS TEXT)), ''))`;
 }
 
 /**
@@ -379,17 +384,20 @@ export function buildSafeWidgetSql(
   const { layer: safeLayer, table: safeTable } = source;
   const fromClause = `FROM "${safeLayer}"."${safeTable}"`;
   const { whereClause, params } = buildWhereClause(cfg);
+  const distinct = supportsDistinctCount(type) && cfg.aggregation?.toUpperCase() === DISTINCT_AGG;
 
   if (type === "KPI" && cfg.compareDateField?.trim()) {
     const dateCol = validateColumnIdentifier(cfg.compareDateField.trim(), "compareDateField");
     const requested = validateDateGranularity(cfg.comparePeriod);
     const period = requested === "raw" ? "month" : requested;
-    const agg = validateAggFn(cfg.aggregation || "SUM");
     const rawCol = cfg.kpiField || cfg.xField;
-    const valueExpr =
-      !rawCol || isCountAllToken(rawCol)
-        ? "COUNT(*)"
-        : `${agg}("${validateColumnIdentifier(rawCol, "kpiField")}")`;
+    const column = !rawCol || isCountAllToken(rawCol) ? null : validateColumnIdentifier(rawCol, "kpiField");
+    if (distinct && !column) return null;
+    const valueExpr = !column
+      ? "COUNT(*)"
+      : distinct
+      ? distinctCountExpr(column)
+      : `${validateAggFn(cfg.aggregation || "SUM")}("${column}")`;
     const periodExpr = `TO_CHAR(DATE_TRUNC('${period}', CAST("${dateCol}" AS TIMESTAMP)), '${VALID_DATE_GRANULARITIES[period]}')`;
     return {
       sql: `SELECT period, value FROM (SELECT ${periodExpr} as period, ${valueExpr} as value ${fromClause}${whereClause} GROUP BY 1 ORDER BY 1 DESC NULLS LAST LIMIT 12) recent ORDER BY period ASC`,
@@ -529,6 +537,17 @@ export function buildSafeWidgetSql(
 
   if (type === "KPI" || type === "GAUGE") {
     const rawKpiCol = cfg.kpiField || cfg.xField;
+    if (distinct) {
+      if (!rawKpiCol || isCountAllToken(rawKpiCol)) return null;
+      const column = validateColumnIdentifier(rawKpiCol, "kpiField");
+      // Aliased "count": the result is a number, so masking by column name must not hide it.
+      return {
+        sql: `SELECT ${distinctCountExpr(column)} as "count" ${fromClause}${whereClause}`,
+        params,
+        layer: safeLayer,
+        table: safeTable,
+      };
+    }
     const safeAgg = cfg.aggregation
       ? validateAggFn(cfg.aggregation)
       : cfg.yField
@@ -569,7 +588,7 @@ export function buildSafeWidgetSql(
     };
   }
 
-  const safeAgg = cfg.aggregation ? validateAggFn(cfg.aggregation) : "SUM";
+  const safeAgg = distinct ? DISTINCT_AGG : cfg.aggregation ? validateAggFn(cfg.aggregation) : "SUM";
   const safeLabel = validateColumnIdentifier(cfg.groupBy || cfg.xField || "name", "xField");
   const rawYFields =
     Array.isArray(cfg.yFields) && cfg.yFields.length > 0
@@ -577,6 +596,32 @@ export function buildSafeWidgetSql(
       : cfg.yField
       ? [cfg.yField]
       : [];
+
+  if (distinct) {
+    const column = rawYFields[0];
+    if (!column || isCountAllToken(column)) return null;
+    const granularity = type === "PIE" ? "raw" : validateDateGranularity(cfg.dateGranularity);
+    const bucketed = granularity !== "raw";
+    const labelExpr = bucketed
+      ? `TO_CHAR(DATE_TRUNC('${granularity}', CAST("${safeLabel}" AS TIMESTAMP)), '${VALID_DATE_GRANULARITIES[granularity]}')`
+      : `"${safeLabel}"`;
+    const orderBy =
+      bucketed && !cfg.sortField
+        ? "name ASC"
+        : resolveGroupedOrderBy({
+            sortField: cfg.sortField,
+            sortDir: cfg.sortDir,
+            safeLabel: bucketed ? "name" : safeLabel,
+            defaultOrderBy: type === "LINE" || type === "AREA" ? `"${safeLabel}" ASC` : "value DESC",
+          });
+    const maxRows = type === "PIE" ? 50 : clampLimit(cfg.limit, 200, 200);
+    return {
+      sql: `SELECT ${labelExpr} as name, ${distinctCountExpr(validateColumnIdentifier(column, "yField"))} as value ${fromClause}${whereClause} GROUP BY ${labelExpr} ORDER BY ${orderBy} LIMIT ${maxRows}`,
+      params,
+      layer: safeLayer,
+      table: safeTable,
+    };
+  }
 
   if (type === "PIE") {
     const rawVal = rawYFields[0];
