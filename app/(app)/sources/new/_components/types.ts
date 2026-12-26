@@ -1,4 +1,5 @@
 import type { CleaningSummary } from "@/lib/cleaning-summary";
+import type { AnalysisSummary } from "@/lib/data-analyst/agent";
 
 export interface PreviewRow {
   [key: string]: string;
@@ -15,4 +16,6 @@ export interface ImportedSource {
   /** Result of automatic cleaning; missing when it was off or failed */
   cleaning?: CleaningSummary;
   cleaningRequested: boolean;
+  /** Result of the data analyst; missing when it did not run or failed */
+  analysis?: AnalysisSummary;
 }

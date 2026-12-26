@@ -12,6 +12,8 @@ export interface WidgetRenderConfig {
   xField?: string;
   yField?: string;
   yFields?: string[];
+  /** Readable names for the columns in yFields, shown in the legend and tooltip */
+  seriesLabels?: Record<string, string>;
   content?: string;
   color?: string;
   aggregation?: string;
@@ -121,6 +123,12 @@ export function formatTooltipValue(value: unknown): string {
   if (typeof value === "number") return value.toLocaleString("id-ID", { maximumFractionDigits: 2 });
   if (value === null || value === undefined) return "—";
   return String(value);
+}
+
+export function seriesLabel(config: WidgetRenderConfig, key: string): string {
+  // A chart with one series gets its values in a column called "value".
+  if (key === "value") return config.seriesLabels?.[config.yFields?.[0] ?? config.yField ?? ""] ?? key;
+  return config.seriesLabels?.[key] ?? key;
 }
 
 /** Normalises query rows into chart data plus the label and series keys. */

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { analyzeCleanedData } from "@/lib/analysis-client";
 import { authFetch } from "@/lib/auth-client";
 import { toCleaningSummary } from "@/lib/cleaning-summary";
 import type { ImportedSource } from "./types";
@@ -115,13 +116,16 @@ export function useDbImport(onImported: (source: ImportedSource) => void) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Gagal mengimpor tabel database ke Bronze");
 
+      const name = data.source?.name ?? data.name ?? dbSourceName;
+      const cleaning = toCleaningSummary(data.silverPromotion);
       onImported({
         id: data.source?.id ?? data.id,
-        name: data.source?.name ?? data.name ?? dbSourceName,
+        name,
         rows: data.rowsCount ?? data.rows ?? 0,
         columns: data.columnsCount ?? 0,
         bronzeTable: data.bronzeTable,
-        cleaning: toCleaningSummary(data.silverPromotion),
+        cleaning,
+        analysis: await analyzeCleanedData(cleaning, name),
         cleaningRequested: dbAutoPromote,
       });
     } catch (err: any) {

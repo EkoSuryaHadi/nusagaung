@@ -63,8 +63,9 @@ const ERROR_TOKENS = new Set(["err", "error", "n/a", "na", "null", "none", "nan"
 const SENSOR_RANGE_RULES: Array<{ pattern: RegExp; rule: SensorRangeRule }> = [
   { pattern: /(temp|suhu|celsius|celcius)/i, rule: { label: "suhu (°C)", min: -80, max: 250 } },
   { pattern: /(humid|kelembap|rh_?pct|\brh\b)/i, rule: { label: "kelembapan (%)", min: 0, max: 100 } },
-  { pattern: /(battery|baterai|batt_?pct|soc)/i, rule: { label: "baterai (%)", min: 0, max: 100 } },
+  // Before the battery rule: "battery_voltage" is a voltage, not a percentage.
   { pattern: /(volt|tegangan)/i, rule: { label: "tegangan (V)", min: 0, max: 50000 } },
+  { pattern: /(battery|baterai|batt_?pct|soc)/i, rule: { label: "baterai (%)", min: 0, max: 100 } },
   { pattern: /(ph_?val|\bph\b)/i, rule: { label: "pH", min: 0, max: 14 } },
   { pattern: /(press|tekanan|bar|psi|kpa)/i, rule: { label: "tekanan", min: 0, max: 100000 } },
   { pattern: /(co2|ppm)/i, rule: { label: "CO2 (ppm)", min: 0, max: 100000 } },
@@ -83,6 +84,26 @@ export function getSensorRangeRule(colName: string): SensorRangeRule | null {
     if (item.pattern.test(colName)) return item.rule;
   }
   return null;
+}
+
+const MIN_READINGS_TO_DOUBT_RULE = 20;
+
+/**
+ * The sensor range that applies to a column, or null. Ranges assume a unit; when a rule rejects
+ * most of a column, the column uses another unit (mV, Kelvin) and its rows are not bad data.
+ */
+export function resolveSensorRange(colName: string, rows: Record<string, unknown>[]): SensorRangeRule | null {
+  const rule = getSensorRangeRule(colName);
+  if (!rule) return null;
+  let readings = 0;
+  let outside = 0;
+  for (const row of rows) {
+    const num = parseNumericValue(row[colName]);
+    if (num === null) continue;
+    readings++;
+    if (num < rule.min || num > rule.max) outside++;
+  }
+  return readings >= MIN_READINGS_TO_DOUBT_RULE && outside > readings / 2 ? null : rule;
 }
 
 export function isNullOrEmpty(val: unknown): boolean {
@@ -373,7 +394,7 @@ export function computeQualityReportFromRows(
   for (const col of columns) {
     if (!rules.isNumeric(col)) continue;
 
-    const rangeRule = telemetry ? getSensorRangeRule(col.name) : null;
+    const rangeRule = telemetry ? resolveSensorRange(col.name, rows) : null;
     const validNums: number[] = [];
     let corruptCount = 0;
     let outOfRangeCount = 0;

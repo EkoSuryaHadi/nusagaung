@@ -54,6 +54,17 @@ const UPLOAD_OK = {
   },
 };
 
+const ANALYSIS_OK = {
+  dataSource: "gold/viz_laporan",
+  prepared: true,
+  columnsBefore: 4,
+  columnsUsed: 3,
+  metrics: [],
+  results: [],
+  changes: [],
+  usedAi: false,
+};
+
 beforeEach(() => vi.clearAllMocks());
 
 describe("FileUploadForm — friendly labels, 1-click dashboard, and Excel sheet picker", () => {
@@ -82,6 +93,7 @@ describe("FileUploadForm — friendly labels, 1-click dashboard, and Excel sheet
 
     h.authFetch
       .mockResolvedValueOnce({ status: 200, ok: true, json: async () => UPLOAD_OK })
+      .mockResolvedValueOnce({ status: 200, ok: true, json: async () => ANALYSIS_OK })
       .mockResolvedValueOnce({ status: 200, ok: true, json: async () => ({ id: 99, name: "Dashboard laporan" }) });
 
     const onImported = vi.fn();
@@ -104,24 +116,57 @@ describe("FileUploadForm — friendly labels, 1-click dashboard, and Excel sheet
     fireEvent.click(screen.getByRole("button", { name: /Unggah & Buat Dashboard/ }));
 
     await waitFor(() => expect(h.router.push).toHaveBeenCalledWith("/dashboards/99"));
-    expect(h.authFetch).toHaveBeenCalledTimes(2);
+    expect(h.authFetch).toHaveBeenCalledTimes(3);
 
     const uploadForm = h.authFetch.mock.calls[0][1].body as FormData;
     expect(uploadForm.get("sheetName")).toBe("DetailTransaksi");
     expect(uploadForm.get("autoPromoteToSilver")).toBe("true");
 
-    expect(h.authFetch.mock.calls[1][0]).toBe("/api/dashboards/auto");
-    expect(JSON.parse(h.authFetch.mock.calls[1][1].body)).toEqual({
-      dataSource: "silver/silver_laporan",
+    expect(h.authFetch.mock.calls[1][0]).toBe("/api/lakehouse/analyze");
+    expect(JSON.parse(h.authFetch.mock.calls[1][1].body)).toEqual({ table: "silver_laporan", name: "laporan" });
+
+    expect(h.authFetch.mock.calls[2][0]).toBe("/api/dashboards/auto");
+    expect(JSON.parse(h.authFetch.mock.calls[2][1].body)).toEqual({
+      dataSource: "gold/viz_laporan",
       name: "laporan",
     });
     expect(onImported).not.toHaveBeenCalled();
+  });
+
+  it("still builds the dashboard from the cleaned data when the analysis fails", async () => {
+    const csv = new File(["Tanggal,Total\n2025-01-01,100"], "penjualan.csv", { type: "text/csv" });
+    h.authFetch
+      .mockResolvedValueOnce({ status: 200, ok: true, json: async () => UPLOAD_OK })
+      .mockResolvedValueOnce({ status: 500, ok: false, json: async () => ({ error: "Gagal" }) })
+      .mockResolvedValueOnce({ status: 200, ok: true, json: async () => ({ id: 7 }) });
+    render(<Harness onImported={() => {}} />);
+
+    fireEvent.change(screen.getByLabelText("Pilih file data"), { target: { files: [csv] } });
+    fireEvent.click(screen.getByRole("button", { name: /Unggah & Buat Dashboard/ }));
+
+    await waitFor(() => expect(h.router.push).toHaveBeenCalledWith("/dashboards/7"));
+    expect(JSON.parse(h.authFetch.mock.calls[2][1].body).dataSource).toBe("silver/silver_laporan");
+  });
+
+  it("does not analyse data the user chose not to clean", async () => {
+    const csv = new File(["Tanggal,Total\n2025-01-01,100"], "penjualan.csv", { type: "text/csv" });
+    h.authFetch.mockResolvedValueOnce({ status: 200, ok: true, json: async () => ({ ...UPLOAD_OK, silverPromotion: null }) });
+    const onImported = vi.fn();
+    render(<Harness onImported={onImported} />);
+
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.change(screen.getByLabelText("Pilih file data"), { target: { files: [csv] } });
+    fireEvent.click(screen.getByRole("button", { name: /Unggah Data/ }));
+
+    await waitFor(() => expect(onImported).toHaveBeenCalled());
+    expect(h.authFetch).toHaveBeenCalledTimes(1);
   });
 
   it("falls back safely to SuccessScreen when auto-dashboard fails after upload", async () => {
     const csv = new File(["Tanggal,Total\n2025-01-01,100"], "penjualan.csv", { type: "text/csv" });
     h.authFetch
       .mockResolvedValueOnce({ status: 200, ok: true, json: async () => UPLOAD_OK })
+      .mockResolvedValueOnce({ status: 200, ok: true, json: async () => ANALYSIS_OK })
       .mockResolvedValueOnce({ status: 500, ok: false, json: async () => ({ error: "Timeout" }) });
 
     const onImported = vi.fn();

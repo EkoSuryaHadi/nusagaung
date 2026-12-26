@@ -26,6 +26,7 @@ import {
   formatTooltipValue,
   hasCustomFormat,
   resolveSeries,
+  seriesLabel,
   type WidgetProps,
   type WidgetRenderConfig,
 } from "./shared";
@@ -116,7 +117,7 @@ export function ComboWidget({ rows, config, colors, compact, formatValue }: Widg
           <Bar
             yAxisId="left"
             dataKey={barKey}
-            name={barKey}
+            name={seriesLabel(config, barKey)}
             fill={colors[0]}
             radius={[4, 4, 0, 0]}
             maxBarSize={42}
@@ -127,7 +128,7 @@ export function ComboWidget({ rows, config, colors, compact, formatValue }: Widg
               yAxisId="right"
               type="monotone"
               dataKey={lk}
-              name={lk}
+              name={seriesLabel(config, lk)}
               stroke={colors[(idx + 1) % colors.length]}
               strokeWidth={2.25}
               dot={chartData.length <= MAX_DOTTED_POINTS && { r: 3.5, fill: colors[(idx + 1) % colors.length] }}
@@ -223,7 +224,7 @@ export function BarWidget({ rows, config, color, colors, compact, formatValue, o
               <Bar
                 key={key}
                 dataKey={key}
-                name={key}
+                name={seriesLabel(config, key)}
                 stackId={stackId}
                 fill={colors[idx % colors.length]}
                 radius={isHorizontal ? [0, 4, 4, 0] : [4, 4, 0, 0]}
@@ -320,7 +321,7 @@ export function LineWidget({ rows, config, color, colors, compact, formatValue }
                   key={key}
                   type="monotone"
                   dataKey={key}
-                  name={key}
+                  name={seriesLabel(config, key)}
                   stroke={strokeColor}
                   strokeWidth={2}
                   dot={chartData.length <= MAX_DOTTED_POINTS && { r: compact ? 2.5 : 3.5, fill: strokeColor }}
@@ -427,7 +428,7 @@ export function AreaWidget({ rows, config, color, colors, compact }: WidgetProps
                   key={key}
                   type="monotone"
                   dataKey={key}
-                  name={key}
+                  name={seriesLabel(config, key)}
                   stackId={config.stacked ? "stack" : undefined}
                   stroke={color}
                   strokeWidth={2}

@@ -3,7 +3,6 @@ import { canWriteTable } from "@/lib/table-access";
 import { validateIdentifier } from "@/lib/queryGuard";
 import {
   computeQualityReportFromRows,
-  getSensorRangeRule,
   isCorruptedNumericToken,
   isNullOrEmpty,
   normalizeRows,
@@ -11,6 +10,7 @@ import {
   parseTimestampMs,
   profileLakehouseTable,
   resolveRowRules,
+  resolveSensorRange,
   type QualityReport,
   type SchemaColumn,
 } from "@/lib/data-quality";
@@ -97,7 +97,9 @@ export function splitCleanAndDirtyRows(
   const { columns, rows } = normalizeRows(rawColumns, rawRows);
   const rules = resolveRowRules(columns, nowMs);
   const { deviceCol, timestampCol, telemetry, minValidMs, maxValidMs } = rules;
-  const numericCols = columns.filter(rules.isNumeric);
+  const numericCols = columns
+    .filter(rules.isNumeric)
+    .map((col) => ({ ...col, range: telemetry ? resolveSensorRange(col.name, rows) : null }));
 
   const seenKeys = new Set<string>();
   const cleanRows: Record<string, unknown>[] = [];
@@ -142,7 +144,7 @@ export function splitCleanAndDirtyRows(
           recordReason(`TYPE_CORRUPTION:${col.name}`);
           continue;
         }
-        const rangeRule = telemetry ? getSensorRangeRule(col.name) : null;
+        const rangeRule = col.range;
         if (rangeRule) {
           const num = parseNumericValue(val);
           if (num !== null && (num < rangeRule.min || num > rangeRule.max)) {
