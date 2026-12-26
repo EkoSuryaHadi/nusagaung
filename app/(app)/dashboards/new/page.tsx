@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { LineChart, BarChart3, PieChart, AreaChart, Gauge, Table2, Type, Trash2, Copy, Save, Eye, Grid3X3, AlignJustify, Palette, Undo2, Redo2, Sparkles, BookmarkPlus, BarChartHorizontal, ScatterChart, ChartNoAxesColumn, LayoutDashboard } from "lucide-react";
+import { LineChart, BarChart3, PieChart, AreaChart, Gauge, Table2, Type, Trash2, Copy, Save, Eye, Grid3X3, AlignJustify, Palette, Undo2, Redo2, Sparkles, BookmarkPlus, BarChartHorizontal, ScatterChart, ChartNoAxesColumn, LayoutDashboard, ChartCandlestick } from "lucide-react";
 import { Responsive, useContainerWidth } from "react-grid-layout";
 import "react-grid-layout/css/styles.css";
 import "react-resizable/css/styles.css";
@@ -987,6 +987,7 @@ export default function NewDashboardPage() {
                    item.icon === "ScatterChart" ? <ScatterChart style={{ width: 15, height: 15 }} /> :
                    item.icon === "Waterfall" ? <ChartNoAxesColumn style={{ width: 15, height: 15 }} /> :
                    item.icon === "Treemap" ? <LayoutDashboard style={{ width: 15, height: 15 }} /> :
+                   item.icon === "Boxplot" ? <ChartCandlestick style={{ width: 15, height: 15 }} /> :
                    item.icon === "Table2" ? <Table2 style={{ width: 15, height: 15 }} /> :
                    <Type style={{ width: 15, height: 15 }} />}
                 </span>

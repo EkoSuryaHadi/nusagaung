@@ -1,4 +1,5 @@
-import type { ComponentType } from "react";
+import { createElement, type ComponentType } from "react";
+import dynamic from "next/dynamic";
 import type { WidgetType } from "@/lib/widget-types";
 import type { WidgetProps } from "./widgets/shared";
 import TableWidget from "./widgets/TableWidget";
@@ -8,6 +9,18 @@ import TreemapWidget from "./widgets/TreemapWidget";
 import { GaugeWidget, KpiWidget } from "./widgets/KpiWidgets";
 import { AreaWidget, BarWidget, ComboWidget, LineWidget } from "./widgets/CartesianWidgets";
 import { HistogramWidget, PivotWidget, ScatterWidget, WaterfallWidget } from "./AnalyticWidgets";
+
+// ECharts is only downloaded by dashboards that contain one of these widgets.
+const loadBoxplot = () => import("./widgets/BoxplotWidget");
+const BoxplotWidget = dynamic<WidgetProps>(loadBoxplot, {
+  ssr: false,
+  loading: () => createElement("div", { className: "skeleton w-full h-full min-h-35" }),
+});
+
+/** Resolves once on-demand widget code is loaded, so printing does not capture placeholders. */
+export async function preloadWidgets(types: string[]): Promise<void> {
+  if (types.includes("BOXPLOT")) await loadBoxplot();
+}
 
 export interface WidgetDefinition {
   component: ComponentType<WidgetProps>;
@@ -35,9 +48,9 @@ const analytic = (component: ComponentType<WidgetProps>): WidgetDefinition => ({
 /**
  * Every widget type maps to one entry; TypeScript fails the build if one is missing.
  *
- * To back a widget with another library (e.g. ECharts), write a component taking
- * WidgetProps and point its entry here. If the library is large, wrap it in
- * next/dynamic, and make the print page wait for it before calling window.print().
+ * To back a widget with another library, write a component taking WidgetProps and
+ * point its entry here (BOXPLOT uses ECharts). If the library is large, load it with
+ * next/dynamic and add it to preloadWidgets above, which the print page awaits.
  */
 export const WIDGETS: Record<WidgetType, WidgetDefinition> = {
   KPI: { component: KpiWidget, sourceHint: HINT },
@@ -54,4 +67,5 @@ export const WIDGETS: Record<WidgetType, WidgetDefinition> = {
   SCATTER: analytic(ScatterWidget),
   WATERFALL: analytic(WaterfallWidget),
   TREEMAP: analytic(TreemapWidget),
+  BOXPLOT: analytic(BoxplotWidget),
 };

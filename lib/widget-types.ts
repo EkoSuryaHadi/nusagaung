@@ -8,7 +8,7 @@
  *  4. add label, icon and size in dashboards/new/_components/constants.ts
  *  5. add its settings in AnalyticConfigFields.tsx
  */
-export const ANALYTIC_WIDGET_TYPES = ["HISTOGRAM", "PIVOT", "SCATTER", "WATERFALL", "TREEMAP"] as const;
+export const ANALYTIC_WIDGET_TYPES = ["HISTOGRAM", "PIVOT", "SCATTER", "WATERFALL", "TREEMAP", "BOXPLOT"] as const;
 
 export type AnalyticWidgetType = (typeof ANALYTIC_WIDGET_TYPES)[number];
 

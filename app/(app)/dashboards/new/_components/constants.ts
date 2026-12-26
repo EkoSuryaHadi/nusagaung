@@ -90,6 +90,7 @@ export const WIDGET_TYPE_LABELS: Record<WidgetType, string> = {
   SCATTER: "Scatter Plot",
   WATERFALL: "Waterfall",
   TREEMAP: "Treemap",
+  BOXPLOT: "Boxplot Sebaran",
 };
 
 export const PALETTE_ITEMS: { type: WidgetType; icon: string; label: string }[] = [
@@ -106,6 +107,7 @@ export const PALETTE_ITEMS: { type: WidgetType; icon: string; label: string }[] 
   { type: "SCATTER", icon: "ScatterChart", label: "Scatter Plot" },
   { type: "WATERFALL", icon: "Waterfall", label: "Waterfall" },
   { type: "TREEMAP", icon: "Treemap", label: "Treemap" },
+  { type: "BOXPLOT", icon: "Boxplot", label: "Boxplot Sebaran" },
   { type: "TEXT", icon: "Type", label: "Teks Markdown" },
 ];
 
@@ -155,6 +157,7 @@ export function newWidget(type: WidgetType, count: number): Widget {
     SCATTER: { w: 6, h: 4 },
     WATERFALL: { w: 6, h: 4 },
     TREEMAP: { w: 6, h: 4 },
+    BOXPLOT: { w: 6, h: 4 },
   };
   const sz = sizes[type] || { w: 4, h: 3 };
   return {
@@ -192,7 +195,7 @@ export function buildPreviewSignature(w: Widget): string | null {
   const c = w.config;
   if ((w.type === "HISTOGRAM" || w.type === "TREEMAP") && !c.xField) return null;
   if (w.type === "PIVOT" && (!c.xField || !c.columnField || c.xField === c.columnField)) return null;
-  if (w.type === "SCATTER" && (!c.xField || !c.yField)) return null;
+  if ((w.type === "SCATTER" || w.type === "BOXPLOT") && (!c.xField || !c.yField)) return null;
   if (w.type === "WATERFALL" && !c.xField && (c.yFields?.length ?? 0) < 2) return null;
   return JSON.stringify({
     type: w.type,

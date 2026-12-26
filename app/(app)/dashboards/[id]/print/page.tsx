@@ -6,6 +6,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Printer, ArrowLeft } from "lucide-react";
 import { authFetch, clearAuth } from "@/lib/auth-client";
 import { WidgetRenderer, type WidgetRenderConfig } from "@/components/dashboard/WidgetRenderer";
+import { preloadWidgets } from "@/components/dashboard/widget-registry";
 
 interface Widget {
   id: number;
@@ -91,6 +92,8 @@ export default function PrintDashboardPage() {
             // ignore invalid gf query param
           }
         }
+
+        await preloadWidgets(dataWidgets.map((w) => w.type));
 
         // Single safe batch API call (replaces legacy raw-SQL N+1 loop!)
         const batchRes = await authFetch(`/api/dashboards/${d.id}/data`, {

@@ -5,7 +5,7 @@ import {
   validateIdentifier,
   validateLayer,
 } from "@/lib/queryGuard";
-import { parseBucketEdges, TREEMAP_MAX_ITEMS, TREEMAP_OTHER_LABEL } from "@/lib/widget-shapes";
+import { parseBucketEdges, TREEMAP_MAX_ITEMS, TREEMAP_OTHER_LABEL, BOXPLOT_MAX_GROUPS } from "@/lib/widget-shapes";
 import type { WidgetType } from "@/lib/widget-types";
 
 export type DashboardWidgetType = WidgetType;
@@ -439,6 +439,30 @@ export function buildSafeWidgetSql(
     const groupBy = dims.map((_, i) => i + 1).join(", ");
     return {
       sql: `SELECT ${folded}, SUM(value) as value FROM (SELECT ${names}, value, ROW_NUMBER() OVER (ORDER BY value DESC NULLS LAST) as rn FROM (SELECT ${names}, ${valueExpr} as value ${fromClause}${whereClause} GROUP BY ${names}) grouped) ranked GROUP BY ${groupBy} ORDER BY value DESC NULLS LAST`,
+      params,
+      layer: safeLayer,
+      table: safeTable,
+    };
+  }
+
+  // Quartiles are computed in the database: one row per category, whatever the table size.
+  // Whiskers are the furthest actual values within 1.5 x IQR of the box.
+  if (type === "BOXPLOT") {
+    if (!cfg.xField || !cfg.yField) return null;
+    const cat = validateColumnIdentifier(cfg.xField, "xField");
+    const val = validateColumnIdentifier(cfg.yField, "yField");
+    const lower = "s.q1 - 1.5 * (s.q3 - s.q1)";
+    const upper = "s.q3 + 1.5 * (s.q3 - s.q1)";
+    const percentile = (p: number) => `PERCENTILE_CONT(${p}) WITHIN GROUP (ORDER BY v)`;
+    return {
+      sql:
+        `WITH d AS (SELECT COALESCE(CAST("${cat}" AS TEXT), '—') as c, CAST("${val}" AS DOUBLE PRECISION) as v ${fromClause}${whereClause}), ` +
+        `s AS (SELECT c, COUNT(*) as total, ${percentile(0.25)} as q1, ${percentile(0.5)} as median, ${percentile(0.75)} as q3 ` +
+        `FROM d WHERE v IS NOT NULL GROUP BY c ORDER BY total DESC LIMIT ${BOXPLOT_MAX_GROUPS}) ` +
+        `SELECT s.c as "${cat}", s.total, s.q1, s.median, s.q3, ` +
+        `MIN(d.v) FILTER (WHERE d.v >= ${lower}) as low, MAX(d.v) FILTER (WHERE d.v <= ${upper}) as high, ` +
+        `COUNT(*) FILTER (WHERE d.v < ${lower} OR d.v > ${upper}) as outliers ` +
+        `FROM s JOIN d ON d.c = s.c AND d.v IS NOT NULL GROUP BY s.c, s.total, s.q1, s.median, s.q3 ORDER BY s.median DESC`,
       params,
       layer: safeLayer,
       table: safeTable,

@@ -148,6 +148,13 @@ export default function AnalyticConfigFields({
         </>
       )}
 
+      {type === "BOXPLOT" && (
+        <>
+          <Field label="Kategori" value={config.xField} onChange={(v) => update({ xField: v })} empty="Pilih kolom…" options={dimensions} />
+          <Field label="Kolom angka" value={config.yField} onChange={(v) => update({ yField: v })} empty="Pilih kolom…" options={numeric} />
+        </>
+      )}
+
       {type === "SCATTER" && (
         <>
           <Field label="Sumbu X" value={config.xField} onChange={(v) => update({ xField: v })} empty="Pilih kolom…" options={numeric} />

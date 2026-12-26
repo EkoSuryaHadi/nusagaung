@@ -74,6 +74,31 @@ export function buildTreemap(
   });
 }
 
+export const BOXPLOT_MAX_GROUPS = 30;
+
+export interface BoxplotGroup {
+  name: string;
+  /** [lower whisker, Q1, median, Q3, upper whisker] */
+  stats: [number, number, number, number, number];
+  count: number;
+  outliers: number;
+}
+
+export function parseBoxplot(rows: Record<string, unknown>[], categoryField: string): BoxplotGroup[] {
+  return rows.flatMap((r) => {
+    const stats = [r.low, r.q1, r.median, r.q3, r.high];
+    if (!(categoryField in r) || stats.some((v) => v == null || !Number.isFinite(Number(v)))) return [];
+    return [
+      {
+        name: String(r[categoryField]),
+        stats: stats.map(Number) as BoxplotGroup["stats"],
+        count: Number(r.total) || 0,
+        outliers: Number(r.outliers) || 0,
+      },
+    ];
+  });
+}
+
 export interface PeriodDelta {
   current: { period: string; value: number };
   previous: { period: string; value: number } | null;

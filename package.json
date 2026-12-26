@@ -28,6 +28,7 @@
     "clsx": "^2.1.1",
     "csv-parse": "^7.0.1",
     "duckdb": "^1.4.4",
+    "echarts": "^6.1.0",
     "jose": "^6.2.3",
     "libpg-query": "^17.8.3",
     "lucide-react": "^1.23.0",

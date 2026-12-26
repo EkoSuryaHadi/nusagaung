@@ -4,6 +4,7 @@ import { buildSafeWidgetSql } from "@/lib/dashboard-query";
 import {
   buildPivot,
   buildTreemap,
+  parseBoxplot,
   buildWaterfall,
   fillHistogram,
   parseBucketEdges,
@@ -97,5 +98,23 @@ describe("treemap", () => {
         { name: "Honda · Vario", value: 2, fill: "#000" },
       ] },
     ]);
+  });
+});
+
+describe("boxplot", () => {
+  it("computes quartiles in SQL and needs both columns", () => {
+    const plan = buildSafeWidgetSql("BOXPLOT", { ...source, xField: "Brand", yField: "AgingDays" });
+    expect(plan!.sql).toContain("PERCENTILE_CONT(0.5)");
+    expect(plan!.sql).toContain(`s.c as "Brand"`);
+    expect(buildSafeWidgetSql("BOXPLOT", { ...source, xField: "Brand" })).toBeNull();
+    expect(() => buildSafeWidgetSql("BOXPLOT", { ...source, xField: 'a"; --', yField: "b" })).toThrow(TypeError);
+  });
+
+  it("shapes rows and drops incomplete groups", () => {
+    const rows = [
+      { Brand: "Honda", total: 5, low: 1, q1: 2, median: 3, q3: 4, high: 5, outliers: 1 },
+      { Brand: "Yamaha", total: 0, low: null, q1: 2, median: 3, q3: 4, high: 5 },
+    ];
+    expect(parseBoxplot(rows, "Brand")).toEqual([{ name: "Honda", stats: [1, 2, 3, 4, 5], count: 5, outliers: 1 }]);
   });
 });
