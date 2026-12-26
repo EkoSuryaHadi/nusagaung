@@ -4,6 +4,7 @@ import prisma from "@/lib/prisma";
 import { validateSafeLakehouseSelect } from "@/lib/ai-sql-guard";
 import { prepareLakehouseSql } from "@/lib/lakehouse-query";
 import { getAiConfig } from "@/lib/ai-config";
+import { AI_KEY_MISSING, describeAiHttpError } from "@/lib/ai-status";
 import { runReadOnlyQuery } from "@/lib/readonly-query";
 
 // ── Config ──────────────────────────────────────────────────────
@@ -462,20 +463,15 @@ export async function POST(req: NextRequest) {
     // Distinguish API key errors
     if (err.message?.includes("API key")) {
       return NextResponse.json(
-        { error: "Konfigurasi AI tidak ditemukan. Hubungi admin." },
+        { error: AI_KEY_MISSING },
         { status: 500 }
       );
     }
 
     // DeepSeek API errors
     if (err.message?.includes("DeepSeek API error")) {
-      return NextResponse.json(
-        {
-          error:
-            "Maaf, layanan AI sedang sibuk. Coba lagi sebentar ya!",
-        },
-        { status: 502 }
-      );
+      const status = Number(/API error \((\d+)\)/.exec(err.message)?.[1]);
+      return NextResponse.json({ error: describeAiHttpError(status) }, { status: 502 });
     }
 
     return NextResponse.json(

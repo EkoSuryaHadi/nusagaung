@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { LineChart, BarChart3, PieChart, AreaChart, Gauge, Table2, Type, Trash2, Copy, Save, Eye, Grid3X3, AlignJustify, Palette, Undo2, Redo2, Sparkles, BookmarkPlus } from "lucide-react";
+import { LineChart, BarChart3, PieChart, AreaChart, Gauge, Table2, Type, Trash2, Copy, Save, Eye, Grid3X3, AlignJustify, Palette, Undo2, Redo2, Sparkles, BookmarkPlus, BarChartHorizontal, ScatterChart, ChartNoAxesColumn, LayoutDashboard, ChartCandlestick } from "lucide-react";
 import { Responsive, useContainerWidth } from "react-grid-layout";
 import "react-grid-layout/css/styles.css";
 import "react-resizable/css/styles.css";
@@ -982,6 +982,12 @@ export default function NewDashboardPage() {
                    item.icon === "PieChart" ? <PieChart style={{ width: 15, height: 15 }} /> :
                    item.icon === "AreaChart" ? <AreaChart style={{ width: 15, height: 15 }} /> :
                    item.icon === "Gauge" ? <Gauge style={{ width: 15, height: 15 }} /> :
+                   item.icon === "BarChartHorizontal" ? <BarChartHorizontal style={{ width: 15, height: 15 }} /> :
+                   item.icon === "Grid3X3" ? <Grid3X3 style={{ width: 15, height: 15 }} /> :
+                   item.icon === "ScatterChart" ? <ScatterChart style={{ width: 15, height: 15 }} /> :
+                   item.icon === "Waterfall" ? <ChartNoAxesColumn style={{ width: 15, height: 15 }} /> :
+                   item.icon === "Treemap" ? <LayoutDashboard style={{ width: 15, height: 15 }} /> :
+                   item.icon === "Boxplot" ? <ChartCandlestick style={{ width: 15, height: 15 }} /> :
                    item.icon === "Table2" ? <Table2 style={{ width: 15, height: 15 }} /> :
                    <Type style={{ width: 15, height: 15 }} />}
                 </span>
@@ -1134,7 +1140,7 @@ export default function NewDashboardPage() {
         open={aiModalOpen}
         tables={tables}
         onClose={() => setAiModalOpen(false)}
-        onGenerated={({ name: genName, widgets: genWidgets, source, repaired, warnings, understood }) => {
+        onGenerated={({ name: genName, widgets: genWidgets, source, aiNotice: engineNotice, repaired, warnings, understood }) => {
           if (genName && !name.trim()) setName(genName);
           const rawMapped: Widget[] = genWidgets.map((w: any, i: number) => {
             const rawCfg = { ...DEFAULT_CONFIG, ...(w.config || {}) };
@@ -1167,11 +1173,12 @@ export default function NewDashboardPage() {
               ? "Fallback Offline"
               : "Smart Engine";
           const parts = [`Dashboard dibuat (${modeLabel})`];
+          if (engineNotice) parts.push(engineNotice);
           if (understood) parts.push(`Dipahami: ${understood}`);
           if (repaired && repaired > 0) parts.push(`${repaired} widget disesuaikan`);
           setAiNotice({
             text: parts.join(" · "),
-            tone: (warnings && warnings.length > 0) || source === "heuristic_fallback" ? "warn" : "ok",
+            tone: engineNotice || (warnings && warnings.length > 0) || source === "heuristic_fallback" ? "warn" : "ok",
           });
         }}
       />

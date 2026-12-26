@@ -20,11 +20,12 @@ import {
   type SchemaCol,
 } from "@/lib/ai-column-match";
 import { packDashboardRows } from "@/lib/dashboard-layout";
+import type { WidgetType } from "@/lib/widget-types";
 
 export type { SchemaCol };
 
 export interface GeneratedWidgetSpec {
-  type: "KPI" | "LINE" | "BAR" | "PIE" | "AREA" | "TABLE" | "TEXT" | "COMBO" | "GAUGE";
+  type: WidgetType;
   title: string;
   gridX: number;
   gridY: number;
@@ -694,6 +695,53 @@ export function recommendWidgetsForSource(
     },
   });
 
+  // Spread and composition views. Offered after the basics so they never push those out.
+  const analytic: WidgetRecommendation[] = [];
+  if (!isIoT) {
+    const duration = numericCols.map((c) => c.name).find((n) => /aging|days|hari|umur|durasi|duration/i.test(n));
+    const [catA, catB] = rankedCatCols.map((c) => c.name);
+    const offer = (
+      type: "HISTOGRAM" | "BOXPLOT" | "TREEMAP",
+      title: string,
+      reason: string,
+      config: Record<string, unknown>
+    ) =>
+      analytic.push({
+        id: `rec-${type.toLowerCase()}`,
+        category: "distribution",
+        confidence: 0.86,
+        recommendedAgg: "COUNT",
+        reason,
+        widget: {
+          type,
+          title,
+          gridX: 0,
+          gridY: 10,
+          gridW: 6,
+          gridH: 4,
+          config: { dataSource, color: GAUNG_CHART_COLORS[0], ...config },
+        },
+      });
+    if (duration) {
+      offer("HISTOGRAM", `Kelompok ${humanize(duration)}`, `Menunjukkan berapa data yang ${duration}-nya sudah tinggi, hal yang tidak terlihat dari rata-rata.`, {
+        xField: duration,
+      });
+      if (catA) {
+        offer("BOXPLOT", `Sebaran ${humanize(duration)} per ${humanize(catA)}`, `Membandingkan median dan sebaran ${duration} antar ${catA}.`, {
+          xField: catA,
+          yField: duration,
+        });
+      }
+    }
+    if (catA && catB) {
+      offer("TREEMAP", `Komposisi ${humanize(catA)} & ${humanize(catB)}`, `Melihat porsi ${catB} di dalam tiap ${catA}.`, {
+        xField: catA,
+        columnField: catB,
+        aggregation: "COUNT",
+      });
+    }
+  }
+
   const intent: PromptIntent | undefined =
     typeof promptOrIntent === "string"
       ? promptOrIntent.trim()
@@ -760,6 +808,8 @@ export function recommendWidgetsForSource(
   if (tableDetailRec && !finalRecs.some((r) => r.category === "detail")) {
     finalRecs = [...finalRecs.slice(0, 7), tableDetailRec];
   }
+  const room = analytic.filter((r) => !intent?.exclude?.includes(r.widget.type as any));
+  finalRecs = [...finalRecs, ...room].slice(0, 10);
   const understood = intent && !intent.isEmpty ? ` | Dipahami: ${describeIntent(intent)}` : "";
 
   const summary =

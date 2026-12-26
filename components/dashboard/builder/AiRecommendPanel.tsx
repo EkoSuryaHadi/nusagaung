@@ -43,6 +43,7 @@ export function AiRecommendPanel({
   const [error, setError] = useState("");
   const [domain, setDomain] = useState<string>("");
   const [sourceEngine, setSourceEngine] = useState<string>("");
+  const [engineNotice, setEngineNotice] = useState("");
   const [summary, setSummary] = useState<string>("");
   const [recommendations, setRecommendations] = useState<WidgetRecommendation[]>([]);
   const [addedIds, setAddedIds] = useState<Set<string>>(new Set());
@@ -81,6 +82,7 @@ export function AiRecommendPanel({
         if (!res.ok) throw new Error(data.error || "Gagal memuat rekomendasi visual");
         setDomain(data.domain || "");
         setSourceEngine(data.source || "");
+        setEngineNotice(data.aiNotice || "");
         setSummary(data.summary || "");
         setRecommendations(data.recommendations || []);
         setAddedIds(new Set());
@@ -198,6 +200,11 @@ export function AiRecommendPanel({
                 )}
               </div>
               <p className="m-0 leading-relaxed text-[#1C4A3B]">{summary}</p>
+              {engineNotice && (
+                <p role="status" className="m-0 mt-1.5 leading-relaxed font-medium text-(--danger-700)">
+                  {engineNotice}
+                </p>
+              )}
             </div>
           )}
 
