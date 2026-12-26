@@ -63,6 +63,13 @@ export interface WidgetQueryConfig {
   bucketEdges?: string;
   /** PIVOT: column dimension (xField is the row dimension) */
   columnField?: string;
+  /** BAR/COMBO by category: the page to read, sent by the viewer and never saved */
+  page?: PageRequest;
+}
+
+export interface PageRequest {
+  number?: number;
+  size?: number;
 }
 
 export interface SafeSqlPlan {
@@ -72,6 +79,17 @@ export interface SafeSqlPlan {
   table: string;
   /** Set for charts that cut their points: how many are kept, which ones, and how to count all */
   cut?: { limit: number; keeps: TruncationInfo["keeps"]; countSql: string };
+  /** Set instead of `cut` when one page of categories is read */
+  page?: { number: number; size: number; defaultSize: number; countSql: string };
+}
+
+/** Which page of categories a chart shows. */
+export interface PagingInfo {
+  number: number;
+  size: number;
+  /** the size used when the viewer has not chosen one */
+  defaultSize: number;
+  total: number;
 }
 
 /** Reported when a chart has more points than it can draw. */
@@ -83,6 +101,9 @@ export interface TruncationInfo {
 }
 
 const MAX_CHART_POINTS = 200;
+const DEFAULT_PAGE_SIZE = 20;
+const MAX_PAGE_SIZE = 100;
+const MAX_PAGE_NUMBER = 100_000;
 
 function isCountAllToken(value: unknown): boolean {
   if (typeof value !== "string") return false;
@@ -654,6 +675,21 @@ export function buildSafeWidgetSql(
       ["name ASC", '"name" ASC', `"${safeLabel}" ASC`].includes(orderBy);
     // A limit the author chose (e.g. top 10) is intended, so only the built-in one is reported.
     const ownLimit = typeof cfg.limit === "number" && cfg.limit <= MAX_CHART_POINTS;
+    const countSql = `SELECT COUNT(*) as total FROM (SELECT 1 ${fromClause}${whereClause} GROUP BY ${labelExpr}) points`;
+    if (cfg.page && !bucketed && (type === "BAR" || type === "COMBO")) {
+      // A "top 15" chart keeps 15 per page until the viewer picks another size.
+      const defaultSize = clampLimit(cfg.limit, DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE);
+      const size = clampLimit(cfg.page.size, defaultSize, MAX_PAGE_SIZE);
+      const number = clampLimit(cfg.page.number, 1, MAX_PAGE_NUMBER);
+      return {
+        // The label breaks ties; without it equal values could repeat or go missing between pages.
+        sql: `${grouped} ORDER BY ${orderBy}, name ASC LIMIT ${size} OFFSET ${(number - 1) * size}`,
+        params,
+        layer: safeLayer,
+        table: safeTable,
+        page: { number, size, defaultSize, countSql },
+      };
+    }
     return {
       sql: timeline
         ? `SELECT * FROM (${grouped} ORDER BY ${orderBy.replace(/ASC$/, "DESC NULLS LAST")} LIMIT ${limit}) latest ORDER BY name ASC`
@@ -667,7 +703,7 @@ export function buildSafeWidgetSql(
             cut: {
               limit,
               keeps: timeline ? ("latest" as const) : ("top" as const),
-              countSql: `SELECT COUNT(*) as total FROM (SELECT 1 ${fromClause}${whereClause} GROUP BY ${labelExpr}) points`,
+              countSql,
             },
           }),
     };
@@ -945,7 +981,7 @@ export async function executeSafeWidgetQuery(
   widgetType: string,
   cfg: WidgetQueryConfig,
   options?: { tenantId?: number; verifyTenantTable?: boolean }
-): Promise<{ rows: Record<string, unknown>[]; sql: string; truncation?: TruncationInfo }> {
+): Promise<{ rows: Record<string, unknown>[]; sql: string; truncation?: TruncationInfo; paging?: PagingInfo }> {
   if ((widgetType || "").toUpperCase() === "TEXT") {
     return { rows: [], sql: "" };
   }
@@ -999,13 +1035,24 @@ export async function executeSafeWidgetQuery(
     effectiveCfg = { ...effectiveCfg, dateGranularity: await resolveAutoGranularity(effectiveCfg) };
   }
 
-  const plan = buildSafeWidgetSql(widgetType, effectiveCfg);
+  let plan = buildSafeWidgetSql(widgetType, effectiveCfg);
   if (!plan) {
     return { rows: [], sql: "" };
   }
 
-  const result = await runWithCoercion(plan.sql, plan.params);
+  let result = await runWithCoercion(plan.sql, plan.params);
+  if (plan.page && plan.page.number > 1 && result.rows.length === 0) {
+    // The data shrank below this page since the viewer opened it.
+    plan = buildSafeWidgetSql(widgetType, { ...effectiveCfg, page: { ...effectiveCfg.page, number: 1 } }) ?? plan;
+    result = await runWithCoercion(plan.sql, plan.params);
+  }
   const rows = serializeQueryRows(result.rows);
+  if (plan.page) {
+    const { countSql, ...page } = plan.page;
+    const seen = (page.number - 1) * page.size + rows.length;
+    const total = rows.length < page.size ? seen : await countPoints(countSql, plan.params);
+    return { rows, sql: result.sql, ...(total === undefined ? {} : { paging: { ...page, total } }) };
+  }
   const truncation =
     plan.cut && rows.length >= plan.cut.limit ? await countCutPoints(plan.cut, plan.params) : undefined;
   return { rows, sql: result.sql, ...(truncation ? { truncation } : {}) };
@@ -1015,10 +1062,15 @@ async function countCutPoints(
   cut: NonNullable<SafeSqlPlan["cut"]>,
   params: unknown[]
 ): Promise<TruncationInfo | undefined> {
+  const total = await countPoints(cut.countSql, params);
+  return total !== undefined && total > cut.limit ? { shown: cut.limit, total, keeps: cut.keeps } : undefined;
+}
+
+async function countPoints(countSql: string, params: unknown[]): Promise<number | undefined> {
   try {
-    const { rows } = await runWithCoercion(cut.countSql, params);
+    const { rows } = await runWithCoercion(countSql, params);
     const total = Number((rows[0] as { total?: unknown } | undefined)?.total);
-    return total > cut.limit ? { shown: cut.limit, total, keeps: cut.keeps } : undefined;
+    return Number.isFinite(total) ? total : undefined;
   } catch {
     // The chart itself loaded; a missing count must not turn it into an error.
     return undefined;

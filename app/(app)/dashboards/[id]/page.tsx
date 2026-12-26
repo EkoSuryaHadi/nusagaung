@@ -9,7 +9,7 @@ import { authFetch, clearAuth } from "@/lib/auth-client";
 import { StudioHeaderBar } from "@/components/pipeline/StudioHeaderBar";
 import { WidgetRenderer, type WidgetRenderConfig } from "@/components/dashboard/WidgetRenderer";
 import { downloadRowsAsCsv } from "@/lib/formatters";
-import type { DateRangeFilter, DateRangePreset, FilterOperator, TruncationInfo } from "@/lib/dashboard-query";
+import type { DateRangeFilter, DateRangePreset, FilterOperator, PageRequest, PagingInfo, TruncationInfo } from "@/lib/dashboard-query";
 import CanMutate from "@/components/CanMutate";
 import ErrorState from "@/components/ui/ErrorState";
 
@@ -38,6 +38,7 @@ interface Dashboard {
 interface WidgetBatchResult {
   rows: Record<string, unknown>[];
   truncation?: TruncationInfo;
+  paging?: PagingInfo;
   error?: string;
 }
 
@@ -74,6 +75,9 @@ function formatTimeHHMMSS(date: Date): string {
 }
 
 // ── Helpers ──
+/** Charts that can list many categories are read one page at a time. */
+const PAGED_TYPES = ["BAR", "COMBO"];
+
 function parseConfig(c: string): WidgetRenderConfig {
   try {
     const raw = JSON.parse(c) as WidgetRenderConfig;
@@ -153,6 +157,10 @@ export default function DashboardViewPage() {
   const [lastUpdatedAt, setLastUpdatedAt] = useState<string | null>(null);
   const isFetchingRef = useRef(false);
   const requestSeqRef = useRef(0);
+  // Chosen page per widget. A response only counts while its page object is still the current one.
+  const pagesRef = useRef<Record<string, PageRequest>>({});
+  const loadedScopeRef = useRef("");
+  const [busyPages, setBusyPages] = useState<Record<string, boolean>>({});
 
   // Global Dashboard Filter Bar state
   const [globalFilters, setGlobalFilters] = useState<GlobalFilterItem[]>([]);
@@ -227,6 +235,15 @@ export default function DashboardViewPage() {
       if (opts?.silent && isFetchingRef.current) return;
 
       const effectiveDateRange = opts && "dateRange" in opts ? opts.dateRange : dateRangeRef.current;
+      // Other filters mean other categories, so every chart starts again at its first page.
+      const scope = JSON.stringify([d.id, filters, effectiveDateRange ?? null]);
+      if (scope !== loadedScopeRef.current) {
+        loadedScopeRef.current = scope;
+        pagesRef.current = Object.fromEntries(
+          Object.entries(pagesRef.current).map(([id, page]) => [id, { number: 1, size: page.size }])
+        );
+      }
+      const pages = { ...pagesRef.current };
       const reqId = ++requestSeqRef.current;
       isFetchingRef.current = true;
       setRefreshing(true);
@@ -241,7 +258,9 @@ export default function DashboardViewPage() {
             widgets: dataWidgets.map((w) => ({
               id: w.id,
               type: w.type,
-              config: parseConfig(w.config),
+              config: PAGED_TYPES.includes(w.type)
+                ? { ...parseConfig(w.config), page: pages[String(w.id)] ?? { number: 1 } }
+                : parseConfig(w.config),
             })),
             globalFilters: filters,
             ...(effectiveDateRange ? { dateRange: effectiveDateRange } : {}),
@@ -267,7 +286,15 @@ export default function DashboardViewPage() {
         }
         const payload = await res.json();
         if (reqId !== requestSeqRef.current) return;
-        setWidgetData(payload.results || {});
+        const results: Record<string, WidgetBatchResult> = payload.results || {};
+        setWidgetData((prev) => {
+          const next = { ...results };
+          // The viewer turned a page while this was loading: keep the newer page.
+          for (const id of Object.keys(next)) {
+            if (pages[id] !== pagesRef.current[id] && prev[id]) next[id] = prev[id];
+          }
+          return next;
+        });
         setLastUpdatedAt(formatTimeHHMMSS(new Date()));
       } catch (err: unknown) {
         if (reqId === requestSeqRef.current && !opts?.silent) {
@@ -288,6 +315,58 @@ export default function DashboardViewPage() {
     },
     []
   );
+
+  /** Loads one widget on its own, with the filters now in use. */
+  async function fetchWidget(widget: Widget, page?: PageRequest): Promise<WidgetBatchResult> {
+    const res = await authFetch(`/api/dashboards/${dashboard?.id}/data`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        widgets: [
+          { id: widget.id, type: widget.type, config: { ...parseConfig(widget.config), ...(page ? { page } : {}) } },
+        ],
+        globalFilters: globalFiltersRef.current,
+        ...(dateRangeRef.current ? { dateRange: dateRangeRef.current } : {}),
+      }),
+    });
+    const payload = await res.json().catch(() => null);
+    const result: WidgetBatchResult | undefined = payload?.results?.[String(widget.id)];
+    if (!res.ok || !result || result.error) {
+      throw new Error(result?.error || payload?.error || `Gagal memuat data widget (HTTP ${res.status})`);
+    }
+    return result;
+  }
+
+  async function handlePageChange(widget: Widget, page: PageRequest) {
+    const id = String(widget.id);
+    const previous = pagesRef.current[id];
+    pagesRef.current[id] = page;
+    const isCurrent = () => pagesRef.current[id] === page;
+    setBusyPages((prev) => ({ ...prev, [id]: true }));
+    try {
+      const result = await fetchWidget(widget, page);
+      if (isCurrent()) setWidgetData((prev) => ({ ...prev, [id]: result }));
+    } catch (err: unknown) {
+      if (isCurrent()) {
+        if (previous) pagesRef.current[id] = previous;
+        else delete pagesRef.current[id];
+        // The page controls stay, so the viewer can try again.
+        const message = err instanceof Error ? err.message : "Gagal memuat halaman";
+        setWidgetData((prev) => ({ ...prev, [id]: { ...prev[id], error: message } }));
+      }
+    } finally {
+      setBusyPages((prev) => ({ ...prev, [id]: false }));
+    }
+  }
+
+  async function handleExportAllPages(widget: Widget) {
+    try {
+      const { rows } = await fetchWidget(widget);
+      downloadRowsAsCsv(rows, widget.title);
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : "Gagal mengunduh CSV");
+    }
+  }
 
   const discoverColumns = useCallback(async (d: Dashboard) => {
     const uniqueTables = new Map<string, { layer: string; table: string }>();
@@ -944,6 +1023,10 @@ export default function DashboardViewPage() {
                   loading={w.type !== "TEXT" && loadingWidgets}
                   error={live?.error}
                   truncation={live?.truncation}
+                  paging={live?.paging}
+                  pagingBusy={busyPages[String(w.id)]}
+                  onPageChange={(page) => handlePageChange(w, page)}
+                  onExportCsv={live?.paging ? () => handleExportAllPages(w) : undefined}
                   compact={false}
                   onDataPointClick={crossFilterEnabled ? handleCrossFilterClick : undefined}
                   activeFilterValue={activeWidgetFilter}

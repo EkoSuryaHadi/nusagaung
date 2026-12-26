@@ -632,6 +632,53 @@ describe("dashboard-query: chart point limit", () => {
   });
 });
 
+describe("dashboard-query: category pages", () => {
+  const cfg = { layer: "silver", table: "sales", xField: "customer", yField: "total", aggregation: "SUM" };
+  const points = (n: number) => Array.from({ length: n }, (_, i) => ({ name: `p${i}`, value: i }));
+  const sql = (type: string, extra: object) => buildSafeWidgetSql(type, { ...cfg, ...extra })!.sql;
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+  });
+
+  it("reads one page in a stable order", () => {
+    expect(sql("BAR", { page: { number: 3, size: 50 } })).toMatch(/ORDER BY value DESC, name ASC LIMIT 50 OFFSET 100$/);
+    expect(sql("BAR", { page: { number: 1 } })).toMatch(/LIMIT 20 OFFSET 0$/);
+    expect(sql("BAR", { limit: 15, page: { number: 2 } })).toMatch(/LIMIT 15 OFFSET 15$/);
+  });
+
+  it("never lets the request put anything but bounded numbers in the query", () => {
+    const page = { number: "1; DROP TABLE x", size: 9999 } as never;
+    expect(sql("BAR", { page })).toMatch(/LIMIT 100 OFFSET 0$/);
+    expect(sql("BAR", { page: { number: -4, size: 0 } })).toMatch(/LIMIT 1 OFFSET 0$/);
+  });
+
+  it("leaves time charts, pies and requests without a page alone", () => {
+    expect(sql("BAR", { dateGranularity: "month", page: { number: 2 } })).not.toContain("OFFSET");
+    expect(sql("LINE", { page: { number: 2 } })).not.toContain("OFFSET");
+    expect(sql("PIE", { page: { number: 2 } })).not.toContain("OFFSET");
+    expect(sql("BAR", {})).toMatch(/LIMIT 200$/);
+  });
+
+  it("reports the total, counting only when the page is full", async () => {
+    mockQueryRawUnsafe.mockResolvedValueOnce(points(20)).mockResolvedValueOnce([{ total: BigInt(240) }]);
+    expect((await executeSafeWidgetQuery("BAR", { ...cfg, page: { number: 1 } })).paging).toEqual({
+      number: 1, size: 20, defaultSize: 20, total: 240,
+    });
+
+    mockQueryRawUnsafe.mockReset().mockResolvedValueOnce(points(5));
+    expect((await executeSafeWidgetQuery("BAR", { ...cfg, page: { number: 3 } })).paging?.total).toBe(45);
+    expect(mockQueryRawUnsafe).toHaveBeenCalledTimes(1);
+  });
+
+  it("returns to the first page when the data shrank below the requested one", async () => {
+    mockQueryRawUnsafe.mockResolvedValueOnce([]).mockResolvedValueOnce(points(8));
+    const result = await executeSafeWidgetQuery("BAR", { ...cfg, page: { number: 9 } });
+    expect(result.rows).toHaveLength(8);
+    expect(result.paging).toMatchObject({ number: 1, total: 8 });
+  });
+});
+
 describe("dashboard-query: automatic time grouping", () => {
   const cfg = {
     layer: "silver", table: "metrics", xField: "date", yField: "visits", aggregation: "SUM",

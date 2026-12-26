@@ -51,6 +51,8 @@ export interface WidgetProps {
   formatValue: (value: unknown) => string;
   onDataPointClick?: (field: string, value: string) => void;
   activeFilterValue?: string | null;
+  /** the chart shows one page of categories, so it may scroll instead of squeezing its bars */
+  paged?: boolean;
 }
 
 const VALID_HEX_REGEX = /^#[0-9a-fA-F]{3,8}$/;

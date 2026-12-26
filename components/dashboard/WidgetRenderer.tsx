@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useEffect, useMemo, useState } from "react";
-import { AlertCircle, Download } from "lucide-react";
+import { AlertCircle, ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { formatMetricValue, downloadRowsAsCsv } from "@/lib/formatters";
 import { WIDGETS } from "@/components/dashboard/widget-registry";
 import {
@@ -12,7 +12,7 @@ import {
   resolveSeries,
   type WidgetRenderConfig,
 } from "@/components/dashboard/widgets/shared";
-import type { TruncationInfo } from "@/lib/dashboard-query";
+import type { PagingInfo, TruncationInfo } from "@/lib/dashboard-query";
 import type { WidgetType } from "@/lib/widget-types";
 
 export { buildWidgetSeriesColors, formatKpiValue } from "@/components/dashboard/widgets/shared";
@@ -27,11 +27,84 @@ export interface WidgetRendererProps {
   error?: string | null;
   /** set when the chart shows only part of its points */
   truncation?: TruncationInfo;
+  /** set when the chart shows one page of its categories */
+  paging?: PagingInfo;
+  pagingBusy?: boolean;
+  onPageChange?: (page: { number: number; size: number }) => void;
+  /** replaces the plain download of `rows`, which holds only the page on screen */
+  onExportCsv?: () => void;
   compact?: boolean;
   showExportCsv?: boolean;
   onDataPointClick?: (field: string, value: string) => void;
   activeFilterValue?: string | null;
   onDrillDown?: (field: string, value: string) => void;
+}
+
+const PAGE_SIZES = [20, 50, 100];
+
+function Pager({
+  title,
+  paging,
+  busy,
+  onChange,
+}: {
+  title: string;
+  paging: PagingInfo;
+  busy: boolean;
+  onChange: (page: { number: number; size: number }) => void;
+}) {
+  const { number, size, defaultSize, total } = paging;
+  const first = (number - 1) * size + 1;
+  const last = Math.min(number * size, total);
+  const sizes = [...new Set([defaultSize, size, ...PAGE_SIZES])].sort((a, b) => a - b);
+  const button =
+    "inline-flex items-center justify-center w-7 h-7 rounded-md border border-(--border-subtle) bg-white text-(--text-primary) hover:bg-(--bg-sidebar) disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer";
+  return (
+    <div
+      role="group"
+      aria-label={`Halaman ${title}`}
+      className="flex flex-wrap items-center justify-between gap-2 px-5 py-2 border-t border-(--border-subtle) bg-(--bg-root) text-xs text-(--text-secondary) shrink-0"
+    >
+      <label className="inline-flex items-center gap-1.5">
+        Per halaman
+        <select
+          value={size}
+          disabled={busy}
+          onChange={(e) => onChange({ number: 1, size: Number(e.target.value) })}
+          style={{ fontSize: 12, padding: "3px 6px", width: "auto" }}
+        >
+          {sizes.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="inline-flex items-center gap-2">
+        <span aria-live="polite" className="tabular-nums">
+          {first.toLocaleString("id-ID")}–{last.toLocaleString("id-ID")} dari {total.toLocaleString("id-ID")}
+        </span>
+        <button
+          type="button"
+          aria-label="Halaman sebelumnya"
+          disabled={busy || number <= 1}
+          onClick={() => onChange({ number: number - 1, size })}
+          className={button}
+        >
+          <ChevronLeft size={14} />
+        </button>
+        <button
+          type="button"
+          aria-label="Halaman berikutnya"
+          disabled={busy || last >= total}
+          onClick={() => onChange({ number: number + 1, size })}
+          className={button}
+        >
+          <ChevronRight size={14} />
+        </button>
+      </div>
+    </div>
+  );
 }
 
 function WidgetRendererInner({
@@ -42,6 +115,10 @@ function WidgetRendererInner({
   loading = false,
   error = null,
   truncation,
+  paging,
+  pagingBusy = false,
+  onPageChange,
+  onExportCsv,
   compact = false,
   showExportCsv,
   onDataPointClick,
@@ -67,6 +144,9 @@ function WidgetRendererInner({
         })
       : formatTooltipValue(val);
   const { seriesKeys, isMultiSeries } = useMemo(() => resolveSeries(rows, config), [rows, config]);
+
+  // Few categories fit on one page, so they need no controls.
+  const showPager = Boolean(paging && onPageChange && paging.total > Math.min(paging.defaultSize, PAGE_SIZES[0]));
 
   const renderBody = () => {
     if (loading) {
@@ -120,6 +200,7 @@ function WidgetRendererInner({
         formatValue={formatVal}
         onDataPointClick={onDataPointClick}
         activeFilterValue={activeFilterValue}
+        paged={showPager}
       />
     );
   };
@@ -169,7 +250,7 @@ function WidgetRendererInner({
           {canExportCsv && (
             <button
               type="button"
-              onClick={() => downloadRowsAsCsv(rows, title)}
+              onClick={() => (onExportCsv ? onExportCsv() : downloadRowsAsCsv(rows, title))}
               title="Unduh CSV"
               aria-label={`Download CSV ${title}`}
               className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-(--border-subtle) bg-white hover:bg-(--bg-sidebar) text-xs text-(--text-secondary) hover:text-(--text-primary) cursor-pointer transition-colors"
@@ -180,7 +261,15 @@ function WidgetRendererInner({
           )}
         </div>
       </div>
-      <div className="flex-1 min-h-0 overflow-hidden flex flex-col">{renderBody()}</div>
+      <div
+        aria-busy={pagingBusy}
+        className={`flex-1 min-h-0 overflow-hidden flex flex-col transition-opacity ${pagingBusy ? "opacity-50" : ""}`}
+      >
+        {renderBody()}
+      </div>
+      {showPager && paging && onPageChange && !loading && (
+        <Pager title={title} paging={paging} busy={pagingBusy} onChange={onPageChange} />
+      )}
       {truncation && !loading && !error && (
         <p className="m-0 px-5 py-2 border-t border-(--border-subtle) bg-(--bg-root) text-xs text-(--text-secondary) shrink-0">
           Menampilkan {truncation.shown.toLocaleString("id-ID")} data{" "}
