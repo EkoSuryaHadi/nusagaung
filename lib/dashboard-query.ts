@@ -86,9 +86,23 @@ function clampLimit(value: unknown, defaultLimit: number, maxLimit: number): num
   return Math.min(Math.max(floored, 1), maxLimit);
 }
 
-/** Blank text counts as no value, so CSV tables do not gain an extra "unique" entry. */
-function distinctCountExpr(column: string): string {
-  return `COUNT(DISTINCT NULLIF(TRIM(CAST("${column}" AS TEXT)), ''))`;
+/**
+ * Unique counts group first and count after: several times faster than COUNT(DISTINCT)
+ * on millions of rows. `key` is the chart label or period; omit it for a single number.
+ * Blank text counts as no value, and byte-order collation keeps large counts fast.
+ */
+function distinctCountSql(opts: {
+  column: string;
+  from: string;
+  alias: string;
+  key?: { expr: string; alias: string };
+}): string {
+  const value = `NULLIF(TRIM(CAST("${opts.column}" AS TEXT)), '') COLLATE "C" as v`;
+  if (!opts.key) {
+    return `SELECT COUNT(v) as "${opts.alias}" FROM (SELECT ${value} ${opts.from} GROUP BY 1) uniq`;
+  }
+  const { expr, alias } = opts.key;
+  return `SELECT ${alias}, COUNT(v) as ${opts.alias} FROM (SELECT ${expr} as ${alias}, ${value} ${opts.from} GROUP BY 1, 2) uniq GROUP BY ${alias}`;
 }
 
 /**
@@ -257,11 +271,12 @@ function buildWhereClause(cfg: WidgetQueryConfig): { whereClause: string; params
     const bounds = resolveDateRangeBounds(cfg.dateRange);
     if (bounds.from) {
       params.push(`${bounds.from} 00:00:00`);
-      conditions.push(`CAST("${safeDateCol}" AS TIMESTAMP) >= CAST($${params.length} AS TIMESTAMP)`);
+      // The sub-select makes PostgreSQL convert the bound once, not once per row.
+      conditions.push(`CAST("${safeDateCol}" AS TIMESTAMP) >= (SELECT CAST($${params.length} AS TIMESTAMP))`);
     }
     if (bounds.to) {
       params.push(`${bounds.to} 23:59:59`);
-      conditions.push(`CAST("${safeDateCol}" AS TIMESTAMP) <= CAST($${params.length} AS TIMESTAMP)`);
+      conditions.push(`CAST("${safeDateCol}" AS TIMESTAMP) <= (SELECT CAST($${params.length} AS TIMESTAMP))`);
     }
   }
 
@@ -393,14 +408,14 @@ export function buildSafeWidgetSql(
     const rawCol = cfg.kpiField || cfg.xField;
     const column = !rawCol || isCountAllToken(rawCol) ? null : validateColumnIdentifier(rawCol, "kpiField");
     if (distinct && !column) return null;
-    const valueExpr = !column
-      ? "COUNT(*)"
-      : distinct
-      ? distinctCountExpr(column)
-      : `${validateAggFn(cfg.aggregation || "SUM")}("${column}")`;
+    const valueExpr = !column || distinct ? "COUNT(*)" : `${validateAggFn(cfg.aggregation || "SUM")}("${column}")`;
     const periodExpr = `TO_CHAR(DATE_TRUNC('${period}', CAST("${dateCol}" AS TIMESTAMP)), '${VALID_DATE_GRANULARITIES[period]}')`;
+    const perPeriod =
+      distinct && column
+        ? distinctCountSql({ column, from: `${fromClause}${whereClause}`, alias: "value", key: { expr: periodExpr, alias: "period" } })
+        : `SELECT ${periodExpr} as period, ${valueExpr} as value ${fromClause}${whereClause} GROUP BY 1`;
     return {
-      sql: `SELECT period, value FROM (SELECT ${periodExpr} as period, ${valueExpr} as value ${fromClause}${whereClause} GROUP BY 1 ORDER BY 1 DESC NULLS LAST LIMIT 12) recent ORDER BY period ASC`,
+      sql: `SELECT period, value FROM (${perPeriod} ORDER BY 1 DESC NULLS LAST LIMIT 12) recent ORDER BY period ASC`,
       params,
       layer: safeLayer,
       table: safeTable,
@@ -501,7 +516,8 @@ export function buildSafeWidgetSql(
     const yCol = validateColumnIdentifier(cfg.yField, "yField");
     const select = xCol === yCol ? `"${xCol}"` : `"${xCol}", "${yCol}"`;
     return {
-      sql: `SELECT ${select} ${fromClause}${whereClause} LIMIT 1000`,
+      // A random sample: the first 1000 rows of a table often share one date or branch.
+      sql: `SELECT ${select} ${fromClause}${whereClause} ORDER BY random() LIMIT 1000`,
       params,
       layer: safeLayer,
       table: safeTable,
@@ -542,7 +558,7 @@ export function buildSafeWidgetSql(
       const column = validateColumnIdentifier(rawKpiCol, "kpiField");
       // Aliased "count": the result is a number, so masking by column name must not hide it.
       return {
-        sql: `SELECT ${distinctCountExpr(column)} as "count" ${fromClause}${whereClause}`,
+        sql: distinctCountSql({ column, from: `${fromClause}${whereClause}`, alias: "count" }),
         params,
         layer: safeLayer,
         table: safeTable,
@@ -611,12 +627,18 @@ export function buildSafeWidgetSql(
         : resolveGroupedOrderBy({
             sortField: cfg.sortField,
             sortDir: cfg.sortDir,
-            safeLabel: bucketed ? "name" : safeLabel,
-            defaultOrderBy: type === "LINE" || type === "AREA" ? `"${safeLabel}" ASC` : "value DESC",
+            safeLabel: "name",
+            defaultOrderBy: type === "LINE" || type === "AREA" ? "name ASC" : "value DESC",
           });
     const maxRows = type === "PIE" ? 50 : clampLimit(cfg.limit, 200, 200);
+    const counted = distinctCountSql({
+      column: validateColumnIdentifier(column, "yField"),
+      from: `${fromClause}${whereClause}`,
+      alias: "value",
+      key: { expr: labelExpr, alias: "name" },
+    });
     return {
-      sql: `SELECT ${labelExpr} as name, ${distinctCountExpr(validateColumnIdentifier(column, "yField"))} as value ${fromClause}${whereClause} GROUP BY ${labelExpr} ORDER BY ${orderBy} LIMIT ${maxRows}`,
+      sql: `${counted} ORDER BY ${orderBy} LIMIT ${maxRows}`,
       params,
       layer: safeLayer,
       table: safeTable,

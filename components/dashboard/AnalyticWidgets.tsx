@@ -203,7 +203,7 @@ export function ScatterWidget({ rows, config, color, compact }: WidgetProps) {
         </ScatterChart>
       </ChartFrame>
       <p className="text-xs text-(--text-muted) m-0 px-3 pb-1.5">
-        Sumbu Y: {yField} · {data.length.toLocaleString("id-ID")} titik{rows.length >= 1000 ? " (dibatasi 1.000 baris)" : ""}
+        Sumbu Y: {yField} · {data.length.toLocaleString("id-ID")} titik{rows.length >= 1000 ? " (sampel acak)" : ""}
       </p>
     </div>
   );

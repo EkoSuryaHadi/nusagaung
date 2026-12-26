@@ -36,7 +36,7 @@ describe("analytic widget SQL", () => {
     const pivot = buildSafeWidgetSql("PIVOT", { ...source, xField: "Brand", columnField: "Status", aggregation: "COUNT" });
     expect(pivot!.sql).toContain(`SELECT "Brand", "Status", COUNT(*) as value`);
     const scatter = buildSafeWidgetSql("SCATTER", { ...source, xField: "Price", yField: "AgingDays" });
-    expect(scatter!.sql).toBe(`SELECT "Price", "AgingDays" FROM "silver"."bikes" LIMIT 1000`);
+    expect(scatter!.sql).toBe(`SELECT "Price", "AgingDays" FROM "silver"."bikes" ORDER BY random() LIMIT 1000`);
   });
 
   it("builds waterfall steps from columns or categories", () => {
@@ -121,17 +121,19 @@ describe("boxplot", () => {
 
 describe("unique counts", () => {
   const source = { layer: "silver", table: "bikes", aggregation: "COUNT_DISTINCT" };
-  const expr = `COUNT(DISTINCT NULLIF(TRIM(CAST("Brand" AS TEXT)), ''))`;
+  const expr = `NULLIF(TRIM(CAST("Brand" AS TEXT)), '') COLLATE "C" as v`;
 
   it("counts different values for KPI and grouped charts", () => {
-    expect(buildSafeWidgetSql("KPI", { ...source, kpiField: "Brand" })!.sql).toContain(`${expr} as "count"`);
+    expect(buildSafeWidgetSql("KPI", { ...source, kpiField: "Brand" })!.sql).toContain(
+      `SELECT COUNT(v) as "count" FROM (SELECT ${expr}`
+    );
     expect(buildSafeWidgetSql("BAR", { ...source, xField: "Status", yField: "Brand" })!.sql).toContain(
-      `"Status" as name, ${expr} as value`
+      `SELECT "Status" as name, ${expr}`
     );
     expect(buildSafeWidgetSql("PIE", { ...source, xField: "Status", yFields: ["Brand"] })!.sql).toContain("LIMIT 50");
     expect(
       buildSafeWidgetSql("KPI", { ...source, kpiField: "Brand", compareDateField: "PurchaseDate" })!.sql
-    ).toContain(`${expr} as value`);
+    ).toContain(`as period, ${expr}`);
   });
 
   it("waits for a column and rejects unsafe names", () => {

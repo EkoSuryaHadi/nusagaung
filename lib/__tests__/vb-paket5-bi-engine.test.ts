@@ -76,8 +76,8 @@ describe("Visual Builder Paket 5: BI Query Engine (DATE_TRUNC, Operators, DateRa
       aggregation: "SUM",
       dateRange: { field: "order_date", preset: "custom", from: "2026-01-01", to: "2026-01-31" },
     });
-    expect(plan!.sql).toContain(`CAST("order_date" AS TIMESTAMP) >= CAST($1 AS TIMESTAMP)`);
-    expect(plan!.sql).toContain(`CAST("order_date" AS TIMESTAMP) <= CAST($2 AS TIMESTAMP)`);
+    expect(plan!.sql).toContain(`CAST("order_date" AS TIMESTAMP) >= (SELECT CAST($1 AS TIMESTAMP))`);
+    expect(plan!.sql).toContain(`CAST("order_date" AS TIMESTAMP) <= (SELECT CAST($2 AS TIMESTAMP))`);
     expect(plan!.params).toEqual(["2026-01-01 00:00:00", "2026-01-31 23:59:59"]);
   });
 
