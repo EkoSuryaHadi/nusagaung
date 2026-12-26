@@ -2,10 +2,33 @@
 
 import { useMemo, useState } from "react";
 import { Search, ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
+import { isSystemMetaColumn } from "@/lib/ai-column-match";
 import { formatTooltipValue, type WidgetProps } from "./shared";
 
 const FULL_TABLE_ROWS_PER_PAGE = 15;
 const COMPACT_TABLE_MAX_ROWS = 8;
+
+const ISO_INSTANT_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
+
+/** Dates arrive as "2025-01-01T00:00:00.000Z"; show "1 Jan 2025", with the time only when there is one. */
+export function formatTableCell(val: unknown): string {
+  if (typeof val === "string" && ISO_INSTANT_RE.test(val)) {
+    const date = new Date(val);
+    if (!Number.isNaN(date.getTime())) {
+      const day = date.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+      const time = val.slice(11, 19);
+      return time === "00:00:00" ? day : `${day} ${time}`;
+    }
+  }
+  return formatTooltipValue(val);
+}
+
+/** Bookkeeping columns such as _source_id mean nothing to a reader, unless there is nothing else. */
+export function visibleTableColumns(row: Record<string, unknown> | undefined): string[] {
+  const all = row ? Object.keys(row) : [];
+  const own = all.filter((c) => !(c.startsWith("_") && isSystemMetaColumn(c)));
+  return own.length > 0 ? own : all;
+}
 
 function WidgetTableBody({
   rows,
@@ -20,7 +43,7 @@ function WidgetTableBody({
   const [page, setPage] = useState(1);
 
   const columns = useMemo(
-    () => (rows.length > 0 ? Object.keys(rows[0]) : []),
+    () => visibleTableColumns(rows[0]),
     [rows]
   );
 
@@ -30,7 +53,10 @@ function WidgetTableBody({
     return rows.filter((row) =>
       columns.some((col) => {
         const val = row[col];
-        return val != null && String(val).toLowerCase().includes(term);
+        return (
+          val != null &&
+          (String(val).toLowerCase().includes(term) || formatTableCell(val).toLowerCase().includes(term))
+        );
       })
     );
   }, [rows, columns, search, compact]);
@@ -103,7 +129,7 @@ function WidgetTableBody({
                       className="px-2.5 py-1.5 text-(--text-primary) whitespace-nowrap max-w-45 truncate"
                       title={val == null ? "" : String(val)}
                     >
-                      {val == null ? "—" : formatTooltipValue(val)}
+                      {val == null ? "—" : formatTableCell(val)}
                     </td>
                   );
                 })}
@@ -200,7 +226,7 @@ function WidgetTableBody({
                         className="px-3 py-2 text-(--text-primary) whitespace-nowrap max-w-65 truncate"
                         title={val == null ? "" : String(val)}
                       >
-                        {val == null ? "—" : formatTooltipValue(val)}
+                        {val == null ? "—" : formatTableCell(val)}
                       </td>
                     );
                   })}

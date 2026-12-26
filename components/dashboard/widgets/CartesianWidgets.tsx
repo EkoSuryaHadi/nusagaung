@@ -37,6 +37,20 @@ function frame(compact: boolean) {
   };
 }
 
+/** Horizontal bars thinner than this cannot carry a readable label. */
+const MIN_BAR_ROW_PX = 22;
+const MAX_ROW_LABEL_CHARS = 18;
+
+/** One line per bar: long names are shortened (the tooltip has the full one) and never wrap. */
+function rowLabel(value: unknown): string {
+  const text = String(value ?? "");
+  const short = text.length > MAX_ROW_LABEL_CHARS ? `${text.slice(0, MAX_ROW_LABEL_CHARS - 1).trimEnd()}…` : text;
+  return short.replace(/ /g, "\u00a0");
+}
+
+/** Above this many points the dots merge into a thick band, so only the line is drawn. */
+const MAX_DOTTED_POINTS = 60;
+
 function useAxisTick(chartData: Record<string, unknown>[], seriesKeys: string[], config: WidgetRenderConfig) {
   const axisDecimals = useMemo(
     () => axisFractionDigits(chartData.flatMap((row) => seriesKeys.map((key) => Number(row[key] ?? NaN)))),
@@ -116,7 +130,7 @@ export function ComboWidget({ rows, config, colors, compact, formatValue }: Widg
               name={lk}
               stroke={colors[(idx + 1) % colors.length]}
               strokeWidth={2.25}
-              dot={{ r: 3.5, fill: colors[(idx + 1) % colors.length] }}
+              dot={chartData.length <= MAX_DOTTED_POINTS && { r: 3.5, fill: colors[(idx + 1) % colors.length] }}
             />
           ))}
           <Legend
@@ -129,11 +143,12 @@ export function ComboWidget({ rows, config, colors, compact, formatValue }: Widg
   );
 }
 
-export function BarWidget({ rows, config, color, colors, compact, formatValue, onDataPointClick, activeFilterValue }: WidgetProps) {
+export function BarWidget({ rows, config, color, colors, compact, formatValue, onDataPointClick, activeFilterValue, paged }: WidgetProps) {
   const { chartData, xKey, seriesKeys, isMultiSeries } = useMemo(() => resolveSeries(rows, config), [rows, config]);
   const formatAxisTick = useAxisTick(chartData, seriesKeys, config);
   const { wrapper: chartWrapperClass, minHeight: chartMinHeight } = frame(compact);
-  const clickField = config.groupBy || config.xField || "";
+  // An automatic period label ("2025-03") matches no stored date, so it cannot act as a filter.
+  const clickField = config.dateGranularity === "auto" ? "" : config.groupBy || config.xField || "";
   const isHorizontal = config.orientation === "horizontal";
   const stackId = config.stacked && isMultiSeries ? "stack" : undefined;
   // Bar length encodes the value, so the axis keeps Recharts' zero baseline. Its default
@@ -146,8 +161,7 @@ export function BarWidget({ rows, config, color, colors, compact, formatValue, o
       onDataPointClick(clickField, String(val));
     }
   };
-  return (
-    <div className={chartWrapperClass}>
+  const chart = (
       <ResponsiveContainer width="100%" height="100%" minHeight={chartMinHeight}>
         <BarChart
           data={chartData}
@@ -173,7 +187,8 @@ export function BarWidget({ rows, config, color, colors, compact, formatValue, o
               <YAxis
                 type="category"
                 dataKey={xKey}
-                width={90}
+                width={paged ? 130 : 90}
+                {...(paged ? { interval: 0 as const, tickFormatter: rowLabel } : {})}
                 tick={{ ...CHART_AXIS_TICK, fontSize: 12 }}
                 axisLine={{ stroke: CHART_GRID_STROKE }}
                 tickLine={false}
@@ -249,6 +264,14 @@ export function BarWidget({ rows, config, color, colors, compact, formatValue, o
           )}
         </BarChart>
       </ResponsiveContainer>
+  );
+  if (!paged || !isHorizontal) return <div className={chartWrapperClass}>{chart}</div>;
+  // Taken out of the flow, so a long page scrolls inside the card instead of stretching the grid.
+  return (
+    <div className={`relative ${chartWrapperClass}`}>
+      <div className="absolute inset-0 px-3 py-4 overflow-y-auto">
+        <div style={{ height: `max(100%, ${chartData.length * MIN_BAR_ROW_PX + 40}px)` }}>{chart}</div>
+      </div>
     </div>
   );
 }
@@ -300,7 +323,7 @@ export function LineWidget({ rows, config, color, colors, compact, formatValue }
                   name={key}
                   stroke={strokeColor}
                   strokeWidth={2}
-                  dot={{ r: compact ? 2.5 : 3.5, fill: strokeColor }}
+                  dot={chartData.length <= MAX_DOTTED_POINTS && { r: compact ? 2.5 : 3.5, fill: strokeColor }}
                   activeDot={{ r: 5 }}
                 />
               );
@@ -311,7 +334,7 @@ export function LineWidget({ rows, config, color, colors, compact, formatValue }
               dataKey={seriesKeys[0] || "value"}
               stroke={color}
               strokeWidth={2.25}
-              dot={{ r: compact ? 3 : 4, fill: color }}
+              dot={chartData.length <= MAX_DOTTED_POINTS && { r: compact ? 3 : 4, fill: color }}
               activeDot={{ r: 5 }}
             />
           )}

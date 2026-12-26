@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { authFetch } from "@/lib/auth-client";
+import { toCleaningSummary } from "@/lib/cleaning-summary";
 import type { ImportedSource } from "./types";
 
 export function useSheetsImport(onImported: (source: ImportedSource) => void) {
@@ -33,11 +34,13 @@ export function useSheetsImport(onImported: (source: ImportedSource) => void) {
       if (!res.ok) throw new Error(data.error || "Gagal mengimpor Google Sheets");
 
       onImported({
-        id: data.id,
-        name: data.name,
-        rows: data.rowsCount ?? 0,
+        id: data.source.id,
+        name: data.source.name,
+        rows: data.rows ?? 0,
         columns: data.columnsCount ?? 0,
         bronzeTable: data.bronzeTable,
+        cleaning: toCleaningSummary(data.silverPromotion),
+        cleaningRequested: true,
       });
     } catch (err: any) {
       setSheetsError(err.message || "Terjadi kesalahan saat memproses Google Sheets.");

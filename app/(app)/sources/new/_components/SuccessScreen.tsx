@@ -1,172 +1,151 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Upload, Check, ArrowRight, Database, Zap } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { AlertCircle, ArrowRight, BarChart3, Check, Database, Loader2, Upload, Zap } from "lucide-react";
+import { authFetch } from "@/lib/auth-client";
 import type { ImportedSource } from "./types";
 
-export default function SuccessScreen({ success, onReset }: { success: ImportedSource; onReset: () => void }) {
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
-      {/* Success banner */}
-      <div
-        className="bg-white rounded-xl"
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          gap: "20px",
-          padding: "40px 32px",
-          textAlign: "center",
-          border: "1px solid var(--emerald-border)",
-          background: "#FFFFFF",
-        }}
-      >
-        {/* Checkmark circle */}
-        <div
-          style={{
-            width: "68px",
-            height: "68px",
-            borderRadius: "50%",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            background: "var(--emerald-tint)",
-            border: "2px solid var(--emerald-border)",
-          }}
-        >
-          <Check size={34} style={{ color: "var(--emerald-700)", strokeWidth: 3 }} />
-        </div>
+const format = (n: number) => n.toLocaleString("id-ID");
 
-        <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-          <h2
-            style={{
-              fontFamily: "var(--font-display)",
-              fontSize: "22px",
-              fontWeight: 500,
-              color: "var(--text-primary)",
-              margin: 0,
-            }}
-          >
-            Data Berhasil Masuk ke Bronze Layer!
+function Stat({ value, label, tone = "text-(--text-primary)" }: { value: number; label: string; tone?: string }) {
+  return (
+    <div className="flex flex-col items-center gap-0.5 px-3">
+      <span className={`text-2xl font-semibold tabular-nums ${tone}`}>{format(value)}</span>
+      <span className="text-xs text-(--text-secondary)">{label}</span>
+    </div>
+  );
+}
+
+export default function SuccessScreen({ success, onReset }: { success: ImportedSource; onReset: () => void }) {
+  const router = useRouter();
+  const [creating, setCreating] = useState(false);
+  const [error, setError] = useState("");
+
+  const { cleaning, bronzeTable } = success;
+  const ready = cleaning && cleaning.cleanRows > 0;
+  const dataSource = ready ? `silver/${cleaning.table}` : bronzeTable ? `bronze/${bronzeTable}` : null;
+  const notChecked = cleaning ? success.rows - cleaning.totalRows : 0;
+
+  const createDashboard = async () => {
+    setCreating(true);
+    setError("");
+    try {
+      const res = await authFetch("/api/dashboards/auto", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dataSource, name: success.name }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || data.error || "Dashboard gagal dibuat");
+      router.push(`/dashboards/${data.id}`);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Dashboard gagal dibuat");
+      setCreating(false);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-5">
+      <section className="bg-white rounded-xl border border-(--emerald-border) px-6 py-9 flex flex-col items-center gap-5 text-center">
+        <div className="w-15 h-15 rounded-full flex items-center justify-center bg-(--emerald-tint) border-2 border-(--emerald-border)">
+          <Check size={30} strokeWidth={3} className="text-(--emerald-700)" />
+        </div>
+        <div>
+          <h2 className="m-0 text-[22px] font-medium text-(--text-primary)" style={{ fontFamily: "var(--font-display)" }}>
+            {ready ? "Data Anda siap dipakai" : "Data Anda sudah tersimpan"}
           </h2>
-          <p style={{ color: "var(--text-secondary)", fontSize: "14px", margin: 0, maxWidth: 520 }}>
-            Data mentah telah di-ingest ke layer <strong style={{ color: "var(--bronze-700)" }}>Bronze</strong> di Lakehouse. Data tidak langsung diproses ke Silver agar Anda dapat menyesuaikan pipeline jika diperlukan.
+          <p className="m-0 mt-1 text-sm text-(--text-secondary)">
+            {success.name} · {format(success.rows)} baris, {format(success.columns)} kolom
           </p>
         </div>
 
-        {/* Source summary */}
-        <div
-          style={{
-            display: "flex",
-            gap: "24px",
-            padding: "16px 24px",
-            borderRadius: "var(--radius-md)",
-            background: "var(--bg-root)",
-            border: "1px solid var(--border-subtle)",
-            flexWrap: "wrap",
-            justifyContent: "center",
-            alignItems: "center",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            <Database size={16} style={{ color: "var(--emerald-700)" }} />
-            <span style={{ fontSize: "13px", color: "var(--text-primary)", fontWeight: 600 }}>
-              {success.name}
-            </span>
+        {cleaning ? (
+          <div className="w-full max-w-lg rounded-lg bg-(--bg-root) border border-(--border-subtle) p-4 flex flex-col gap-3">
+            <div className="flex flex-wrap justify-center gap-y-3">
+              <Stat value={cleaning.totalRows} label="baris diperiksa" />
+              <Stat value={cleaning.cleanRows} label="siap dipakai" tone="text-(--emerald-700)" />
+              <Stat value={cleaning.separatedRows} label="dipisahkan" tone={cleaning.separatedRows > 0 ? "text-(--gold-700)" : undefined} />
+            </div>
+            {cleaning.reasons.length > 0 && (
+              <p className="m-0 text-sm text-(--text-secondary)">
+                Alasan dipisahkan: {cleaning.reasons.join(", ")}. Baris ini tidak dihapus.{" "}
+                <Link href={`/lakehouse?karantina=${encodeURIComponent(bronzeTable ?? "")}`} className="text-(--emerald-700) underline">
+                  Lihat barisnya
+                </Link>
+              </p>
+            )}
+            {(cleaning.dateColumns.length > 0 || cleaning.numberColumns.length > 0) && (
+              <p className="m-0 text-xs text-(--text-muted)">
+                {[
+                  cleaning.dateColumns.length > 0 && `Dikenali sebagai tanggal: ${cleaning.dateColumns.join(", ")}.`,
+                  cleaning.numberColumns.length > 0 && `Dikenali sebagai angka: ${cleaning.numberColumns.join(", ")}.`,
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
+              </p>
+            )}
+            {notChecked > 0 && (
+              <p className="m-0 text-sm text-(--gold-700)">
+                Hanya {format(cleaning.totalRows)} baris pertama yang dibersihkan. {format(notChecked)} baris lainnya belum
+                masuk. Untuk memproses semuanya, buat pipeline di Mode lanjutan.
+              </p>
+            )}
+            {!ready && (
+              <p className="m-0 text-sm text-(--gold-700)">
+                Tidak ada baris yang lolos pemeriksaan, jadi dashboard akan memakai data asli.
+              </p>
+            )}
           </div>
-          <div style={{ width: "1px", height: "24px", background: "var(--border-subtle)" }} />
-          {success.bronzeTable && (
-            <>
-              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "2px" }}>
-                <span style={{ fontSize: "12px", fontFamily: "var(--font-mono)", color: "var(--bronze-700)", fontWeight: 600 }}>
-                  bronze.{success.bronzeTable}
-                </span>
-                <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>Tabel Bronze</span>
-              </div>
-              <div style={{ width: "1px", height: "24px", background: "var(--border-subtle)" }} />
-            </>
-          )}
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "2px" }}>
-            <span style={{ fontSize: "16px", fontWeight: 600, color: "var(--emerald-700)" }}>
-              {success.rows.toLocaleString("id-ID")}
-            </span>
-            <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>Baris</span>
-          </div>
-          <div style={{ width: "1px", height: "24px", background: "var(--border-subtle)" }} />
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "2px" }}>
-            <span style={{ fontSize: "16px", fontWeight: 600, color: "var(--emerald-700)" }}>
-              {success.columns}
-            </span>
-            <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>Kolom</span>
-          </div>
-        </div>
+        ) : (
+          <p className="m-0 max-w-lg text-sm text-(--text-secondary)">
+            {success.cleaningRequested
+              ? "Pembersihan otomatis gagal dijalankan. Dashboard akan memakai data asli yang belum dibersihkan."
+              : "Data belum dibersihkan. Dashboard akan memakai data asli."}
+          </p>
+        )}
+
+        {dataSource && (
+          <button type="button" onClick={createDashboard} disabled={creating} className="btn btn-primary text-sm px-6 py-3">
+            {creating ? <Loader2 size={17} className="animate-spin" /> : <BarChart3 size={17} />}
+            {creating ? "Menyusun dashboard…" : "Buat Dashboard Otomatis"}
+            {!creating && <ArrowRight size={15} />}
+          </button>
+        )}
+        {error && (
+          <p role="alert" className="m-0 inline-flex items-center gap-2 text-sm text-(--danger-700)">
+            <AlertCircle size={15} /> {error}
+          </p>
+        )}
+      </section>
+
+      <div className="flex flex-wrap justify-center gap-3">
+        <button type="button" onClick={onReset} className="btn btn-secondary text-sm">
+          <Upload size={14} /> Unggah file lain
+        </button>
+        <Link href="/sources" className="btn btn-ghost text-sm">
+          Ke daftar sumber data
+        </Link>
       </div>
 
-      {/* Actions */}
-      <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
-          <Link
-            href="/lakehouse"
-            className="btn btn-secondary"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: "8px",
-              padding: "12px 20px",
-              fontSize: "14px",
-              fontWeight: 500,
-            }}
-          >
-            <Database size={16} style={{ color: "var(--bronze-700)" }} />
-            Lihat di Lakehouse (Bronze)
-          </Link>
+      <details className="bg-white rounded-xl border border-(--border-subtle) px-5 py-4">
+        <summary className="cursor-pointer text-sm font-medium text-(--text-secondary)">Mode lanjutan</summary>
+        <p className="m-0 mt-3 mb-3 text-sm text-(--text-secondary)">
+          Untuk mengatur sendiri langkah pembersihan, menggabungkan tabel, atau menghitung ringkasan.
+        </p>
+        <div className="flex flex-wrap gap-3">
           <Link
             href={`/pipelines/new?sourceId=${success.id}&sourceName=${encodeURIComponent(success.name)}`}
-            className="btn btn-primary"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: "8px",
-              padding: "12px 20px",
-              fontSize: "14px",
-              fontWeight: 500,
-            }}
+            className="btn btn-secondary text-sm"
           >
-            <Zap size={16} />
-            Buat Pipeline (Ke Silver)
-            <ArrowRight size={14} />
+            <Zap size={14} /> Buat pipeline
+          </Link>
+          <Link href="/lakehouse" className="btn btn-secondary text-sm">
+            <Database size={14} /> Buka Lakehouse
           </Link>
         </div>
-
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: "16px",
-            marginTop: "8px",
-          }}
-        >
-          <Link
-            href="/sources"
-            className="btn btn-secondary"
-            style={{ fontSize: "13px", padding: "10px 20px" }}
-          >
-            <ArrowLeft size={14} />
-            Kembali ke Sources
-          </Link>
-          <button
-            onClick={onReset}
-            className="btn btn-ghost"
-            style={{ fontSize: "13px", padding: "10px 20px", color: "var(--text-muted)" }}
-          >
-            <Upload size={14} />
-            Unggah File Lain
-          </button>
-        </div>
-      </div>
+      </details>
     </div>
   );
 }

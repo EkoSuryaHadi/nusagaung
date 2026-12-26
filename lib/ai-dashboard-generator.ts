@@ -71,6 +71,13 @@ const INTENSIVE_AVERAGE_METRIC_RE =
 const CURRENCY_RE =
   /\b(amount|sales|revenue|omzet|price|harga|nilai|profit|laba|cost|biaya|saldo|balance|difference|rp|idr|gmv|subtotal)\b/i;
 
+const QUANTITY_RE = /\b(qty|quantity|kuantitas|jumlah|jml|units?|pcs)\b/i;
+
+function isItemPrice(colName: string): boolean {
+  const normalized = splitColumnTokens(colName).join(" ");
+  return /\b(harga|price)\b/i.test(normalized) && !/\b(total|subtotal|jumlah)\b/i.test(normalized);
+}
+
 export function isContinuousSensorMetric(colName: string): boolean {
   if (CUMULATIVE_COUNTER_RE.test(colName)) return false;
   return IOT_SENSOR_METRIC_RE.test(colName);
@@ -335,7 +342,12 @@ export function recommendWidgetsForSource(
     rankedCatCols.find((c) => c.name !== primaryCatCol)?.name ||
     primaryCatCol;
 
-  const primaryAgg = primaryNum ? chooseDefaultAggregation(primaryNum, domain) : "COUNT";
+  // Next to a quantity column, a price is per item: adding prices up gives a meaningless total.
+  const hasQuantity = numericCols.some((c) => QUANTITY_RE.test(splitColumnTokens(c.name).join(" ")));
+  const aggregationFor = (col: string) =>
+    hasQuantity && isItemPrice(col) ? "AVG" : chooseDefaultAggregation(col, domain);
+
+  const primaryAgg = primaryNum ? aggregationFor(primaryNum) : "COUNT";
   const isCurrency = primaryNum ? isCurrencyMetric(primaryNum) : false;
   const numFmt = isCurrency ? "currency_idr" : isIoT || primaryAgg === "AVG" ? "standard" : "compact";
   const granularity = chooseDateGranularity(domain, profile?.timeSpanHours);
@@ -343,7 +355,8 @@ export function recommendWidgetsForSource(
   const recs: WidgetRecommendation[] = [];
 
   // 1. Time-series Trend (COMBO / LINE / AREA — falls back cleanly to COUNT(*) volume trend when no additive metric)
-  if (dateCol && primaryNum && secondaryNum) {
+  // One combo chart uses one aggregation, so both metrics must suit it.
+  if (dateCol && primaryNum && secondaryNum && (isIoT || aggregationFor(secondaryNum) === primaryAgg)) {
     recs.push({
       id: "rec-trend-combo",
       category: "trend",
@@ -517,7 +530,7 @@ export function recommendWidgetsForSource(
     });
 
     if (secondaryNum) {
-      const secAgg = chooseDefaultAggregation(secondaryNum, domain);
+      const secAgg = aggregationFor(secondaryNum);
       const secFmt = isCurrencyMetric(secondaryNum)
         ? "currency_idr"
         : secAgg === "AVG"

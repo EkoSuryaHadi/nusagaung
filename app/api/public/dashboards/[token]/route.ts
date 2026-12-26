@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { executeSafeWidgetQuery, type WidgetQueryConfig } from "@/lib/dashboard-query";
+import { executeSafeWidgetQuery, type TruncationInfo, type WidgetQueryConfig } from "@/lib/dashboard-query";
 import { maskDataSet } from "@/lib/masking";
 
 export async function GET(
@@ -37,6 +37,7 @@ export async function GET(
       }
 
       let rows: Record<string, unknown>[] = [];
+      let truncation: TruncationInfo | undefined;
       try {
         const result = await executeSafeWidgetQuery(w.type, cfg, {
           tenantId: dashboard.tenantId ?? undefined,
@@ -44,6 +45,7 @@ export async function GET(
         });
         // Always mask PII columns on public unauthenticated dashboards
         rows = maskDataSet(result.rows);
+        truncation = result.truncation;
       } catch {
         rows = [];
       }
@@ -58,6 +60,7 @@ export async function GET(
         gridH: w.gridH,
         cfg,
         rows,
+        truncation,
       };
     })
   );

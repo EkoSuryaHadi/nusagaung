@@ -1,5 +1,6 @@
 import path from "path";
 import { spawn } from "child_process";
+import { prisma } from "@/lib/prisma";
 import { profileLakehouseTable, type QualityReport } from "@/lib/data-quality";
 
 export function ingestToBronze(
@@ -53,6 +54,23 @@ export function ingestToBronze(
         const result = JSON.parse(jsonLine);
         if (result.success) {
           const finalTable = result.tableName || tableName;
+          // The catalog entry carries the tenant; without it the table is invisible to its owner.
+          const entry = {
+            rowsCount: result.rows || 0,
+            schema: JSON.stringify(result.columns || []),
+            sizeBytes: fileSize,
+          };
+          await prisma.lakehouseTable.upsert({
+            where: { layer_tableName: { layer: "BRONZE", tableName: finalTable } },
+            update: entry,
+            create: {
+              ...entry,
+              layer: "BRONZE",
+              tableName: finalTable,
+              displayName: finalTable.replace(/^(?:t_)?bronze_(?:db|gs)_/, "").replace(/_/g, " "),
+              ...(tenantId ? { tenantId } : {}),
+            },
+          });
           let quality: QualityReport | undefined;
           try {
             quality = await profileLakehouseTable("bronze", finalTable, tenantId);

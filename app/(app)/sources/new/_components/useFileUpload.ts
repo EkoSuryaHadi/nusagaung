@@ -4,6 +4,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { ParseResult } from "papaparse";
 import { authFetch } from "@/lib/auth-client";
+import { toCleaningSummary } from "@/lib/cleaning-summary";
 import type { ImportedSource, PreviewRow } from "./types";
 
 export function useFileUpload(onImported: (source: ImportedSource) => void) {
@@ -179,12 +180,18 @@ export function useFileUpload(onImported: (source: ImportedSource) => void) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || `Upload failed (${res.status})`);
 
+      if (data.status === "ERROR") {
+        throw new Error("Isi file tidak bisa dibaca. Pastikan baris pertama berisi nama kolom, lalu unggah lagi.");
+      }
+
       onImported({
         id: data.id,
         name: data.name,
         rows: data.rowsCount ?? 0,
         columns: data.columnsCount ?? 0,
         bronzeTable: data.bronzeTable,
+        cleaning: toCleaningSummary(data.silverPromotion),
+        cleaningRequested: uploadAutoPromote,
       });
       setSubmitting(false);
     } catch (err: any) {

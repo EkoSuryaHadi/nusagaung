@@ -3,15 +3,14 @@ import { canWriteTable } from "@/lib/table-access";
 import { validateIdentifier } from "@/lib/queryGuard";
 import {
   computeQualityReportFromRows,
-  detectTableDomain,
   getSensorRangeRule,
-  IOT_SENSOR_METRIC_RE,
   isCorruptedNumericToken,
   isNullOrEmpty,
+  normalizeRows,
   parseNumericValue,
   parseTimestampMs,
   profileLakehouseTable,
-  TRANSACTION_COL_RE,
+  resolveRowRules,
   type QualityReport,
   type SchemaColumn,
 } from "@/lib/data-quality";
@@ -53,12 +52,15 @@ export interface PromoteResult {
   cleanRowsCount: number;
   quarantinedRowsCount: number;
   reasonCounts: Record<string, number>;
+  /** Text columns recognised as dates or numbers and stored with that type */
+  dateColumns?: string[];
+  numberColumns?: string[];
   sampleQuarantine: Array<{ reason: string; row: Record<string, unknown> }>;
   qualityBefore: QualityReport;
   qualityAfter?: QualityReport;
 }
 
-const NUMERIC_TYPE_RE = /(int|float|double|numeric|decimal|real|bigint|smallint|serial)/i;
+const MAX_PROMOTE_ROWS = 100_000;
 
 export function deriveSilverTableName(bronzeTable: string): string {
   const stripped = bronzeTable
@@ -76,8 +78,8 @@ export function deriveSilverTableName(bronzeTable: string): string {
  * Separates valid rows (destined for Silver) from dirty/glitch/duplicate rows (destined for Quarantine).
  */
 export function splitCleanAndDirtyRows(
-  columns: SchemaColumn[],
-  rows: Record<string, unknown>[],
+  rawColumns: SchemaColumn[],
+  rawRows: Record<string, unknown>[],
   opts: {
     deduplicate?: boolean;
     dropNullKeys?: boolean;
@@ -92,18 +94,10 @@ export function splitCleanAndDirtyRows(
   const filterInvalidTimestamps = opts.filterInvalidTimestamps ?? true;
   const nowMs = opts.nowMs ?? Date.now();
 
-  const { deviceCol, timestampCol } = detectTableDomain(columns);
-  const minValidMs = Date.UTC(2000, 0, 1);
-  const maxValidMs = nowMs + 24 * 60 * 60 * 1000;
-
-  const numericCols = columns.filter(
-    (c) =>
-      c.name !== deviceCol &&
-      c.name !== timestampCol &&
-      (NUMERIC_TYPE_RE.test(c.type) ||
-        IOT_SENSOR_METRIC_RE.test(c.name) ||
-        TRANSACTION_COL_RE.test(c.name))
-  );
+  const { columns, rows } = normalizeRows(rawColumns, rawRows);
+  const rules = resolveRowRules(columns, nowMs);
+  const { deviceCol, timestampCol, telemetry, minValidMs, maxValidMs } = rules;
+  const numericCols = columns.filter(rules.isNumeric);
 
   const seenKeys = new Set<string>();
   const cleanRows: Record<string, unknown>[] = [];
@@ -114,11 +108,11 @@ export function splitCleanAndDirtyRows(
     reasonCounts[code] = (reasonCounts[code] || 0) + 1;
   };
 
-  for (const row of rows) {
+  for (const [index, row] of rows.entries()) {
     const reasons: string[] = [];
 
     // 1. Key column null check
-    if (dropNullKeys) {
+    if (dropNullKeys && telemetry) {
       if (deviceCol && isNullOrEmpty(row[deviceCol])) {
         reasons.push(`NULL_KEY:${deviceCol}`);
         recordReason(`NULL_KEY:${deviceCol}`);
@@ -130,7 +124,7 @@ export function splitCleanAndDirtyRows(
     }
 
     // 2. Timestamp sanity check
-    if (filterInvalidTimestamps && timestampCol && !isNullOrEmpty(row[timestampCol])) {
+    if (filterInvalidTimestamps && rules.checkTimestamp && timestampCol && !isNullOrEmpty(row[timestampCol])) {
       const tsMs = parseTimestampMs(row[timestampCol]);
       if (tsMs === null || tsMs < minValidMs || tsMs > maxValidMs) {
         reasons.push(`INVALID_TIMESTAMP:${timestampCol}`);
@@ -148,7 +142,7 @@ export function splitCleanAndDirtyRows(
           recordReason(`TYPE_CORRUPTION:${col.name}`);
           continue;
         }
-        const rangeRule = getSensorRangeRule(col.name);
+        const rangeRule = telemetry ? getSensorRangeRule(col.name) : null;
         if (rangeRule) {
           const num = parseNumericValue(val);
           if (num !== null && (num < rangeRule.min || num > rangeRule.max)) {
@@ -162,7 +156,7 @@ export function splitCleanAndDirtyRows(
     // 4. Deduplication check
     if (deduplicate && reasons.length === 0) {
       const key =
-        deviceCol && timestampCol
+        telemetry && deviceCol && timestampCol
           ? `${String(row[deviceCol] ?? "")}::${String(row[timestampCol] ?? "")}`
           : columns.map((c) => String(row[c.name] ?? "")).join("|");
       if (seenKeys.has(key)) {
@@ -174,7 +168,8 @@ export function splitCleanAndDirtyRows(
     }
 
     if (reasons.length > 0) {
-      quarantinedRows.push({ row, reason: reasons.join("; ") });
+      // Keep the original values, so the user can recognise the row in their file.
+      quarantinedRows.push({ row: rawRows[index], reason: reasons.join("; ") });
     } else {
       // Trim string values cleanly when promoting to Silver
       const cleaned: Record<string, unknown> = {};
@@ -198,6 +193,7 @@ function mapPgColumnType(dataType: string): string {
   }
   if (lower.includes("numeric") || lower.includes("decimal")) return "NUMERIC";
   if (lower.includes("bool")) return "BOOLEAN";
+  if (lower === "timestamp without time zone") return "TIMESTAMP";
   if (lower.includes("timestamp")) return "TIMESTAMPTZ";
   if (lower === "date") return "DATE";
   return "TEXT";
@@ -236,17 +232,19 @@ export async function promoteBronzeToSilver(
     throw new Error(`Tabel bronze.${sourceTable} tidak ditemukan di database.`);
   }
 
-  const columns: SchemaColumn[] = colRows.map((c) => ({
+  const rawColumns: SchemaColumn[] = colRows.map((c) => ({
     name: c.column_name,
     type: c.data_type,
   }));
 
   // 2. Load rows (capped safely at 100k rows for Node-side quality split)
-  const rows = (await prisma.$queryRawUnsafe(
-    `SELECT * FROM "bronze"."${sourceTable}" LIMIT 100000`
+  const rawRows = (await prisma.$queryRawUnsafe(
+    `SELECT * FROM "bronze"."${sourceTable}" LIMIT ${MAX_PROMOTE_ROWS}`
   )) as Record<string, unknown>[];
+  const { columns, rows, kinds } = normalizeRows(rawColumns, rawRows);
+  const columnsOfKind = (kind: string) => Object.keys(kinds).filter((name) => kinds[name] === kind);
 
-  const qualityBefore = computeQualityReportFromRows(columns, rows, rows.length);
+  const qualityBefore = computeQualityReportFromRows(rawColumns, rawRows, rawRows.length);
 
   // Strict mode gate check
   if (mode === "strict" && qualityBefore.score < minScore) {
@@ -268,7 +266,7 @@ export async function promoteBronzeToSilver(
   }
 
   // 3. Split clean vs quarantined rows
-  const split = splitCleanAndDirtyRows(columns, rows, {
+  const split = splitCleanAndDirtyRows(rawColumns, rawRows, {
     deduplicate: options.deduplicate ?? true,
     dropNullKeys: options.dropNullKeys ?? true,
     filterOutliers: options.filterOutliers ?? true,
@@ -313,7 +311,8 @@ export async function promoteBronzeToSilver(
       for (const c of columns) {
         const val = r[c.name];
         params.push(val === undefined ? null : val);
-        placeholders.push(`$${pIdx++}`);
+        // Dates travel as text; PostgreSQL does not turn text parameters into timestamps by itself.
+        placeholders.push(kinds[c.name] === "date" ? `CAST($${pIdx++} AS TIMESTAMP)` : `$${pIdx++}`);
       }
       valueTuples.push(`(${placeholders.join(", ")})`);
     }
@@ -462,6 +461,8 @@ export async function promoteBronzeToSilver(
     cleanRowsCount: split.cleanRows.length,
     quarantinedRowsCount: split.quarantinedRows.length,
     reasonCounts: split.reasonCounts,
+    dateColumns: columnsOfKind("date"),
+    numberColumns: columnsOfKind("number"),
     sampleQuarantine: split.quarantinedRows.slice(0, 5),
     qualityBefore,
     qualityAfter,

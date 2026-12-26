@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { authFetch } from "@/lib/auth-client";
+import { toCleaningSummary } from "@/lib/cleaning-summary";
 import type { ImportedSource } from "./types";
 
 export const INITIAL_DB_CONFIG = {
@@ -120,6 +121,8 @@ export function useDbImport(onImported: (source: ImportedSource) => void) {
         rows: data.rowsCount ?? data.rows ?? 0,
         columns: data.columnsCount ?? 0,
         bronzeTable: data.bronzeTable,
+        cleaning: toCleaningSummary(data.silverPromotion),
+        cleaningRequested: dbAutoPromote,
       });
     } catch (err: any) {
       setDbError(err.message || "Terjadi kesalahan saat mengimpor tabel.");

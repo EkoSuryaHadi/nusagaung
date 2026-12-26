@@ -151,6 +151,11 @@ export async function POST(req: NextRequest) {
       session.tenantId
     );
 
+    if (!bronzeResult.success) {
+      await prisma.dataSource.update({ where: { id: source.id }, data: { status: "ERROR" } });
+      throw new Error("Isi tabel tidak bisa diproses. Coba lagi sebentar lagi.");
+    }
+
     let silverPromotion = null;
     if (bronzeResult.success && body?.autoPromoteToSilver) {
       try {

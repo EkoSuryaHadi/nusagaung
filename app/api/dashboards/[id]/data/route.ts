@@ -8,6 +8,8 @@ import {
   validateFilterOperator,
   type DateRangeFilter,
   type GlobalFilterItem,
+  type PagingInfo,
+  type TruncationInfo,
   type WidgetQueryConfig,
 } from "@/lib/dashboard-query";
 import { applyRoleMasking } from "@/lib/masking";
@@ -136,13 +138,13 @@ export async function POST(
             try {
               const cfg: WidgetQueryConfig =
                 typeof w.config === "string" ? JSON.parse(w.config || "{}") : w.config || {};
-              const { rows } = await executeSafeWidgetQuery(
+              const { rows, truncation, paging } = await executeSafeWidgetQuery(
                 w.type || "TABLE",
                 mergeGlobalFilters(cfg, sanitizedGlobalFilters, sanitizedDateRange),
                 queryOptions
               );
               const { rows: masked } = applyRoleMasking(rows, session.role);
-              return [key, { rows: masked }] as const;
+              return [key, { rows: masked, truncation, paging }] as const;
             } catch (err: unknown) {
               const message = err instanceof Error ? err.message : "Query execution failed";
               return [key, { rows: [], error: message }] as const;
@@ -152,7 +154,7 @@ export async function POST(
 
         return Object.fromEntries(entries) as Record<
           string,
-          { rows: Record<string, unknown>[]; error?: string }
+          { rows: Record<string, unknown>[]; truncation?: TruncationInfo; paging?: PagingInfo; error?: string }
         >;
       };
 
@@ -200,13 +202,13 @@ export async function POST(
       );
     }
 
-    const { rows, sql } = await executeSafeWidgetQuery(
+    const { rows, sql, truncation, paging } = await executeSafeWidgetQuery(
       resolvedType,
       mergeGlobalFilters(resolvedConfig, sanitizedGlobalFilters, sanitizedDateRange),
       queryOptions
     );
     const { rows: maskedRows } = applyRoleMasking(rows, session.role);
-    return NextResponse.json({ rows: maskedRows, sql });
+    return NextResponse.json({ rows: maskedRows, sql, truncation, paging });
   } catch (error: unknown) {
     if (error instanceof TypeError) {
       return NextResponse.json({ error: error.message }, { status: 400 });
