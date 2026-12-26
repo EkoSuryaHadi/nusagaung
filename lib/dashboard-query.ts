@@ -5,17 +5,10 @@ import {
   validateIdentifier,
   validateLayer,
 } from "@/lib/queryGuard";
+import { parseBucketEdges, TREEMAP_MAX_ITEMS, TREEMAP_OTHER_LABEL } from "@/lib/widget-shapes";
+import type { WidgetType } from "@/lib/widget-types";
 
-export type DashboardWidgetType =
-  | "LINE"
-  | "BAR"
-  | "PIE"
-  | "AREA"
-  | "KPI"
-  | "TABLE"
-  | "TEXT"
-  | "COMBO"
-  | "GAUGE";
+export type DashboardWidgetType = WidgetType;
 
 export type FilterOperator =
   | "eq"
@@ -63,6 +56,13 @@ export interface WidgetQueryConfig {
   sortDir?: string;
   limit?: number;
   targetValue?: number;
+  /** KPI: date column used to compare the latest period with the one before */
+  compareDateField?: string;
+  comparePeriod?: DateGranularity;
+  /** HISTOGRAM: comma-separated upper bounds, e.g. "30,60,90" */
+  bucketEdges?: string;
+  /** PIVOT: column dimension (xField is the row dimension) */
+  columnField?: string;
 }
 
 export interface SafeSqlPlan {
@@ -379,6 +379,129 @@ export function buildSafeWidgetSql(
   const { layer: safeLayer, table: safeTable } = source;
   const fromClause = `FROM "${safeLayer}"."${safeTable}"`;
   const { whereClause, params } = buildWhereClause(cfg);
+
+  if (type === "KPI" && cfg.compareDateField?.trim()) {
+    const dateCol = validateColumnIdentifier(cfg.compareDateField.trim(), "compareDateField");
+    const requested = validateDateGranularity(cfg.comparePeriod);
+    const period = requested === "raw" ? "month" : requested;
+    const agg = validateAggFn(cfg.aggregation || "SUM");
+    const rawCol = cfg.kpiField || cfg.xField;
+    const valueExpr =
+      !rawCol || isCountAllToken(rawCol)
+        ? "COUNT(*)"
+        : `${agg}("${validateColumnIdentifier(rawCol, "kpiField")}")`;
+    const periodExpr = `TO_CHAR(DATE_TRUNC('${period}', CAST("${dateCol}" AS TIMESTAMP)), '${VALID_DATE_GRANULARITIES[period]}')`;
+    return {
+      sql: `SELECT period, value FROM (SELECT ${periodExpr} as period, ${valueExpr} as value ${fromClause}${whereClause} GROUP BY 1 ORDER BY 1 DESC NULLS LAST LIMIT 12) recent ORDER BY period ASC`,
+      params,
+      layer: safeLayer,
+      table: safeTable,
+    };
+  }
+
+  // Analytic widgets keep original column names so role-based PII masking still applies.
+  if (type === "HISTOGRAM") {
+    if (!cfg.xField) return null;
+    const col = validateColumnIdentifier(cfg.xField, "xField");
+    const value = `CAST("${col}" AS DOUBLE PRECISION)`;
+    const whens = parseBucketEdges(cfg.bucketEdges)
+      .map((edge, i) => `WHEN ${value} <= ${edge} THEN ${i}`)
+      .join(" ");
+    const last = parseBucketEdges(cfg.bucketEdges).length;
+    return {
+      sql: `SELECT bucket, COUNT(*) as value FROM (SELECT CASE WHEN ${value} IS NULL THEN NULL ${whens} ELSE ${last} END as bucket ${fromClause}${whereClause}) binned WHERE bucket IS NOT NULL GROUP BY bucket ORDER BY bucket`,
+      params,
+      layer: safeLayer,
+      table: safeTable,
+    };
+  }
+
+  // Aggregated in the database, so the payload stays small however large the table is.
+  if (type === "TREEMAP") {
+    if (!cfg.xField) return null;
+    const agg = validateAggFn(cfg.aggregation || "COUNT");
+    // Tile area must add up, so only COUNT and SUM are meaningful.
+    const useSum = agg === "SUM";
+    if (useSum && !cfg.yField) return null;
+    const valueExpr = useSum ? `SUM("${validateColumnIdentifier(cfg.yField!, "yField")}")` : "COUNT(*)";
+    const dims = [validateColumnIdentifier(cfg.xField, "xField")];
+    if (cfg.columnField && cfg.columnField !== cfg.xField) {
+      dims.push(validateColumnIdentifier(cfg.columnField, "columnField"));
+    }
+    const names = dims.map((d) => `"${d}"`).join(", ");
+    // Everything past the largest tiles is folded into one tile, keeping the total correct.
+    const folded = dims
+      .map((d, i) => {
+        const other = i === 0 ? `'${TREEMAP_OTHER_LABEL}'` : "''";
+        return `CASE WHEN rn <= ${TREEMAP_MAX_ITEMS} THEN CAST("${d}" AS TEXT) ELSE ${other} END as "${d}"`;
+      })
+      .join(", ");
+    const groupBy = dims.map((_, i) => i + 1).join(", ");
+    return {
+      sql: `SELECT ${folded}, SUM(value) as value FROM (SELECT ${names}, value, ROW_NUMBER() OVER (ORDER BY value DESC NULLS LAST) as rn FROM (SELECT ${names}, ${valueExpr} as value ${fromClause}${whereClause} GROUP BY ${names}) grouped) ranked GROUP BY ${groupBy} ORDER BY value DESC NULLS LAST`,
+      params,
+      layer: safeLayer,
+      table: safeTable,
+    };
+  }
+
+  if (type === "PIVOT") {
+    if (!cfg.xField || !cfg.columnField || cfg.xField === cfg.columnField) return null;
+    const rowCol = validateColumnIdentifier(cfg.xField, "xField");
+    const colCol = validateColumnIdentifier(cfg.columnField, "columnField");
+    const agg = validateAggFn(cfg.aggregation || "COUNT");
+    if (agg !== "COUNT" && !cfg.yField) return null;
+    const valueExpr =
+      agg === "COUNT" || !cfg.yField || isCountAllToken(cfg.yField)
+        ? "COUNT(*)"
+        : `${agg}("${validateColumnIdentifier(cfg.yField, "yField")}")`;
+    return {
+      sql: `SELECT "${rowCol}", "${colCol}", ${valueExpr} as value ${fromClause}${whereClause} GROUP BY "${rowCol}", "${colCol}" ORDER BY "${rowCol}", "${colCol}" LIMIT 500`,
+      params,
+      layer: safeLayer,
+      table: safeTable,
+    };
+  }
+
+  if (type === "SCATTER") {
+    if (!cfg.xField || !cfg.yField) return null;
+    const xCol = validateColumnIdentifier(cfg.xField, "xField");
+    const yCol = validateColumnIdentifier(cfg.yField, "yField");
+    const select = xCol === yCol ? `"${xCol}"` : `"${xCol}", "${yCol}"`;
+    return {
+      sql: `SELECT ${select} ${fromClause}${whereClause} LIMIT 1000`,
+      params,
+      layer: safeLayer,
+      table: safeTable,
+    };
+  }
+
+  if (type === "WATERFALL") {
+    const agg = validateAggFn(cfg.aggregation || "SUM");
+    const columns = Array.isArray(cfg.yFields) ? cfg.yFields.filter(Boolean) : [];
+    // Column mode: each selected metric is one step.
+    if (!cfg.xField) {
+      if (columns.length < 2) return null;
+      const selects = columns
+        .map((f) => validateColumnIdentifier(f, "yFields"))
+        .map((f) => `${agg}("${f}") as "${f}"`)
+        .join(", ");
+      return { sql: `SELECT ${selects} ${fromClause}${whereClause}`, params, layer: safeLayer, table: safeTable };
+    }
+    // Category mode: each category is one step.
+    const label = validateColumnIdentifier(cfg.xField, "xField");
+    if (agg !== "COUNT" && !cfg.yField) return null;
+    const valueExpr =
+      agg === "COUNT" || !cfg.yField || isCountAllToken(cfg.yField)
+        ? "COUNT(*)"
+        : `${agg}("${validateColumnIdentifier(cfg.yField, "yField")}")`;
+    return {
+      sql: `SELECT "${label}", ${valueExpr} as value ${fromClause}${whereClause} GROUP BY "${label}" ORDER BY value DESC LIMIT 20`,
+      params,
+      layer: safeLayer,
+      table: safeTable,
+    };
+  }
 
   if (type === "KPI" || type === "GAUGE") {
     const rawKpiCol = cfg.kpiField || cfg.xField;

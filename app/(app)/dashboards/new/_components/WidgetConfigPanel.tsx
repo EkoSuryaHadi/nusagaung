@@ -2,6 +2,8 @@
 
 import { Trash2, Copy, Palette, Maximize2 } from "lucide-react";
 import type { WidgetType } from "@/components/dashboard/WidgetRenderer";
+import AnalyticConfigFields from "./AnalyticConfigFields";
+import { isAnalyticType } from "@/lib/widget-types";
 import { WidgetConfig, Widget, TableOption, ColumnInfo, PALETTE_ITEMS } from "./constants";
 
 export default function WidgetConfigPanel({
@@ -131,8 +133,11 @@ export default function WidgetConfigPanel({
             </label>
           </div>
         )}
+        {widgetColumns.length > 0 && (selectedWidget.type === "KPI" || isAnalyticType(selectedWidget.type)) && (
+          <AnalyticConfigFields widget={selectedWidget} columns={widgetColumns} update={(patch) => updateWidgetConfig(selectedWidget.id, patch)} />
+        )}
         {/* Chart axis fields */}
-        {selectedWidget.type !== "KPI" && selectedWidget.type !== "TEXT" && widgetColumns.length > 0 && (
+        {selectedWidget.type !== "KPI" && selectedWidget.type !== "TEXT" && !isAnalyticType(selectedWidget.type) && widgetColumns.length > 0 && (
           <div style={{ padding: 12, marginBottom: 10, borderRadius: "var(--radius-md)", background: "var(--bg-root)", border: "1px solid var(--border-subtle)" }}>
             <p style={{ fontSize: 12, textTransform: "uppercase", letterSpacing: "0.06em", color: "#0D5C46", fontWeight: 600, marginBottom: 10 }}>
               {selectedWidget.type === "TABLE" ? "Kolom" : "Kolom Sumbu"}
@@ -266,7 +271,7 @@ export default function WidgetConfigPanel({
         )}
 
         {/* Sort (ORDER BY) for Charts & Tables */}
-        {selectedWidget.type !== "KPI" && selectedWidget.type !== "TEXT" && widgetColumns.length > 0 && (
+        {selectedWidget.type !== "KPI" && selectedWidget.type !== "TEXT" && !isAnalyticType(selectedWidget.type) && widgetColumns.length > 0 && (
           <div className="bg-(--bg-root) border border-(--border-subtle) rounded-lg p-3 mb-2.5">
             <p className="text-xs uppercase tracking-[0.06em] text-(--emerald-700) font-semibold mb-2">
               Sort (ORDER BY)
