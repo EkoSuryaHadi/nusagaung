@@ -151,6 +151,53 @@ def to_numeric_clean(series: pd.Series) -> pd.Series:
     return num_series
 
 
+_YEAR_FIRST_RE = _re.compile(r"\d{4}[-/.]\d")
+
+
+def parse_date_value(value, day_first: bool = True):
+    """Parse one date; blank or invalid values give NaT.
+
+    pandas applies dayfirst to ISO text too, reading 2024-02-12 as 2 December. Text that
+    starts with the year is therefore always read as year-month-day.
+    """
+    if pd.isna(value):
+        return pd.NaT
+    if isinstance(value, str):
+        value = value.strip()
+        if value.lower() in ("", "null"):
+            return pd.NaT
+        if _YEAR_FIRST_RE.match(value):
+            day_first = False
+    return pd.to_datetime(value, dayfirst=day_first, errors="coerce")
+
+
+def parse_date_series(series: pd.Series, day_first: bool = True) -> pd.Series:
+    """Parse each value on its own, so one column may mix formats."""
+    if pd.api.types.is_datetime64_any_dtype(series):
+        return series
+    values = pd.Series(series.dropna().unique(), dtype=object)
+    parsed = {}
+    # Common formats are parsed in bulk; one at a time takes minutes on large tables.
+    if values.map(lambda value: isinstance(value, str)).all():
+        for date_format in ("%Y-%m-%d", *(("%d/%m/%Y", "%d-%m-%Y") if day_first else ("%m/%d/%Y", "%m-%d-%Y"))):
+            for time_format in ("", " %H:%M", " %H:%M:%S"):
+                if values.empty:
+                    break
+                dates = pd.to_datetime(values.str.strip(), format=date_format + time_format, errors="coerce")
+                found = dates.notna()
+                parsed.update(zip(values[found], dates[found]))
+                values = values[~found]
+    parsed.update((value, parse_date_value(value, day_first)) for value in values)
+    return series.apply(lambda value: pd.NaT if pd.isna(value) else parsed[value])
+
+
+def to_local_naive(value):
+    """Convert a timezone-aware timestamp to server-local time without a timezone."""
+    if pd.isna(value) or value.tzinfo is None:
+        return value
+    return pd.Timestamp(value.to_pydatetime().astimezone().replace(tzinfo=None))
+
+
 def infer_and_clean_columns(df: pd.DataFrame) -> pd.DataFrame:
     """Automatically infer types for object/string columns and clean/cast them.
     
@@ -213,24 +260,12 @@ def infer_and_clean_columns(df: pd.DataFrame) -> pd.DataFrame:
         
         if len(sample_vals) > 0 and (pattern_matches.sum() / len(sample_vals)) >= 0.80:
             # Try parsing the sample element-by-element to handle mixed date formats correctly
-            parsed_sample = sample_vals.apply(lambda x: pd.to_datetime(x, errors="coerce", dayfirst=True))
+            parsed_sample = parse_date_series(sample_vals)
             n_valid_dates = parsed_sample.notna().sum()
             
             if n_valid_dates / len(sample_vals) >= 0.85:
                 # More than 85% of sample values can be parsed as dates. Cast the entire column!
-                def parse_date_element(x):
-                    if pd.isna(x) or str(x).strip() == "" or str(x).strip().lower() == "null":
-                        return pd.NaT
-                    try:
-                        dt = pd.to_datetime(x, dayfirst=True)
-                        if dt.tzinfo is not None:
-                            local_tz = datetime.datetime.now().astimezone().tzinfo
-                            dt = dt.tz_convert(local_tz).tz_localize(None)
-                        return dt
-                    except Exception:
-                        return pd.NaT
-                        
-                result[col] = result[col].apply(parse_date_element)
+                result[col] = parse_date_series(result[col]).apply(to_local_naive)
                 print(f"[AUTO-INFER] Converted column '{col}' to DATE/TIMESTAMP")
                 continue
                 
@@ -665,7 +700,7 @@ def step_validate(df: pd.DataFrame, config: dict) -> pd.DataFrame:
                     if py_format:
                         result[col] = pd.to_datetime(result[col], format=py_format, errors="coerce")
                     else:
-                        result[col] = pd.to_datetime(result[col], dayfirst=day_first, errors="coerce")
+                        result[col] = parse_date_series(result[col], day_first)
                 except Exception:
                     pass
 
@@ -1513,14 +1548,7 @@ def write_output(df: pd.DataFrame, config: dict, pipeline_context: dict | None =
                 elif any(x in col_lower for x in ["date", "time", "timestamp", "tanggal"]):
                     pg_type = "TIMESTAMP"
                     # Clean and convert the column values in df_out to datetime safely
-                    def parse_date_element(x):
-                        if pd.isna(x) or str(x).strip() == "" or str(x).strip().lower() == "null":
-                            return pd.NaT
-                        try:
-                            return pd.to_datetime(x, dayfirst=True)
-                        except Exception:
-                            return pd.NaT
-                    df_out[col] = df_out[col].apply(parse_date_element)
+                    df_out[col] = parse_date_series(df_out[col])
                 else:
                     pg_type = "TEXT"
             
