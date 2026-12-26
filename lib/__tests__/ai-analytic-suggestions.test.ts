@@ -50,3 +50,18 @@ describe("AI answer bookkeeping", () => {
     expect(result.sources).toEqual([1, 2]);
   });
 });
+
+describe("misleading AI widgets", () => {
+  it("drops a distinct count it cannot compute", () => {
+    expect(run("KPI", { kpiField: "COUNT(*)", aggregation: "COUNT_DISTINCT" })).toBeUndefined();
+    expect(
+      validateAndRepairWidgets([{ type: "KPI", title: "Jumlah Brand Unik", config: { aggregation: "COUNT" } }], columns, "silver/bikes").widgets
+    ).toEqual([]);
+  });
+
+  it("turns a category line into bars and a targetless gauge into a KPI", () => {
+    expect(run("LINE", { xField: "Brand", aggregation: "COUNT" }).type).toBe("BAR");
+    expect(run("LINE", { xField: "PurchaseDate", aggregation: "COUNT" }).type).toBe("LINE");
+    expect(run("GAUGE", { kpiField: "COUNT(*)", aggregation: "COUNT" }).type).toBe("KPI");
+  });
+});

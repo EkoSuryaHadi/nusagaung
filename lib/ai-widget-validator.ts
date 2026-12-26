@@ -270,6 +270,14 @@ function sanitizeWidget(
     let agg = normalizeAgg(rawConfig.aggregation);
     let field = "COUNT(*)";
 
+    // Distinct counts are not supported: a row count under that title would be a wrong number.
+    const wantsDistinct =
+      /distinct/i.test(String(rawConfig.aggregation ?? "")) ||
+      ((agg === "COUNT" || isCountToken(rawField)) && /\b(unik|unique|distinct)\b/i.test(title));
+    if (wantsDistinct) {
+      return { widget: null, notes, dropReason: `"${title}": hitung nilai unik belum didukung` };
+    }
+
     if (isCountToken(rawField) || agg === "COUNT") {
       agg = "COUNT";
     } else {
@@ -305,6 +313,11 @@ function sanitizeWidget(
     }
     if (typeof rawConfig.targetValue === "number" && Number.isFinite(rawConfig.targetValue)) {
       config.targetValue = rawConfig.targetValue;
+    }
+    // A gauge only means something against a target.
+    if (type === "GAUGE" && config.targetValue === undefined && agg === "COUNT") {
+      type = "KPI";
+      notes.push("gauge tanpa target diubah menjadi KPI");
     }
     return { widget: { type, title, ...(geometry as any), config }, notes };
   }
@@ -386,6 +399,17 @@ function sanitizeWidget(
   } else if (wantsTime && ctx.dateCols[0] && isBadDimensionColumn(xCol, ctx)) {
     notes.push(`xField "${xCol.name}" diganti kolom waktu ${ctx.dateCols[0].name}`);
     xCol = ctx.dateCols[0];
+  }
+
+  // A line implies order over time, so categories such as brands are shown as bars.
+  if (
+    (type === "LINE" || type === "AREA") &&
+    !isDate(xCol) &&
+    !isMetric(xCol) &&
+    !/year|month|week|quarter|date|time|tahun|bulan|minggu|tanggal|periode/i.test(xCol.name)
+  ) {
+    notes.push(`${type} pada kategori ${xCol.name} diubah menjadi BAR`);
+    type = "BAR";
   }
 
   const candidates: unknown[] = [
