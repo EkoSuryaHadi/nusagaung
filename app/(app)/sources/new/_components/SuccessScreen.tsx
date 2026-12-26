@@ -52,7 +52,7 @@ export default function SuccessScreen({ success, onReset }: { success: ImportedS
   const { analysis, cleaning, bronzeTable } = success;
   const ready = cleaning && cleaning.cleanRows > 0;
   const dataSource = chartDataSource(success);
-  const notChecked = cleaning ? success.rows - cleaning.totalRows : 0;
+  const rejected = success.rejectedRows ?? 0;
 
   const createDashboard = async () => {
     setCreating(true);
@@ -112,12 +112,6 @@ export default function SuccessScreen({ success, onReset }: { success: ImportedS
                   .join(" ")}
               </p>
             )}
-            {notChecked > 0 && (
-              <p className="m-0 text-sm text-(--gold-700)">
-                Hanya {format(cleaning.totalRows)} baris pertama yang dibersihkan. {format(notChecked)} baris lainnya belum
-                masuk. Untuk memproses semuanya, buat pipeline di Mode lanjutan.
-              </p>
-            )}
             {!ready && (
               <p className="m-0 text-sm text-(--gold-700)">
                 Tidak ada baris yang lolos pemeriksaan, jadi dashboard akan memakai data asli.
@@ -129,6 +123,15 @@ export default function SuccessScreen({ success, onReset }: { success: ImportedS
             {success.cleaningRequested
               ? "Pembersihan otomatis gagal dijalankan. Dashboard akan memakai data asli yang belum dibersihkan."
               : "Data belum dibersihkan. Dashboard akan memakai data asli."}
+          </p>
+        )}
+
+        {rejected > 0 && (
+          <p className="m-0 max-w-lg text-sm text-(--gold-700)">
+            {format(rejected)} baris berisi lebih banyak kolom daripada judulnya, jadi tidak bisa dibaca. Isinya disimpan.{" "}
+            <Link href={`/lakehouse?karantina=${encodeURIComponent(bronzeTable ?? "")}`} className="text-(--emerald-700) underline">
+              Lihat barisnya
+            </Link>
           </p>
         )}
 

@@ -1,8 +1,15 @@
+import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
+import { tablePublished } from "@/lib/table-published";
 import { canWriteTable } from "@/lib/table-access";
-import { validateIdentifier } from "@/lib/queryGuard";
+import { validateColumnIdentifier, validateIdentifier } from "@/lib/queryGuard";
+import { inTransaction, insertRows, quoteIdent, readInBatches } from "@/lib/pg";
+import type { ColumnKind } from "@/lib/column-normalizer";
+import { SeenKeys } from "@/lib/seen-keys";
 import {
   computeQualityReportFromRows,
+  createRangeDetector,
+  createRowNormalizer,
   isCorruptedNumericToken,
   isNullOrEmpty,
   normalizeRows,
@@ -10,9 +17,11 @@ import {
   parseTimestampMs,
   profileLakehouseTable,
   resolveRowRules,
-  resolveSensorRange,
+  rowIdentity,
   type QualityReport,
+  type RowRules,
   type SchemaColumn,
+  type SensorRangeRule,
 } from "@/lib/data-quality";
 
 export type PromoteMode = "clean_and_split" | "strict";
@@ -27,6 +36,8 @@ export interface PromoteOptions {
   filterInvalidTimestamps?: boolean;
   dryRun?: boolean;
   tenantId?: number | null;
+  /** Columns that identify a record. Only the version ingested last goes to Silver. */
+  primaryKey?: string[];
 }
 
 export interface QuarantinedRow {
@@ -51,6 +62,8 @@ export interface PromoteResult {
   totalRows: number;
   cleanRowsCount: number;
   quarantinedRowsCount: number;
+  /** Older versions of records that were synced again (see PromoteOptions.primaryKey) */
+  supersededRowsCount: number;
   reasonCounts: Record<string, number>;
   /** Text columns recognised as dates or numbers and stored with that type */
   dateColumns?: string[];
@@ -60,7 +73,8 @@ export interface PromoteResult {
   qualityAfter?: QualityReport;
 }
 
-const MAX_PROMOTE_ROWS = 100_000;
+/** Rows judged for the "before" score. Every row is still cleaned and written. */
+const QUALITY_SAMPLE_ROWS = 100_000;
 
 export function deriveSilverTableName(bronzeTable: string): string {
   const stripped = bronzeTable
@@ -73,117 +87,116 @@ export function deriveSilverTableName(bronzeTable: string): string {
   return /^[0-9]/.test(prefixed) ? `t_${prefixed}` : prefixed;
 }
 
+interface SplitOptions {
+  deduplicate?: boolean;
+  dropNullKeys?: boolean;
+  filterOutliers?: boolean;
+  filterInvalidTimestamps?: boolean;
+}
+
+const DATE_TEXT_RE = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/;
+
+type NumericCheck = SchemaColumn & { range: SensorRangeRule | null };
+type RowVerdict = { clean: Record<string, unknown> } | { codes: string[]; reason: string };
+
 /**
- * Pure deterministic row splitter for Bronze -> Silver Quality Gate.
- * Separates valid rows (destined for Silver) from dirty/glitch/duplicate rows (destined for Quarantine).
+ * Judges one normalized row at a time: valid rows go to Silver, dirty, glitched or duplicate
+ * rows to Quarantine with the reason. Remembers the rows it has seen to spot duplicates.
  */
+function createRowJudge(
+  columns: SchemaColumn[],
+  rules: RowRules,
+  numericChecks: NumericCheck[],
+  kinds: Record<string, ColumnKind>,
+  opts: SplitOptions
+): (row: Record<string, unknown>) => RowVerdict {
+  const { deduplicate = true, dropNullKeys = true, filterOutliers = true, filterInvalidTimestamps = true } = opts;
+  const { deviceCol, timestampCol, telemetry, minValidMs, maxValidMs } = rules;
+  const seen = new SeenKeys();
+  const typed = Object.entries(kinds);
+
+  return (row) => {
+    const codes: string[] = [];
+    const reasons: string[] = [];
+    const reject = (code: string, detail = "") => {
+      codes.push(code);
+      reasons.push(code + detail);
+    };
+
+    if (dropNullKeys && telemetry) {
+      for (const key of [deviceCol, timestampCol]) {
+        if (key && isNullOrEmpty(row[key])) reject(`NULL_KEY:${key}`);
+      }
+    }
+
+    if (filterInvalidTimestamps && rules.checkTimestamp && timestampCol && !isNullOrEmpty(row[timestampCol])) {
+      const tsMs = parseTimestampMs(row[timestampCol]);
+      if (tsMs === null || tsMs < minValidMs || tsMs > maxValidMs) reject(`INVALID_TIMESTAMP:${timestampCol}`);
+    }
+
+    if (filterOutliers) {
+      for (const { name, range } of numericChecks) {
+        const val = row[name];
+        if (isNullOrEmpty(val)) continue;
+        if (isCorruptedNumericToken(val)) {
+          reject(`TYPE_CORRUPTION:${name}`);
+          continue;
+        }
+        const num = range ? parseNumericValue(val) : null;
+        if (range && num !== null && (num < range.min || num > range.max)) reject(`OUT_OF_RANGE:${name}`, `=${num}`);
+      }
+    }
+
+    // A leftover text value does not fit the numeric or date column that Silver creates.
+    for (const [name, kind] of typed) {
+      const val = row[name];
+      const fits = kind === "number" ? typeof val === "number" : DATE_TEXT_RE.test(String(val));
+      if (val !== null && !fits && !codes.some((code) => code.endsWith(`:${name}`))) reject(`TYPE_CORRUPTION:${name}`);
+    }
+
+    if (deduplicate && codes.length === 0 && !seen.add(rowIdentity(row, columns, rules))) reject("DUPLICATE_KEY");
+
+    if (codes.length > 0) return { codes, reason: reasons.join("; ") };
+    const clean: Record<string, unknown> = {};
+    for (const { name } of columns) {
+      const v = row[name];
+      clean[name] = typeof v === "string" ? v.trim() : v;
+    }
+    return { clean };
+  };
+}
+
+const countReasons = (counts: Record<string, number>, codes: string[]) => {
+  for (const code of codes) counts[code] = (counts[code] || 0) + 1;
+};
+
+/** Splits rows that are already in memory; promoteBronzeToSilver applies the same rules to a stream. */
 export function splitCleanAndDirtyRows(
   rawColumns: SchemaColumn[],
   rawRows: Record<string, unknown>[],
-  opts: {
-    deduplicate?: boolean;
-    dropNullKeys?: boolean;
-    filterOutliers?: boolean;
-    filterInvalidTimestamps?: boolean;
-    nowMs?: number;
-  } = {}
+  opts: SplitOptions & { nowMs?: number } = {}
 ): SplitResult {
-  const deduplicate = opts.deduplicate ?? true;
-  const dropNullKeys = opts.dropNullKeys ?? true;
-  const filterOutliers = opts.filterOutliers ?? true;
-  const filterInvalidTimestamps = opts.filterInvalidTimestamps ?? true;
-  const nowMs = opts.nowMs ?? Date.now();
+  const { columns, rows, kinds } = normalizeRows(rawColumns, rawRows);
+  const rules = resolveRowRules(columns, opts.nowMs ?? Date.now());
+  const checks = columns.filter(rules.isNumeric).map((col) => {
+    const detector = rules.telemetry ? createRangeDetector(col.name) : null;
+    if (detector) rows.forEach(detector.add);
+    return { ...col, range: detector?.finish() ?? null };
+  });
+  const judge = createRowJudge(columns, rules, checks, kinds, opts);
 
-  const { columns, rows } = normalizeRows(rawColumns, rawRows);
-  const rules = resolveRowRules(columns, nowMs);
-  const { deviceCol, timestampCol, telemetry, minValidMs, maxValidMs } = rules;
-  const numericCols = columns
-    .filter(rules.isNumeric)
-    .map((col) => ({ ...col, range: telemetry ? resolveSensorRange(col.name, rows) : null }));
-
-  const seenKeys = new Set<string>();
-  const cleanRows: Record<string, unknown>[] = [];
-  const quarantinedRows: QuarantinedRow[] = [];
-  const reasonCounts: Record<string, number> = {};
-
-  const recordReason = (code: string) => {
-    reasonCounts[code] = (reasonCounts[code] || 0) + 1;
-  };
-
-  for (const [index, row] of rows.entries()) {
-    const reasons: string[] = [];
-
-    // 1. Key column null check
-    if (dropNullKeys && telemetry) {
-      if (deviceCol && isNullOrEmpty(row[deviceCol])) {
-        reasons.push(`NULL_KEY:${deviceCol}`);
-        recordReason(`NULL_KEY:${deviceCol}`);
-      }
-      if (timestampCol && isNullOrEmpty(row[timestampCol])) {
-        reasons.push(`NULL_KEY:${timestampCol}`);
-        recordReason(`NULL_KEY:${timestampCol}`);
-      }
+  const result: SplitResult = { cleanRows: [], quarantinedRows: [], reasonCounts: {} };
+  rows.forEach((row, index) => {
+    const verdict = judge(row);
+    if ("clean" in verdict) {
+      result.cleanRows.push(verdict.clean);
+      return;
     }
-
-    // 2. Timestamp sanity check
-    if (filterInvalidTimestamps && rules.checkTimestamp && timestampCol && !isNullOrEmpty(row[timestampCol])) {
-      const tsMs = parseTimestampMs(row[timestampCol]);
-      if (tsMs === null || tsMs < minValidMs || tsMs > maxValidMs) {
-        reasons.push(`INVALID_TIMESTAMP:${timestampCol}`);
-        recordReason(`INVALID_TIMESTAMP:${timestampCol}`);
-      }
-    }
-
-    // 3. Numeric corruption & sensor range check
-    if (filterOutliers) {
-      for (const col of numericCols) {
-        const val = row[col.name];
-        if (isNullOrEmpty(val)) continue;
-        if (isCorruptedNumericToken(val)) {
-          reasons.push(`TYPE_CORRUPTION:${col.name}`);
-          recordReason(`TYPE_CORRUPTION:${col.name}`);
-          continue;
-        }
-        const rangeRule = col.range;
-        if (rangeRule) {
-          const num = parseNumericValue(val);
-          if (num !== null && (num < rangeRule.min || num > rangeRule.max)) {
-            reasons.push(`OUT_OF_RANGE:${col.name}=${num}`);
-            recordReason(`OUT_OF_RANGE:${col.name}`);
-          }
-        }
-      }
-    }
-
-    // 4. Deduplication check
-    if (deduplicate && reasons.length === 0) {
-      const key =
-        telemetry && deviceCol && timestampCol
-          ? `${String(row[deviceCol] ?? "")}::${String(row[timestampCol] ?? "")}`
-          : columns.map((c) => String(row[c.name] ?? "")).join("|");
-      if (seenKeys.has(key)) {
-        reasons.push("DUPLICATE_KEY");
-        recordReason("DUPLICATE_KEY");
-      } else {
-        seenKeys.add(key);
-      }
-    }
-
-    if (reasons.length > 0) {
-      // Keep the original values, so the user can recognise the row in their file.
-      quarantinedRows.push({ row: rawRows[index], reason: reasons.join("; ") });
-    } else {
-      // Trim string values cleanly when promoting to Silver
-      const cleaned: Record<string, unknown> = {};
-      for (const col of columns) {
-        const v = row[col.name];
-        cleaned[col.name] = typeof v === "string" ? v.trim() : v;
-      }
-      cleanRows.push(cleaned);
-    }
-  }
-
-  return { cleanRows, quarantinedRows, reasonCounts };
+    countReasons(result.reasonCounts, verdict.codes);
+    // Keep the original values, so the user can recognise the row in their file.
+    result.quarantinedRows.push({ row: rawRows[index], reason: verdict.reason });
+  });
+  return result;
 }
 
 function mapPgColumnType(dataType: string): string {
@@ -201,8 +214,29 @@ function mapPgColumnType(dataType: string): string {
   return "TEXT";
 }
 
+const QUARANTINE_TABLE_SQL = `
+  CREATE TABLE IF NOT EXISTS silver._quarantine_rows (
+    id SERIAL PRIMARY KEY,
+    pipeline_id INTEGER,
+    source_table TEXT,
+    quarantine_reason TEXT,
+    raw_payload JSONB,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+  )`;
+const QUARANTINE_COLUMNS = [
+  { name: "source_table", type: "TEXT" },
+  { name: "quarantine_reason", type: "TEXT" },
+  { name: "raw_payload", type: "JSONB" },
+];
+
+/** Rolls back a dry run after it has judged every row. */
+class DryRunDone extends Error {}
+
 /**
- * Promote a Bronze table to Silver with Quality Gate & Row-Level Quarantine Split.
+ * Promotes a whole Bronze table to Silver, whatever its size. The rows are read three times
+ * through a cursor: to recognise column types, to check sensor units, and to judge and write.
+ * Everything happens in one transaction, so readers see the old table until the new one is
+ * complete, and a failure changes nothing.
  */
 export async function promoteBronzeToSilver(
   rawBronzeTable: string,
@@ -221,147 +255,191 @@ export async function promoteBronzeToSilver(
     throw new TypeError(`Tabel silver.${targetTable} sudah dipakai tenant lain`);
   }
 
-  // 1. Inspect Bronze schema from PostgreSQL
-  const colRows = (await prisma.$queryRawUnsafe(
-    `SELECT column_name, data_type
-     FROM information_schema.columns
-     WHERE table_schema = 'bronze' AND table_name = $1
-     ORDER BY ordinal_position`,
-    sourceTable
-  )) as Array<{ column_name: string; data_type: string }>;
+  const counts = { total: 0, clean: 0, quarantined: 0, superseded: 0 };
+  const reasonCounts: Record<string, number> = {};
+  const sampleQuarantine: QuarantinedRow[] = [];
+  let columns: SchemaColumn[] = [];
+  let kinds: Record<string, ColumnKind> = {};
+  let qualityBefore!: QualityReport;
+  let approxSizeBytes = 0;
+  let blocked = false;
 
-  if (colRows.length === 0) {
-    throw new Error(`Tabel bronze.${sourceTable} tidak ditemukan di database.`);
-  }
+  const work = inTransaction(async (client) => {
+    // Two promotions of the same table must not interleave, nor may an ingest swap the source.
+    await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`silver.${targetTable}`]);
+    await client.query("SELECT pg_advisory_xact_lock_shared(hashtext($1))", [`bronze.${sourceTable}`]);
+    const { rows: colRows } = await client.query(
+      `SELECT column_name AS name, data_type AS type
+       FROM information_schema.columns
+       WHERE table_schema = 'bronze' AND table_name = $1
+       ORDER BY ordinal_position`,
+      [sourceTable]
+    );
+    const rawColumns = colRows as SchemaColumn[];
+    if (rawColumns.length === 0) {
+      throw new Error(`Tabel bronze.${sourceTable} tidak ditemukan di database.`);
+    }
 
-  const rawColumns: SchemaColumn[] = colRows.map((c) => ({
-    name: c.column_name,
-    type: c.data_type,
-  }));
+    const source = `"bronze".${quoteIdent(sourceTable)}`;
+    const keys = (options.primaryKey ?? []).filter((key) => rawColumns.some((c) => c.name === key));
+    if (keys.length !== (options.primaryKey ?? []).length) {
+      throw new Error(`Kolom kunci tidak ada di bronze.${sourceTable}: ${options.primaryKey?.join(", ")}`);
+    }
+    const keyList = keys.map(quoteIdent).join(", ");
+    const hasIngestTime = rawColumns.some((c) => c.name === "_ingested_at");
+    // Records without a key cannot be matched to an older version, so all of them stay.
+    const hasKey = keys.map((k) => `${quoteIdent(k)} IS NOT NULL`).join(" AND ");
+    const query =
+      keys.length > 0
+        ? `(SELECT DISTINCT ON (${keyList}) * FROM ${source} WHERE ${hasKey}
+            ORDER BY ${keyList}${hasIngestTime ? ', "_ingested_at" DESC' : ""}, ctid DESC)
+           UNION ALL SELECT * FROM ${source} WHERE NOT (${hasKey})`
+        : `SELECT * FROM ${source}`;
 
-  // 2. Load rows (capped safely at 100k rows for Node-side quality split)
-  const rawRows = (await prisma.$queryRawUnsafe(
-    `SELECT * FROM "bronze"."${sourceTable}" LIMIT ${MAX_PROMOTE_ROWS}`
-  )) as Record<string, unknown>[];
-  const { columns, rows, kinds } = normalizeRows(rawColumns, rawRows);
+    const { rows: totals } = await client.query(`SELECT COUNT(*)::text AS n FROM ${source}`);
+    counts.total = Number(totals[0].n);
+
+    // 1. Recognise numbers and dates from every value
+    const normalizer = createRowNormalizer(rawColumns);
+    const sample: Record<string, unknown>[] = [];
+    let current = 0;
+    for await (const batch of readInBatches(client, query)) {
+      current += batch.length;
+      for (const row of batch) {
+        normalizer.add(row);
+        if (sample.length < QUALITY_SAMPLE_ROWS) sample.push(row);
+      }
+    }
+    counts.superseded = counts.total - current;
+    qualityBefore = computeQualityReportFromRows(rawColumns, sample, current);
+    sample.length = 0;
+
+    const normalized = normalizer.finish();
+    columns = normalized.columns;
+    kinds = normalized.kinds;
+    if (mode === "strict" && qualityBefore.score < minScore) {
+      blocked = true;
+      return;
+    }
+
+    // 2. Check which sensor ranges fit the unit of each column
+    const rules = resolveRowRules(columns, Date.now());
+    const numericColumns = columns.filter(rules.isNumeric);
+    const detectors = numericColumns.map((c) => (rules.telemetry ? createRangeDetector(c.name) : null));
+    if (rules.telemetry && numericColumns.length > 0) {
+      for await (const batch of readInBatches(client, query)) {
+        for (const raw of batch) {
+          const row = normalized.convert(raw);
+          for (const detector of detectors) detector?.add(row);
+        }
+      }
+    }
+    const judge = createRowJudge(
+      columns,
+      rules,
+      numericColumns.map((c, i) => ({ ...c, range: detectors[i]?.finish() ?? null })),
+      kinds,
+      options
+    );
+
+    // 3. Judge every row and write it to the new table or to Quarantine
+    const target = columns.map((c) => ({
+      name: validateColumnIdentifier(c.name),
+      type: mapPgColumnType(c.type),
+    }));
+    const staging = `"silver".${quoteIdent(`_promote_${crypto.randomBytes(8).toString("hex")}`)}`;
+    await client.query(`CREATE SCHEMA IF NOT EXISTS "silver"`);
+    await client.query(QUARANTINE_TABLE_SQL);
+    await client.query(
+      `CREATE TABLE ${staging} (${target.map((c) => `${quoteIdent(c.name)} ${c.type}`).join(", ")})`
+    );
+    // Promoting again judges the same rows again: replace the earlier verdicts. Rows the file
+    // loader could not read at all are not in Bronze, so their record must stay.
+    await client.query(
+      `DELETE FROM silver._quarantine_rows
+       WHERE source_table = $1 AND pipeline_id IS NULL AND quarantine_reason NOT LIKE 'MALFORMED_ROW%'`,
+      [sourceTable]
+    );
+
+    for await (const batch of readInBatches(client, query)) {
+      const clean: Record<string, unknown>[] = [];
+      const rejected: { source_table: string; quarantine_reason: string; raw_payload: unknown }[] = [];
+      for (const raw of batch) {
+        const verdict = judge(normalized.convert(raw));
+        if ("clean" in verdict) {
+          clean.push(verdict.clean);
+          continue;
+        }
+        countReasons(reasonCounts, verdict.codes);
+        if (sampleQuarantine.length < 5) sampleQuarantine.push({ row: raw, reason: verdict.reason });
+        rejected.push({ source_table: sourceTable, quarantine_reason: verdict.reason, raw_payload: raw });
+      }
+      await insertRows(client, staging, target, clean);
+      await insertRows(client, "silver._quarantine_rows", QUARANTINE_COLUMNS, rejected);
+      counts.clean += clean.length;
+      counts.quarantined += rejected.length;
+    }
+
+    if (counts.clean + counts.quarantined + counts.superseded !== counts.total) {
+      throw new Error(
+        `Jumlah baris tidak cocok (${counts.total} di Bronze, ${counts.clean} bersih, ` +
+          `${counts.quarantined} karantina, ${counts.superseded} versi lama). Tidak ada yang diubah.`
+      );
+    }
+    if (dryRun) throw new DryRunDone();
+
+    // BI views on the old table are dropped with it and recreated after the promotion.
+    await client.query(`DROP TABLE IF EXISTS "silver".${quoteIdent(targetTable)} CASCADE`);
+    await client.query(`ALTER TABLE ${staging} RENAME TO ${quoteIdent(targetTable)}`);
+    const { rows: size } = await client.query(`SELECT pg_table_size($1::regclass)::text AS bytes`, [
+      `"silver".${quoteIdent(targetTable)}`,
+    ]);
+    // LakehouseTable.sizeBytes is a 32-bit column
+    approxSizeBytes = Math.min(Number(size[0].bytes), 2_147_483_647);
+  });
+  await work.catch((err) => {
+    if (!(err instanceof DryRunDone)) throw err;
+  });
+
   const columnsOfKind = (kind: string) => Object.keys(kinds).filter((name) => kinds[name] === kind);
+  const outcome = {
+    success: true,
+    sourceTable,
+    targetTable,
+    mode,
+    totalRows: counts.total,
+    supersededRowsCount: counts.superseded,
+    qualityBefore,
+  };
 
-  const qualityBefore = computeQualityReportFromRows(rawColumns, rawRows, rawRows.length);
-
-  // Strict mode gate check
-  if (mode === "strict" && qualityBefore.score < minScore) {
+  if (blocked) {
     return {
-      success: true,
+      ...outcome,
       dryRun,
       promoted: false,
       blockedReason: `Skor kualitas Bronze (${qualityBefore.score}%) di bawah ambang batas mode Strict (${minScore}%). Gunakan mode Clean & Split untuk memisahkan baris kotor ke Quarantine.`,
-      sourceTable,
-      targetTable,
-      mode,
-      totalRows: rows.length,
       cleanRowsCount: qualityBefore.cleanRowsEstimate,
       quarantinedRowsCount: qualityBefore.dirtyRowsEstimate,
       reasonCounts: {},
       sampleQuarantine: [],
-      qualityBefore,
     };
   }
-
-  // 3. Split clean vs quarantined rows
-  const split = splitCleanAndDirtyRows(rawColumns, rawRows, {
-    deduplicate: options.deduplicate ?? true,
-    dropNullKeys: options.dropNullKeys ?? true,
-    filterOutliers: options.filterOutliers ?? true,
-    filterInvalidTimestamps: options.filterInvalidTimestamps ?? true,
-  });
-
   if (dryRun) {
     return {
-      success: true,
+      ...outcome,
       dryRun: true,
       promoted: false,
-      sourceTable,
-      targetTable,
-      mode,
-      totalRows: rows.length,
-      cleanRowsCount: split.cleanRows.length,
-      quarantinedRowsCount: split.quarantinedRows.length,
-      reasonCounts: split.reasonCounts,
-      sampleQuarantine: split.quarantinedRows.slice(0, 5),
-      qualityBefore,
+      cleanRowsCount: counts.clean,
+      quarantinedRowsCount: counts.quarantined,
+      reasonCounts,
+      sampleQuarantine,
     };
-  }
-
-  // 4. Write clean rows to silver.<targetTable>
-  await prisma.$executeRawUnsafe(`CREATE SCHEMA IF NOT EXISTS "silver"`);
-  await prisma.$executeRawUnsafe(`DROP TABLE IF EXISTS "silver"."${targetTable}"`);
-
-  const colDefs = columns
-    .map((c) => `"${validateIdentifier(c.name, "Column")}" ${mapPgColumnType(c.type)}`)
-    .join(", ");
-  await prisma.$executeRawUnsafe(`CREATE TABLE "silver"."${targetTable}" (${colDefs})`);
-
-  const colNamesSql = columns.map((c) => `"${c.name}"`).join(", ");
-  const batchSize = 300;
-  for (let start = 0; start < split.cleanRows.length; start += batchSize) {
-    const batch = split.cleanRows.slice(start, start + batchSize);
-    const params: unknown[] = [];
-    const valueTuples: string[] = [];
-    let pIdx = 1;
-    for (const r of batch) {
-      const placeholders: string[] = [];
-      for (const c of columns) {
-        const val = r[c.name];
-        params.push(val === undefined ? null : val);
-        // Dates travel as text; PostgreSQL does not turn text parameters into timestamps by itself.
-        placeholders.push(kinds[c.name] === "date" ? `CAST($${pIdx++} AS TIMESTAMP)` : `$${pIdx++}`);
-      }
-      valueTuples.push(`(${placeholders.join(", ")})`);
-    }
-    await prisma.$executeRawUnsafe(
-      `INSERT INTO "silver"."${targetTable}" (${colNamesSql}) VALUES ${valueTuples.join(", ")}`,
-      ...params
-    );
-  }
-
-  // 5. Write quarantined rows to silver._quarantine_rows (DLQ)
-  if (split.quarantinedRows.length > 0) {
-    await prisma.$executeRawUnsafe(`
-      CREATE TABLE IF NOT EXISTS silver._quarantine_rows (
-        id SERIAL PRIMARY KEY,
-        pipeline_id INTEGER,
-        source_table TEXT,
-        quarantine_reason TEXT,
-        raw_payload JSONB,
-        created_at TIMESTAMPTZ DEFAULT NOW()
-      )
-    `);
-    const qBatchSize = 200;
-    for (let start = 0; start < split.quarantinedRows.length; start += qBatchSize) {
-      const batch = split.quarantinedRows.slice(start, start + qBatchSize);
-      const params: unknown[] = [];
-      const tuples: string[] = [];
-      let pIdx = 1;
-      for (const item of batch) {
-        params.push(sourceTable, item.reason, JSON.stringify(item.row));
-        tuples.push(`(NULL, $${pIdx++}, $${pIdx++}, $${pIdx++}::jsonb)`);
-      }
-      await prisma.$executeRawUnsafe(
-        `INSERT INTO silver._quarantine_rows (pipeline_id, source_table, quarantine_reason, raw_payload) VALUES ${tuples.join(", ")}`,
-        ...params
-      );
-    }
   }
 
   // 6. Upsert LakehouseTable metadata for SILVER
   const schemaJson = JSON.stringify(
     columns.map((c) => ({ name: c.name, type: mapPgColumnType(c.type) }))
   );
-  const approxSizeBytes = Buffer.byteLength(
-    JSON.stringify(split.cleanRows.slice(0, 50)),
-    "utf8"
-  ) * Math.max(1, Math.ceil(split.cleanRows.length / 50));
-
   await prisma.lakehouseTable.upsert({
     where: {
       layer_tableName: {
@@ -370,19 +448,19 @@ export async function promoteBronzeToSilver(
       },
     },
     update: {
-      rowsCount: split.cleanRows.length,
+      rowsCount: counts.clean,
       sizeBytes: approxSizeBytes,
       schema: schemaJson,
-      description: `Promoted from bronze.${sourceTable} (${split.cleanRows.length} clean, ${split.quarantinedRows.length} quarantined)`,
+      description: `Promoted from bronze.${sourceTable} (${counts.clean} clean, ${counts.quarantined} quarantined)`,
       updatedAt: new Date(),
     },
     create: {
       layer: "SILVER",
       tableName: targetTable,
       displayName: targetTable.replace(/^silver_/i, "").replace(/_/g, " "),
-      description: `Promoted from bronze.${sourceTable} (${split.cleanRows.length} clean, ${split.quarantinedRows.length} quarantined)`,
+      description: `Promoted from bronze.${sourceTable} (${counts.clean} clean, ${counts.quarantined} quarantined)`,
       schema: schemaJson,
-      rowsCount: split.cleanRows.length,
+      rowsCount: counts.clean,
       sizeBytes: approxSizeBytes,
       ...(options.tenantId ? { tenantId: options.tenantId } : {}),
     },
@@ -406,9 +484,9 @@ export async function promoteBronzeToSilver(
         transform: JSON.stringify({
           type: "QUALITY_GATE_PROMOTE",
           mode,
-          cleanRows: split.cleanRows.length,
-          quarantinedRows: split.quarantinedRows.length,
-          reasonCounts: split.reasonCounts,
+          cleanRows: counts.clean,
+          quarantinedRows: counts.quarantined,
+          reasonCounts,
           promotedAt: new Date().toISOString(),
         }),
       },
@@ -420,9 +498,9 @@ export async function promoteBronzeToSilver(
         transform: JSON.stringify({
           type: "QUALITY_GATE_PROMOTE",
           mode,
-          cleanRows: split.cleanRows.length,
-          quarantinedRows: split.quarantinedRows.length,
-          reasonCounts: split.reasonCounts,
+          cleanRows: counts.clean,
+          quarantinedRows: counts.quarantined,
+          reasonCounts,
           promotedAt: new Date().toISOString(),
         }),
       },
@@ -431,11 +509,13 @@ export async function promoteBronzeToSilver(
     console.warn("[SILVER-PROMOTER] Lineage upsert skipped:", linErr);
   }
 
+  await tablePublished("silver", targetTable, options.tenantId);
+
   // 9. Send quarantine alert notification when bad rows are isolated
-  if (split.quarantinedRows.length > 0) {
+  if (counts.quarantined > 0) {
     try {
       const { sendPipelineAlert } = await import("@/lib/alerting");
-      const reasonSummary = Object.entries(split.reasonCounts)
+      const reasonSummary = Object.entries(reasonCounts)
         .map(([k, v]) => `${k}: ${v}`)
         .join(", ");
       await sendPipelineAlert({
@@ -443,8 +523,8 @@ export async function promoteBronzeToSilver(
         pipelineName: `Quality Gate: bronze.${sourceTable} → silver.${targetTable}`,
         runId: Date.now() % 1_000_000,
         status: "WARNING",
-        rowsOutput: split.cleanRows.length,
-        quarantinedCount: split.quarantinedRows.length,
+        rowsOutput: counts.clean,
+        quarantinedCount: counts.quarantined,
         errorMessage: reasonSummary ? `Alasan karantina: ${reasonSummary}` : undefined,
       });
     } catch (alertErr) {
@@ -453,20 +533,15 @@ export async function promoteBronzeToSilver(
   }
 
   return {
-    success: true,
+    ...outcome,
     dryRun: false,
     promoted: true,
-    sourceTable,
-    targetTable,
-    mode,
-    totalRows: rows.length,
-    cleanRowsCount: split.cleanRows.length,
-    quarantinedRowsCount: split.quarantinedRows.length,
-    reasonCounts: split.reasonCounts,
+    cleanRowsCount: counts.clean,
+    quarantinedRowsCount: counts.quarantined,
+    reasonCounts,
     dateColumns: columnsOfKind("date"),
     numberColumns: columnsOfKind("number"),
-    sampleQuarantine: split.quarantinedRows.slice(0, 5),
-    qualityBefore,
+    sampleQuarantine,
     qualityAfter,
   };
 }

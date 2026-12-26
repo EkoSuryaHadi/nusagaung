@@ -5,87 +5,8 @@ import { prisma } from "@/lib/prisma";
 import { readScope, redactSource } from "@/lib/read-scope";
 import { writeFile, mkdir } from "fs/promises";
 import path from "path";
-import { parse } from "csv-parse/sync";
 import * as XLSX from "xlsx";
-import { spawn } from "child_process";
-
-function ingestToBronze(
-  filePath: string,
-  sourceId: number,
-  fileSize: number,
-  tableName: string,
-  sheetName?: string
-): Promise<{
-  success: boolean;
-  tableName: string;
-  rows: number;
-  columns: { name: string; type: string }[];
-  error?: string;
-}> {
-  return new Promise((resolve) => {
-    const scriptPath = path.join(process.cwd(), "worker", "etl_runner.py");
-    const pythonCmd = process.env.PYTHON_PATH || (process.platform === "win32" ? "python" : "python3");
-
-    const args = [
-      scriptPath,
-      "--ingest-bronze",
-      filePath,
-      String(sourceId),
-      String(fileSize),
-      tableName,
-    ];
-    if (sheetName) {
-      args.push(sheetName);
-    }
-
-    const proc = spawn(pythonCmd, args, {
-      env: { ...process.env },
-      timeout: 300000,
-    });
-
-    let stdout = "";
-    let stderr = "";
-
-    proc.stdout.on("data", (data: Buffer) => { stdout += data.toString(); });
-    proc.stderr.on("data", (data: Buffer) => { stderr += data.toString(); });
-
-    proc.on("close", (code: number | null) => {
-      try {
-        const lines = stdout.split("\n");
-        const jsonLine = lines.filter((l) => l.trim().startsWith("{")).pop() || "{}";
-        const result = JSON.parse(jsonLine);
-        if (result.success) {
-          resolve({
-            success: true,
-            tableName: result.tableName || tableName,
-            rows: result.rows || 0,
-            columns: result.columns || [],
-          });
-        } else {
-          resolve({
-            success: false,
-            tableName,
-            rows: 0,
-            columns: [],
-            error: result.error || stderr || "Bronze ingestion failed",
-          });
-        }
-      } catch {
-        resolve({
-          success: code === 0,
-          tableName,
-          rows: 0,
-          columns: [],
-          error: stderr || undefined,
-        });
-      }
-    });
-
-    proc.on("error", (err) => {
-      resolve({ success: false, tableName, rows: 0, columns: [], error: err.message });
-    });
-  });
-}
+import { ingestToBronze } from "@/lib/bronze-ingest";
 
 export async function GET() {
   const session = await getSession();
@@ -132,35 +53,14 @@ export async function POST(req: NextRequest) {
 
     const requestedSheet = String(formData.get("sheetName") || "").trim();
 
-    // Parse file to count rows and columns
-    let rowsCount = 0;
-    let columnsCount = 0;
     let selectedSheet: string | undefined;
-    try {
-      if (fileType === "EXCEL") {
-        const workbook = XLSX.read(buffer, { type: "buffer" });
-        selectedSheet =
-          requestedSheet && workbook.SheetNames.includes(requestedSheet)
-            ? requestedSheet
-            : workbook.SheetNames[0];
-        const targetSheet = selectedSheet ? workbook.Sheets[selectedSheet] : undefined;
-        const data = targetSheet ? (XLSX.utils.sheet_to_json(targetSheet, { header: 1 }) as any[][]) : [];
-        rowsCount = Math.max(0, data.length - 1); // minus header row
-        columnsCount = data.length > 0 ? (data[0] as any[]).length : 0;
-      } else {
-        const content = buffer.toString("utf-8");
-        const records = parse(content, {
-          columns: true,
-          skip_empty_lines: true,
-          relax_column_count: true,
-          relax_quotes: true,
-        });
-        const typed = records as any[];
-        rowsCount = typed.length;
-        columnsCount = typed.length > 0 ? Object.keys(typed[0]).length : 0;
+    if (fileType === "EXCEL") {
+      try {
+        const { SheetNames } = XLSX.read(buffer, { type: "buffer", bookSheets: true });
+        selectedSheet = requestedSheet && SheetNames.includes(requestedSheet) ? requestedSheet : SheetNames[0];
+      } catch {
+        // The loader reports an unreadable workbook.
       }
-    } catch (e) {
-      // Parsing failed, still save the file
     }
 
     const source = await prisma.dataSource.create({
@@ -172,8 +72,6 @@ export async function POST(req: NextRequest) {
         fileName: file.name,
         fileSize: buffer.length,
         filePath: fileName,
-        rowsCount,
-        columnsCount,
         status: "UPLOADING",
         config: JSON.stringify({
           originalName: file.name,
@@ -192,70 +90,28 @@ export async function POST(req: NextRequest) {
       session.tenantId
     );
 
-    // Perform Bronze Ingestion
     const bronzeResult = await ingestToBronze(
       fileName,
       source.id,
       buffer.length,
       targetBronzeTable,
-      selectedSheet
+      session.tenantId,
+      {
+        sheetName: selectedSheet,
+        displayName: `${name} (Raw)`,
+        description: `Raw data ingested from uploaded file ${file.name}`,
+      }
     );
-
-    let finalRowsCount = rowsCount;
-    let finalColumnsCount = columnsCount;
-    let bronzeTableName = targetBronzeTable;
+    const bronzeTableName = bronzeResult.tableName;
 
     if (bronzeResult.success) {
-      bronzeTableName = bronzeResult.tableName || targetBronzeTable;
-      finalRowsCount = bronzeResult.rows || rowsCount;
-      const columnsJson = JSON.stringify(bronzeResult.columns || []);
-      finalColumnsCount = (bronzeResult.columns || []).length || columnsCount;
-
-      // Upsert LakehouseTable for BRONZE layer
-      await prisma.lakehouseTable.upsert({
-        where: {
-          layer_tableName: {
-            layer: "BRONZE",
-            tableName: bronzeTableName,
-          },
-        },
-        update: {
-          rowsCount: finalRowsCount,
-          schema: columnsJson,
-          sizeBytes: buffer.length,
-          updatedAt: new Date(),
-        },
-        create: {
-          layer: "BRONZE",
-          tableName: bronzeTableName,
-          displayName: `${name} (Raw)`,
-          description: `Raw data ingested from uploaded file ${file.name}`,
-          schema: columnsJson,
-          rowsCount: finalRowsCount,
-          sizeBytes: buffer.length,
-          ...(session.tenantId ? { tenantId: session.tenantId } : {}),
-        },
-      });
-
+      const counts = { rowsCount: bronzeResult.totalRows, columnsCount: bronzeResult.columns.length };
       await prisma.dataSource.update({
         where: { id: source.id },
-        data: {
-          status: "SYNCED",
-          rowsCount: finalRowsCount,
-          columnsCount: finalColumnsCount,
-        },
+        data: { status: "SYNCED", ...counts },
       });
 
-      // Auto-profile Bronze table quality right after ingestion
-      let qualityReport = null;
       let silverPromotion = null;
-      try {
-        const { profileLakehouseTable } = await import("@/lib/data-quality");
-        qualityReport = await profileLakehouseTable("bronze", bronzeTableName, session.tenantId);
-      } catch (profErr) {
-        console.warn("[SOURCES] Bronze auto-profiling skipped:", profErr);
-      }
-
       const autoPromoteFlag =
         String(formData.get("autoPromoteToSilver") || "").toLowerCase() === "true";
       const promoteMode =
@@ -277,24 +133,22 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({
         ...source,
         status: "SYNCED",
-        rowsCount: finalRowsCount,
-        columnsCount: finalColumnsCount,
+        ...counts,
+        rejectedRows: bronzeResult.rejectedRows,
         bronzeTable: bronzeTableName,
-        quality: qualityReport,
+        quality: bronzeResult.quality ?? null,
         silverPromotion,
-      });
-    } else {
-      await prisma.dataSource.update({
-        where: { id: source.id },
-        data: { status: "ERROR" },
       });
     }
 
+    await prisma.dataSource.update({
+      where: { id: source.id },
+      data: { status: "ERROR" },
+    });
     return NextResponse.json({
       ...source,
-      status: bronzeResult.success ? "SYNCED" : "ERROR",
-      rowsCount: finalRowsCount,
-      columnsCount: finalColumnsCount,
+      status: "ERROR",
+      error: bronzeResult.error,
       bronzeTable: bronzeTableName,
     });
   } catch (error: any) {

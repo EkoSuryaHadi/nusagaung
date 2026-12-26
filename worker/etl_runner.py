@@ -426,7 +426,16 @@ def load_lakehouse_source(source: dict) -> pd.DataFrame:
     # Use chunked reading to prevent OOM on large tables
     CHUNK_SIZE = 50_000
     chunks = []
-    query = text(f'SELECT * FROM {full_table}')
+    keys = [f'"{sanitize_identifier(str(k))}"' for k in source.get("latestBy") or []]
+    if keys:
+        # Bronze keeps every synced version of a record; use the one that arrived last.
+        key_list = ", ".join(keys)
+        query = text(
+            f'SELECT DISTINCT ON ({key_list}) * FROM {full_table} '
+            f'ORDER BY {key_list}, "_ingested_at" DESC, ctid DESC'
+        )
+    else:
+        query = text(f'SELECT * FROM {full_table}')
     
     with engine.connect() as conn:
         for chunk in pd.read_sql(query, conn, chunksize=CHUNK_SIZE):
@@ -441,6 +450,9 @@ def load_lakehouse_source(source: dict) -> pd.DataFrame:
         df = pd.DataFrame(columns=columns)
     else:
         df = pd.concat(chunks, ignore_index=True)
+
+    if source.get("withoutBookkeeping"):
+        df = df.drop(columns=["_ingested_at", "_source_id"], errors="ignore")
 
     print(f"[SOURCE] Loaded {len(df)} rows, {len(df.columns)} columns from {source_layer}")
     return df
@@ -1457,6 +1469,15 @@ def ensure_layer_schema(engine, layer: str):
     print(f"[DB] Ensured schema '{schema}' exists")
 
 
+_BLANK_VALUES = {"", "-", "n/a", "na", "#n/a", "null", "none", "nan", "nat"}
+
+
+def _conversion_keeps_values(before: pd.Series, after: pd.Series) -> bool:
+    """False when the conversion would turn a real value into NULL."""
+    has_value = before.notna() & ~before.astype(str).str.strip().str.lower().isin(_BLANK_VALUES)
+    return bool(after[has_value].notna().all())
+
+
 def write_output(df: pd.DataFrame, config: dict, pipeline_context: dict | None = None):
     """Write DataFrame to PostgreSQL lakehouse layer using psycopg2 directly.
     
@@ -1545,14 +1566,21 @@ def write_output(df: pd.DataFrame, config: dict, pipeline_context: dict | None =
             else:
                 # Schema hardening: force TEXT/object columns to correct PostgreSQL type if their names match patterns
                 if any(x in col_lower for x in ["debit", "debet", "credit", "kredit", "balance", "saldo", "amount", "total", "nominal", "gaji", "price", "harga"]):
-                    pg_type = "DOUBLE PRECISION"
-                    # Clean and convert the column values in df_out to numeric safely
-                    raw_cleaned = to_numeric_clean(df_out[col])
-                    df_out[col] = pd.to_numeric(raw_cleaned, errors="coerce")
+                    converted = pd.to_numeric(to_numeric_clean(df_out[col]), errors="coerce")
+                    if _conversion_keeps_values(df_out[col], converted):
+                        pg_type = "DOUBLE PRECISION"
+                        df_out[col] = converted
+                    else:
+                        pg_type = "TEXT"
+                        print(f"[OUTPUT] WARNING: '{col}' stays text, not every value is a number")
                 elif any(x in col_lower for x in ["date", "time", "timestamp", "tanggal"]):
-                    pg_type = "TIMESTAMP"
-                    # Clean and convert the column values in df_out to datetime safely
-                    df_out[col] = parse_date_series(df_out[col])
+                    converted = parse_date_series(df_out[col])
+                    if _conversion_keeps_values(df_out[col], converted):
+                        pg_type = "TIMESTAMP"
+                        df_out[col] = converted
+                    else:
+                        pg_type = "TEXT"
+                        print(f"[OUTPUT] WARNING: '{col}' stays text, not every value is a date")
                 else:
                     pg_type = "TEXT"
             
@@ -1660,7 +1688,7 @@ def write_output(df: pd.DataFrame, config: dict, pipeline_context: dict | None =
             old_backups = [row[0] for row in cur.fetchall()]
             for old_bak in old_backups[3:]:
                 try:
-                    cur.execute(f'DROP TABLE IF EXISTS {layer}."{sanitize_identifier(old_bak)}"')
+                    cur.execute(f'DROP TABLE IF EXISTS {layer}."{sanitize_identifier(old_bak)}" CASCADE')
                     print(f"[OUTPUT] Cleaned up old backup: {old_bak}")
                 except Exception:
                     pass  # Non-critical
@@ -1736,79 +1764,48 @@ def ingest_csv_to_bronze(
     file_size: int | None = None,
     table_name: str | None = None,
     sheet_name: str | None = None,
-) -> tuple[str, int, list[dict]]:
-    """Ingest a CSV/Excel file into the Bronze layer.
-    
-    This ensures all data sources go through Bronze first, maintaining
-    lakehouse architecture consistency.
-    
-    Returns: (bronze_table_name, row_count, column_metadata)
-    """
+    append: bool = False,
+    replace_column: str | None = None,
+    replace_value: str | None = None,
+) -> dict:
+    """Ingest a CSV/Excel file into the Bronze layer; see bronze_loader for the guarantees."""
     import psycopg2
-    import psycopg2.extras as extras
+    import bronze_loader
 
-    source: dict = {"filePath": file_path, "fileSize": file_size}
-    if sheet_name:
-        source["sheetName"] = sheet_name
-    df = load_source(source)
-    
-    if df.empty:
-        print("[BRONZE] No data to ingest")
-        return "", 0, []
-
-    # Generate bronze table name
-    if not table_name:
-        table_name = f"csv_{source_id}"
-    else:
-        table_name = sanitize_identifier(table_name).lower()
-    
+    path = Path(os.getcwd()) / "uploads" / file_path
+    if not path.exists():
+        raise FileNotFoundError(f"Source file not found: {path}")
+    table = sanitize_identifier(table_name).lower() if table_name else f"csv_{source_id}"
     db_url = clean_db_url(os.environ.get("DATABASE_URL", ""))
     if not db_url:
         raise RuntimeError("DATABASE_URL not set")
 
-    conn = psycopg2.connect(db_url)
-    try:
-        conn.autocommit = True
-        cur = conn.cursor()
-        cur.execute("CREATE SCHEMA IF NOT EXISTS bronze")
+    if path.suffix.lower() in (".xlsx", ".xls"):
+        openers = [lambda: bronze_loader.open_excel(path, sheet_name)]
+    else:
+        detected = _detect_csv_params(path)
+        # The encoding is guessed from a sample; a later byte can prove the guess wrong.
+        encodings = dict.fromkeys(["utf-8-sig", detected["encoding"], "cp1252", "latin-1"])
+        openers = [
+            (lambda enc=enc: bronze_loader.open_csv(path, detected["sep"], enc)) for enc in encodings
+        ]
 
-        full_table = f'bronze."{table_name}"'
-        
-        # All columns stored as TEXT in bronze (raw layer)
-        col_defs = [f'"{sanitize_identifier(str(col))}" TEXT' for col in df.columns]
-        col_defs.append('"_ingested_at" TIMESTAMPTZ DEFAULT NOW()')
-        col_defs.append(f'"_source_id" INTEGER DEFAULT {int(source_id)}')
-        
-        # Truncate if exists, create if not
-        cur.execute(f"DROP TABLE IF EXISTS {full_table}")
-        cur.execute(f"CREATE TABLE {full_table} ({', '.join(col_defs)})")
-
-        # Insert all rows as text using COPY (fast bulk load)
-        columns = [f'"{sanitize_identifier(str(c))}"' for c in df.columns]
+    for attempt, opener in enumerate(openers):
+        conn = psycopg2.connect(db_url)
         try:
-            import io
-            buffer = io.StringIO()
-            df_str = df.astype(str).where(pd.notna(df), None)
-            df_str.to_csv(buffer, index=False, header=False, sep='\t', na_rep='\\N')
-            buffer.seek(0)
-
-            copy_sql = f"COPY {full_table} ({', '.join(columns)}) FROM STDIN WITH (FORMAT csv, DELIMITER E'\\t', NULL '\\N')"
-            cur.copy_expert(copy_sql, buffer)
-        except Exception as copy_err:
-            print(f"[BRONZE] COPY failed ({copy_err}), falling back to execute_batch")
-            placeholders = ",".join(["%s"] * len(columns))
-            insert_sql = f"INSERT INTO {full_table} ({', '.join(columns)}) VALUES ({placeholders})"
-            rows = []
-            for row in df.itertuples(index=False, name=None):
-                rows.append(tuple(str(v) if pd.notna(v) else None for v in row))
-            extras.execute_batch(cur, insert_sql, rows, page_size=2000)
-        cur.close()
-    finally:
-        conn.close()
-
-    column_metadata = [{"name": str(col), "type": "TEXT"} for col in df.columns]
-    print(f"[BRONZE] Ingested {len(df)} rows to bronze.\"{table_name}\"")
-    return table_name, len(df), column_metadata
+            result = bronze_loader.load(conn, opener, table, source_id, append, replace_column, replace_value)
+            print(f"[BRONZE] {result['rows']} rows to bronze.\"{table}\", {result['rejected']} rejected")
+            return {"tableName": table, **result}
+        except Exception as e:
+            conn.rollback()
+            # psycopg2 wraps errors raised while it reads the COPY stream.
+            encoding_problem = isinstance(e, UnicodeDecodeError) or "UnicodeDecodeError" in str(e) or "codec can't decode" in str(e)
+            if not encoding_problem or attempt == len(openers) - 1:
+                raise
+            print("[BRONZE] Encoding did not fit, trying the next one")
+        finally:
+            conn.close()
+    raise RuntimeError("unreachable")
 
 
 # ============================================================
@@ -1822,6 +1819,8 @@ def step_source(_df: None, config: dict, source_data: dict) -> pd.DataFrame:
         source_config = {
             "sourceTable": source_data.get("sourceTable") or config.get("sourceTable", ""),
             "sourceLayer": source_data.get("sourceLayer") or config.get("sourceLayer", "BRONZE"),
+            "latestBy": source_data.get("latestBy"),
+            "withoutBookkeeping": source_data.get("withoutBookkeeping"),
         }
         return load_lakehouse_source(source_config)
 
@@ -2249,7 +2248,7 @@ def run_pipeline(config_path: str) -> dict:
                         config["_pipeline_context"] = pipeline_context
                     df = handler(df, config)
                 else:
-                    print(f"[{step_type}] Unknown step type, skipping")
+                    raise ValueError(f"Unknown step type '{step_type}'")
 
         except Exception as e:
             error_msg = f"Step {i+1}/{total_steps} ({step_type}) failed: {e}"
@@ -2270,10 +2269,9 @@ def run_pipeline(config_path: str) -> dict:
                     })
                 except Exception:
                     pass
-            # For SOURCE and OUTPUT errors, abort the pipeline
-            if step_type in ("SOURCE", "OUTPUT"):
+            # A skipped step would publish wrong data as if the run had succeeded.
+            if not config.get("continueOnError"):
                 raise RuntimeError(error_msg) from e
-            # For transformation step errors, log and continue with previous df
             print(f"[{step_type}] Continuing pipeline with data from previous step...")
 
     # Report completion via WebSocket
@@ -2307,8 +2305,19 @@ if __name__ == "__main__":
         table_name = sys.argv[5] if len(sys.argv) > 5 else None
         sheet_name = sys.argv[6] if len(sys.argv) > 6 and sys.argv[6] else None
 
-        tbl, count, cols = ingest_csv_to_bronze(file_path, source_id, file_size, table_name, sheet_name)
-        print(json.dumps({"success": True, "tableName": tbl, "rows": count, "columns": cols}))
+        options = json.loads(sys.argv[7]) if len(sys.argv) > 7 and sys.argv[7] else {}
+
+        try:
+            result = ingest_csv_to_bronze(
+                file_path, source_id, file_size, table_name, sheet_name,
+                append=bool(options.get("append")),
+                replace_column=options.get("replaceColumn"),
+                replace_value=options.get("replaceValue"),
+            )
+        except Exception as e:
+            print(json.dumps({"success": False, "error": str(e)}))
+            sys.exit(1)
+        print(json.dumps({"success": True, **result}))
         sys.exit(0)
 
     if len(sys.argv) < 2:

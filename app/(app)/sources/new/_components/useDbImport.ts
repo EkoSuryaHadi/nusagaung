@@ -25,7 +25,7 @@ export function useDbImport(onImported: (source: ImportedSource) => void) {
   const [dbIntrospecting, setDbIntrospecting] = useState(false);
   const [dbTables, setDbTables] = useState<Array<{ name: string; estimatedRows: number; columnCount: number }>>([]);
   const [selectedDbTable, setSelectedDbTable] = useState("");
-  const [dbImportLimit, setDbImportLimit] = useState(10000);
+  const [dbImportLimit, setDbImportLimit] = useState(0);
   const [dbImporting, setDbImporting] = useState(false);
   const [dbAutoPromote, setDbAutoPromote] = useState(true);
   const [dbError, setDbError] = useState("");
@@ -124,6 +124,7 @@ export function useDbImport(onImported: (source: ImportedSource) => void) {
         rows: data.rowsCount ?? data.rows ?? 0,
         columns: data.columnsCount ?? 0,
         bronzeTable: data.bronzeTable,
+        rejectedRows: data.rejectedRows,
         cleaning,
         analysis: await analyzeCleanedData(cleaning, name),
         cleaningRequested: dbAutoPromote,

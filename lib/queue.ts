@@ -2,6 +2,8 @@ import { spawn } from "child_process";
 import { prisma } from "./prisma";
 import os from "os";
 
+const JOB_TIMEOUT_MS = parseInt(process.env.PIPELINE_TIMEOUT_MS || "3600000", 10);
+
 export interface Job {
   id: string; // unique identifier (e.g. `pipeline_${runId}`)
   type: "pipeline" | "db_sync" | "api_sync" | "bronze_ingest";
@@ -155,7 +157,7 @@ class JobQueue {
       const proc = spawn(pythonExe, spawnArgs, {
         env: { ...process.env },
         cwd: process.cwd(),
-        timeout: 300000, // 5 minutes timeout
+        timeout: JOB_TIMEOUT_MS,
       });
 
       let stdout = "";

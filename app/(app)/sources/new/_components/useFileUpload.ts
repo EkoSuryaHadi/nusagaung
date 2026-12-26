@@ -319,6 +319,7 @@ export function useFileUpload(onImported: (source: ImportedSource) => void) {
         rows: data.rowsCount ?? 0,
         columns: data.columnsCount ?? 0,
         bronzeTable: data.bronzeTable,
+        rejectedRows: data.rejectedRows,
         cleaning: toCleaningSummary(data.silverPromotion),
         cleaningRequested: uploadAutoPromote,
       };

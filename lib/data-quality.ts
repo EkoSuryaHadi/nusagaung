@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { validateIdentifier, validateLayer } from "@/lib/queryGuard";
-import { normalizeTextColumns, type ColumnKind } from "@/lib/column-normalizer";
+import { createColumnDetector, normalizeTextColumns, type ColumnKind } from "@/lib/column-normalizer";
 
 export type QualityStatus = "CLEAN" | "WARNING" | "DIRTY";
 export type TableDomain = "IOT_TELEMETRY" | "TRANSACTION" | "GENERAL";
@@ -89,21 +89,31 @@ export function getSensorRangeRule(colName: string): SensorRangeRule | null {
 const MIN_READINGS_TO_DOUBT_RULE = 20;
 
 /**
- * The sensor range that applies to a column, or null. Ranges assume a unit; when a rule rejects
- * most of a column, the column uses another unit (mV, Kelvin) and its rows are not bad data.
+ * Finds the sensor range that applies to a column, or null. Ranges assume a unit; when a rule
+ * rejects most of a column, the column uses another unit (mV, Kelvin) and its rows are not bad data.
  */
-export function resolveSensorRange(colName: string, rows: Record<string, unknown>[]): SensorRangeRule | null {
+export function createRangeDetector(colName: string): {
+  add: (row: Record<string, unknown>) => void;
+  finish: () => SensorRangeRule | null;
+} {
   const rule = getSensorRangeRule(colName);
-  if (!rule) return null;
   let readings = 0;
   let outside = 0;
-  for (const row of rows) {
-    const num = parseNumericValue(row[colName]);
-    if (num === null) continue;
-    readings++;
-    if (num < rule.min || num > rule.max) outside++;
-  }
-  return readings >= MIN_READINGS_TO_DOUBT_RULE && outside > readings / 2 ? null : rule;
+  return {
+    add(row) {
+      const num = rule ? parseNumericValue(row[colName]) : null;
+      if (!rule || num === null) return;
+      readings++;
+      if (num < rule.min || num > rule.max) outside++;
+    },
+    finish: () => (readings >= MIN_READINGS_TO_DOUBT_RULE && outside > readings / 2 ? null : rule),
+  };
+}
+
+export function resolveSensorRange(colName: string, rows: Record<string, unknown>[]): SensorRangeRule | null {
+  const detector = createRangeDetector(colName);
+  rows.forEach(detector.add);
+  return detector.finish();
 }
 
 export function isNullOrEmpty(val: unknown): boolean {
@@ -189,11 +199,23 @@ export function normalizeRows(columns: SchemaColumn[], rows: Record<string, unkn
   rows: Record<string, unknown>[];
   kinds: Record<string, ColumnKind>;
 } {
-  return normalizeTextColumns(
-    columns,
-    rows,
-    (name) => TIMESTAMP_COL_RE.test(name) || IOT_SENSOR_METRIC_RE.test(name) || TRANSACTION_COL_RE.test(name)
-  );
+  return normalizeTextColumns(columns, rows, expectsTypedValues);
+}
+
+const expectsTypedValues = (name: string) =>
+  TIMESTAMP_COL_RE.test(name) || IOT_SENSOR_METRIC_RE.test(name) || TRANSACTION_COL_RE.test(name);
+
+/** The same recognition as normalizeRows, for rows that arrive one at a time. */
+export function createRowNormalizer(columns: SchemaColumn[]) {
+  return createColumnDetector(columns, expectsTypedValues);
+}
+
+/** Bookkeeping columns such as _ingested_at say nothing about whether two rows are the same. */
+export function rowIdentity(row: Record<string, unknown>, columns: SchemaColumn[], rules: RowRules): string {
+  const { telemetry, deviceCol, timestampCol } = rules;
+  return telemetry && deviceCol && timestampCol
+    ? `${String(row[deviceCol] ?? "")}::${String(row[timestampCol] ?? "")}`
+    : JSON.stringify(columns.filter((c) => !c.name.startsWith("_")).map((c) => String(row[c.name] ?? "")));
 }
 
 /**
@@ -361,10 +383,7 @@ export function computeQualityReportFromRows(
 
   for (let i = 0; i < sampledRows; i++) {
     const r = rows[i];
-    const key =
-      telemetry && deviceCol && timestampCol
-        ? `${String(r[deviceCol] ?? "")}::${String(r[timestampCol] ?? "")}`
-        : columns.map((c) => String(r[c.name] ?? "")).join("|");
+    const key = rowIdentity(r, columns, rules);
     if (seenKeys.has(key)) {
       duplicateCount++;
       dirtyRowIndices.add(i);

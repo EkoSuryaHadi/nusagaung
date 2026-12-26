@@ -41,6 +41,7 @@ export function useSheetsImport(onImported: (source: ImportedSource) => void) {
         rows: data.rows ?? 0,
         columns: data.columnsCount ?? 0,
         bronzeTable: data.bronzeTable,
+        rejectedRows: data.rejectedRows,
         cleaning,
         analysis: await analyzeCleanedData(cleaning, data.source.name),
         cleaningRequested: true,

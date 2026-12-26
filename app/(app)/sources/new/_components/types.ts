@@ -13,6 +13,8 @@ export interface ImportedSource {
   rows: number;
   columns: number;
   bronzeTable?: string;
+  /** Rows that did not fit the header; kept in Quarantine */
+  rejectedRows?: number;
   /** Result of automatic cleaning; missing when it was off or failed */
   cleaning?: CleaningSummary;
   cleaningRequested: boolean;
