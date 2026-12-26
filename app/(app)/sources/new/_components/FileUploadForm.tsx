@@ -1,8 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { Upload, FileSpreadsheet, Check, Loader2, X, AlertCircle } from "lucide-react";
+import { Upload, FileSpreadsheet, Check, Loader2, X, AlertCircle, BarChart3, ArrowRight } from "lucide-react";
 import type { useFileUpload } from "./useFileUpload";
+
+const STAGE_TEXT = {
+  idle: "",
+  uploading: "Mengunggah…",
+  analyzing: "Agent menganalisis data…",
+  creating_dashboard: "Menyusun dashboard…",
+};
 
 export default function FileUploadForm({ state }: { state: ReturnType<typeof useFileUpload> }) {
   const {
@@ -10,12 +17,15 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
     setName,
     file,
     dragOver,
+    sheetNames,
+    selectedSheet,
     previewHeaders,
     previewRows,
     previewTotalRows,
     showPreview,
     previewing,
     submitting,
+    submitStage,
     uploadAutoPromote,
     setUploadAutoPromote,
     error,
@@ -25,10 +35,14 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
     handleDragLeave,
     handleDrop,
     handleFileChange,
+    handleSheetChange,
     handlePreview,
     handleSubmit,
+    handleQuickDashboard,
     clearFile,
   } = state;
+  const stageText =
+    submitStage === "uploading" && uploadAutoPromote ? "Mengunggah & membersihkan…" : STAGE_TEXT[submitStage];
 
   return (
     <form
@@ -196,8 +210,38 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
               </button>
             </div>
 
+            {/* Sheet selector (Excel multi-sheet) */}
+            {isExcel && sheetNames.length > 1 && (
+              <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+                <label
+                  htmlFor="excel-sheet-select"
+                  style={{ fontSize: "13px", fontWeight: 500, color: "var(--text-secondary)" }}
+                >
+                  Pilih Sheet
+                </label>
+                <select
+                  id="excel-sheet-select"
+                  aria-label="Pilih Sheet"
+                  value={selectedSheet}
+                  onChange={(e) => handleSheetChange(e.target.value)}
+                  disabled={submitting}
+                  className="input"
+                  style={{ width: "auto", minWidth: "200px", padding: "6px 10px", fontSize: "13px" }}
+                >
+                  {sheetNames.map((sheet) => (
+                    <option key={sheet} value={sheet}>
+                      {sheet}
+                    </option>
+                  ))}
+                </select>
+                <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
+                  {sheetNames.length} sheet ditemukan
+                </span>
+              </div>
+            )}
+
             {/* Preview controls */}
-            <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap" }}>
               <button
                 type="button"
                 onClick={handlePreview}
@@ -210,17 +254,22 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
                 ) : (
                   <FileSpreadsheet size={14} />
                 )}
-                {showPreview ? "Muat Ulang Pratinjau" : "Preview Data"}
+                {showPreview ? "Muat Ulang Pratinjau" : "Pratinjau Data"}
               </button>
               {previewTotalRows != null && (
                 <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
                   {previewTotalRows.toLocaleString("id-ID")} baris, {previewHeaders.length} kolom
                 </span>
               )}
+              {previewTotalRows == null && showPreview && previewHeaders.length > 0 && (
+                <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
+                  Menampilkan 5 baris pertama ({previewHeaders.length} kolom)
+                </span>
+              )}
             </div>
 
-            {/* ── Preview mini table (CSV only) ── */}
-            {showPreview && !isExcel && previewHeaders.length > 0 && (
+            {/* ── Preview mini table (CSV & Excel) ── */}
+            {showPreview && previewHeaders.length > 0 && (
               <div
                 style={{
                   overflow: "hidden",
@@ -289,8 +338,8 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
               </div>
             )}
 
-            {/* ── Excel file preview info ── */}
-            {showPreview && isExcel && (
+            {/* ── Excel file preview fallback (when client preview has no rows) ── */}
+            {showPreview && isExcel && previewHeaders.length === 0 && !previewing && (
               <div
                 style={{
                   display: "flex",
@@ -362,7 +411,8 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
           onChange={(e) => setUploadAutoPromote(e.target.checked)}
         />
         <span>
-          Otomatis deteksi kualitas di Bronze &amp; promosikan baris bersih ke Silver (baris kotor masuk Quarantine)
+          Bersihkan dan analisis data otomatis (disarankan). Data ganda dan isi yang rusak dipisahkan, tidak dihapus.
+          Agent lalu menyiapkan data untuk grafik.
         </span>
       </label>
 
@@ -372,27 +422,47 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
           display: "flex",
           alignItems: "center",
           justifyContent: "flex-end",
-          gap: "12px",
+          flexWrap: "wrap",
+          gap: "10px",
           paddingTop: "8px",
         }}
       >
-        <Link href="/sources" className="btn btn-secondary">
+        <Link href="/sources" className="btn btn-ghost">
           Batal
         </Link>
         <button
           type="submit"
           disabled={!file || !name.trim() || submitting}
+          className="btn btn-secondary"
+        >
+          {submitting && submitStage !== "creating_dashboard" ? (
+            <>
+              <Loader2 size={16} className="animate-spin" />
+              {stageText}
+            </>
+          ) : (
+            <>
+              <Check size={16} />
+              {uploadAutoPromote ? "Unggah & Bersihkan" : "Unggah Data"}
+            </>
+          )}
+        </button>
+        <button
+          type="button"
+          onClick={handleQuickDashboard}
+          disabled={!file || !name.trim() || submitting}
           className="btn btn-primary"
         >
           {submitting ? (
             <>
-              <Loader2 size={18} className="animate-spin" />
-              Mengunggah...
+              <Loader2 size={17} className="animate-spin" />
+              {stageText}
             </>
           ) : (
             <>
-              <Check size={18} />
-              Unggah &amp; Ingest
+              <BarChart3 size={17} />
+              Unggah &amp; Buat Dashboard
+              <ArrowRight size={15} />
             </>
           )}
         </button>

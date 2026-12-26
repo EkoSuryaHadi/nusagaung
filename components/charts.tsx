@@ -23,6 +23,12 @@ export const CHART_GRID_STROKE = "#EAE5DA" as const;
  * wrapping <Cell> in next/dynamic breaks per-slice and per-bar coloring.
  */
 export {
+  LabelList,
+  Treemap,
+  ScatterChart,
+  Scatter,
+  ZAxis,
+  ReferenceLine,
   BarChart,
   ComposedChart,
   Bar,

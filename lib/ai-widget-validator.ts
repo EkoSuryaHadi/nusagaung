@@ -17,6 +17,8 @@ import {
   type SchemaCol,
 } from "@/lib/ai-column-match";
 import { normalizeLayout } from "@/lib/dashboard-layout";
+import { parseBucketEdges } from "@/lib/widget-shapes";
+import { DISTINCT_AGG, isAnalyticType, supportsDistinctCount } from "@/lib/widget-types";
 
 export const MAX_AI_WIDGETS = 8;
 export const MIN_VALID_AI_WIDGETS = 3;
@@ -31,12 +33,20 @@ const ALLOWED_TYPES = new Set<GeneratedWidgetSpec["type"]>([
   "TEXT",
   "COMBO",
   "GAUGE",
+  "HISTOGRAM",
+  "BOXPLOT",
+  "TREEMAP",
+  "PIVOT",
+  "SCATTER",
 ]);
 
 const TYPE_ALIASES: Record<string, GeneratedWidgetSpec["type"]> = {
   COLUMN: "BAR",
   COLUMN_CHART: "BAR",
-  HISTOGRAM: "BAR",
+  BOX_PLOT: "BOXPLOT",
+  TREE_MAP: "TREEMAP",
+  HEATMAP: "PIVOT",
+  SCATTER_PLOT: "SCATTER",
   STACKED_BAR: "BAR",
   HORIZONTAL_BAR: "BAR",
   DONUT: "PIE",
@@ -69,10 +79,9 @@ const AGG_ALIASES: Record<string, string> = {
   TOTAL: "SUM",
   MAXIMUM: "MAX",
   MINIMUM: "MIN",
-  COUNT_DISTINCT: "COUNT",
 };
 const VALID_AGGS = new Set(["SUM", "AVG", "COUNT", "MIN", "MAX"]);
-const VALID_GRANULARITY = new Set(["raw", "minute", "hour", "day", "week", "month", "quarter", "year"]);
+const VALID_GRANULARITY = new Set(["auto", "raw", "minute", "hour", "day", "week", "month", "quarter", "year"]);
 const VALID_FORMATS = new Set(["standard", "compact", "currency_idr", "percent"]);
 const VALID_OPERATORS = new Set(["eq", "neq", "gt", "gte", "lt", "lte", "contains", "in"]);
 const VALID_PRESETS = new Set(["7d", "30d", "90d", "mtd", "qtd", "ytd", "custom"]);
@@ -83,6 +92,8 @@ export interface ValidationResult {
   warnings: string[];
   dropped: string[];
   repaired: number;
+  /** for each accepted widget, its index in the input, so callers can match metadata */
+  sources: number[];
 }
 
 interface Ctx {
@@ -98,6 +109,10 @@ interface Ctx {
 
 function asString(v: unknown): string | undefined {
   return typeof v === "string" && v.trim() ? v.trim() : undefined;
+}
+
+function isDistinctRequest(aggregation: unknown): boolean {
+  return /distinct/i.test(String(aggregation ?? ""));
 }
 
 function pickGranularity(ctx: Ctx): string {
@@ -258,7 +273,16 @@ function sanitizeWidget(
     let agg = normalizeAgg(rawConfig.aggregation);
     let field = "COUNT(*)";
 
-    if (isCountToken(rawField) || agg === "COUNT") {
+    const wantsDistinct =
+      isDistinctRequest(rawConfig.aggregation) ||
+      ((agg === "COUNT" || isCountToken(rawField)) && /\b(unik|unique|distinct)\b/i.test(title));
+    if (wantsDistinct) {
+      const col = resolveColumn(rawConfig.kpiField ?? rawConfig.yField ?? rawConfig.xField, ctx.columns);
+      // Without a column, a row count under that title would be a wrong number.
+      if (!col) return { widget: null, notes, dropReason: `"${title}": kolom untuk hitung unik tidak ada` };
+      agg = DISTINCT_AGG;
+      field = col.name;
+    } else if (isCountToken(rawField) || agg === "COUNT") {
       agg = "COUNT";
     } else {
       const col = resolveColumn(rawField, ctx.columns);
@@ -275,7 +299,7 @@ function sanitizeWidget(
 
     if (agg === "COUNT") {
       field = "COUNT(*)";
-    } else {
+    } else if (agg !== DISTINCT_AGG) {
       agg = agg ?? chooseDefaultAggregation(field, ctx.domain);
       if (agg === "SUM" && isAveragePreferredMetric(field)) {
         agg = "AVG";
@@ -284,8 +308,71 @@ function sanitizeWidget(
     }
     config.kpiField = field;
     config.aggregation = agg;
+    const compareCol = type === "KPI" ? resolveColumn(rawConfig.compareDateField, ctx.dateCols) : null;
+    if (compareCol) {
+      config.compareDateField = compareCol.name;
+      const period = String(rawConfig.comparePeriod ?? "");
+      config.comparePeriod = ["day", "week", "month", "quarter", "year"].includes(period) ? period : "month";
+      if (rawConfig.lowerIsBetter === true) config.lowerIsBetter = true;
+    }
     if (typeof rawConfig.targetValue === "number" && Number.isFinite(rawConfig.targetValue)) {
       config.targetValue = rawConfig.targetValue;
+    }
+    // A gauge only means something against a target.
+    if (type === "GAUGE" && config.targetValue === undefined && (agg === "COUNT" || agg === DISTINCT_AGG)) {
+      type = "KPI";
+      notes.push("gauge tanpa target diubah menjadi KPI");
+    }
+    return { widget: { type, title, ...(geometry as any), config }, notes };
+  }
+
+  // ── Analytic widgets: nothing is guessed, incomplete specs are dropped ──
+  if (isAnalyticType(type)) {
+    if (isDistinctRequest(rawConfig.aggregation)) {
+      return { widget: null, notes, dropReason: `"${title}": ${type} tidak mendukung hitung unik` };
+    }
+    const metric = (value: unknown) => {
+      const col = resolveColumn(value, ctx.columns);
+      return col && isMetric(col) ? col.name : undefined;
+    };
+    const dimension = (value: unknown) => {
+      const col = resolveColumn(value, ctx.columns);
+      return col && !isMetric(col) && !isDate(col) && !isBadDimensionColumn(col, ctx) ? col.name : undefined;
+    };
+    const incomplete = { widget: null, notes, dropReason: `"${title}": kolom untuk ${type} tidak lengkap` };
+
+    if (type === "HISTOGRAM") {
+      const x = metric(rawConfig.xField);
+      if (!x) return incomplete;
+      config.xField = x;
+      if (asString(rawConfig.bucketEdges)) config.bucketEdges = parseBucketEdges(rawConfig.bucketEdges).join(",");
+    } else if (type === "BOXPLOT") {
+      const x = dimension(rawConfig.xField);
+      const y = metric(rawConfig.yField);
+      if (!x || !y) return incomplete;
+      config.xField = x;
+      config.yField = y;
+    } else if (type === "SCATTER") {
+      const x = metric(rawConfig.xField);
+      const y = metric(rawConfig.yField);
+      if (!x || !y || x === y) return incomplete;
+      config.xField = x;
+      config.yField = y;
+    } else {
+      // TREEMAP and PIVOT
+      const x = dimension(rawConfig.xField);
+      const column = dimension(rawConfig.columnField);
+      if (!x || (type === "PIVOT" && (!column || column === x))) return incomplete;
+      config.xField = x;
+      if (column && column !== x) config.columnField = column;
+      let agg = normalizeAgg(rawConfig.aggregation) ?? "COUNT";
+      const y = metric(rawConfig.yField);
+      // Treemap areas must add up; summing a duration or sensor reading is meaningless.
+      if (!y || (type === "TREEMAP" && agg !== "SUM") || (agg === "SUM" && isAveragePreferredMetric(y))) {
+        agg = type === "PIVOT" && y && agg !== "COUNT" ? "AVG" : "COUNT";
+      }
+      config.aggregation = agg;
+      if (agg !== "COUNT") config.yField = y;
     }
     return { widget: { type, title, ...(geometry as any), config }, notes };
   }
@@ -321,7 +408,28 @@ function sanitizeWidget(
     xCol = ctx.dateCols[0];
   }
 
-  const candidates: unknown[] = [
+  // A line implies order over time, so categories such as brands are shown as bars.
+  if (
+    (type === "LINE" || type === "AREA") &&
+    !isDate(xCol) &&
+    !isMetric(xCol) &&
+    !/year|month|week|quarter|date|time|tahun|bulan|minggu|tanggal|periode/i.test(xCol.name)
+  ) {
+    notes.push(`${type} pada kategori ${xCol.name} diubah menjadi BAR`);
+    type = "BAR";
+  }
+
+  const distinct = isDistinctRequest(rawConfig.aggregation);
+  let distinctColumn: string | undefined;
+  if (distinct) {
+    distinctColumn = resolveColumn(rawConfig.yField ?? rawConfig.yFields?.[0], ctx.columns)?.name;
+    if (!distinctColumn) {
+      return { widget: null, notes, dropReason: `"${title}": kolom untuk hitung unik tidak ada` };
+    }
+    if (type === "COMBO") type = isDate(xCol) ? "LINE" : "BAR";
+  }
+
+  const candidates: unknown[] = distinct ? [] : [
     ...(Array.isArray(rawConfig.yFields) ? rawConfig.yFields : []),
     rawConfig.yField,
   ];
@@ -351,7 +459,11 @@ function sanitizeWidget(
   }
   if (type === "PIE" && ys.length > 1) ys.length = 1;
 
-  if (countMode) {
+  if (distinct && supportsDistinctCount(type)) {
+    config.yField = distinctColumn;
+    config.yFields = [distinctColumn];
+    config.aggregation = DISTINCT_AGG;
+  } else if (countMode) {
     config.yField = "COUNT(*)";
     config.yFields = [];
     config.aggregation = "COUNT";
@@ -406,7 +518,7 @@ export function validateAndRepairWidgets(
   let repaired = 0;
 
   if (!Array.isArray(rawWidgets)) {
-    return { widgets: [], warnings, dropped: ["Output AI bukan array widget"], repaired };
+    return { widgets: [], warnings, dropped: ["Output AI bukan array widget"], repaired, sources: [] };
   }
 
   const domain = detectTableDomain(columns).domain;
@@ -424,6 +536,7 @@ export function validateAndRepairWidgets(
 
   const max = opts.maxWidgets ?? MAX_AI_WIDGETS;
   const accepted: GeneratedWidgetSpec[] = [];
+  const sources: number[] = [];
 
   rawWidgets.slice(0, max + 8).forEach((raw, i) => {
     if (accepted.length >= max) {
@@ -440,6 +553,7 @@ export function validateAndRepairWidgets(
       warnings.push(`"${widget.title}": ${notes.join("; ")}`);
     }
     accepted.push(widget);
+    sources.push(i);
   });
 
   return {
@@ -447,5 +561,6 @@ export function validateAndRepairWidgets(
     warnings,
     dropped,
     repaired,
+    sources,
   };
 }

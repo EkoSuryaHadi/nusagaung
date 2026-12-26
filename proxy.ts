@@ -11,7 +11,8 @@ import {
 
 // Deny-by-default for all /api/* routes except explicit public allowlist
 const PUBLIC_API_EXACT = new Set(["/api/health"]);
-const PUBLIC_API_PREFIXES = ["/api/auth/", "/api/public/"];
+// /api/v1/ checks an API key itself, see lib/data-api.ts
+const PUBLIC_API_PREFIXES = ["/api/auth/", "/api/public/", "/api/v1/"];
 
 function isPublicApiRoute(pathname: string, method: string): boolean {
   if (PUBLIC_API_EXACT.has(pathname)) return true;

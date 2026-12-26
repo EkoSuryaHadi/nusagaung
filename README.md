@@ -63,6 +63,12 @@ Skema dikelola lewat migrasi di `prisma/migrations/` — kontainer menjalankan `
 
 ---
 
+## 📥 Alur Data
+
+Panduan jadwal, sinkronisasi inkremental, streaming, Power BI, API data, dan format terbuka ada di [docs/alur_data.md](docs/alur_data.md).
+
+---
+
 ## 🛠️ Perintah Pengelolaan (Monitoring & Maintenance)
 
 ```bash

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrowLeft, Pencil, FileSpreadsheet, Rows3, Columns3, Clock, HardDrive, RefreshCw } from "lucide-react";
 import DeleteSourceButton from "../delete-button";
 import CanMutate from "@/components/CanMutate";
+import SourceSchedule, { type SourceScheduleInfo } from "@/components/SourceSchedule";
 
 interface DataSource {
   isOwner?: boolean;
@@ -19,6 +20,7 @@ interface DataSource {
   columnsCount: number | null;
   lastSyncAt: string | null;
   createdAt: string;
+  schedule?: SourceScheduleInfo | null;
 }
 
 interface PreviewData {
@@ -58,7 +60,10 @@ export default function SourceDetailPage() {
           : prev
       );
       setSyncMsg(
-        `Sync berhasil: ${(data.rowsCount ?? 0).toLocaleString("id-ID")} baris masuk ke bronze.${data.bronzeTable}`
+        data.silverError
+          ? `Data masuk ke bronze.${data.bronzeTable}, tetapi gagal dibersihkan: ${data.silverError}`
+          : `Sync berhasil: ${(data.newRows ?? 0).toLocaleString("id-ID")} baris diambil, total ${(data.rowsCount ?? 0).toLocaleString("id-ID")} baris di bronze.${data.bronzeTable}` +
+            (data.rejectedRows ? ` (${data.rejectedRows.toLocaleString("id-ID")} baris rusak masuk karantina)` : "")
       );
     } catch (e: any) {
       setSyncMsg(`Sync gagal: ${e.message}`);
@@ -228,7 +233,7 @@ export default function SourceDetailPage() {
 
         {/* Actions */}
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-          {source.type === "DATABASE" && (
+          {source.schedule && (
             <CanMutate owner={source.isOwner}><button
               type="button"
               onClick={handleSyncNow}
@@ -380,6 +385,10 @@ export default function SourceDetailPage() {
           </div>
         </div>
       </div>
+
+      {source.schedule && (
+        <SourceSchedule sourceId={source.id} type={source.type} isOwner={source.isOwner} schedule={source.schedule} />
+      )}
 
       {/* ═══ Data Preview ═══ */}
       <div className="bg-white border border-(--border-subtle) rounded-xl" style={{ padding: "24px 28px" }}>

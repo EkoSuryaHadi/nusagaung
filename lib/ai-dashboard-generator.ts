@@ -20,11 +20,12 @@ import {
   type SchemaCol,
 } from "@/lib/ai-column-match";
 import { packDashboardRows } from "@/lib/dashboard-layout";
+import type { WidgetType } from "@/lib/widget-types";
 
 export type { SchemaCol };
 
 export interface GeneratedWidgetSpec {
-  type: "KPI" | "LINE" | "BAR" | "PIE" | "AREA" | "TABLE" | "TEXT" | "COMBO" | "GAUGE";
+  type: WidgetType;
   title: string;
   gridX: number;
   gridY: number;
@@ -69,6 +70,13 @@ const INTENSIVE_AVERAGE_METRIC_RE =
 
 const CURRENCY_RE =
   /\b(amount|sales|revenue|omzet|price|harga|nilai|profit|laba|cost|biaya|saldo|balance|difference|rp|idr|gmv|subtotal)\b/i;
+
+const QUANTITY_RE = /\b(qty|quantity|kuantitas|jumlah|jml|units?|pcs)\b/i;
+
+function isItemPrice(colName: string): boolean {
+  const normalized = splitColumnTokens(colName).join(" ");
+  return /\b(harga|price)\b/i.test(normalized) && !/\b(total|subtotal|jumlah)\b/i.test(normalized);
+}
 
 export function isContinuousSensorMetric(colName: string): boolean {
   if (CUMULATIVE_COUNTER_RE.test(colName)) return false;
@@ -334,7 +342,12 @@ export function recommendWidgetsForSource(
     rankedCatCols.find((c) => c.name !== primaryCatCol)?.name ||
     primaryCatCol;
 
-  const primaryAgg = primaryNum ? chooseDefaultAggregation(primaryNum, domain) : "COUNT";
+  // Next to a quantity column, a price is per item: adding prices up gives a meaningless total.
+  const hasQuantity = numericCols.some((c) => QUANTITY_RE.test(splitColumnTokens(c.name).join(" ")));
+  const aggregationFor = (col: string) =>
+    hasQuantity && isItemPrice(col) ? "AVG" : chooseDefaultAggregation(col, domain);
+
+  const primaryAgg = primaryNum ? aggregationFor(primaryNum) : "COUNT";
   const isCurrency = primaryNum ? isCurrencyMetric(primaryNum) : false;
   const numFmt = isCurrency ? "currency_idr" : isIoT || primaryAgg === "AVG" ? "standard" : "compact";
   const granularity = chooseDateGranularity(domain, profile?.timeSpanHours);
@@ -342,7 +355,8 @@ export function recommendWidgetsForSource(
   const recs: WidgetRecommendation[] = [];
 
   // 1. Time-series Trend (COMBO / LINE / AREA — falls back cleanly to COUNT(*) volume trend when no additive metric)
-  if (dateCol && primaryNum && secondaryNum) {
+  // One combo chart uses one aggregation, so both metrics must suit it.
+  if (dateCol && primaryNum && secondaryNum && (isIoT || aggregationFor(secondaryNum) === primaryAgg)) {
     recs.push({
       id: "rec-trend-combo",
       category: "trend",
@@ -516,7 +530,7 @@ export function recommendWidgetsForSource(
     });
 
     if (secondaryNum) {
-      const secAgg = chooseDefaultAggregation(secondaryNum, domain);
+      const secAgg = aggregationFor(secondaryNum);
       const secFmt = isCurrencyMetric(secondaryNum)
         ? "currency_idr"
         : secAgg === "AVG"
@@ -694,6 +708,53 @@ export function recommendWidgetsForSource(
     },
   });
 
+  // Spread and composition views. Offered after the basics so they never push those out.
+  const analytic: WidgetRecommendation[] = [];
+  if (!isIoT) {
+    const duration = numericCols.map((c) => c.name).find((n) => /aging|days|hari|umur|durasi|duration/i.test(n));
+    const [catA, catB] = rankedCatCols.map((c) => c.name);
+    const offer = (
+      type: "HISTOGRAM" | "BOXPLOT" | "TREEMAP",
+      title: string,
+      reason: string,
+      config: Record<string, unknown>
+    ) =>
+      analytic.push({
+        id: `rec-${type.toLowerCase()}`,
+        category: "distribution",
+        confidence: 0.86,
+        recommendedAgg: "COUNT",
+        reason,
+        widget: {
+          type,
+          title,
+          gridX: 0,
+          gridY: 10,
+          gridW: 6,
+          gridH: 4,
+          config: { dataSource, color: GAUNG_CHART_COLORS[0], ...config },
+        },
+      });
+    if (duration) {
+      offer("HISTOGRAM", `Kelompok ${humanize(duration)}`, `Menunjukkan berapa data yang ${duration}-nya sudah tinggi, hal yang tidak terlihat dari rata-rata.`, {
+        xField: duration,
+      });
+      if (catA) {
+        offer("BOXPLOT", `Sebaran ${humanize(duration)} per ${humanize(catA)}`, `Membandingkan median dan sebaran ${duration} antar ${catA}.`, {
+          xField: catA,
+          yField: duration,
+        });
+      }
+    }
+    if (catA && catB) {
+      offer("TREEMAP", `Komposisi ${humanize(catA)} & ${humanize(catB)}`, `Melihat porsi ${catB} di dalam tiap ${catA}.`, {
+        xField: catA,
+        columnField: catB,
+        aggregation: "COUNT",
+      });
+    }
+  }
+
   const intent: PromptIntent | undefined =
     typeof promptOrIntent === "string"
       ? promptOrIntent.trim()
@@ -760,6 +821,8 @@ export function recommendWidgetsForSource(
   if (tableDetailRec && !finalRecs.some((r) => r.category === "detail")) {
     finalRecs = [...finalRecs.slice(0, 7), tableDetailRec];
   }
+  const room = analytic.filter((r) => !intent?.exclude?.includes(r.widget.type as any));
+  finalRecs = [...finalRecs, ...room].slice(0, 10);
   const understood = intent && !intent.isEmpty ? ` | Dipahami: ${describeIntent(intent)}` : "";
 
   const summary =

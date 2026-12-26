@@ -35,7 +35,7 @@ def cleanup_temp_and_backup_tables(dry_run: bool = True):
                 if dry_run:
                     print(f"  [DRY-RUN] Would DROP TABLE {layer}.\"{tbl}\"")
                 else:
-                    cur.execute(f'DROP TABLE IF EXISTS {layer}."{tbl}"')
+                    cur.execute(f'DROP TABLE IF EXISTS {layer}."{tbl}" CASCADE')
                     print(f"  [APPLIED] Dropped {layer}.\"{tbl}\"")
 
             # 2. Find backup tables (__bak_)
@@ -61,7 +61,7 @@ def cleanup_temp_and_backup_tables(dry_run: bool = True):
                         if dry_run:
                             print(f"  [DRY-RUN] Would DROP backup {layer}.\"{old_bak}\"")
                         else:
-                            cur.execute(f'DROP TABLE IF EXISTS {layer}."{old_bak}"')
+                            cur.execute(f'DROP TABLE IF EXISTS {layer}."{old_bak}" CASCADE')
                             print(f"  [APPLIED] Dropped backup {layer}.\"{old_bak}\"")
 
         if not dry_run:

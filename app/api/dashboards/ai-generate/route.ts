@@ -3,6 +3,7 @@ import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { validateIdentifier, validateLayer } from "@/lib/queryGuard";
 import { getAiConfig } from "@/lib/ai-config";
+import { AI_ANSWER_UNUSABLE, AI_KEY_MISSING, describeAiException, describeAiHttpError } from "@/lib/ai-status";
 import { buildHeuristicDashboard, type SchemaCol } from "@/lib/ai-dashboard-generator";
 import { buildLiveVisualProfile, formatProfileForPrompt } from "@/lib/ai-data-profile";
 import { describeIntent, parsePromptIntent } from "@/lib/ai-prompt-parser";
@@ -64,6 +65,9 @@ export async function POST(req: NextRequest) {
 
     const { apiKey: deepseekKey, baseUrl, model } = getAiConfig("dashboard");
 
+    // Why the rule engine answered instead of the AI; shown to the user.
+    let aiNotice = deepseekKey ? AI_ANSWER_UNUSABLE : AI_KEY_MISSING;
+
     // Always invoke LLM when an API key is configured — even if the user left the optional prompt blank!
     if (deepseekKey && columns.length > 0) {
       try {
@@ -78,8 +82,15 @@ export async function POST(req: NextRequest) {
 ${profileSummary}${intentNote}
 
 ATURAN WAJIB:
-1. Tipe widget hanya: KPI | BAR | LINE | AREA | PIE | COMBO | GAUGE | TABLE | TEXT.
-2. Agregasi hanya: SUM | AVG | COUNT | MIN | MAX.
+1. Tipe widget hanya: KPI | BAR | LINE | AREA | PIE | COMBO | GAUGE | TABLE | TEXT | HISTOGRAM | BOXPLOT | TREEMAP | PIVOT | SCATTER.
+   Widget analitik tambahan (pakai bila datanya cocok):
+   - HISTOGRAM: sebaran satu kolom angka. config: xField (angka), bucketEdges (mis. "30,60,90").
+   - BOXPLOT: sebaran angka per kategori. config: xField (kategori), yField (angka).
+   - TREEMAP: komposisi. config: xField (kategori), columnField (sub-kategori, opsional), aggregation COUNT atau SUM + yField.
+   - PIVOT: heatmap dua dimensi. config: xField (baris), columnField (kolom), aggregation, yField (bila bukan COUNT).
+   - SCATTER: hubungan dua angka. config: xField, yField.
+   - KPI boleh punya compareDateField (kolom tanggal), comparePeriod (month|week|day) dan lowerIsBetter (true untuk umur/aging).
+2. Agregasi hanya: SUM | AVG | COUNT | MIN | MAX | COUNT_DISTINCT. Untuk menghitung nilai berbeda (mis. jumlah brand atau pelanggan unik) gunakan aggregation COUNT_DISTINCT beserta kolomnya (kpiField pada KPI/GAUGE, yField pada BAR/LINE/AREA/PIE); tidak berlaku untuk tipe lain.
 3. JANGAN PERNAH melakukan SUM/AVG pada kolom Tanggal/Waktu, Tahun/Bulan (mis. SalesYear, PurchaseMonth), atau kolom ID/Kode Unik (mis. RecordNo, LicensePlate, No Chasis, _source_id).
 4. JANGAN gunakan kolom ID/Kode Unik sebagai sumbu X pada BAR atau PIE — pilih Kolom Kategori/Dimensi dengan jumlah unik rendah-menengah (mis. Brand, Category, Status, Region, Unit Type).
 5. Untuk metrik sensor kontinu (temp/suhu, humidity, voltage) ATAU metrik durasi/umur/aging (AgingDays, DaysInInventory), gunakan agregasi "AVG" (bukan SUM). Jika tidak ada metrik aditif, gunakan aggregation "COUNT" dan yField "COUNT(*)".
@@ -108,6 +119,11 @@ ATURAN WAJIB:
           }),
           signal: AbortSignal.timeout(25000),
         });
+
+        if (!llmRes.ok) {
+          aiNotice = describeAiHttpError(llmRes.status);
+          console.warn("[AI-GENERATE] LLM request failed with status", llmRes.status);
+        }
 
         if (llmRes.ok) {
           const data = await llmRes.json();
@@ -162,6 +178,7 @@ ATURAN WAJIB:
           }
         }
       } catch (llmErr) {
+        aiNotice = describeAiException(llmErr);
         console.warn("[AI-GENERATE] LLM call fell back to heuristic:", llmErr);
       }
     }
@@ -176,6 +193,7 @@ ATURAN WAJIB:
     );
     return NextResponse.json({
       source: "heuristic",
+      aiNotice,
       domain: liveProfile.domain,
       name: heuristic.name,
       widgets: heuristic.widgets,

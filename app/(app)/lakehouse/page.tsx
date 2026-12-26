@@ -118,6 +118,14 @@ export default function LakehousePage() {
     }
   }, []);
 
+  // "Lihat barisnya" on the upload result opens the separated rows of that file.
+  useEffect(() => {
+    const table = new URLSearchParams(window.location.search).get("karantina");
+    if (!table) return;
+    setQuarantineFilter(table);
+    setShowQuarantine(true);
+  }, []);
+
   useEffect(() => {
     if (showQuarantine) {
       fetchQuarantine(quarantineFilter);

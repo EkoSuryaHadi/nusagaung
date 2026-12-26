@@ -4,8 +4,10 @@ import type { CSSProperties } from "react";
 import { useEffect, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Printer, ArrowLeft } from "lucide-react";
+import type { TruncationInfo } from "@/lib/dashboard-query";
 import { authFetch, clearAuth } from "@/lib/auth-client";
 import { WidgetRenderer, type WidgetRenderConfig } from "@/components/dashboard/WidgetRenderer";
+import { preloadWidgets } from "@/components/dashboard/widget-registry";
 
 interface Widget {
   id: number;
@@ -27,6 +29,7 @@ interface Dashboard {
 
 interface WidgetBatchResult {
   rows: Record<string, unknown>[];
+  truncation?: TruncationInfo;
   error?: string;
 }
 
@@ -56,6 +59,7 @@ export default function PrintDashboardPage() {
 
   // Optional global filters forwarded from Viewer via ?gf=JSON
   const globalFiltersParam = searchParams.get("gf");
+  const dateRangeParam = searchParams.get("dr");
 
   useEffect(() => {
     let cancelled = false;
@@ -92,6 +96,15 @@ export default function PrintDashboardPage() {
           }
         }
 
+        let dateRange: unknown;
+        try {
+          dateRange = dateRangeParam ? JSON.parse(dateRangeParam) : undefined;
+        } catch {
+          // ignore invalid dr query param
+        }
+
+        await preloadWidgets(dataWidgets.map((w) => w.type));
+
         // Single safe batch API call (replaces legacy raw-SQL N+1 loop!)
         const batchRes = await authFetch(`/api/dashboards/${d.id}/data`, {
           method: "POST",
@@ -103,6 +116,7 @@ export default function PrintDashboardPage() {
               config: parseConfig(w.config),
             })),
             globalFilters: parsedFilters,
+            dateRange,
           }),
         });
 
@@ -126,7 +140,7 @@ export default function PrintDashboardPage() {
     return () => {
       cancelled = true;
     };
-  }, [params.id, router, globalFiltersParam]);
+  }, [params.id, router, globalFiltersParam, dateRangeParam]);
 
   // Trigger window.print() ONLY after dashboard & ALL widget data have finished loading
   useEffect(() => {
@@ -257,6 +271,7 @@ export default function PrintDashboardPage() {
                   rows={live?.rows || []}
                   loading={loadingWidgets && w.type !== "TEXT"}
                   error={live?.error || null}
+                  truncation={live?.truncation}
                   compact={w.type === "TABLE"}
                 />
               </div>

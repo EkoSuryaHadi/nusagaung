@@ -80,12 +80,13 @@ describe("WidgetRenderer helpers: formatKpiValue", () => {
 
 describe("WidgetRenderer Pure Light compliance", () => {
   it("obeys Nusantara Editorial Warm Light constraints with zero dark or forbidden hexes", () => {
-    const filePath = path.resolve(
-      process.cwd(),
-      "components/dashboard/WidgetRenderer.tsx"
-    );
-    expect(fs.existsSync(filePath)).toBe(true);
-    const src = fs.readFileSync(filePath, "utf-8");
+    const dir = path.resolve(process.cwd(), "components/dashboard");
+    const files = [
+      "WidgetRenderer.tsx",
+      "AnalyticWidgets.tsx",
+      ...fs.readdirSync(path.join(dir, "widgets")).map((f) => `widgets/${f}`),
+    ];
+    const src = files.map((f) => fs.readFileSync(path.join(dir, f), "utf-8")).join("\n");
 
     for (const pattern of FORBIDDEN_DARK_PATTERNS) {
       expect(src, `WidgetRenderer.tsx matched forbidden dark pattern ${pattern}`).not.toMatch(

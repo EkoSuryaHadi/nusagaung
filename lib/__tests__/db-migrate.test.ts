@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import fs from "fs";
 import path from "path";
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { detectState, BASELINE } = require("../../scripts/db-migrate.js");
+const { detectState, listMigrations, BASELINE } = require("../../scripts/db-migrate.js");
 
 const root = path.resolve(__dirname, "../..");
 
@@ -29,10 +29,12 @@ describe("migration files", () => {
     expect(fs.readFileSync(path.join(root, "prisma/migrations/migration_lock.toml"), "utf8")).toContain("postgresql");
   });
 
-  it("baseline creates one table per Prisma model", () => {
+  it("migrations together create one table per Prisma model", () => {
     const schema = fs.readFileSync(path.join(root, "prisma/schema.prisma"), "utf8");
     const models = (schema.match(/^model\s+\w+/gm) || []).length;
-    const sql = fs.readFileSync(path.join(root, "prisma/migrations/0_init/migration.sql"), "utf8");
+    const names = listMigrations();
+    expect(names[0]).toBe(BASELINE);
+    const sql = names.map((n: string) => fs.readFileSync(path.join(root, "prisma/migrations", n, "migration.sql"), "utf8")).join("\n");
     expect((sql.match(/CREATE TABLE/g) || []).length).toBe(models);
   });
 

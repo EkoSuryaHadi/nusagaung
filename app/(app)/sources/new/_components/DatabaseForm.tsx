@@ -346,7 +346,7 @@ export default function DatabaseForm({ state }: { state: ReturnType<typeof useDb
                 type="number"
                 value={dbImportLimit}
                 onChange={(e) => setDbImportLimit(parseInt(e.target.value) || 0)}
-                placeholder="10000"
+                placeholder="0"
                 className="input"
               />
               <span style={{ fontSize: "12px", color: "var(--text-muted)" }}>
@@ -376,7 +376,7 @@ export default function DatabaseForm({ state }: { state: ReturnType<typeof useDb
               onChange={(e) => setDbAutoPromote(e.target.checked)}
             />
             <span>
-              Otomatis deteksi kualitas di Bronze &amp; promosikan baris bersih ke Silver (baris kotor/glitch masuk Quarantine)
+              Bersihkan data otomatis (disarankan). Data ganda dan isi yang rusak dipisahkan, tidak dihapus.
             </span>
           </label>
 

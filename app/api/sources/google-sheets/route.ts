@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
+import { promoteBronzeToSilver } from "@/lib/silver-promoter";
 import { getSession } from "@/lib/auth";
 import { resolveTableName } from "@/lib/table-access";
 import { prisma } from "@/lib/prisma";
 import { writeFile, mkdir } from "fs/promises";
 import path from "path";
-import { parse } from "csv-parse/sync";
+import { downloadGoogleSheet, GoogleSheetError } from "@/lib/google-sheets";
 import { ingestToBronze } from "@/lib/bronze-ingest";
 
 export async function POST(req: NextRequest) {
@@ -19,77 +20,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "URL Google Sheets wajib diisi" }, { status: 400 });
     }
 
-    // Extract Spreadsheet ID
-    const sheetIdMatch = url.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
-    if (!sheetIdMatch) {
-      return NextResponse.json(
-        {
-          error:
-            "Format link Google Sheets tidak valid. Pastikan format link seperti: https://docs.google.com/spreadsheets/d/1BxiMVs0.../edit",
-        },
-        { status: 400 }
-      );
-    }
-
-    const spreadsheetId = sheetIdMatch[1];
-
-    // Extract GID (sheet tab id)
-    const gidMatch = url.match(/[#&?]gid=([0-9]+)/);
-    const gid = gidMatch ? gidMatch[1] : "0";
-
-    // Export link for CSV format
-    const exportUrl = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/export?format=csv&gid=${gid}`;
-
-    // Fetch the CSV directly
-    const fetchRes = await fetch(exportUrl, {
-      headers: {
-        "User-Agent": "Mozilla/5.0 (compatible; GaungNusa-Lakehouse/1.0)",
-        Accept: "text/csv,text/plain,*/*",
-      },
-    });
-
-    if (!fetchRes.ok) {
-      return NextResponse.json(
-        {
-          error: `Gagal mengakses Google Spreadsheet (HTTP ${fetchRes.status}). Pastikan hak akses diatur ke "Siapa saja yang memiliki link dapat melihat" (Anyone with the link can view).`,
-        },
-        { status: 400 }
-      );
-    }
-
-    const csvText = await fetchRes.text();
-
-    // Check if Google returned a login HTML page instead of CSV
-    if (
-      csvText.trim().startsWith("<!DOCTYPE html") ||
-      csvText.includes("accounts.google.com") ||
-      csvText.includes("<html")
-    ) {
-      return NextResponse.json(
-        {
-          error:
-            "Spreadsheet bersifat privat. Silakan ubah izin berbagi Google Sheets ke 'Siapa saja yang memiliki link dapat melihat' (General access: Anyone with the link).",
-        },
-        { status: 400 }
-      );
-    }
-
-    // Parse CSV to validate and count rows & columns
-    const records = parse(csvText, {
-      columns: true,
-      skip_empty_lines: true,
-      relax_column_count: true,
-      relax_quotes: true,
-    }) as Record<string, any>[];
-
-    const columns = records.length > 0 ? Object.keys(records[0]) : [];
-
-    if (columns.length === 0) {
-      return NextResponse.json(
-        { error: "Spreadsheet kosong atau tidak memiliki baris header yang valid." },
-        { status: 400 }
-      );
-    }
+    const { spreadsheetId, gid, exportUrl, csv: csvText, records, columns } = await downloadGoogleSheet(url);
 
     // Save CSV to uploads directory
     const uploadDir = path.join(process.cwd(), "uploads");
@@ -120,6 +51,8 @@ export async function POST(req: NextRequest) {
           spreadsheetId,
           gid,
           exportUrl,
+          bronzeTable,
+          autoPromoteToSilver: true,
           importedAt: new Date().toISOString(),
         }),
         fileName,
@@ -137,19 +70,34 @@ export async function POST(req: NextRequest) {
       filePath,
       source.id,
       Buffer.byteLength(csvText, "utf-8"),
-      bronzeTable
+      bronzeTable,
+      session.tenantId
     );
+    if (!bronzeResult.success) {
+      await prisma.dataSource.update({ where: { id: source.id }, data: { status: "ERROR" } });
+      throw new Error("Isi Google Sheet tidak bisa diproses. Coba lagi sebentar lagi.");
+    }
+
+    let silverPromotion = null;
+    try {
+      silverPromotion = await promoteBronzeToSilver(bronzeResult.tableName, { tenantId: session.tenantId });
+    } catch (promErr) {
+      console.warn("[GOOGLE-SHEETS] Automatic cleaning failed:", promErr);
+    }
 
     return NextResponse.json({
       success: true,
       source,
       bronzeTable: bronzeResult.tableName,
-      rows: records.length,
+      silverPromotion,
+      rows: bronzeResult.totalRows,
+      rejectedRows: bronzeResult.rejectedRows,
       columnsCount: columns.length,
       columns,
       preview: records.slice(0, 5),
     });
   } catch (err: any) {
+    if (err instanceof GoogleSheetError) return NextResponse.json({ error: err.message }, { status: 400 });
     console.error("[GOOGLE-SHEETS] Ingestion error:", err);
     return NextResponse.json(
       { error: err.message || "Gagal mengimpor Google Sheet" },

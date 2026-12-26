@@ -4,7 +4,9 @@
  */
 
 import { Client as PgClient } from "pg";
+import mysqlCallback from "mysql2";
 import mysql from "mysql2/promise";
+import { datesAsText } from "@/lib/pg";
 import { assertSafeDbHost } from "@/lib/ssrf-guard";
 
 export type RemoteDbEngine = "postgresql" | "mysql" | "clickhouse";
@@ -68,11 +70,7 @@ function escapeSqlLiteral(val: string): string {
   return String(val).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 }
 
-async function queryClickHouseJson(
-  cfg: RemoteDbConfig,
-  sql: string,
-  timeoutMs = 15000
-): Promise<{ data: Record<string, unknown>[]; meta: { name: string; type: string }[] }> {
+async function postClickHouse(cfg: RemoteDbConfig, body: string, timeoutMs: number): Promise<Response> {
   const port = resolvePort(cfg, "clickhouse");
   const rawHost = cfg.host.trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "");
   const proto = cfg.ssl ? "https" : "http";
@@ -90,7 +88,7 @@ async function queryClickHouseJson(
   const res = await fetch(url, {
     method: "POST",
     headers,
-    body: `${sql.trim().replace(/;$/, "")} FORMAT JSON`,
+    body,
     redirect: "error",
     signal: AbortSignal.timeout(timeoutMs),
   });
@@ -99,7 +97,15 @@ async function queryClickHouseJson(
     const errText = await res.text().catch(() => "");
     throw new Error(`ClickHouse HTTP ${res.status}: ${errText.slice(0, 300) || res.statusText}`);
   }
+  return res;
+}
 
+async function queryClickHouseJson(
+  cfg: RemoteDbConfig,
+  sql: string,
+  timeoutMs = 15000
+): Promise<{ data: Record<string, unknown>[]; meta: { name: string; type: string }[] }> {
+  const res = await postClickHouse(cfg, `${sql.trim().replace(/;$/, "")} FORMAT JSON`, timeoutMs);
   const json = await res.json();
   return {
     data: Array.isArray(json?.data) ? json.data : [],
@@ -231,7 +237,7 @@ export async function introspectRemoteDb(
         colMap[key].push({ name: row.column_name, type: row.data_type });
       }
 
-      return tablesRes.rows.map((row) => {
+      return tablesRes.rows.map((row: any) => {
         const full = `${row.table_schema}.${row.table_name}`;
         const columns = colMap[full] || [];
         return {
@@ -330,7 +336,7 @@ export async function introspectRemoteDb(
       colMap[key].push({ name: String(colVal), type: String(typeVal) });
     }
 
-    return (tableRows as any[]).map((row) => {
+    return (tableRows as any[]).map((row: any) => {
       const schemaVal = String(row.table_schema ?? row.TABLE_SCHEMA ?? dbName);
       const tableVal = String(row.table_name ?? row.TABLE_NAME);
       const full = `${schemaVal}.${tableVal}`;
@@ -350,40 +356,50 @@ export async function introspectRemoteDb(
   }
 }
 
-export async function fetchRemoteDbTableRows(
+export interface RemoteReadOptions {
+  /** Maximum number of rows; empty or 0 reads the whole table. */
+  limit?: number | null;
+  /** Incremental read: only rows whose value in this column is at or after `from`. */
+  cursorColumn?: string;
+  from?: string | null;
+}
+
+/** Column names as they are in the source; unlike sanitizeSqlIdent it keeps spaces and accents. */
+function remoteColumn(name: string, engine: RemoteDbEngine): string {
+  if (!name || name.length > 128 || /[\0"`\\]/.test(name)) throw new Error("Nama kolom acuan tidak valid.");
+  return engine === "postgresql" ? `"${name}"` : `\`${name}\``;
+}
+
+/**
+ * Reads a remote table of any size and passes it on in batches, so the whole table is never
+ * held in memory. Dates arrive as the text the database shows, with full precision.
+ */
+export async function readRemoteDbTable(
   cfg: RemoteDbConfig,
   schema: string,
   table: string,
-  limit = 50000
-): Promise<{ rows: Record<string, unknown>[]; columns: string[]; engine: RemoteDbEngine }> {
+  onBatch: (rows: unknown[][], columns: string[]) => Promise<void>,
+  options: RemoteReadOptions = {}
+): Promise<{ columns: string[]; engine: RemoteDbEngine }> {
   await assertSafeDbHost(cfg.host);
   const engine = normalizeDbEngine(cfg.dbType || cfg.type);
   const port = resolvePort(cfg, engine);
-  const safeSchema = sanitizeSqlIdent(
-    schema || (engine === "mysql" || engine === "clickhouse" ? cfg.database : "public"),
-    "Schema"
-  );
+  const quote = engine === "postgresql" ? '"' : "`";
+  const safeSchema = sanitizeSqlIdent(schema || (engine === "postgresql" ? "public" : cfg.database), "Schema");
   const safeTable = sanitizeSqlIdent(table, "Table");
-  const safeLimit = Math.min(Math.max(Number(limit) || 50000, 1), 100000);
+  const limit = Math.floor(Number(options.limit) || 0);
 
-  if (engine === "clickhouse") {
-    const res = await queryClickHouseJson(
-      cfg,
-      `SELECT * FROM \`${safeSchema}\`.\`${safeTable}\` LIMIT ${safeLimit}`,
-      30000
-    );
-    const colNames =
-      res.meta.length > 0
-        ? res.meta.map((m) => m.name)
-        : res.data[0]
-        ? Object.keys(res.data[0])
-        : [];
-    return {
-      rows: res.data,
-      columns: colNames,
-      engine,
-    };
-  }
+  const cursor = options.cursorColumn ? remoteColumn(options.cursorColumn, engine) : null;
+  const from = cursor && options.from != null && options.from !== "" ? options.from : null;
+  const placeholder = engine === "postgresql" ? "$1" : engine === "mysql" ? "?" : `'${escapeSqlLiteral(from ?? "")}'`;
+  const sql =
+    `SELECT * FROM ${quote}${safeSchema}${quote}.${quote}${safeTable}${quote}` +
+    (from !== null ? ` WHERE ${cursor} >= ${placeholder}` : "") +
+    // With a limit, the oldest rows come first so the next sync continues where this one stopped.
+    (cursor ? ` ORDER BY ${cursor}` : "") +
+    (limit > 0 ? ` LIMIT ${limit}` : "");
+  const params = from !== null && engine !== "clickhouse" ? [from] : [];
+  const batchSize = 5000;
 
   if (engine === "postgresql") {
     const client = new PgClient({
@@ -397,21 +413,62 @@ export async function fetchRemoteDbTableRows(
     });
     try {
       await client.connect();
-      const result = await client.query(
-        `SELECT * FROM "${safeSchema}"."${safeTable}" LIMIT ${safeLimit};`
-      );
-      return {
-        rows: result.rows,
-        columns: result.fields.map((f) => f.name),
-        engine,
-      };
+      await client.query("BEGIN READ ONLY");
+      await client.query("SET LOCAL TimeZone = 'UTC'");
+      await client.query(`DECLARE gaung_read NO SCROLL CURSOR FOR ${sql}`, params);
+      let columns: string[] = [];
+      for (;;) {
+        const result = await client.query({
+          text: `FETCH ${batchSize} FROM gaung_read`,
+          types: datesAsText,
+          rowMode: "array",
+        });
+        columns = result.fields.map((f: { name: string }) => f.name);
+        if (result.rows.length > 0) await onBatch(result.rows, columns);
+        if (result.rows.length < batchSize) break;
+      }
+      await client.query("COMMIT");
+      return { columns, engine };
     } finally {
       await client.end().catch(() => {});
     }
   }
 
+  if (engine === "clickhouse") {
+    const res = await postClickHouse(
+      cfg,
+      `${sql} FORMAT JSONCompactEachRowWithNames SETTINGS output_format_json_quote_64bit_integers = 1`,
+      30 * 60_000
+    );
+    let columns: string[] | null = null;
+    let batch: unknown[][] = [];
+    let rest = "";
+    const take = async (line: string) => {
+      if (!line.trim()) return;
+      const cells = JSON.parse(line) as unknown[];
+      if (!columns) {
+        columns = cells.map(String);
+        return;
+      }
+      batch.push(cells);
+      if (batch.length >= batchSize) {
+        await onBatch(batch, columns);
+        batch = [];
+      }
+    };
+    const decoder = new TextDecoder();
+    for await (const chunk of res.body as unknown as AsyncIterable<Uint8Array>) {
+      const lines = (rest + decoder.decode(chunk, { stream: true })).split("\n");
+      rest = lines.pop() ?? "";
+      for (const line of lines) await take(line);
+    }
+    await take(rest);
+    if (columns && batch.length > 0) await onBatch(batch, columns);
+    return { columns: columns ?? [], engine };
+  }
+
   // MySQL / MariaDB
-  const conn = await mysql.createConnection({
+  const conn = mysqlCallback.createConnection({
     host: cfg.host.trim(),
     port,
     database: cfg.database.trim(),
@@ -419,22 +476,27 @@ export async function fetchRemoteDbTableRows(
     password: cfg.password ? String(cfg.password) : "",
     connectTimeout: 15000,
     ssl: cfg.ssl ? { rejectUnauthorized: false } : undefined,
+    dateStrings: true,
+    supportBigNumbers: true,
+    bigNumberStrings: true,
   });
   try {
-    const [rows, fields] = await conn.query(
-      `SELECT * FROM \`${safeSchema}\`.\`${safeTable}\` LIMIT ${safeLimit}`
-    );
-    const colNames = Array.isArray(fields)
-      ? fields.map((f: any) => f.name)
-      : Array.isArray(rows) && rows[0]
-      ? Object.keys(rows[0] as Record<string, unknown>)
-      : [];
-    return {
-      rows: Array.isArray(rows) ? (rows as Record<string, unknown>[]) : [],
-      columns: colNames,
-      engine,
-    };
+    let columns: string[] = [];
+    const query = conn.query({ sql, values: params, rowsAsArray: true });
+    query.on("fields", (fields) => {
+      columns = (fields as unknown as { name: string }[]).map((f) => f.name);
+    });
+    let batch: unknown[][] = [];
+    for await (const row of query.stream({ highWaterMark: 1000 })) {
+      batch.push(row as unknown[]);
+      if (batch.length >= batchSize) {
+        await onBatch(batch, columns);
+        batch = [];
+      }
+    }
+    if (batch.length > 0) await onBatch(batch, columns);
+    return { columns, engine };
   } finally {
-    await conn.end().catch(() => {});
+    conn.destroy();
   }
 }

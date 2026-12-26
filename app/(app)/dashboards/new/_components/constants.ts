@@ -33,6 +33,13 @@ export interface WidgetConfig {
   orientation?: "vertical" | "horizontal";
   stacked?: boolean;
   donut?: boolean;
+  // Analytic widgets
+  compareDateField?: string;
+  comparePeriod?: "day" | "week" | "month" | "quarter" | "year";
+  lowerIsBetter?: boolean;
+  bucketEdges?: string;
+  columnField?: string;
+  negativeFields?: string[];
 }
 
 export interface Widget {
@@ -78,6 +85,12 @@ export const WIDGET_TYPE_LABELS: Record<WidgetType, string> = {
   GAUGE: "Target Gauge",
   TABLE: "Tabel",
   TEXT: "Teks (Markdown)",
+  HISTOGRAM: "Histogram Kelompok",
+  PIVOT: "Pivot / Heatmap",
+  SCATTER: "Scatter Plot",
+  WATERFALL: "Waterfall",
+  TREEMAP: "Treemap",
+  BOXPLOT: "Boxplot Sebaran",
 };
 
 export const PALETTE_ITEMS: { type: WidgetType; icon: string; label: string }[] = [
@@ -89,6 +102,12 @@ export const PALETTE_ITEMS: { type: WidgetType; icon: string; label: string }[] 
   { type: "KPI", icon: "Gauge", label: "Kartu KPI" },
   { type: "GAUGE", icon: "Gauge", label: "Target Gauge" },
   { type: "TABLE", icon: "Table2", label: "Tabel" },
+  { type: "HISTOGRAM", icon: "BarChartHorizontal", label: "Histogram Kelompok" },
+  { type: "PIVOT", icon: "Grid3X3", label: "Pivot / Heatmap" },
+  { type: "SCATTER", icon: "ScatterChart", label: "Scatter Plot" },
+  { type: "WATERFALL", icon: "Waterfall", label: "Waterfall" },
+  { type: "TREEMAP", icon: "Treemap", label: "Treemap" },
+  { type: "BOXPLOT", icon: "Boxplot", label: "Boxplot Sebaran" },
   { type: "TEXT", icon: "Type", label: "Teks Markdown" },
 ];
 
@@ -133,6 +152,12 @@ export function newWidget(type: WidgetType, count: number): Widget {
     AREA: { w: 6, h: 4 },
     TABLE: { w: 6, h: 4 },
     TEXT: { w: 4, h: 2 },
+    HISTOGRAM: { w: 4, h: 3 },
+    PIVOT: { w: 6, h: 4 },
+    SCATTER: { w: 6, h: 4 },
+    WATERFALL: { w: 6, h: 4 },
+    TREEMAP: { w: 6, h: 4 },
+    BOXPLOT: { w: 6, h: 4 },
   };
   const sz = sizes[type] || { w: 4, h: 3 };
   return {
@@ -167,6 +192,11 @@ export function buildPreviewSignature(w: Widget): string | null {
   ) {
     return null;
   }
+  const c = w.config;
+  if ((w.type === "HISTOGRAM" || w.type === "TREEMAP") && !c.xField) return null;
+  if (w.type === "PIVOT" && (!c.xField || !c.columnField || c.xField === c.columnField)) return null;
+  if ((w.type === "SCATTER" || w.type === "BOXPLOT") && (!c.xField || !c.yField)) return null;
+  if (w.type === "WATERFALL" && !c.xField && (c.yFields?.length ?? 0) < 2) return null;
   return JSON.stringify({
     type: w.type,
     dataSource: w.config.dataSource,
@@ -181,5 +211,9 @@ export function buildPreviewSignature(w: Widget): string | null {
     dateGranularity: w.config.dateGranularity || "",
     sortField: w.config.sortField || "",
     sortDir: w.config.sortDir || "",
+    compareDateField: c.compareDateField || "",
+    comparePeriod: c.comparePeriod || "",
+    bucketEdges: c.bucketEdges || "",
+    columnField: c.columnField || "",
   });
 }

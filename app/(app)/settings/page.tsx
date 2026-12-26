@@ -13,6 +13,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { authFetch, getStoredAuth } from "@/lib/auth-client";
+import DataAccessPanel from "@/components/DataAccessPanel";
 import PageHeader from "@/components/ui/PageHeader";
 import { MIN_PASSWORD_LENGTH } from "@/lib/password-policy";
 
@@ -296,6 +297,8 @@ export default function SettingsPage() {
       </div>
 
       {/* ── Modal Tambah Pengguna Baru ── */}
+      {isAdmin && <DataAccessPanel />}
+
       {isModalOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-xs"

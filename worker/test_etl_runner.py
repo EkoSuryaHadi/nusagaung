@@ -1,4 +1,5 @@
 import unittest
+from datetime import datetime
 import pandas as pd
 import numpy as np
 import sys
@@ -8,6 +9,7 @@ import os
 sys.path.insert(0, os.path.dirname(__file__))
 
 from etl_runner import (
+    load_source,
     to_numeric_clean,
     step_validate,
     translate_format,
@@ -19,6 +21,7 @@ from etl_runner import (
     step_anomaly_detect,
     step_forecast,
     step_classify,
+    infer_and_clean_columns,
 )
 
 
@@ -136,6 +139,90 @@ class TestETLRunner(unittest.TestCase):
         self.assertIn("Duplicate code", res.loc[0, "_validation_issues"])
         self.assertEqual(res.loc[1, "_validation_issues"], "PASS")
         self.assertIn("Duplicate code", res.loc[2, "_validation_issues"])
+
+
+class TestDateParsing(unittest.TestCase):
+    """Year-first text is always year-month-day; other text stays day-first."""
+
+    CASES = {
+        "2024-02-12": "2024-02-12",
+        "2024-02-13": "2024-02-13",
+        "2024-02-12 07:19:00": "2024-02-12 07:19:00",
+        "2024/02/12": "2024-02-12",
+        "2024.02.12": "2024-02-12",
+        "2024-2-3": "2024-02-03",
+        "12/02/2024": "2024-02-12",
+        "13-02-2024 07:19": "2024-02-13 07:19:00",
+    }
+
+    def assert_dates(self, series, expected):
+        self.assertEqual(list(series), [pd.Timestamp(e) if e else pd.NaT for e in expected])
+
+    def test_auto_infer(self):
+        res = infer_and_clean_columns(pd.DataFrame({"d": list(self.CASES)}))
+        self.assert_dates(res["d"], self.CASES.values())
+
+    def test_auto_infer_keeps_blanks_empty(self):
+        res = infer_and_clean_columns(pd.DataFrame({"d": ["2024-02-12", None, "", "null", "2024-03-01"]}))
+        self.assertTrue(res["d"].iloc[1:4].isna().all())
+        self.assertEqual(res["d"].iloc[0], pd.Timestamp("2024-02-12"))
+
+    def test_auto_infer_keeps_values_with_a_timezone(self):
+        values = ["2024-02-12T07:19:00Z", "2024-02-12 07:19:00+07:00"]
+        res = infer_and_clean_columns(pd.DataFrame({"d": values}))
+        local = [pd.Timestamp(datetime.fromisoformat(v.replace("Z", "+00:00")).astimezone().replace(tzinfo=None)) for v in values]
+        self.assertEqual(list(res["d"]), local)
+
+    def validate(self, values, **rule):
+        rule = {"type": "DATE", "column": "d", **rule}
+        return step_validate(pd.DataFrame({"d": values}), {"rules": [rule], "validationMode": "flag"})
+
+    def test_date_rule(self):
+        res = self.validate(list(self.CASES))
+        self.assert_dates(res["d"], self.CASES.values())
+        self.assertTrue((res["_validation_issues"] == "PASS").all())
+
+    def test_date_rule_us_locale(self):
+        res = self.validate(["02/12/2024", "2024-02-12"], locale="US")
+        self.assert_dates(res["d"], ["2024-02-12", "2024-02-12"])
+
+    def test_date_rule_flags_only_invalid_text(self):
+        res = self.validate(["2024-02-12", "bukan tanggal", None])
+        self.assertEqual(res.loc[0, "_validation_issues"], "PASS")
+        self.assertIn("Invalid date format in d", res.loc[1, "_validation_issues"])
+        self.assertEqual(res.loc[2, "_validation_issues"], "PASS")
+
+
+class TestExcelSheetSelection(unittest.TestCase):
+    def test_load_source_reads_requested_sheet(self):
+        import tempfile
+        from pathlib import Path
+
+        try:
+            import openpyxl  # noqa: F401
+        except ImportError:
+            self.skipTest("openpyxl not installed in local test environment")
+
+        uploads_dir = Path(os.getcwd()) / "uploads"
+        uploads_dir.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=uploads_dir, suffix=".xlsx", delete=False) as tmp:
+            tmp_path = Path(tmp.name)
+
+        try:
+            with pd.ExcelWriter(tmp_path, engine="openpyxl") as writer:
+                pd.DataFrame({"sheet1_col": [1, 2]}).to_excel(writer, sheet_name="First", index=False)
+                pd.DataFrame({"produk": ["Kopi", "Teh"], "qty": [5, 3]}).to_excel(
+                    writer, sheet_name="Detail", index=False
+                )
+
+            df_default = load_source({"filePath": tmp_path.name})
+            self.assertEqual(list(df_default.columns), ["sheet1_col"])
+
+            df_second = load_source({"filePath": tmp_path.name, "sheetName": "Detail"})
+            self.assertEqual(list(df_second.columns), ["produk", "qty"])
+            self.assertEqual(list(df_second["produk"]), ["Kopi", "Teh"])
+        finally:
+            tmp_path.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

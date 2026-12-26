@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { analyzeCleanedData } from "@/lib/analysis-client";
 import { authFetch } from "@/lib/auth-client";
+import { toCleaningSummary } from "@/lib/cleaning-summary";
 import type { ImportedSource } from "./types";
 
 export function useSheetsImport(onImported: (source: ImportedSource) => void) {
@@ -32,12 +34,17 @@ export function useSheetsImport(onImported: (source: ImportedSource) => void) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Gagal mengimpor Google Sheets");
 
+      const cleaning = toCleaningSummary(data.silverPromotion);
       onImported({
-        id: data.id,
-        name: data.name,
-        rows: data.rowsCount ?? 0,
+        id: data.source.id,
+        name: data.source.name,
+        rows: data.rows ?? 0,
         columns: data.columnsCount ?? 0,
         bronzeTable: data.bronzeTable,
+        rejectedRows: data.rejectedRows,
+        cleaning,
+        analysis: await analyzeCleanedData(cleaning, data.source.name),
+        cleaningRequested: true,
       });
     } catch (err: any) {
       setSheetsError(err.message || "Terjadi kesalahan saat memproses Google Sheets.");

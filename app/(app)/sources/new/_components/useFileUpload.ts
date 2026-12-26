@@ -3,17 +3,67 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { ParseResult } from "papaparse";
+import { analyzeCleanedData, chartDataSource } from "@/lib/analysis-client";
 import { authFetch } from "@/lib/auth-client";
+import { toCleaningSummary } from "@/lib/cleaning-summary";
 import type { ImportedSource, PreviewRow } from "./types";
+
+export type UploadSubmitStage = "idle" | "uploading" | "analyzing" | "creating_dashboard";
+
+const MAX_FULL_EXCEL_PREVIEW_BYTES = 10 * 1024 * 1024; // 10 MB
+
+function extractExcelPreview(
+  XLSX: typeof import("xlsx"),
+  wb: import("xlsx").WorkBook,
+  sheetName: string,
+  isPartial: boolean
+): { headers: string[]; rows: PreviewRow[]; totalRows: number | null } {
+  const sheet = wb.Sheets[sheetName];
+  if (!sheet) return { headers: [], rows: [], totalRows: 0 };
+
+  const matrix = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: "" });
+  const nonEmpty = matrix.filter(
+    (r) => Array.isArray(r) && r.some((cell) => String(cell ?? "").trim() !== "")
+  );
+  if (nonEmpty.length === 0) return { headers: [], rows: [], totalRows: 0 };
+
+  const headers = nonEmpty[0].map((cell, idx) => {
+    const label = String(cell ?? "").trim();
+    return label || `Kolom ${idx + 1}`;
+  });
+  const dataRows = nonEmpty.slice(1);
+  const rows = dataRows.slice(0, 5).map((r) => {
+    const obj: PreviewRow = {};
+    headers.forEach((h, i) => {
+      const val = r[i];
+      obj[h] = val instanceof Date ? val.toISOString().slice(0, 10) : String(val ?? "");
+    });
+    return obj;
+  });
+
+  return {
+    headers,
+    rows,
+    totalRows: isPartial ? null : dataRows.length,
+  };
+}
 
 export function useFileUpload(onImported: (source: ImportedSource) => void) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const excelWorkbookRef = useRef<import("xlsx").WorkBook | null>(null);
+  const excelXlsxRef = useRef<typeof import("xlsx") | null>(null);
+  const excelPartialRef = useRef(false);
+  const fileLoadIdRef = useRef(0);
 
   // ---- form state (file) ----
   const [name, setName] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [dragOver, setDragOver] = useState(false);
+
+  // ---- Excel multi-sheet state ----
+  const [sheetNames, setSheetNames] = useState<string[]>([]);
+  const [selectedSheet, setSelectedSheet] = useState("");
 
   // ---- derived: is this an Excel file? ----
   const isExcel = useMemo(() => {
@@ -36,34 +86,105 @@ export function useFileUpload(onImported: (source: ImportedSource) => void) {
 
   // ---- submit state ----
   const [submitting, setSubmitting] = useState(false);
+  const [submitStage, setSubmitStage] = useState<UploadSubmitStage>("idle");
   const [uploadAutoPromote, setUploadAutoPromote] = useState(true);
   const [error, setError] = useState("");
 
+  // ---- load Excel workbook for sheet picker + preview ----
+  const loadExcelMeta = useCallback(async (f: File, loadId: number) => {
+    setPreviewing(true);
+    try {
+      const XLSX = await import("xlsx");
+      const buffer = await f.arrayBuffer();
+      if (fileLoadIdRef.current !== loadId) return;
+
+      const isPartial = f.size > MAX_FULL_EXCEL_PREVIEW_BYTES;
+      const wb = XLSX.read(buffer, {
+        type: "array",
+        ...(isPartial ? { sheetRows: 20 } : {}),
+      });
+      if (fileLoadIdRef.current !== loadId) return;
+
+      excelXlsxRef.current = XLSX;
+      excelWorkbookRef.current = wb;
+      excelPartialRef.current = isPartial;
+
+      const sheets = wb.SheetNames ?? [];
+      const firstSheet = sheets[0] ?? "";
+      setSheetNames(sheets);
+      setSelectedSheet(firstSheet);
+
+      if (firstSheet) {
+        const preview = extractExcelPreview(XLSX, wb, firstSheet, isPartial);
+        setPreviewHeaders(preview.headers);
+        setPreviewRows(preview.rows);
+        setPreviewTotalRows(preview.totalRows);
+        setShowPreview(true);
+      }
+    } catch {
+      if (fileLoadIdRef.current !== loadId) return;
+      // Preview failure is non-blocking; server still parses the uploaded workbook.
+      setSheetNames([]);
+      setSelectedSheet("");
+      setPreviewHeaders([]);
+      setPreviewRows([]);
+      setPreviewTotalRows(null);
+      setShowPreview(false);
+    } finally {
+      if (fileLoadIdRef.current === loadId) {
+        setPreviewing(false);
+      }
+    }
+  }, []);
+
   // ---- file selection ----
 
-  const processFile = useCallback((f: File) => {
-    const lower = f.name.toLowerCase();
-    const isExcelFile =
-      lower.endsWith(".xlsx") ||
-      lower.endsWith(".xls") ||
-      f.type === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" ||
-      f.type === "application/vnd.ms-excel";
-    const isCsvFile =
-      lower.endsWith(".csv") ||
-      f.type === "text/csv";
+  const processFile = useCallback(
+    (f: File) => {
+      const lower = f.name.toLowerCase();
+      const isExcelFile =
+        lower.endsWith(".xlsx") ||
+        lower.endsWith(".xls") ||
+        f.type === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" ||
+        f.type === "application/vnd.ms-excel";
+      const isCsvFile = lower.endsWith(".csv") || f.type === "text/csv";
 
-    if (!isCsvFile && !isExcelFile) {
-      setError("Hanya file CSV dan Excel (.xlsx, .xls) yang didukung.");
-      return;
-    }
+      if (!isCsvFile && !isExcelFile) {
+        setError("Hanya file CSV dan Excel (.xlsx, .xls) yang didukung.");
+        return;
+      }
 
-    setError("");
-    setFile(f);
-    setName((prev) => prev || f.name.replace(/\.(csv|xlsx|xls)$/i, ""));
-    setPreviewHeaders([]);
-    setPreviewRows([]);
-    setPreviewTotalRows(null);
-    setShowPreview(false);
+      const nextLoadId = ++fileLoadIdRef.current;
+      excelWorkbookRef.current = null;
+      excelPartialRef.current = false;
+
+      setError("");
+      setFile(f);
+      setName((prev) => prev || f.name.replace(/\.(csv|xlsx|xls)$/i, ""));
+      setSheetNames([]);
+      setSelectedSheet("");
+      setPreviewHeaders([]);
+      setPreviewRows([]);
+      setPreviewTotalRows(null);
+      setShowPreview(false);
+
+      if (isExcelFile) {
+        void loadExcelMeta(f, nextLoadId);
+      }
+    },
+    [loadExcelMeta]
+  );
+
+  const handleSheetChange = useCallback((nextSheet: string) => {
+    setSelectedSheet(nextSheet);
+    const wb = excelWorkbookRef.current;
+    const XLSX = excelXlsxRef.current;
+    if (!wb || !XLSX || !nextSheet) return;
+    const preview = extractExcelPreview(XLSX, wb, nextSheet, excelPartialRef.current);
+    setPreviewHeaders(preview.headers);
+    setPreviewRows(preview.rows);
+    setPreviewTotalRows(preview.totalRows);
+    setShowPreview(true);
   }, []);
 
   // ---- drag & drop ----
@@ -96,19 +217,25 @@ export function useFileUpload(onImported: (source: ImportedSource) => void) {
     e.target.value = "";
   };
 
-  // ---- preview (papaparse for CSV, info-only for Excel) ----
+  // ---- preview (papaparse for CSV, sheet preview for Excel) ----
   const handlePreview = async () => {
     if (!file) return;
     setPreviewing(true);
     setError("");
 
-    // Excel files: no client-side parsing — show info preview
     if (isExcel) {
-      setPreviewHeaders([]);
-      setPreviewRows([]);
-      setPreviewTotalRows(null);
-      setShowPreview(true);
-      setPreviewing(false);
+      const wb = excelWorkbookRef.current;
+      const XLSX = excelXlsxRef.current;
+      if (wb && XLSX && selectedSheet) {
+        const preview = extractExcelPreview(XLSX, wb, selectedSheet, excelPartialRef.current);
+        setPreviewHeaders(preview.headers);
+        setPreviewRows(preview.rows);
+        setPreviewTotalRows(preview.totalRows);
+        setShowPreview(true);
+        setPreviewing(false);
+        return;
+      }
+      await loadExcelMeta(file, ++fileLoadIdRef.current);
       return;
     }
 
@@ -141,12 +268,12 @@ export function useFileUpload(onImported: (source: ImportedSource) => void) {
     }
   };
 
-  // ---- submit ----
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!file || !name.trim()) return;
+  // ---- upload (optionally followed immediately by auto-dashboard in one click) ----
+  const runUpload = async (autoDashboard: boolean) => {
+    if (!file || !name.trim() || submitting) return;
 
     setSubmitting(true);
+    setSubmitStage("uploading");
     setError("");
 
     try {
@@ -164,6 +291,9 @@ export function useFileUpload(onImported: (source: ImportedSource) => void) {
       formData.append("name", name.trim());
       formData.append("autoPromoteToSilver", String(uploadAutoPromote));
       formData.append("promoteMode", "clean_and_split");
+      if (isExcel && selectedSheet) {
+        formData.append("sheetName", selectedSheet);
+      }
 
       const res = await authFetch("/api/sources", {
         method: "POST",
@@ -179,23 +309,84 @@ export function useFileUpload(onImported: (source: ImportedSource) => void) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || `Upload failed (${res.status})`);
 
-      onImported({
+      if (data.status === "ERROR") {
+        throw new Error("Isi file tidak bisa dibaca. Pastikan baris pertama berisi nama kolom, lalu unggah lagi.");
+      }
+
+      const imported: ImportedSource = {
         id: data.id,
         name: data.name,
         rows: data.rowsCount ?? 0,
         columns: data.columnsCount ?? 0,
         bronzeTable: data.bronzeTable,
-      });
+        rejectedRows: data.rejectedRows,
+        cleaning: toCleaningSummary(data.silverPromotion),
+        cleaningRequested: uploadAutoPromote,
+      };
+      if (imported.cleaning) {
+        setSubmitStage("analyzing");
+        imported.analysis = await analyzeCleanedData(imported.cleaning, imported.name);
+      }
+
+      if (!autoDashboard) {
+        onImported(imported);
+        setSubmitting(false);
+        setSubmitStage("idle");
+        return;
+      }
+
+      const dataSource = chartDataSource(imported);
+
+      if (!dataSource) {
+        onImported(imported);
+        setSubmitting(false);
+        setSubmitStage("idle");
+        return;
+      }
+
+      setSubmitStage("creating_dashboard");
+      try {
+        const dashRes = await authFetch("/api/dashboards/auto", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ dataSource, name: imported.name }),
+        });
+        const dashData = await dashRes.json();
+        if (dashRes.ok && dashData?.id) {
+          router.push(`/dashboards/${dashData.id}`);
+          return;
+        }
+      } catch {
+        // Fall through to SuccessScreen so the user keeps their uploaded & cleaned data
+      }
+
+      onImported(imported);
       setSubmitting(false);
+      setSubmitStage("idle");
     } catch (err: any) {
       setError(err.message || "Terjadi kesalahan saat mengunggah.");
       setSubmitting(false);
+      setSubmitStage("idle");
     }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await runUpload(false);
+  };
+
+  const handleQuickDashboard = async () => {
+    await runUpload(true);
   };
 
   // ---- remove file ----
   const clearFile = () => {
+    fileLoadIdRef.current += 1;
+    excelWorkbookRef.current = null;
+    excelPartialRef.current = false;
     setFile(null);
+    setSheetNames([]);
+    setSelectedSheet("");
     setPreviewHeaders([]);
     setPreviewRows([]);
     setPreviewTotalRows(null);
@@ -208,12 +399,15 @@ export function useFileUpload(onImported: (source: ImportedSource) => void) {
     setName,
     file,
     dragOver,
+    sheetNames,
+    selectedSheet,
     previewHeaders,
     previewRows,
     previewTotalRows,
     showPreview,
     previewing,
     submitting,
+    submitStage,
     uploadAutoPromote,
     setUploadAutoPromote,
     error,
@@ -223,8 +417,10 @@ export function useFileUpload(onImported: (source: ImportedSource) => void) {
     handleDragLeave,
     handleDrop,
     handleFileChange,
+    handleSheetChange,
     handlePreview,
     handleSubmit,
+    handleQuickDashboard,
     clearFile,
   };
 }

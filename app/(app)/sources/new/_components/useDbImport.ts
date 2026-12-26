@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { analyzeCleanedData } from "@/lib/analysis-client";
 import { authFetch } from "@/lib/auth-client";
+import { toCleaningSummary } from "@/lib/cleaning-summary";
 import type { ImportedSource } from "./types";
 
 export const INITIAL_DB_CONFIG = {
@@ -23,7 +25,7 @@ export function useDbImport(onImported: (source: ImportedSource) => void) {
   const [dbIntrospecting, setDbIntrospecting] = useState(false);
   const [dbTables, setDbTables] = useState<Array<{ name: string; estimatedRows: number; columnCount: number }>>([]);
   const [selectedDbTable, setSelectedDbTable] = useState("");
-  const [dbImportLimit, setDbImportLimit] = useState(10000);
+  const [dbImportLimit, setDbImportLimit] = useState(0);
   const [dbImporting, setDbImporting] = useState(false);
   const [dbAutoPromote, setDbAutoPromote] = useState(true);
   const [dbError, setDbError] = useState("");
@@ -114,12 +116,18 @@ export function useDbImport(onImported: (source: ImportedSource) => void) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Gagal mengimpor tabel database ke Bronze");
 
+      const name = data.source?.name ?? data.name ?? dbSourceName;
+      const cleaning = toCleaningSummary(data.silverPromotion);
       onImported({
         id: data.source?.id ?? data.id,
-        name: data.source?.name ?? data.name ?? dbSourceName,
+        name,
         rows: data.rowsCount ?? data.rows ?? 0,
         columns: data.columnsCount ?? 0,
         bronzeTable: data.bronzeTable,
+        rejectedRows: data.rejectedRows,
+        cleaning,
+        analysis: await analyzeCleanedData(cleaning, name),
+        cleaningRequested: dbAutoPromote,
       });
     } catch (err: any) {
       setDbError(err.message || "Terjadi kesalahan saat mengimpor tabel.");
