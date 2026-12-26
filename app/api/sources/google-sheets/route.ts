@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { promoteBronzeToSilver } from "@/lib/silver-promoter";
 import { getSession } from "@/lib/auth";
 import { resolveTableName } from "@/lib/table-access";
 import { prisma } from "@/lib/prisma";
@@ -137,13 +138,26 @@ export async function POST(req: NextRequest) {
       filePath,
       source.id,
       Buffer.byteLength(csvText, "utf-8"),
-      bronzeTable
+      bronzeTable,
+      session.tenantId
     );
+    if (!bronzeResult.success) {
+      await prisma.dataSource.update({ where: { id: source.id }, data: { status: "ERROR" } });
+      throw new Error("Isi Google Sheet tidak bisa diproses. Coba lagi sebentar lagi.");
+    }
+
+    let silverPromotion = null;
+    try {
+      silverPromotion = await promoteBronzeToSilver(bronzeResult.tableName, { tenantId: session.tenantId });
+    } catch (promErr) {
+      console.warn("[GOOGLE-SHEETS] Automatic cleaning failed:", promErr);
+    }
 
     return NextResponse.json({
       success: true,
       source,
       bronzeTable: bronzeResult.tableName,
+      silverPromotion,
       rows: records.length,
       columnsCount: columns.length,
       columns,

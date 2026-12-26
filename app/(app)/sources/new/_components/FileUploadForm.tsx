@@ -362,7 +362,7 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
           onChange={(e) => setUploadAutoPromote(e.target.checked)}
         />
         <span>
-          Otomatis deteksi kualitas di Bronze &amp; promosikan baris bersih ke Silver (baris kotor masuk Quarantine)
+          Bersihkan data otomatis (disarankan). Data ganda dan isi yang rusak dipisahkan, tidak dihapus.
         </span>
       </label>
 

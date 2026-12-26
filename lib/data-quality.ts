@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { validateIdentifier, validateLayer } from "@/lib/queryGuard";
+import { normalizeTextColumns, type ColumnKind } from "@/lib/column-normalizer";
 
 export type QualityStatus = "CLEAN" | "WARNING" | "DIRTY";
 export type TableDomain = "IOT_TELEMETRY" | "TRANSACTION" | "GENERAL";
@@ -147,13 +148,69 @@ export function parseTimestampMs(val: unknown): number | null {
   return null;
 }
 
+export interface RowRules {
+  domain: TableDomain;
+  deviceCol?: string;
+  timestampCol?: string;
+  sensorCols: string[];
+  /** Real sensor data: key columns are required and sensor ranges apply. */
+  telemetry: boolean;
+  /** Whether timestampCol really holds dates */
+  checkTimestamp: boolean;
+  minValidMs: number;
+  maxValidMs: number;
+  isNumeric: (col: SchemaColumn) => boolean;
+}
+
+/** Recognises numbers and dates stored as text; see normalizeTextColumns. */
+export function normalizeRows(columns: SchemaColumn[], rows: Record<string, unknown>[]): {
+  columns: SchemaColumn[];
+  rows: Record<string, unknown>[];
+  kinds: Record<string, ColumnKind>;
+} {
+  return normalizeTextColumns(
+    columns,
+    rows,
+    (name) => TIMESTAMP_COL_RE.test(name) || IOT_SENSOR_METRIC_RE.test(name) || TRANSACTION_COL_RE.test(name)
+  );
+}
+
+/**
+ * Decides which checks a table gets. Column names alone mislead ("Harga Barang" contains "bar",
+ * "Customer" is not a number), so numeric and date checks need a matching column type, and
+ * sensor rules apply only when numeric sensor readings are present. Expects normalized columns.
+ */
+export function resolveRowRules(allColumns: SchemaColumn[], nowMs: number): RowRules {
+  const columns = allColumns.filter((c) => !c.name.startsWith("_"));
+  const detected = detectTableDomain(columns);
+  const isNumeric = (col: SchemaColumn) =>
+    NUMERIC_TYPE_RE.test(col.type) && col.name !== detected.timestampCol;
+  const telemetry =
+    detected.domain === "IOT_TELEMETRY" &&
+    columns.some((c) => detected.sensorCols.includes(c.name) && !TRANSACTION_COL_RE.test(c.name) && isNumeric(c));
+  const timestamp = columns.find((c) => c.name === detected.timestampCol);
+  const dayMs = 24 * 60 * 60 * 1000;
+  return {
+    ...detected,
+    telemetry,
+    checkTimestamp: Boolean(timestamp && /date|time/i.test(timestamp.type)),
+    // Birth dates and due dates are normal in business data; a sensor cannot report from the future.
+    minValidMs: Date.UTC(telemetry ? 2000 : 1900, 0, 1),
+    maxValidMs: telemetry ? nowMs + dayMs : Date.UTC(2100, 0, 1),
+    isNumeric: (col) => isNumeric(col) && !(telemetry && col.name === detected.deviceCol),
+  };
+}
+
 export function detectTableDomain(columns: SchemaColumn[]): {
   domain: TableDomain;
   deviceCol?: string;
   timestampCol?: string;
   sensorCols: string[];
 } {
-  const deviceCol = columns.find((c) => IOT_DEVICE_COL_RE.test(c.name))?.name;
+  // A numeric "Unit" column holds a quantity (units sold), not the name of a machine.
+  const deviceCol = columns.find(
+    (c) => IOT_DEVICE_COL_RE.test(c.name) && !(/^units?$/i.test(c.name) && NUMERIC_TYPE_RE.test(c.type))
+  )?.name;
   const timestampCol = columns.find(
     (c) =>
       TIMESTAMP_COL_RE.test(c.name) ||
@@ -168,6 +225,13 @@ export function detectTableDomain(columns: SchemaColumn[]): {
     .map((c) => c.name);
 
   const hasTransactionCols = columns.some((c) => TRANSACTION_COL_RE.test(c.name));
+  const hasRealSensor = columns.some(
+    (c) => sensorCols.includes(c.name) && !TRANSACTION_COL_RE.test(c.name) && NUMERIC_TYPE_RE.test(c.type)
+  );
+  // Prices or customers without any measured sensor value means business data, whatever "Unit" suggests.
+  if (hasTransactionCols && !hasRealSensor) {
+    return { domain: "TRANSACTION", deviceCol, timestampCol, sensorCols };
+  }
 
   if ((deviceCol && (sensorCols.length > 0 || timestampCol)) || sensorCols.length >= 2) {
     return { domain: "IOT_TELEMETRY", deviceCol, timestampCol, sensorCols };
@@ -193,14 +257,16 @@ function round1(n: number): number {
  * Pure deterministic row profiler (used both by live DB profiler and unit tests).
  */
 export function computeQualityReportFromRows(
-  columns: SchemaColumn[],
-  rows: Record<string, unknown>[],
+  rawColumns: SchemaColumn[],
+  rawRows: Record<string, unknown>[],
   totalRowsOverride?: number,
   nowMs = Date.now()
 ): QualityReport {
+  const { columns, rows } = normalizeRows(rawColumns, rawRows);
   const totalRows = totalRowsOverride ?? rows.length;
   const sampledRows = rows.length;
-  const { domain, deviceCol, timestampCol, sensorCols } = detectTableDomain(columns);
+  const rules = resolveRowRules(columns, nowMs);
+  const { domain, deviceCol, timestampCol, sensorCols, telemetry } = rules;
 
   if (sampledRows === 0 || columns.length === 0) {
     return {
@@ -243,7 +309,7 @@ export function computeQualityReportFromRows(
     for (let i = 0; i < sampledRows; i++) {
       if (isNullOrEmpty(rows[i][col.name])) {
         nullCount++;
-        if (col.name === deviceCol || col.name === timestampCol) {
+        if (telemetry && (col.name === deviceCol || col.name === timestampCol)) {
           dirtyRowIndices.add(i);
         }
       } else {
@@ -252,7 +318,7 @@ export function computeQualityReportFromRows(
     }
     if (nullCount > 0) {
       const pct = round1((nullCount / sampledRows) * 100);
-      const isKey = col.name === deviceCol || col.name === timestampCol;
+      const isKey = telemetry && (col.name === deviceCol || col.name === timestampCol);
       if (isKey || pct >= 5) {
         issues.push({
           column: col.name,
@@ -270,12 +336,12 @@ export function computeQualityReportFromRows(
   // 2. Uniqueness (duplicate telemetry key (device_id, timestamp) or full-row duplicates)
   const seenKeys = new Set<string>();
   let duplicateCount = 0;
-  const dupKeyLabel = deviceCol && timestampCol ? `${deviceCol}, ${timestampCol}` : "seluruh kolom";
+  const dupKeyLabel = telemetry && deviceCol && timestampCol ? `${deviceCol}, ${timestampCol}` : "seluruh kolom";
 
   for (let i = 0; i < sampledRows; i++) {
     const r = rows[i];
     const key =
-      deviceCol && timestampCol
+      telemetry && deviceCol && timestampCol
         ? `${String(r[deviceCol] ?? "")}::${String(r[timestampCol] ?? "")}`
         : columns.map((c) => String(r[c.name] ?? "")).join("|");
     if (seenKeys.has(key)) {
@@ -305,14 +371,9 @@ export function computeQualityReportFromRows(
   let invalidRangeCells = 0;
 
   for (const col of columns) {
-    const isLikelyNumeric =
-      NUMERIC_TYPE_RE.test(col.type) ||
-      IOT_SENSOR_METRIC_RE.test(col.name) ||
-      TRANSACTION_COL_RE.test(col.name);
+    if (!rules.isNumeric(col)) continue;
 
-    if (!isLikelyNumeric || col.name === deviceCol || col.name === timestampCol) continue;
-
-    const rangeRule = getSensorRangeRule(col.name);
+    const rangeRule = telemetry ? getSensorRangeRule(col.name) : null;
     const validNums: number[] = [];
     let corruptCount = 0;
     let outOfRangeCount = 0;
@@ -409,9 +470,8 @@ export function computeQualityReportFromRows(
 
   // 5. Freshness & Timestamp Sanity
   let freshness = 100;
-  if (timestampCol) {
-    const minValidMs = Date.UTC(2000, 0, 1);
-    const maxValidMs = nowMs + 24 * 60 * 60 * 1000; // allow +24h clock skew
+  if (timestampCol && rules.checkTimestamp) {
+    const { minValidMs, maxValidMs } = rules;
     let invalidTsCount = 0;
     let checkedTs = 0;
 
@@ -437,7 +497,7 @@ export function computeQualityReportFromRows(
         code: "INVALID_TIMESTAMP",
         count: invalidTsCount,
         percentage: pct,
-        message: `${invalidTsCount} timestamp tidak wajar (< tahun 2000 / masa depan) pada kolom ${timestampCol}`,
+        message: `${invalidTsCount} tanggal tidak valid atau di luar rentang wajar pada kolom ${timestampCol}`,
       });
     }
   }
