@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { SCHEDULE_TIMEZONE } from "@/lib/schedule";
 import { readScope, readScopeWithLegacy, redactSource } from "@/lib/read-scope";
 
 export async function GET(
@@ -25,6 +26,11 @@ export async function GET(
     ...pipeline,
     source: pipeline.source ? redactSource(pipeline.source, session.userId) : null,
     isOwner: pipeline.userId === session.userId,
+    scheduleState: await prisma.scheduleState.findUnique({
+      where: { kind_refId: { kind: "PIPELINE", refId: pipeline.id } },
+      select: { nextRunAt: true, lastStatus: true, lastError: true },
+    }),
+    timezone: SCHEDULE_TIMEZONE,
   });
 }
 

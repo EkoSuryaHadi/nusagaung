@@ -1,7 +1,10 @@
+import crypto from "crypto";
 import fs from "fs";
+import { appendFile, mkdir, readFile, readdir, rename, unlink } from "fs/promises";
 import path from "path";
 import { queryDuckDB } from "./duckdb";
 import { broadcastStreamEvent } from "./stream-bus";
+import { storeStreamEvents } from "./stream-store";
 
 export interface StreamEvent {
   event: string;
@@ -19,6 +22,13 @@ export interface StreamBufferStatus {
   maxRecords: number;
   lastFlushTime: string | null;
   lastS3Path: string | null;
+  /** Why the last flush failed; its events are still waiting */
+  lastError: string | null;
+}
+
+interface FlushResult {
+  flushedCount: number;
+  s3Path?: string;
 }
 
 // In-memory buffer & state
@@ -28,11 +38,67 @@ let totalFlushed = 0;
 let lastFlushTime: string | null = null;
 let lastS3Path: string | null = null;
 let autoFlushTimer: NodeJS.Timeout | null = null;
+let activeFlush: Promise<FlushResult> | null = null;
+/** Journal files whose events are not all in the lakehouse yet */
+let pendingJournals: string[] = [];
+let lastError: string | null = null;
 
 const getFlushInterval = () => parseInt(process.env.STREAM_FLUSH_INTERVAL_MS || "5000", 10);
 const getMaxRecords = () => parseInt(process.env.STREAM_FLUSH_MAX_RECORDS || "5000", 10);
 /** Hard cap on in-memory events (default 10x flush threshold) so a failing flush cannot exhaust RAM. */
 const getMaxQueue = () => parseInt(process.env.STREAM_MAX_QUEUE || String(getMaxRecords() * 10), 10);
+
+const isTest = () => process.env.NODE_ENV === "test";
+const journalDir = () => path.resolve(process.env.STREAM_JOURNAL_DIR || "./data/stream_journal");
+const currentJournal = () => path.join(journalDir(), "current.ndjson");
+
+/** An event is confirmed to its sender only after this, so a crash before the flush loses nothing. */
+async function writeJournal(event: StreamEvent): Promise<void> {
+  if (isTest()) return;
+  const line = JSON.stringify(event) + "\n";
+  try {
+    await appendFile(currentJournal(), line);
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
+    await mkdir(journalDir(), { recursive: true });
+    await appendFile(currentJournal(), line);
+  }
+}
+
+/** Sets the current journal aside so it can be deleted once its events are stored. */
+async function rotateJournal(): Promise<void> {
+  if (isTest()) return;
+  const aside = path.join(journalDir(), `batch_${Date.now()}_${crypto.randomBytes(4).toString("hex")}.ndjson`);
+  try {
+    await rename(currentJournal(), aside);
+    pendingJournals.push(aside);
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
+  }
+}
+
+/** Puts events that were still waiting when the app stopped back in the queue. */
+export async function recoverStreamJournal(): Promise<number> {
+  await rotateJournal();
+  const files = (await readdir(journalDir()).catch(() => [] as string[])).filter((f) => /^batch_.*\.ndjson$/.test(f));
+  const recovered: StreamEvent[] = [];
+  for (const file of files) {
+    const full = path.join(journalDir(), file);
+    for (const line of (await readFile(full, "utf-8")).split("\n")) {
+      if (!line) continue;
+      try {
+        recovered.push(JSON.parse(line));
+      } catch {
+        // The app stopped while writing this line, before the sender got a confirmation.
+      }
+    }
+    if (!pendingJournals.includes(full)) pendingJournals.push(full);
+  }
+  streamQueue.unshift(...recovered);
+  if (recovered.length > 0) console.log(`[StreamBuffer] Recovered ${recovered.length} events.`);
+  initStreamBufferScheduler();
+  return recovered.length;
+}
 
 export class StreamBackpressureError extends Error {
   constructor() {
@@ -78,8 +144,10 @@ export async function ingestStreamEvent(event: StreamEvent): Promise<{
   const normalizedEvent: StreamEvent = {
     ...event,
     timestamp: event.timestamp || new Date().toISOString(),
+    _event_id: crypto.randomUUID(),
   };
 
+  await writeJournal(normalizedEvent);
   streamQueue.push(normalizedEvent);
   totalIngested++;
 
@@ -95,12 +163,13 @@ export async function ingestStreamEvent(event: StreamEvent): Promise<{
 
   // Trigger flush immediately if max threshold reached
   if (streamQueue.length >= getMaxRecords()) {
-    const flushResult = await flushStreamBuffer();
-    return {
-      buffered: streamQueue.length,
-      flushed: true,
-      s3Path: flushResult.s3Path,
-    };
+    try {
+      const { s3Path } = await flushStreamBuffer();
+      return { buffered: streamQueue.length, flushed: true, s3Path };
+    } catch (err) {
+      // The event itself is accepted: it is in the journal and waits for the next flush.
+      console.error("[StreamBuffer] Flush failed, will retry:", err);
+    }
   }
 
   return {
@@ -117,21 +186,45 @@ function tenantPartition(tenantId: unknown): string {
 }
 
 /**
- * Flush all buffered events into Parquet (MinIO S3 Bronze or local fallback).
- * Events are written to one file per tenant partition (`streaming/tenant_<id>/...`) so
- * tenants never share a file.
+ * Stores all buffered events: first in Bronze tables, where the rest of the app can use them,
+ * then as Parquet files for the archive. When Bronze cannot be reached the events go back in
+ * the queue and the next flush tries again; nothing is counted as flushed until it is stored.
  */
-export async function flushStreamBuffer(): Promise<{
-  flushedCount: number;
-  s3Path?: string;
-}> {
-  if (streamQueue.length === 0) {
-    return { flushedCount: 0 };
-  }
+export function flushStreamBuffer(): Promise<FlushResult> {
+  activeFlush ??= flushOnce().finally(() => {
+    activeFlush = null;
+  });
+  return activeFlush;
+}
 
-  // Drain current buffer
+async function flushOnce(): Promise<FlushResult> {
+  if (streamQueue.length === 0) return { flushedCount: 0 };
+
+  await rotateJournal();
+  const journals = pendingJournals;
+  pendingJournals = [];
   const batch = streamQueue.splice(0, streamQueue.length);
+  if (!isTest()) {
+    try {
+      await storeStreamEvents(batch);
+    } catch (err) {
+      streamQueue.unshift(...batch);
+      pendingJournals.unshift(...journals);
+      lastError = err instanceof Error ? err.message : String(err);
+      throw err;
+    }
+    for (const file of journals) await unlink(file).catch(() => {});
+  }
+  lastError = null;
   const count = batch.length;
+  totalFlushed += count;
+  lastFlushTime = new Date().toISOString();
+  const s3Path = await archiveAsParquet(batch);
+  return { flushedCount: count, s3Path };
+}
+
+/** Best effort: the events are already safe in Bronze. One file per tenant, never shared. */
+async function archiveAsParquet(batch: StreamEvent[]): Promise<string> {
   const timestamp = Date.now();
   const bucket = process.env.MINIO_BUCKET_BRONZE || "gaungnusa-bronze";
 
@@ -191,9 +284,6 @@ export async function flushStreamBuffer(): Promise<{
       } catch {}
     }
 
-    totalFlushed += count;
-    lastFlushTime = new Date().toISOString();
-
     // Non-blocking quality check on flushed IoT/stream batch (per tenant, tagged for fan-out)
     if (process.env.NODE_ENV !== "test") {
       for (const events of groups.values()) {
@@ -227,18 +317,10 @@ export async function flushStreamBuffer(): Promise<{
       }
     }
 
-    return {
-      flushedCount: count,
-      s3Path: lastS3Path || lastUri,
-    };
+    return lastS3Path || lastUri;
   } catch (err: any) {
-    console.error("[StreamBuffer] Error flushing batch:", err);
-    totalFlushed += count;
-    lastFlushTime = new Date().toISOString();
-    return {
-      flushedCount: count,
-      s3Path: lastUri,
-    };
+    console.error("[StreamBuffer] Parquet archive skipped:", err);
+    return lastUri;
   }
 }
 
@@ -254,6 +336,7 @@ export function getStreamBufferStatus(): StreamBufferStatus {
     maxRecords: getMaxRecords(),
     lastFlushTime,
     lastS3Path,
+    lastError,
   };
 }
 
@@ -266,4 +349,6 @@ export function clearStreamBuffer(): void {
   totalFlushed = 0;
   lastFlushTime = null;
   lastS3Path = null;
+  pendingJournals = [];
+  lastError = null;
 }

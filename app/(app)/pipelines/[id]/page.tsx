@@ -33,6 +33,8 @@ import {
   Download,
 } from "lucide-react";
 import CanMutate from "@/components/CanMutate";
+import ScheduleEditor from "@/components/ScheduleEditor";
+import { useCanMutate } from "@/hooks/useCanMutate";
 
 interface PipelineRun {
   id: number;
@@ -63,6 +65,9 @@ interface Pipeline {
   source: { id: number; name: string; type: string } | null;
   steps: PipelineStep[];
   runs: PipelineRun[];
+  schedule: string | null;
+  timezone: string;
+  scheduleState: { nextRunAt: string | null; lastStatus: string | null; lastError: string | null } | null;
   createdAt: string;
 }
 
@@ -149,6 +154,18 @@ export default function PipelineDetailPage() {
     navigator.clipboard.writeText(text);
     setCopiedLog(true);
     setTimeout(() => setCopiedLog(false), 2000);
+  };
+
+  const canMutate = useCanMutate();
+  const saveSchedule = async (cron: string) => {
+    const res = await authFetch(`/api/pipelines/${pipeline?.id}/schedule`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ cron }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Jadwal gagal disimpan");
+    return data.nextRunAt as string | null;
   };
 
   const latestRun = useMemo(() => {
@@ -277,6 +294,19 @@ export default function PipelineDetailPage() {
       />
 
       <div className="max-w-6xl w-full mx-auto px-6 py-7 space-y-7 flex-1">
+      <ScheduleEditor
+        title="Jadwal pipeline"
+        readOnly={!canMutate || pipeline.isOwner === false}
+        onSave={saveSchedule}
+        schedule={{
+          cron: pipeline.schedule ?? "",
+          timezone: pipeline.timezone,
+          nextRunAt: pipeline.scheduleState?.nextRunAt ?? null,
+          lastStatus: pipeline.scheduleState?.lastStatus ?? null,
+          lastError: pipeline.scheduleState?.lastError ?? null,
+        }}
+      />
+
       {/* ── Metric KPI Strip ── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {/* KPI 1: Source */}

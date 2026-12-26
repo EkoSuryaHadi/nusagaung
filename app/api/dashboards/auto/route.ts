@@ -4,6 +4,32 @@ import { prisma } from "@/lib/prisma";
 import { validateIdentifier, validateLayer } from "@/lib/queryGuard";
 import { buildHeuristicDashboard, type SchemaCol } from "@/lib/ai-dashboard-generator";
 import { buildLiveVisualProfile } from "@/lib/ai-data-profile";
+import { loadAnalysis } from "@/lib/data-analyst/agent";
+import { buildAnalystDashboard } from "@/lib/data-analyst/dashboard";
+
+/** For tables the data analyst prepared: the charts follow its saved plan. */
+async function analystDashboard(layer: string, table: string, label: string) {
+  const analysis = await loadAnalysis(layer, table);
+  const widgets = analysis ? buildAnalystDashboard(`${layer}/${table}`, analysis.plan, analysis.results) : [];
+  return widgets.length > 0 ? { name: `Dashboard ${label}`, widgets } : null;
+}
+
+async function rulesDashboard(layer: string, table: string, label: string, columns: SchemaCol[]) {
+  // A re-uploaded file may reuse the table name, so a cached profile could describe old data.
+  const profile = await buildLiveVisualProfile(layer, table, columns, { skipCache: true });
+  const { name, widgets } = buildHeuristicDashboard(`${layer}/${table}`, label, columns, "", profile);
+  for (const w of widgets) {
+    if (w.type !== "TEXT") continue;
+    w.title = "Tentang dashboard ini";
+    w.config = {
+      ...w.config,
+      content: `- Dibuat otomatis dari **${label}**\n- Klik **Ubah** untuk mengganti atau menambah grafik`,
+    };
+  }
+  // The profile only samples the table; "auto" follows the real time span instead.
+  for (const w of widgets) if (w.config.dateGranularity) w.config = { ...w.config, dateGranularity: "auto" };
+  return { name, widgets };
+}
 
 /**
  * Creates and saves a ready-made dashboard for one table in a single step.
@@ -39,17 +65,8 @@ export async function POST(req: NextRequest) {
     }
 
     const label = String(body?.name ?? "").trim().slice(0, 120) || tableMeta.displayName || table;
-    // A re-uploaded file may reuse the table name, so a cached profile could describe old data.
-    const profile = await buildLiveVisualProfile(layer, table, columns, { skipCache: true });
-    const { name, widgets } = buildHeuristicDashboard(`${layer}/${table}`, label, columns, "", profile);
-    for (const w of widgets) {
-      if (w.type !== "TEXT") continue;
-      w.title = "Tentang dashboard ini";
-      w.config = {
-        ...w.config,
-        content: `- Dibuat otomatis dari **${label}**\n- Klik **Ubah** untuk mengganti atau menambah grafik`,
-      };
-    }
+    const { name, widgets } =
+      (await analystDashboard(layer, table, label)) ?? (await rulesDashboard(layer, table, label, columns));
 
     const dashboard = await prisma.dashboard.create({
       data: {
@@ -61,8 +78,7 @@ export async function POST(req: NextRequest) {
           create: widgets.map((w) => ({
             type: w.type,
             title: w.title,
-            // The profile only samples the table; "auto" follows the real time span instead.
-            config: JSON.stringify(w.config.dateGranularity ? { ...w.config, dateGranularity: "auto" } : w.config),
+            config: JSON.stringify(w.config),
             gridX: w.gridX,
             gridY: w.gridY,
             gridW: w.gridW,

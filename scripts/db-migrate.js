@@ -8,12 +8,13 @@
  * - Fresh database                       -> `prisma migrate deploy`
  * - Already managed by Prisma Migrate    -> `prisma migrate deploy`
  * - Legacy database created by `db push` -> sync it with a NON-destructive `db push`
- *   (no --accept-data-loss: it aborts instead of dropping data), mark the baseline migration
+ *   (no --accept-data-loss: it aborts instead of dropping data), mark all migrations
  *   as applied, then `prisma migrate deploy`.
  *
  * Set SKIP_DB_MIGRATE=true to skip entirely.
  */
 const { execFileSync } = require("child_process");
+const fs = require("fs");
 const path = require("path");
 
 const BASELINE = "0_init";
@@ -24,6 +25,11 @@ function detectState(tables) {
   if (set.has("_prisma_migrations")) return "managed";
   if (set.has("User") || set.has("Tenant")) return "legacy";
   return "fresh";
+}
+
+function listMigrations() {
+  const dir = path.join(__dirname, "..", "prisma", "migrations");
+  return fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
 }
 
 function prismaCli(args) {
@@ -71,18 +77,20 @@ async function main() {
     } catch {
       console.error(
         "[migrate] Non-destructive sync failed (it would drop data). Resolve the drift manually, then run:\n" +
-          `  npx prisma migrate resolve --applied ${BASELINE}\n  npx prisma migrate deploy`
+          listMigrations().map((name) => `  npx prisma migrate resolve --applied ${name}\n`).join("") +
+          "  npx prisma migrate deploy"
       );
       process.exit(1);
     }
-    prismaCli(["migrate", "resolve", "--applied", BASELINE]);
+    // The push created the current schema, so every migration so far is already in effect.
+    for (const name of listMigrations()) prismaCli(["migrate", "resolve", "--applied", name]);
   }
 
   prismaCli(["migrate", "deploy"]);
   console.log("[migrate] Done.");
 }
 
-module.exports = { detectState, BASELINE };
+module.exports = { detectState, listMigrations, BASELINE };
 
 if (require.main === module) {
   main().catch((err) => {

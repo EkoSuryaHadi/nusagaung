@@ -82,6 +82,45 @@ jobs:
       - name: Schema matches migrations (no drift)
         run: npx prisma migrate diff --from-url "$DATABASE_URL" --to-schema-datamodel prisma/schema.prisma --exit-code
 
+  data-path:
+    name: Data path on a real database
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: gaung
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: gaungnusa
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U gaung -d gaungnusa"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://gaung:ci-only-password@localhost:5432/gaungnusa?schema=public
+      TEST_DATABASE_URL: postgresql://gaung:ci-only-password@localhost:5432/gaungnusa?schema=public
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - run: npm ci
+      - run: pip install -r requirements.txt
+      - run: node scripts/db-migrate.js
+      - run: npx vitest run lib/__tests__/lakehouse-flow.integration.test.ts
+
   docker-build:
     name: Docker image builds
     runs-on: ubuntu-latest

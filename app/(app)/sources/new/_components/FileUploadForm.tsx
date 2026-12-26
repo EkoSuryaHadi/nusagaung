@@ -4,6 +4,13 @@ import Link from "next/link";
 import { Upload, FileSpreadsheet, Check, Loader2, X, AlertCircle, BarChart3, ArrowRight } from "lucide-react";
 import type { useFileUpload } from "./useFileUpload";
 
+const STAGE_TEXT = {
+  idle: "",
+  uploading: "Mengunggah…",
+  analyzing: "Agent menganalisis data…",
+  creating_dashboard: "Menyusun dashboard…",
+};
+
 export default function FileUploadForm({ state }: { state: ReturnType<typeof useFileUpload> }) {
   const {
     name,
@@ -34,6 +41,8 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
     handleQuickDashboard,
     clearFile,
   } = state;
+  const stageText =
+    submitStage === "uploading" && uploadAutoPromote ? "Mengunggah & membersihkan…" : STAGE_TEXT[submitStage];
 
   return (
     <form
@@ -402,7 +411,8 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
           onChange={(e) => setUploadAutoPromote(e.target.checked)}
         />
         <span>
-          Bersihkan data otomatis (disarankan). Data ganda dan isi yang rusak dipisahkan, tidak dihapus.
+          Bersihkan dan analisis data otomatis (disarankan). Data ganda dan isi yang rusak dipisahkan, tidak dihapus.
+          Agent lalu menyiapkan data untuk grafik.
         </span>
       </label>
 
@@ -425,10 +435,10 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
           disabled={!file || !name.trim() || submitting}
           className="btn btn-secondary"
         >
-          {submitting && submitStage === "uploading" ? (
+          {submitting && submitStage !== "creating_dashboard" ? (
             <>
               <Loader2 size={16} className="animate-spin" />
-              Mengunggah…
+              {stageText}
             </>
           ) : (
             <>
@@ -446,11 +456,7 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
           {submitting ? (
             <>
               <Loader2 size={17} className="animate-spin" />
-              {submitStage === "creating_dashboard"
-                ? "Menyusun dashboard…"
-                : uploadAutoPromote
-                  ? "Mengunggah & membersihkan…"
-                  : "Mengunggah…"}
+              {stageText}
             </>
           ) : (
             <>

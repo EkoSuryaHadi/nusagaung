@@ -4,10 +4,16 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowRight, BarChart3, Check, Database, Loader2, Upload, Zap } from "lucide-react";
+import { SafeMarkdown } from "@/components/dashboard/SafeMarkdown";
+import { chartDataSource } from "@/lib/analysis-client";
 import { authFetch } from "@/lib/auth-client";
+import type { AnalysisSummary } from "@/lib/data-analyst/agent";
 import type { ImportedSource } from "./types";
 
 const format = (n: number) => n.toLocaleString("id-ID");
+
+const listNames = (names: string[]) =>
+  names.length > 8 ? `${names.slice(0, 6).join(", ")}, dan ${names.length - 6} kolom lain` : names.join(", ");
 
 function Stat({ value, label, tone = "text-(--text-primary)" }: { value: number; label: string; tone?: string }) {
   return (
@@ -18,15 +24,35 @@ function Stat({ value, label, tone = "text-(--text-primary)" }: { value: number;
   );
 }
 
+function AnalysisCard({ analysis }: { analysis: AnalysisSummary }) {
+  return (
+    <div className="w-full max-w-lg rounded-lg bg-(--bg-root) border border-(--border-subtle) p-4 text-left">
+      <h3 className="m-0 text-sm font-semibold text-(--text-primary)">Hasil analisis agent</h3>
+      <p className="m-0 mt-1 text-sm text-(--text-secondary)">
+        {format(analysis.columnsUsed)} dari {format(analysis.columnsBefore)} kolom dipakai untuk grafik.
+      </p>
+      <SafeMarkdown content={analysis.results.map((r) => `- ${r}`).join("\n")} />
+      <details className="mt-2">
+        <summary className="cursor-pointer text-xs font-medium text-(--text-secondary)">Apa yang diubah agent</summary>
+        <SafeMarkdown content={analysis.changes.map((c) => `- ${c}`).join("\n")} />
+        <p className="m-0 mt-1 text-xs text-(--text-muted)">
+          Data hasil pembersihan tidak diubah; hasil agent disimpan sebagai tabel terpisah.
+          {analysis.aiNotice ? ` Nama kolom memakai aturan bawaan. ${analysis.aiNotice}` : ""}
+        </p>
+      </details>
+    </div>
+  );
+}
+
 export default function SuccessScreen({ success, onReset }: { success: ImportedSource; onReset: () => void }) {
   const router = useRouter();
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
 
-  const { cleaning, bronzeTable } = success;
+  const { analysis, cleaning, bronzeTable } = success;
   const ready = cleaning && cleaning.cleanRows > 0;
-  const dataSource = ready ? `silver/${cleaning.table}` : bronzeTable ? `bronze/${bronzeTable}` : null;
-  const notChecked = cleaning ? success.rows - cleaning.totalRows : 0;
+  const dataSource = chartDataSource(success);
+  const rejected = success.rejectedRows ?? 0;
 
   const createDashboard = async () => {
     setCreating(true);
@@ -79,17 +105,11 @@ export default function SuccessScreen({ success, onReset }: { success: ImportedS
             {(cleaning.dateColumns.length > 0 || cleaning.numberColumns.length > 0) && (
               <p className="m-0 text-xs text-(--text-muted)">
                 {[
-                  cleaning.dateColumns.length > 0 && `Dikenali sebagai tanggal: ${cleaning.dateColumns.join(", ")}.`,
-                  cleaning.numberColumns.length > 0 && `Dikenali sebagai angka: ${cleaning.numberColumns.join(", ")}.`,
+                  cleaning.dateColumns.length > 0 && `Dikenali sebagai tanggal: ${listNames(cleaning.dateColumns)}.`,
+                  cleaning.numberColumns.length > 0 && `Dikenali sebagai angka: ${listNames(cleaning.numberColumns)}.`,
                 ]
                   .filter(Boolean)
                   .join(" ")}
-              </p>
-            )}
-            {notChecked > 0 && (
-              <p className="m-0 text-sm text-(--gold-700)">
-                Hanya {format(cleaning.totalRows)} baris pertama yang dibersihkan. {format(notChecked)} baris lainnya belum
-                masuk. Untuk memproses semuanya, buat pipeline di Mode lanjutan.
               </p>
             )}
             {!ready && (
@@ -105,6 +125,17 @@ export default function SuccessScreen({ success, onReset }: { success: ImportedS
               : "Data belum dibersihkan. Dashboard akan memakai data asli."}
           </p>
         )}
+
+        {rejected > 0 && (
+          <p className="m-0 max-w-lg text-sm text-(--gold-700)">
+            {format(rejected)} baris berisi lebih banyak kolom daripada judulnya, jadi tidak bisa dibaca. Isinya disimpan.{" "}
+            <Link href={`/lakehouse?karantina=${encodeURIComponent(bronzeTable ?? "")}`} className="text-(--emerald-700) underline">
+              Lihat barisnya
+            </Link>
+          </p>
+        )}
+
+        {analysis?.prepared && <AnalysisCard analysis={analysis} />}
 
         {dataSource && (
           <button type="button" onClick={createDashboard} disabled={creating} className="btn btn-primary text-sm px-6 py-3">

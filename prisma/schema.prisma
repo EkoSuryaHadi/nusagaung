@@ -23,6 +23,7 @@ model Tenant {
   lakehouseTables LakehouseTable[]
   dashboards  Dashboard[]
   auditLogs   AuditLog[]
+  apiKeys     ApiKey[]
 }
 
 // ============================================================
@@ -355,3 +356,37 @@ model ReverseEtlLog {
   @@index([destinationId])
 }
 
+// ============================================================
+// SCHEDULES & DATA ACCESS
+// ============================================================
+
+/// When each scheduled source or pipeline runs next. The expression itself lives with its owner.
+model ScheduleState {
+  id         Int       @id @default(autoincrement())
+  kind       String    // SOURCE | PIPELINE
+  refId      Int
+  cron       String    // expression nextRunAt was computed from
+  nextRunAt  DateTime
+  attempts   Int       @default(0) // failed attempts of the current run
+  lastRunAt  DateTime?
+  lastStatus String?   // RUNNING | SUCCESS | RETRYING | FAILED
+  lastError  String?
+
+  @@unique([kind, refId])
+  @@index([nextRunAt])
+}
+
+/// Read-only keys for the data API. Only a hash of the key is stored.
+model ApiKey {
+  id          Int       @id @default(autoincrement())
+  tenantId    Int
+  tenant      Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  name        String
+  prefix      String
+  keyHash     String    @unique
+  createdById Int
+  createdAt   DateTime  @default(now())
+  lastUsedAt  DateTime?
+
+  @@index([tenantId])
+}

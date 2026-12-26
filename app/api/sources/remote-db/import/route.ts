@@ -2,10 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { resolveTableName } from "@/lib/table-access";
 import { prisma } from "@/lib/prisma";
-import { writeFile, mkdir } from "fs/promises";
-import path from "path";
+import { unlink } from "fs/promises";
 import { ingestToBronze } from "@/lib/bronze-ingest";
-import { fetchRemoteDbTableRows, sanitizeSqlIdent } from "@/lib/remote-db";
+import { sanitizeSqlIdent } from "@/lib/remote-db";
+import { encryptDbSecret, pullRemoteTable } from "@/lib/source-sync";
 
 export async function POST(req: NextRequest) {
   const session = await getSession();
@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
       table,
       sourceName,
       name,
-      limit = 50000,
+      limit,
     } = body ?? {};
 
     if (!host || !database || !user || !table) {
@@ -43,14 +43,19 @@ export async function POST(req: NextRequest) {
         ? database
         : "public";
 
-    const { rows, columns, engine } = await fetchRemoteDbTableRows(
+    const rowLimit = Math.max(0, Math.floor(Number(limit) || 0)) || null;
+    const cursorColumn = typeof body?.cursorColumn === "string" && body.cursorColumn ? body.cursorColumn : undefined;
+    const pulled = await pullRemoteTable(
       body,
       schema || defaultSchema,
       table,
-      limit
+      `remotedb_${sanitizeSqlIdent(table, "Table")}`,
+      { limit: rowLimit, cursorColumn }
     );
+    const { columns, engine, fileName, filePath, bytes } = pulled;
 
     if (columns.length === 0) {
+      await unlink(filePath).catch(() => {});
       return NextResponse.json(
         { error: "Tabel tidak memiliki kolom yang dapat diimpor." },
         { status: 400 }
@@ -62,40 +67,14 @@ export async function POST(req: NextRequest) {
       "Schema"
     );
     const safeTable = sanitizeSqlIdent(table, "Table");
-
-    // Convert rows to CSV format
-    const escapeCsv = (val: any): string => {
-      if (val === null || val === undefined) return "";
-      if (val instanceof Date) return val.toISOString();
-      if (Buffer.isBuffer(val)) return val.toString("utf-8");
-      if (typeof val === "object") return `"${JSON.stringify(val).replace(/"/g, '""')}"`;
-      const str = String(val);
-      if (str.includes(",") || str.includes('"') || str.includes("\n") || str.includes("\r")) {
-        return `"${str.replace(/"/g, '""')}"`;
-      }
-      return str;
-    };
-
-    const csvHeader = columns.map(escapeCsv).join(",") + "\n";
-    const csvRows = rows.map((r) => columns.map((col) => escapeCsv(r[col])).join(",")).join("\n");
-    const csvContent = csvHeader + csvRows;
-
-    const uploadDir = path.join(process.cwd(), "uploads");
-    await mkdir(uploadDir, { recursive: true });
-
     const baseName = (sourceName || name || `${safeTable}_from_${database}`)
       .trim()
       .replace(/[^a-zA-Z0-9_\- ]/g, "");
-    const fileName = `${Date.now()}_remotedb_${safeTable}.csv`;
-    const filePath = path.join(uploadDir, fileName);
-
-    await writeFile(filePath, Buffer.from(csvContent, "utf-8"));
 
     let bronzeTable = `bronze_db_${baseName.toLowerCase().replace(/[^a-z0-9]/g, "_")}`;
     if (/^[0-9]/.test(bronzeTable)) bronzeTable = "t_" + bronzeTable;
     bronzeTable = await resolveTableName("BRONZE", bronzeTable, session.tenantId);
 
-    const { encryptDbSecret } = await import("@/lib/source-sync");
     let encryptedPassword: string | undefined;
     if (typeof body?.password === "string" && body.password.length > 0) {
       try {
@@ -128,16 +107,18 @@ export async function POST(req: NextRequest) {
           schema: safeSchema,
           table: safeTable,
           bronzeTable,
-          limit,
+          limit: rowLimit,
+          sourceColumns: columns,
+          ...(cursorColumn ? { syncMode: "incremental", cursorColumn, lastCursor: pulled.lastCursor } : {}),
           autoPromoteToSilver: Boolean(body?.autoPromoteToSilver),
           promoteMode: body?.promoteMode === "strict" ? "strict" : "clean_and_split",
           importedAt: new Date().toISOString(),
         }),
         fileName,
-        fileSize: Buffer.byteLength(csvContent, "utf-8"),
+        fileSize: Math.min(bytes, 2_147_483_647),
         filePath: fileName,
         status: "ACTIVE",
-        rowsCount: rows.length,
+        rowsCount: pulled.rows,
         columnsCount: columns.length,
         lastSyncAt: new Date(),
       },
@@ -146,7 +127,7 @@ export async function POST(req: NextRequest) {
     const bronzeResult = await ingestToBronze(
       filePath,
       source.id,
-      Buffer.byteLength(csvContent, "utf-8"),
+      bytes,
       bronzeTable,
       session.tenantId
     );
@@ -173,15 +154,16 @@ export async function POST(req: NextRequest) {
       success: true,
       id: source.id,
       name: source.name,
-      rowsCount: rows.length,
+      rowsCount: bronzeResult.totalRows,
       source,
       bronzeTable: bronzeResult.tableName,
-      rows: rows.length,
+      rows: bronzeResult.totalRows,
+      rejectedRows: bronzeResult.rejectedRows,
       columnsCount: columns.length,
       columns,
       quality: bronzeResult.quality ?? null,
       silverPromotion,
-      preview: rows.slice(0, 5),
+      preview: pulled.preview,
     });
   } catch (err: any) {
     console.error("[REMOTE-DB] Import error:", err);

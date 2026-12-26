@@ -2,12 +2,37 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { readScope, redactSource } from "@/lib/read-scope";
+import { SCHEDULE_TIMEZONE } from "@/lib/schedule";
 import fs from "fs";
 import { mkdir, writeFile } from "fs/promises";
 import path from "path";
 import { parse } from "csv-parse/sync";
 import * as XLSX from "xlsx";
 import { applyRoleMasking } from "@/lib/masking";
+
+/** Sync settings without connection details, safe for everyone who can see the source. */
+async function describeSchedule(source: { id: number; type: string; config: string }) {
+  if (source.type !== "DATABASE" && source.type !== "GOOGLE_SHEETS") return null;
+  let cfg: Record<string, any> = {};
+  try {
+    cfg = JSON.parse(source.config || "{}");
+  } catch {
+    // An unreadable config has no schedule.
+  }
+  const state = await prisma.scheduleState.findUnique({ where: { kind_refId: { kind: "SOURCE", refId: source.id } } });
+  return {
+    cron: cfg.syncCron || "",
+    timezone: SCHEDULE_TIMEZONE,
+    syncMode: cfg.syncMode || "full",
+    cursorColumn: cfg.cursorColumn || "",
+    primaryKey: cfg.primaryKey || [],
+    columns: cfg.sourceColumns || [],
+    autoPromoteToSilver: Boolean(cfg.autoPromoteToSilver),
+    nextRunAt: state?.nextRunAt ?? null,
+    lastStatus: state?.lastStatus ?? null,
+    lastError: state?.lastError ?? null,
+  };
+}
 
 export async function GET(
   _req: NextRequest,
@@ -79,6 +104,7 @@ export async function GET(
     ...redactSource(source, session.userId),
     isOwner: source.userId === session.userId,
     preview,
+    schedule: await describeSchedule(source),
   });
 }
 

@@ -3,11 +3,12 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { ParseResult } from "papaparse";
+import { analyzeCleanedData, chartDataSource } from "@/lib/analysis-client";
 import { authFetch } from "@/lib/auth-client";
 import { toCleaningSummary } from "@/lib/cleaning-summary";
 import type { ImportedSource, PreviewRow } from "./types";
 
-export type UploadSubmitStage = "idle" | "uploading" | "creating_dashboard";
+export type UploadSubmitStage = "idle" | "uploading" | "analyzing" | "creating_dashboard";
 
 const MAX_FULL_EXCEL_PREVIEW_BYTES = 10 * 1024 * 1024; // 10 MB
 
@@ -318,9 +319,14 @@ export function useFileUpload(onImported: (source: ImportedSource) => void) {
         rows: data.rowsCount ?? 0,
         columns: data.columnsCount ?? 0,
         bronzeTable: data.bronzeTable,
+        rejectedRows: data.rejectedRows,
         cleaning: toCleaningSummary(data.silverPromotion),
         cleaningRequested: uploadAutoPromote,
       };
+      if (imported.cleaning) {
+        setSubmitStage("analyzing");
+        imported.analysis = await analyzeCleanedData(imported.cleaning, imported.name);
+      }
 
       if (!autoDashboard) {
         onImported(imported);
@@ -329,12 +335,7 @@ export function useFileUpload(onImported: (source: ImportedSource) => void) {
         return;
       }
 
-      const ready = imported.cleaning && imported.cleaning.cleanRows > 0;
-      const dataSource = ready
-        ? `silver/${imported.cleaning!.table}`
-        : imported.bronzeTable
-          ? `bronze/${imported.bronzeTable}`
-          : null;
+      const dataSource = chartDataSource(imported);
 
       if (!dataSource) {
         onImported(imported);
