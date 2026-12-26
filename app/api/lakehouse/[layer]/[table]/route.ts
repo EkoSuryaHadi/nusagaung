@@ -76,7 +76,7 @@ export async function DELETE(
     try {
       const schemaName = `"${layer.toLowerCase()}"`;
       const tableName = `"${safeTable}"`;
-      await prisma.$executeRawUnsafe(`DROP TABLE IF EXISTS ${schemaName}.${tableName}`);
+      await prisma.$executeRawUnsafe(`DROP TABLE IF EXISTS ${schemaName}.${tableName} CASCADE`);
     } catch (e) {
       console.error("Failed to drop PG table:", e);
     }
