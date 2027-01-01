@@ -1,7 +1,7 @@
 "use client";
 
 import { useIsMobile } from "@/hooks/useIsMobile";
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -10,7 +10,6 @@ import {
   Button,
   Badge,
   Avatar,
-  Dropdown,
 } from "antd";
 import type { MenuProps } from "antd";
 import { isStudioPathname, resolveBreadcrumbs } from "@/lib/antd-theme";
@@ -68,8 +67,33 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [unreadNotifs, setUnreadNotifs] = useState(0);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const userMenuRef = useRef<HTMLDivElement>(null);
   const [userRole, setUserRole] = useState("ADMIN");
   const [userName, setUserName] = useState("Admin User");
+  const [userEmail, setUserEmail] = useState("");
+
+  useEffect(() => {
+    setUserMenuOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!userMenuOpen) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
+        setUserMenuOpen(false);
+      }
+    };
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setUserMenuOpen(false);
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    window.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, [userMenuOpen]);
 
   useEffect(() => {
     const auth = getStoredAuth();
@@ -78,6 +102,9 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
     }
     if (auth?.session?.name || auth?.session?.email) {
       setUserName(auth.session.name || auth.session.email);
+    }
+    if (auth?.session?.email) {
+      setUserEmail(auth.session.email);
     }
 
     // Keyboard shortcut for Command Palette (Ctrl+K or Cmd+K)
@@ -231,31 +258,6 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
   const selectedKey = resolveSelectedNavKey(pathname, navKeys);
   const isStudio = isStudioPathname(pathname);
   const breadcrumbs = resolveBreadcrumbs(pathname);
-
-  const userMenuItems: MenuProps = {
-    items: [
-      {
-        key: "profile",
-        icon: <UserIcon size="1em" className="anticon" />,
-        label: (
-          <span>
-            {userName} ({userRole})
-          </span>
-        ),
-        disabled: true,
-      },
-      {
-        type: "divider",
-      },
-      {
-        key: "logout",
-        icon: <LogOut size="1em" className="anticon" />,
-        danger: true,
-        label: "Keluar",
-        onClick: () => logoutClient(),
-      },
-    ],
-  };
 
   return (
     <Layout style={{ minHeight: "100vh", background: "var(--bg-root)" }}>
@@ -535,11 +537,14 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
               />
             </Badge>
 
-            {/* User Avatar */}
-            <Dropdown menu={userMenuItems} trigger={["click"]} placement="bottomRight" arrow>
+            {/* User Avatar Menu (native popover — immune to AntD v5 Dropdown / React 19 trigger bugs) */}
+            <div ref={userMenuRef} style={{ position: "relative" }}>
               <button
                 type="button"
                 aria-label={`Menu akun ${userName}`}
+                aria-haspopup="menu"
+                aria-expanded={userMenuOpen}
+                onClick={() => setUserMenuOpen((prev) => !prev)}
                 style={{
                   cursor: "pointer",
                   display: "flex",
@@ -548,6 +553,7 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
                   background: "none",
                   border: "none",
                   padding: 0,
+                  borderRadius: "50%",
                 }}
               >
                 <Avatar
@@ -560,7 +566,106 @@ export default function EnterpriseLayout({ children }: EnterpriseLayoutProps) {
                   {userName.charAt(0).toUpperCase()}
                 </Avatar>
               </button>
-            </Dropdown>
+
+              {userMenuOpen && (
+                <div
+                  role="menu"
+                  aria-label="Menu akun"
+                  style={{
+                    position: "absolute",
+                    right: 0,
+                    top: "calc(100% + 8px)",
+                    minWidth: 220,
+                    background: "#FFFFFF",
+                    border: "1px solid var(--border-subtle)",
+                    borderRadius: 12,
+                    boxShadow: "0 12px 32px rgba(28, 27, 24, 0.12)",
+                    padding: 6,
+                    zIndex: 200,
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 2,
+                  }}
+                >
+                  <div
+                    style={{
+                      padding: "8px 10px",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 10,
+                    }}
+                  >
+                    <UserIcon size={15} style={{ color: "var(--text-muted)", flexShrink: 0 }} />
+                    <div style={{ minWidth: 0, display: "flex", flexDirection: "column" }}>
+                      <span
+                        style={{
+                          fontSize: 13,
+                          fontWeight: 600,
+                          color: "var(--text-primary)",
+                          whiteSpace: "nowrap",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                        }}
+                      >
+                        {userName}
+                      </span>
+                      <span style={{ fontSize: 11, color: "var(--text-muted)" }}>
+                        {userEmail && userEmail !== userName ? `${userEmail} · ${userRole}` : userRole}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div style={{ height: 1, background: "var(--border-subtle)", margin: "4px 0" }} />
+
+                  {userRole === "ADMIN" && (
+                    <Link
+                      href="/settings"
+                      role="menuitem"
+                      onClick={() => setUserMenuOpen(false)}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 8,
+                        padding: "8px 10px",
+                        borderRadius: 8,
+                        fontSize: 13,
+                        color: "var(--text-primary)",
+                        textDecoration: "none",
+                      }}
+                    >
+                      <SettingsIcon size={15} style={{ color: "var(--text-secondary)" }} />
+                      Pengaturan
+                    </Link>
+                  )}
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setUserMenuOpen(false);
+                      logoutClient();
+                    }}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 8,
+                      padding: "8px 10px",
+                      borderRadius: 8,
+                      fontSize: 13,
+                      color: "var(--danger-700)",
+                      background: "none",
+                      border: "none",
+                      cursor: "pointer",
+                      width: "100%",
+                      textAlign: "left",
+                    }}
+                  >
+                    <LogOut size={15} />
+                    Keluar
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </Header>
 
