@@ -2,15 +2,21 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { validateIdentifier, validateLayer } from "@/lib/queryGuard";
-import { getAiConfig } from "@/lib/ai-config";
-import { AI_ANSWER_UNUSABLE, AI_KEY_MISSING, describeAiException, describeAiHttpError } from "@/lib/ai-status";
 import {
+  AI_ANSWER_UNUSABLE,
+  callChatCompletion,
+  describeAiException,
+  stripMarkdownCodeFence,
+} from "@/lib/ai/gateway";
+import {
+  buildLiveVisualProfile,
+  describeIntent,
+  formatProfileForPrompt,
+  parsePromptIntent,
   recommendWidgetsForSource,
+  validateAndRepairWidgets,
   type SchemaCol,
-} from "@/lib/ai-dashboard-generator";
-import { buildLiveVisualProfile, formatProfileForPrompt } from "@/lib/ai-data-profile";
-import { describeIntent, parsePromptIntent } from "@/lib/ai-prompt-parser";
-import { validateAndRepairWidgets } from "@/lib/ai-widget-validator";
+} from "@/lib/ai/viz";
 
 export async function POST(req: NextRequest) {
   const session = await getSession();
@@ -75,13 +81,11 @@ export async function POST(req: NextRequest) {
       intent
     );
 
-    const { apiKey: deepseekKey, baseUrl, model } = getAiConfig("dashboard");
-
     // Why the rule engine answered instead of the AI; shown to the user.
-    let aiNotice = deepseekKey ? AI_ANSWER_UNUSABLE : AI_KEY_MISSING;
+    let aiNotice = AI_ANSWER_UNUSABLE;
 
-    // Always invoke LLM when an API key is configured — even when user opens panel without typing a prompt!
-    if (deepseekKey && columns.length > 0) {
+    // Always invoke LLM when configured — even when user opens panel without typing a prompt!
+    if (columns.length > 0) {
       try {
         const profileSummary = formatProfileForPrompt(columns, liveProfile);
         const userGoal =
@@ -108,35 +112,25 @@ ATURAN WAJIB:
 6. Output HANYA JSON valid tanpa markdown:
 {"summary":"...","recommendations":[{"id":"...","category":"trend|threshold|comparison|distribution|kpi|detail","reason":"...","confidence":0.95,"recommendedAgg":"AVG|SUM|COUNT|MAX|MIN|COUNT_DISTINCT","widget":{"type":"...","title":"...","gridX":0,"gridY":0,"gridW":6,"gridH":4,"config":{"dataSource":"${normalizedSource}"}}}]}`;
 
-        const llmRes = await fetch(`${baseUrl}/chat/completions`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${deepseekKey}`,
-          },
-          body: JSON.stringify({
-            model,
-            messages: [
-              { role: "system", content: sysPrompt },
-              { role: "user", content: userGoal },
-            ],
-            temperature: 0.2,
-            max_tokens: 2500,
-          }),
-          signal: AbortSignal.timeout(25000),
+        const llmRes = await callChatCompletion({
+          feature: "dashboard",
+          tenantId: session.tenantId,
+          messages: [
+            { role: "system", content: sysPrompt },
+            { role: "user", content: userGoal },
+          ],
+          temperature: 0.2,
+          maxTokens: 2500,
+          timeoutMs: 25000,
         });
 
         if (!llmRes.ok) {
-          aiNotice = describeAiHttpError(llmRes.status);
-          console.warn("[AI-RECOMMEND] LLM request failed with status", llmRes.status);
-        }
-
-        if (llmRes.ok) {
-          const data = await llmRes.json();
-          const rawText = (data.choices?.[0]?.message?.content || "")
-            .replace(/^```(json)?/i, "")
-            .replace(/```$/i, "")
-            .trim();
+          aiNotice = llmRes.notice || AI_ANSWER_UNUSABLE;
+          if (llmRes.status) {
+            console.warn("[AI-RECOMMEND] LLM request failed with status", llmRes.status);
+          }
+        } else {
+          const rawText = stripMarkdownCodeFence(llmRes.content || "");
           const parsed = JSON.parse(rawText);
           if (parsed && Array.isArray(parsed.recommendations) && parsed.recommendations.length > 0) {
             const keptMeta: any[] = [];
