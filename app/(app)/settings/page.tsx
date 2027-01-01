@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { authFetch, getStoredAuth } from "@/lib/auth-client";
 import DataAccessPanel from "@/components/DataAccessPanel";
+import AiGatewayPanel from "@/components/AiGatewayPanel";
 import PageHeader from "@/components/ui/PageHeader";
 import { MIN_PASSWORD_LENGTH } from "@/lib/password-policy";
 
@@ -296,7 +297,8 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      {/* ── Modal Tambah Pengguna Baru ── */}
+      {/* ── Panel Admin Tambahan ── */}
+      {isAdmin && <AiGatewayPanel />}
       {isAdmin && <DataAccessPanel />}
 
       {isModalOpen && (
