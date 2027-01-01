@@ -157,10 +157,27 @@ echo -e "${GREEN}  ✓ Direktori uploads/ dan dagster_home/ siap.${NC}"
 
 # 6. Build & Launch Docker Containers
 echo -e "\n${YELLOW}▶ [5/6] Membangun dan Menjalankan Kontainer Production...${NC}"
-echo "  Menjalankan $DOCKER_COMPOSE_CMD up -d --build..."
+if docker image inspect gaung_app:latest >/dev/null 2>&1; then
+  echo "  Menyimpan snapshot gaung_app:previous untuk rollback cepat..."
+  docker tag gaung_app:latest gaung_app:previous
+  git rev-parse --short HEAD > .previous_deploy_sha 2>/dev/null || true
+fi
 
+echo "  Menjalankan $DOCKER_COMPOSE_CMD build & up..."
 $DOCKER_COMPOSE_CMD pull --ignore-pull-failures postgres minio redis 2>/dev/null || true
-$DOCKER_COMPOSE_CMD up -d --build
+
+if [ "$DOCKER_COMPOSE_CMD" = "docker-compose" ]; then
+  # docker-compose v1 crashes with KeyError: 'ContainerConfig' on Docker 26+ when recreating containers.
+  docker build -t gaung_app .
+  STALE_APP=$(docker ps -a --format '{{.Names}}' | grep -E '(^|_)gaungnusa-app$' || true)
+  if [ -n "$STALE_APP" ]; then
+    echo "$STALE_APP" | xargs -r docker rm -f >/dev/null
+  fi
+  $DOCKER_COMPOSE_CMD up -d --no-deps app
+  $DOCKER_COMPOSE_CMD up -d
+else
+  $DOCKER_COMPOSE_CMD up -d --build
+fi
 
 echo -e "${GREEN}  ✓ Kontainer berhasil dijalankan!${NC}"
 
@@ -212,4 +229,5 @@ echo -e "    • Cek Status Kontainer : ${PURPLE}$DOCKER_COMPOSE_CMD ps${NC}"
 echo -e "    • Lihat Log Aplikasi   : ${PURPLE}$DOCKER_COMPOSE_CMD logs -f app${NC}"
 echo -e "    • Restart Aplikasi     : ${PURPLE}$DOCKER_COMPOSE_CMD restart app${NC}"
 echo -e "    • Update Kode & Rebuild: ${PURPLE}git pull origin main && ./deploy.sh${NC}"
+echo -e "    • Rollback Cepat (<60s): ${PURPLE}./scripts/vps-rollback.sh${NC}"
 echo -e "${CYAN}======================================================================${NC}\n"
