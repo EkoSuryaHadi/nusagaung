@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Upload, FileSpreadsheet, Check, Loader2, X, AlertCircle, BarChart3, ArrowRight } from "lucide-react";
+import { Upload, FileSpreadsheet, Check, Loader2, X, AlertCircle, BarChart3, ArrowRight, ShieldCheck, Sparkles } from "lucide-react";
 import type { useFileUpload } from "./useFileUpload";
 
 const STAGE_TEXT = {
@@ -22,6 +22,7 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
     previewHeaders,
     previewRows,
     previewTotalRows,
+    qualityProfile,
     showPreview,
     previewing,
     submitting,
@@ -267,6 +268,99 @@ export default function FileUploadForm({ state }: { state: ReturnType<typeof use
                 </span>
               )}
             </div>
+
+            {/* ── Auto-Profile Kualitas Data ── */}
+            {qualityProfile && qualityProfile.sampledRows > 0 && (
+              <div
+                style={{
+                  borderRadius: "var(--radius-md)",
+                  border: "1px solid var(--border-subtle)",
+                  background: "#FFFFFF",
+                  padding: "12px 14px",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "10px",
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "8px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                    <ShieldCheck
+                      size={16}
+                      style={{
+                        color:
+                          qualityProfile.score >= 85
+                            ? "var(--emerald-700)"
+                            : qualityProfile.score >= 60
+                              ? "var(--gold-700)"
+                              : "var(--danger-700)",
+                      }}
+                    />
+                    <span style={{ fontSize: "13px", fontWeight: 600, color: "var(--text-primary)" }}>
+                      Profil Kualitas Data
+                    </span>
+                    <span
+                      style={{
+                        fontSize: "11px",
+                        fontWeight: 700,
+                        padding: "2px 8px",
+                        borderRadius: "999px",
+                        background:
+                          qualityProfile.score >= 85
+                            ? "var(--emerald-tint)"
+                            : qualityProfile.score >= 60
+                              ? "var(--gold-tint)"
+                              : "var(--danger-tint)",
+                        color:
+                          qualityProfile.score >= 85
+                            ? "var(--emerald-700)"
+                            : qualityProfile.score >= 60
+                              ? "var(--gold-700)"
+                              : "var(--danger-700)",
+                        border:
+                          qualityProfile.score >= 85
+                            ? "1px solid var(--emerald-border)"
+                            : qualityProfile.score >= 60
+                              ? "1px solid var(--gold-border)"
+                              : "1px solid var(--danger-border)",
+                      }}
+                    >
+                      Skor {qualityProfile.score}/100 · {qualityProfile.grade}
+                    </span>
+                  </div>
+                  <span style={{ fontSize: "11px", color: "var(--text-muted)" }}>
+                    Dicek dari {qualityProfile.sampledRows.toLocaleString("id-ID")} baris ·{" "}
+                    {qualityProfile.duplicateRows} duplikat · {qualityProfile.emptyCellPct}% sel kosong
+                  </span>
+                </div>
+
+                {qualityProfile.issues.length > 0 ? (
+                  <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                    <ul style={{ margin: 0, paddingLeft: "18px", fontSize: "12px", color: "var(--text-secondary)" }}>
+                      {qualityProfile.issues.slice(0, 3).map((issue, idx) => (
+                        <li key={idx}>{issue}</li>
+                      ))}
+                    </ul>
+                    {!uploadAutoPromote && (
+                      <div>
+                        <button
+                          type="button"
+                          onClick={() => setUploadAutoPromote(true)}
+                          className="btn btn-secondary"
+                          style={{ fontSize: "12px", padding: "5px 10px" }}
+                        >
+                          <Sparkles size={13} />
+                          Aktifkan Pembersihan Otomatis 1-Klik
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <p style={{ margin: 0, fontSize: "12px", color: "var(--emerald-700)" }}>
+                    Struktur kolom bersih — siap langsung masuk ke Lakehouse &amp; Dashboard.
+                  </p>
+                )}
+              </div>
+            )}
 
             {/* ── Preview mini table (CSV & Excel) ── */}
             {showPreview && previewHeaders.length > 0 && (

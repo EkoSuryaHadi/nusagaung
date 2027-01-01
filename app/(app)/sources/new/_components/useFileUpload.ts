@@ -2,10 +2,10 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { ParseResult } from "papaparse";
 import { analyzeCleanedData, chartDataSource } from "@/lib/analysis-client";
 import { authFetch } from "@/lib/auth-client";
 import { toCleaningSummary } from "@/lib/cleaning-summary";
+import { computeUploadQualityProfile, type UploadQualityProfile } from "@/lib/upload-quality-profile";
 import type { ImportedSource, PreviewRow } from "./types";
 
 export type UploadSubmitStage = "idle" | "uploading" | "analyzing" | "creating_dashboard";
@@ -17,34 +17,44 @@ function extractExcelPreview(
   wb: import("xlsx").WorkBook,
   sheetName: string,
   isPartial: boolean
-): { headers: string[]; rows: PreviewRow[]; totalRows: number | null } {
+): {
+  headers: string[];
+  rows: PreviewRow[];
+  totalRows: number | null;
+  qualityProfile: UploadQualityProfile | null;
+} {
   const sheet = wb.Sheets[sheetName];
-  if (!sheet) return { headers: [], rows: [], totalRows: 0 };
+  if (!sheet) return { headers: [], rows: [], totalRows: 0, qualityProfile: null };
 
   const matrix = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: "" });
   const nonEmpty = matrix.filter(
     (r) => Array.isArray(r) && r.some((cell) => String(cell ?? "").trim() !== "")
   );
-  if (nonEmpty.length === 0) return { headers: [], rows: [], totalRows: 0 };
+  if (nonEmpty.length === 0) return { headers: [], rows: [], totalRows: 0, qualityProfile: null };
 
   const headers = nonEmpty[0].map((cell, idx) => {
     const label = String(cell ?? "").trim();
     return label || `Kolom ${idx + 1}`;
   });
   const dataRows = nonEmpty.slice(1);
-  const rows = dataRows.slice(0, 5).map((r) => {
+  const toRowObj = (r: unknown[]): PreviewRow => {
     const obj: PreviewRow = {};
     headers.forEach((h, i) => {
       const val = r[i];
       obj[h] = val instanceof Date ? val.toISOString().slice(0, 10) : String(val ?? "");
     });
     return obj;
-  });
+  };
+  const rows = dataRows.slice(0, 5).map(toRowObj);
+  const sampleForProfile = dataRows.slice(0, 2000).map(toRowObj);
+  const qualityProfile =
+    sampleForProfile.length > 0 ? computeUploadQualityProfile(headers, sampleForProfile) : null;
 
   return {
     headers,
     rows,
     totalRows: isPartial ? null : dataRows.length,
+    qualityProfile,
   };
 }
 
@@ -81,6 +91,7 @@ export function useFileUpload(onImported: (source: ImportedSource) => void) {
   const [previewHeaders, setPreviewHeaders] = useState<string[]>([]);
   const [previewRows, setPreviewRows] = useState<PreviewRow[]>([]);
   const [previewTotalRows, setPreviewTotalRows] = useState<number | null>(null);
+  const [qualityProfile, setQualityProfile] = useState<UploadQualityProfile | null>(null);
   const [showPreview, setShowPreview] = useState(false);
   const [previewing, setPreviewing] = useState(false);
 
@@ -119,6 +130,7 @@ export function useFileUpload(onImported: (source: ImportedSource) => void) {
         setPreviewHeaders(preview.headers);
         setPreviewRows(preview.rows);
         setPreviewTotalRows(preview.totalRows);
+        setQualityProfile(preview.qualityProfile);
         setShowPreview(true);
       }
     } catch {
@@ -129,7 +141,45 @@ export function useFileUpload(onImported: (source: ImportedSource) => void) {
       setPreviewHeaders([]);
       setPreviewRows([]);
       setPreviewTotalRows(null);
+      setQualityProfile(null);
       setShowPreview(false);
+    } finally {
+      if (fileLoadIdRef.current === loadId) {
+        setPreviewing(false);
+      }
+    }
+  }, []);
+
+  // ---- load CSV preview + data quality profile automatically on selection ----
+  const loadCsvMeta = useCallback(async (f: File, loadId: number) => {
+    setPreviewing(true);
+    try {
+      const Papa = (await import("papaparse")).default;
+      const isLarge = f.size > MAX_FULL_EXCEL_PREVIEW_BYTES;
+      const text = isLarge ? await f.slice(0, 2 * 1024 * 1024).text() : await f.text();
+      if (fileLoadIdRef.current !== loadId) return;
+
+      const parsed = Papa.parse<PreviewRow>(text, {
+        header: true,
+        skipEmptyLines: true,
+        ...(isLarge ? { preview: 500 } : {}),
+      });
+      if (fileLoadIdRef.current !== loadId) return;
+
+      const headers = parsed.meta.fields ?? [];
+      const rows = parsed.data.slice(0, 5);
+      setPreviewHeaders(headers);
+      setPreviewRows(rows);
+      setPreviewTotalRows(isLarge ? null : parsed.data.length);
+      setQualityProfile(
+        headers.length > 0 && parsed.data.length > 0
+          ? computeUploadQualityProfile(headers, parsed.data)
+          : null
+      );
+      setShowPreview(true);
+    } catch {
+      if (fileLoadIdRef.current !== loadId) return;
+      setQualityProfile(null);
     } finally {
       if (fileLoadIdRef.current === loadId) {
         setPreviewing(false);
@@ -166,13 +216,16 @@ export function useFileUpload(onImported: (source: ImportedSource) => void) {
       setPreviewHeaders([]);
       setPreviewRows([]);
       setPreviewTotalRows(null);
+      setQualityProfile(null);
       setShowPreview(false);
 
       if (isExcelFile) {
         void loadExcelMeta(f, nextLoadId);
+      } else if (isCsvFile) {
+        void loadCsvMeta(f, nextLoadId);
       }
     },
-    [loadExcelMeta]
+    [loadExcelMeta, loadCsvMeta]
   );
 
   const handleSheetChange = useCallback((nextSheet: string) => {
@@ -184,6 +237,7 @@ export function useFileUpload(onImported: (source: ImportedSource) => void) {
     setPreviewHeaders(preview.headers);
     setPreviewRows(preview.rows);
     setPreviewTotalRows(preview.totalRows);
+    setQualityProfile(preview.qualityProfile);
     setShowPreview(true);
   }, []);
 
@@ -231,6 +285,7 @@ export function useFileUpload(onImported: (source: ImportedSource) => void) {
         setPreviewHeaders(preview.headers);
         setPreviewRows(preview.rows);
         setPreviewTotalRows(preview.totalRows);
+        setQualityProfile(preview.qualityProfile);
         setShowPreview(true);
         setPreviewing(false);
         return;
@@ -239,33 +294,7 @@ export function useFileUpload(onImported: (source: ImportedSource) => void) {
       return;
     }
 
-    try {
-      const Papa = (await import("papaparse")).default;
-      const text = await file.text();
-
-      Papa.parse<PreviewRow>(text, {
-        header: true,
-        skipEmptyLines: true,
-        preview: 10, // first 10 rows for preview
-        complete(results: ParseResult<PreviewRow>) {
-          setPreviewHeaders(results.meta.fields ?? []);
-          setPreviewRows(results.data.slice(0, 5));
-          setPreviewTotalRows(null); // unknown until full parse on server
-          setShowPreview(true);
-        },
-        error(err: Error) {
-          setError(`Failed to parse CSV: ${err.message}`);
-        },
-      });
-
-      // Also do a quick full count
-      const full = Papa.parse<PreviewRow>(text, { header: true, skipEmptyLines: true });
-      setPreviewTotalRows(full.data.length);
-    } catch (err: any) {
-      setError(err.message || "Pratinjau gagal");
-    } finally {
-      setPreviewing(false);
-    }
+    await loadCsvMeta(file, ++fileLoadIdRef.current);
   };
 
   // ---- upload (optionally followed immediately by auto-dashboard in one click) ----
@@ -390,6 +419,7 @@ export function useFileUpload(onImported: (source: ImportedSource) => void) {
     setPreviewHeaders([]);
     setPreviewRows([]);
     setPreviewTotalRows(null);
+    setQualityProfile(null);
     setShowPreview(false);
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
@@ -404,6 +434,7 @@ export function useFileUpload(onImported: (source: ImportedSource) => void) {
     previewHeaders,
     previewRows,
     previewTotalRows,
+    qualityProfile,
     showPreview,
     previewing,
     submitting,
