@@ -10,7 +10,7 @@ import { useDraft } from "@/hooks/useDraft";
 import DraftBanner from "@/components/DraftBanner";
 import WidgetConfigPanel from "./_components/WidgetConfigPanel";
 import TemplateGallery, { type SavedTemplate } from "./_components/TemplateGallery";
-import { WidgetConfig, Widget, TableOption, ColumnInfo, TemplateOption, WIDGET_TYPE_LABELS, PALETTE_ITEMS, DEFAULT_CONFIG, generateWidgetId, newWidget, WidgetPreviewState, buildPreviewSignature } from "./_components/constants";
+import { WidgetConfig, Widget, TableOption, ColumnInfo, TemplateOption, WIDGET_TYPE_LABELS, PALETTE_ITEMS, DEFAULT_CONFIG, generateWidgetId, newWidget, WidgetPreviewState, buildPreviewSignature, resolveInitialTableKey } from "./_components/constants";
 import { StudioHeaderBar } from "@/components/pipeline/StudioHeaderBar";
 import { GAUNG_CHART_COLORS } from "@/components/charts";
 import { WidgetRenderer, type WidgetType } from "@/components/dashboard/WidgetRenderer";
@@ -189,7 +189,7 @@ export default function NewDashboardPage() {
     }
   }, []);
 
-  // Fetch widget columns when selected widget's data source changes
+    // Fetch widget columns when selected widget's data source changes
   useEffect(() => {
     if (selectedWidget?.config?.dataSource) {
       fetchWidgetColumns(selectedWidget.config.dataSource);
@@ -197,6 +197,16 @@ export default function NewDashboardPage() {
       setWidgetColumns([]);
     }
   }, [selectedWidget?.config?.dataSource, fetchWidgetColumns]);
+
+  // Pre-select Lakehouse table when opened from /lakehouse (?dataSource=layer/table or ?layer=...&table=...)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const initialKey = resolveInitialTableKey(window.location.search);
+    if (!initialKey) return;
+    setSelectedTableKey(initialKey);
+    setShowTemplates(true);
+    fetchTableSchema(initialKey);
+  }, [fetchTableSchema]);
 
   /* ── Fetch distinct values for filter column ── */
   const fetchDistinctValues = useCallback(async (dataSource: string, column: string) => {
