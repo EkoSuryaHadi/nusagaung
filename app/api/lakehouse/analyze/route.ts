@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
-import { analyzeSilverTable } from "@/lib/data-analyst/agent";
+import { analyzeSilverTable } from "@/lib/ai/analyst";
 import { prisma } from "@/lib/prisma";
 import { validateIdentifier } from "@/lib/queryGuard";
 

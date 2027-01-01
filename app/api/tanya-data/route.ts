@@ -3,7 +3,8 @@ import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { prepareLakehouseSql } from "@/lib/lakehouse-query";
 import { runReadOnlyQuery } from "@/lib/readonly-query";
-import { getAiConfig, type AiConfig } from "@/lib/ai-config";
+import { getAiConfig, isAiFeatureEnabled } from "@/lib/ai/gateway";
+import { generateSqlWithLLM } from "@/lib/ai/agent/tanya-data-sql";
 
 interface ColumnInfo {
   name: string;
@@ -133,11 +134,11 @@ export async function POST(req: NextRequest) {
 
     let targetSql = "";
 
-    // Same provider and model settings as Gaung AI, so the two answer from one source.
-    const ai = getAiConfig("copilot");
-    if (ai.apiKey) {
+    // Same provider and model settings as Gaung AI, unless agent is disabled or key missing.
+    const ai = getAiConfig("tanya_data");
+    if (isAiFeatureEnabled("tanya_data") && ai.apiKey) {
       try {
-        targetSql = await generateSqlWithLLM(prompt, tables, ai);
+        targetSql = await generateSqlWithLLM(prompt, tables, session.tenantId);
       } catch (llmErr) {
         console.warn("[TanyaData] LLM failed, using semantic parser fallback:", llmErr);
       }
@@ -292,49 +293,6 @@ function generateSqlWithHeuristics(prompt: string, tables: TableCatalog[]): stri
 
   // Default: SELECT * with reasonable limit
   return `SELECT * FROM "${schema}"."${table}" LIMIT 25`;
-}
-
-// ── LLM Text-to-SQL Generator ─────────────────────────────────────────────────
-async function generateSqlWithLLM(prompt: string, tables: TableCatalog[], ai: AiConfig): Promise<string> {
-  const schemaSummary = tables.map((t) => {
-    const cols = t.columns.map((c) => `  - ${c.name} (${c.type})`).join("\n");
-    return `Tabel: "${t.layer.toLowerCase()}"."${t.tableName}"\nKolom:\n${cols}`;
-  }).join("\n\n");
-
-  const systemMsg = `Kamu adalah pakar PostgreSQL dan data analyst. Tugasmu adalah mengonversi pertanyaan user ke SQL SELECT query yang valid dan optimal.
-DATABASE SCHEMAS:
-${schemaSummary}
-
-ATURAN WAJIB:
-1. Hanya keluarkan kode SQL tanpa markdown backtick, tanpa penjelasan lain.
-2. Gunakan nama skema dan nama tabel dengan tanda kutip ganda (contoh: "gold"."iot_daily_metrics").
-3. Hanya perintah SELECT read-only.
-4. Berikan LIMIT maksimal 50 jika tidak ada klausa LIMIT.`;
-
-  const resp = await fetch(`${ai.baseUrl}/chat/completions`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${ai.apiKey}`,
-    },
-    body: JSON.stringify({
-      model: ai.model,
-      messages: [
-        { role: "system", content: systemMsg },
-        { role: "user", content: prompt },
-      ],
-      temperature: 0.1,
-    }),
-  });
-
-  if (!resp.ok) {
-    throw new Error(`LLM API returned ${resp.status}`);
-  }
-
-  const data = await resp.json();
-  let sql = (data.choices?.[0]?.message?.content || "").trim();
-  sql = sql.replace(/^```(sql)?/i, "").replace(/```$/i, "").trim();
-  return sql;
 }
 
 // ── Visualization Type Deduction ──────────────────────────────────────────────

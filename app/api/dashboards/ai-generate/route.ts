@@ -2,15 +2,22 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { validateIdentifier, validateLayer } from "@/lib/queryGuard";
-import { getAiConfig } from "@/lib/ai-config";
-import { AI_ANSWER_UNUSABLE, AI_KEY_MISSING, describeAiException, describeAiHttpError } from "@/lib/ai-status";
-import { buildHeuristicDashboard, type SchemaCol } from "@/lib/ai-dashboard-generator";
-import { buildLiveVisualProfile, formatProfileForPrompt } from "@/lib/ai-data-profile";
-import { describeIntent, parsePromptIntent } from "@/lib/ai-prompt-parser";
 import {
+  AI_ANSWER_UNUSABLE,
+  callChatCompletion,
+  describeAiException,
+  stripMarkdownCodeFence,
+} from "@/lib/ai/gateway";
+import {
+  buildHeuristicDashboard,
+  buildLiveVisualProfile,
+  describeIntent,
+  formatProfileForPrompt,
   MIN_VALID_AI_WIDGETS,
+  parsePromptIntent,
   validateAndRepairWidgets,
-} from "@/lib/ai-widget-validator";
+  type SchemaCol,
+} from "@/lib/ai/viz";
 import { packDashboardRows } from "@/lib/dashboard-layout";
 
 export async function POST(req: NextRequest) {
@@ -63,13 +70,11 @@ export async function POST(req: NextRequest) {
       sampleValues: liveProfile.sampleValues,
     });
 
-    const { apiKey: deepseekKey, baseUrl, model } = getAiConfig("dashboard");
-
     // Why the rule engine answered instead of the AI; shown to the user.
-    let aiNotice = deepseekKey ? AI_ANSWER_UNUSABLE : AI_KEY_MISSING;
+    let aiNotice = AI_ANSWER_UNUSABLE;
 
-    // Always invoke LLM when an API key is configured — even if the user left the optional prompt blank!
-    if (deepseekKey && columns.length > 0) {
+    // Always invoke LLM when configured — even if the user left the optional prompt blank!
+    if (columns.length > 0) {
       try {
         const profileSummary = formatProfileForPrompt(columns, liveProfile);
         const intentNote = !intent.isEmpty ? `\nIntent terdeteksi: ${describeIntent(intent)}` : "";
@@ -102,35 +107,25 @@ ATURAN WAJIB:
 8. Output HANYA JSON valid tanpa markdown:
 {"name":"...","widgets":[{"type":"...","title":"...","gridX":0,"gridY":0,"gridW":4,"gridH":2,"config":{...}}]}`;
 
-        const llmRes = await fetch(`${baseUrl}/chat/completions`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${deepseekKey}`,
-          },
-          body: JSON.stringify({
-            model,
-            messages: [
-              { role: "system", content: sysPrompt },
-              { role: "user", content: userGoal },
-            ],
-            temperature: 0.2,
-            max_tokens: 2500,
-          }),
-          signal: AbortSignal.timeout(25000),
+        const llmRes = await callChatCompletion({
+          feature: "dashboard",
+          tenantId: session.tenantId,
+          messages: [
+            { role: "system", content: sysPrompt },
+            { role: "user", content: userGoal },
+          ],
+          temperature: 0.2,
+          maxTokens: 2500,
+          timeoutMs: 25000,
         });
 
         if (!llmRes.ok) {
-          aiNotice = describeAiHttpError(llmRes.status);
-          console.warn("[AI-GENERATE] LLM request failed with status", llmRes.status);
-        }
-
-        if (llmRes.ok) {
-          const data = await llmRes.json();
-          const rawText = (data.choices?.[0]?.message?.content || "")
-            .replace(/^```(json)?/i, "")
-            .replace(/```$/i, "")
-            .trim();
+          aiNotice = llmRes.notice || AI_ANSWER_UNUSABLE;
+          if (llmRes.status) {
+            console.warn("[AI-GENERATE] LLM request failed with status", llmRes.status);
+          }
+        } else {
+          const rawText = stripMarkdownCodeFence(llmRes.content || "");
           const parsed = JSON.parse(rawText);
           if (parsed && Array.isArray(parsed.widgets) && parsed.widgets.length > 0) {
             const validated = validateAndRepairWidgets(
