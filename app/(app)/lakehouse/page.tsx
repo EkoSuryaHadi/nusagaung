@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useCallback, useMemo } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Tabs,
   Table,
@@ -28,7 +29,7 @@ import LakehouseDeleteButton from "./delete-button";
 import CanMutate from "@/components/CanMutate";
 import ErrorState from "@/components/ui/ErrorState";
 import PageHeader from "@/components/ui/PageHeader";
-import { Database as DatabaseIcon, LayoutGrid, RotateCw, Search as SearchIcon, Eye as EyeIcon, ShieldCheck, Zap as ZapIcon, Trophy, ArrowUp, ScanLine } from "lucide-react";
+import { Database as DatabaseIcon, LayoutGrid, RotateCw, Search as SearchIcon, Eye as EyeIcon, ShieldCheck, Zap as ZapIcon, Trophy, ArrowUp, ScanLine, BarChart3 } from "lucide-react";
 
 type Layer = "bronze" | "silver" | "gold";
 
@@ -58,11 +59,37 @@ function formatNumber(n: number): string {
 }
 
 export default function LakehousePage() {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<Layer>("bronze");
   const [tables, setTables] = useState<LakehouseTableSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [creatingDashFor, setCreatingDashFor] = useState<string | null>(null);
   const isMobile = useIsMobile("(max-width: 767px)");
+
+  const handleQuickDashboard = async (record: LakehouseTableSummary) => {
+    const key = `${activeTab}/${record.tableName}`;
+    if (creatingDashFor) return;
+    setCreatingDashFor(key);
+    try {
+      const res = await authFetch("/api/dashboards/auto", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          dataSource: key,
+          name: record.displayName || record.tableName,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.id) {
+        throw new Error(data?.message || data?.error || "Dashboard otomatis gagal dibuat");
+      }
+      router.push(`/dashboards/${data.id}`);
+    } catch (err: unknown) {
+      message.error(err instanceof Error ? err.message : "Dashboard otomatis gagal dibuat");
+      setCreatingDashFor(null);
+    }
+  };
   const [searchQuery, setSearchQuery] = useState("");
   // Kosong berarti belum diketahui, bukan nol.
   const [layerCounts, setLayerCounts] = useState<Partial<Record<Layer, number>>>({});
@@ -409,8 +436,11 @@ export default function LakehousePage() {
     {
       title: "Aksi",
       key: "actions",
-      width: isMobile ? 150 : activeTab === "bronze" ? 290 : 190,
-      render: (_, record) => (
+      width: isMobile ? 170 : activeTab === "bronze" ? 390 : 300,
+      render: (_, record) => {
+        const tableKey = `${activeTab}/${record.tableName}`;
+        const isCreating = creatingDashFor === tableKey;
+        return (
         <Space size="small">
           {activeTab === "bronze" && (
             <CanMutate><Button
@@ -421,6 +451,17 @@ export default function LakehousePage() {
               Ke Silver
             </Button></CanMutate>
           )}
+          <CanMutate><Button
+            size="small"
+            type="primary"
+            ghost
+            loading={isCreating}
+            disabled={creatingDashFor !== null && !isCreating}
+            icon={<BarChart3 size="1em" className="anticon" />}
+            onClick={() => handleQuickDashboard(record)}
+          >
+            Dashboard
+          </Button></CanMutate>
           {!isMobile && (
             <Link href={`/lakehouse/${activeTab}/${record.tableName}`}>
               <Button size="small" icon={<EyeIcon size="1em" className="anticon" />}>
@@ -435,7 +476,8 @@ export default function LakehousePage() {
             onDeleted={handleTableDeleted}
           />
         </Space>
-      ),
+        );
+      },
     },
   ];
 

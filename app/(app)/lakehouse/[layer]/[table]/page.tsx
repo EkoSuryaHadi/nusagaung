@@ -15,6 +15,9 @@ import {
   Clock,
   ExternalLink,
   BarChart3,
+  Sparkles,
+  Loader2,
+  AlertCircle,
 } from "lucide-react";
 import { authFetch } from "@/lib/auth-client";
 import { MEDALLION_BADGE_STYLES } from "@/lib/antd-theme";
@@ -109,6 +112,34 @@ export default function TableDetailPage() {
   const [schemaData, setSchemaData] = useState<SchemaData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [creatingDash, setCreatingDash] = useState(false);
+  const [dashError, setDashError] = useState("");
+
+  const handleAutoDashboard = async () => {
+    if (!tableData || creatingDash) return;
+    const targetMeta = tableData.table;
+    const dataSource = `${targetMeta.layer.toLowerCase()}/${targetMeta.tableName}`;
+    setCreatingDash(true);
+    setDashError("");
+    try {
+      const res = await authFetch("/api/dashboards/auto", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          dataSource,
+          name: targetMeta.displayName || targetMeta.tableName,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.id) {
+        throw new Error(data?.message || data?.error || "Dashboard otomatis gagal dibuat");
+      }
+      router.push(`/dashboards/${data.id}`);
+    } catch (err: unknown) {
+      setDashError(err instanceof Error ? err.message : "Dashboard otomatis gagal dibuat");
+      setCreatingDash(false);
+    }
+  };
 
   // ── Auth check ──────────────────────────────────────────────────────────
   useEffect(() => {
@@ -281,8 +312,21 @@ export default function TableDetailPage() {
               <Layers className="w-4 h-4" />
               Pipeline Kustom
             </Link></CanMutate>
+            <CanMutate><button
+              type="button"
+              onClick={handleAutoDashboard}
+              disabled={creatingDash}
+              className="btn btn-primary"
+            >
+              {creatingDash ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Sparkles className="w-4 h-4" />
+              )}
+              {creatingDash ? "Menyusun dashboard…" : "Buat Dashboard Otomatis"}
+            </button></CanMutate>
             <CanMutate><Link
-              href={`/dashboards/new?table=${meta.tableName}&layer=${meta.layer}`}
+              href={`/dashboards/new?dataSource=${encodeURIComponent(`${meta.layer.toLowerCase()}/${meta.tableName}`)}`}
               className="btn btn-secondary"
               style={{
                 background: "var(--gold-tint)",
@@ -291,10 +335,21 @@ export default function TableDetailPage() {
               }}
             >
               <BarChart3 className="w-4 h-4" />
-              Buat Dashboard
+              Buka di Builder
             </Link></CanMutate>
           </div>
         </div>
+
+        {dashError && (
+          <p
+            role="alert"
+            className="text-sm m-0 inline-flex items-center gap-2"
+            style={{ color: "var(--danger-700)" }}
+          >
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            {dashError}
+          </p>
+        )}
 
         {meta.description && (
           <p className="text-sm m-0" style={{ color: "var(--text-secondary)" }}>

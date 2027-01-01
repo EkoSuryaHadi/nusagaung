@@ -217,3 +217,31 @@ export function buildPreviewSignature(w: Widget): string | null {
     columnField: c.columnField || "",
   });
 }
+
+/**
+ * Resolves a pre-selected Lakehouse table key (`layer/table`) from `/dashboards/new` URL search params.
+ * Supports `?dataSource=silver/my_table` and `?layer=silver&table=my_table`.
+ * Returns `""` when editing an existing dashboard (`?edit=...`) or when no valid source is supplied.
+ */
+export function resolveInitialTableKey(search: string): string {
+  const params = new URLSearchParams(search);
+  if (params.get("edit")) return "";
+
+  const rawDataSource = (params.get("dataSource") || "").trim();
+  if (rawDataSource.includes("/")) {
+    const [rawLayer, ...rest] = rawDataSource.split("/");
+    const layer = rawLayer.trim().toLowerCase();
+    const table = rest.join("/").trim();
+    if ((layer === "bronze" || layer === "silver" || layer === "gold") && table) {
+      return `${layer}/${table}`;
+    }
+  }
+
+  const rawLayer = (params.get("layer") || "").trim().toLowerCase();
+  const rawTable = (params.get("table") || "").trim();
+  if ((rawLayer === "bronze" || rawLayer === "silver" || rawLayer === "gold") && rawTable) {
+    return `${rawLayer}/${rawTable}`;
+  }
+
+  return "";
+}
