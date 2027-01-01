@@ -56,9 +56,14 @@ echo "[$(date -Iseconds)] Starting GaungNusa backup -> ${TARGET_DIR}"
 echo "  [1/3] Dumping PostgreSQL (${DB_CONTAINER}/${PG_DB})..."
 docker exec "${DB_CONTAINER}" pg_dump -U "${PG_USER}" -d "${PG_DB}" --no-owner --no-acl | gzip -9 > "${TARGET_DIR}/postgres.sql.gz"
 
-# 2. MinIO object data archive (streams /data from running container)
+# 2. MinIO object data archive (reads mounted /data host path directly; works even when minio image lacks tar)
 echo "  [2/3] Archiving MinIO data (${MINIO_CONTAINER}:/data)..."
-docker exec "${MINIO_CONTAINER}" sh -c 'tar czf - -C /data .' > "${TARGET_DIR}/minio-data.tar.gz"
+MINIO_DATA_SRC="$(docker inspect "${MINIO_CONTAINER}" --format '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Source}}{{end}}{{end}}' 2>/dev/null || true)"
+if [ -n "${MINIO_DATA_SRC}" ] && [ -d "${MINIO_DATA_SRC}" ]; then
+  tar czf "${TARGET_DIR}/minio-data.tar.gz" -C "${MINIO_DATA_SRC}" .
+else
+  echo "  [WARN] Could not resolve host mount for ${MINIO_CONTAINER}:/data; skipping MinIO archive." >&2
+fi
 
 # 3. Backup .env with strict permissions
 if [ -f "${APP_DIR}/.env" ]; then
